@@ -1,0 +1,2 @@
+import {defineConfig,devices} from '@playwright/test';
+export default defineConfig({testDir:'./e2e',timeout:60000,workers:1,use:{baseURL:'http://localhost:8787',trace:'retain-on-failure'},projects:[{name:'mobile-chromium',use:{...devices['Pixel 7'],browserName:'chromium'}},{name:'desktop-chromium',use:{...devices['Desktop Chrome']}}],webServer:{command:'npx wrangler dev --local --ip 127.0.0.1 --port 8787 --persist-to .wrangler/e2e',url:'http://localhost:8787/api/health',reuseExistingServer:false,timeout:120000}});

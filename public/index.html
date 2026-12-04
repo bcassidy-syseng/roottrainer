@@ -344,8 +344,11 @@ textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 12px;
 main{padding-bottom:100px}.bottomnav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:clamp(4px,2vw,24px);padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:#17231f;border-top:1px solid #344640;z-index:9}.bottomnav a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 5px;font-size:13px;text-decoration:none;color:#b5ecd2}
 .login{max-width:440px;padding-top:40px}.login form{display:grid;gap:16px;margin:20px 0}.login label{display:grid;gap:6px}.login input{font:inherit;min-height:48px;background:#1c2529;border:1px solid #52705f;color:#e3eee8;border-radius:8px;padding:10px;width:100%}.login details{padding:12px 0}.login .code{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.tabs{overflow-x:auto;scrollbar-width:thin}.tabs button{flex-shrink:0} .bottomnav a:focus-visible{outline-offset:-2px}
 </style>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body>
 <div id="app"></div>

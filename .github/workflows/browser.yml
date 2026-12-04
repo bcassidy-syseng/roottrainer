@@ -1,0 +1,26 @@
+name: Browser and bundle verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-package-lock
+      - run: npm test
+      - run: npm run check:bundle
+      - run: npx playwright install --with-deps chromium
+      - name: Local test secret (not production)
+        run: printf '%s\n' 'ROOTTRAINER_INVITES={"test-team":"test-invite-2026-only"}' > .dev.vars
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failure
+          path: test-results/
+          retention-days: 3

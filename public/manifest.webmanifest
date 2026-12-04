@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "RootTrainer",
+  "short_name": "RootTrainer",
+  "description": "Technical trivia and simulated troubleshooting",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101619",
+  "theme_color": "#17231f",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
