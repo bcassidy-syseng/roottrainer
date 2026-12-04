@@ -864,9 +864,40 @@ function route() {
 }
 function loginView(){
   stopClock(); closeSheet(); app.innerHTML='<main class="login"><h1>RootTrainer</h1><p class="sub">Challenge your colleagues. Sharpen your skills.</p><form id="join"><label>Display name<input name="name" maxlength="32" required autocomplete="nickname"></label><label>Team invite code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form><details><summary>Already have an account?</summary><form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details><p id="login-error" class="note err" role="alert" hidden></p><p class="muted">Voluntary play. Use a nickname. No employer credentials required.</p></main>';
-  for(const [id,endpoint] of [['join','join'],['recover','recover']])document.getElementById(id).onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button');btn.disabled=true;try{const response=await fetch('/api/auth/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to sign in.');ACCOUNT=data;if(data.recovery){app.innerHTML='<main class="login"><h1>Save your recovery code</h1><p>It restores your progress on another device. Keep it private; it grants access to your account.</p><pre class="code" id="recovery-code"></pre><button class="btn wide" id="continue">I saved it — play</button></main>';document.getElementById('recovery-code').textContent=data.recovery;document.getElementById('continue').onclick=()=>{delete ACCOUNT.recovery;location.hash='#/';route();};}else{location.hash='#/';route();}}catch(err){const el=document.getElementById('login-error');if(el){el.hidden=false;el.textContent=err.message;}btn.disabled=false;}};
+  for(const [id,endpoint] of [['join','join'],['recover','recover']])document.getElementById(id).onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button');btn.disabled=true;try{const response=await fetch('/api/auth/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to sign in.');ACCOUNT=data;if(data.recovery){const code=data.recovery;delete ACCOUNT.recovery;app.innerHTML='<main class="login">'+recoveryHtml(code,'Save your recovery code','I saved it — play')+'</main>';wireRecovery(code,()=>{location.hash='#/';route();});}else{location.hash='#/';route();}}catch(err){const el=document.getElementById('login-error');if(el){el.hidden=false;el.textContent=err.message;}btn.disabled=false;}};
 }
-function accountView(){show('<h1>Account</h1><p>'+esc(ACCOUNT.name)+'</p><p class="muted">Team: '+esc(ACCOUNT.team)+'</p><button id="logout" class="btn ghost">Sign out</button><p class="muted">Keep your recovery code somewhere safe before signing out.</p>');document.getElementById('logout').onclick=async()=>{try{await api('/auth/logout','POST',{});ACCOUNT=null;location.hash='#/';loginView();}catch(e){toast(e.message);}};}
+/** Shows a recovery code once, grouped for reading, with a copy button. */
+function recoveryHtml(code, title, then) {
+  const grouped = String(code).match(/.{1,8}/g).join('-');
+  return '<h1>' + esc(title) + '</h1><p>This code signs you in on another device or after your session ends. Anyone with it can use your account, so store it somewhere private (a password manager is ideal). It won’t be shown again.</p>' +
+    '<pre class="code recovery" id="recovery-code">' + esc(grouped) + '</pre><div class="row"><button class="btn ghost" id="copy-code" type="button">Copy code</button></div>' +
+    '<button class="btn wide" id="continue" type="button">' + esc(then) + '</button>';
+}
+function wireRecovery(code, done) {
+  const copy = document.getElementById('copy-code');
+  if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; } catch { toast('Select the code and copy it.'); } };
+  document.getElementById('continue').onclick = done;
+}
+function accountView() {
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b></p><p class="muted">Team: ' + esc(ACCOUNT.team) + '</p>' +
+    '<section class="acct-sec"><h2>Recovery code</h2><p class="muted">Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
+    '<section class="acct-sec"><h2>Sessions</h2><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Keep your recovery code before signing out: it’s the only way back in.</p></section>' +
+    '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
+    '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
+    '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
+  const out = () => { ACCOUNT = null; location.hash = '#/'; loginView(); };
+  document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { toast(e.message); } };
+  document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { toast(e.message); } };
+  document.getElementById('rotate').onclick = async () => {
+    if (!confirm('Make a new recovery code? Your current code will stop working and other devices will be signed out.')) return;
+    try { const r = await api('/auth/recovery', 'POST', {}); show(recoveryHtml(r.recovery, 'Your new recovery code', 'I saved it')); wireRecovery(r.recovery, accountView); } catch (e) { toast(e.message); }
+  };
+  document.getElementById('delete').onclick = async () => {
+    const confirmName = document.getElementById('confirm-name').value;
+    if (confirmName !== ACCOUNT.name) return toast('Type your display name exactly to confirm.');
+    try { await api('/auth/delete', 'POST', { confirm: confirmName }); out(); toast('Your account was deleted.'); } catch (e) { toast(e.message); }
+  };
+}
 async function boot(){try{const r=await fetch('/api/auth/me',{cache:'no-store'});if(r.ok)ACCOUNT=await r.json();}catch{}route();}
 window.addEventListener('hashchange',route);
 boot();

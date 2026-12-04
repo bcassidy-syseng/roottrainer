@@ -851,6 +851,45 @@ export class Hub {
     return { round: round.id, score: round.score, question: this.ask(round) };
   }
 
+  /**
+   * Deletes a player's game data from this team (account deletion or the admin removing a member).
+   * Personal records go; shared history (daily boards, duels, records, reports) keeps its numbers but
+   * loses the name, so other players' rankings and duel results don't change under them.
+   */
+  async forget(player) {
+    player = String(player || '');
+    if (!/^\d{17,20}$/.test(player)) return { error: 'Player id required.' };
+    const GONE = 'Former player';
+    const open = await this.storage.get('open:' + player);
+    if (open) await this.storage.delete('round:' + open);
+    for (const k of ['p:', 'ach:', 'prestige:', 'seen:', 'miss:', 'open:', 'last:', 'duels:']) await this.storage.delete(k + player);
+    if (typeof this.storage.list === 'function') {
+      for (const prefix of ['day:' + player + ':', 'duelDms:' + player + ':']) {
+        const keys = [...(await this.storage.list({ prefix })).keys()];
+        for (let i = 0; i < keys.length; i += 128) await this.storage.delete(keys.slice(i, i + 128));
+      }
+      for (const [k, scores] of await this.storage.list({ prefix: 'dscore:' })) {
+        if (scores && scores[player]) { scores[player] = { ...scores[player], name: GONE }; await this.storage.put(k, scores); }
+      }
+      for (const [k, d] of await this.storage.list({ prefix: 'duel:' })) {
+        if (!d || ![d.from.id, d.to.id].includes(player)) continue;
+        for (const side of [d.from, d.to]) if (side.id === player) side.name = GONE;
+        if (d.status === 'open') { d.status = 'expired'; d.ended = this.now(); }
+        await this.storage.put(k, d);
+      }
+      for (const [k, list] of await this.storage.list({ prefix: 'reports:' })) {
+        if (Array.isArray(list) && list.some(r => r.player === player)) await this.storage.put(k, list.map(r => r.player === player ? { ...r, player: 'gone', name: GONE } : r));
+      }
+    }
+    const records = (await this.storage.get('records')) || {};
+    let changed = false;
+    for (const r of Object.values(records)) if (r.player === player) { r.player = 'gone'; r.name = GONE; changed = true; }
+    if (changed) await this.storage.put('records', records);
+    const players = (await this.storage.get('players')) || [];
+    if (players.includes(player)) await this.storage.put('players', players.filter(x => x !== player));
+    return { ok: true };
+  }
+
   /** The latest finished round's results and review (after a reload), or none. */
   async lastResult(player) {
     const last = await this.storage.get('last:' + player);
