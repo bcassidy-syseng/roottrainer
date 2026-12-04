@@ -13,45 +13,48 @@
     "explain": "Without fixed-string mode the dot is a regular-expression wildcard; -F treats the pattern literally.",
     "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
     "code": "grep 'a.b' app.log",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0002",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The shell expands *.log before find receives it. What fixes the command?",
+    "q": "Run from a directory that contains a.log and b.log, this fails with “paths must precede expression”. What fixes it?",
     "answers": [
-      "Quote '*.log'",
-      "Remove the -name test",
-      "Replace find with df -h",
-      "Use -type d instead of -name"
+      "Quote the pattern: -name '*.log'",
+      "Add -type f before -name",
+      "Use -iname instead of -name",
+      "Move /var/log after -name"
     ],
-    "explain": "Quoting the pattern leaves glob interpretation to find rather than the shell.",
+    "explain": "Unquoted, the shell expands *.log against the current directory first, so find receives -name a.log b.log. Quoting leaves the wildcard for find to match in /var/log.",
     "source": "https://man7.org/linux/man-pages/man1/find.1.html",
     "code": "find /var/log -name *.log",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0003",
     "category": "spot-the-bug",
-    "difficulty": 1,
-    "q": "Which option makes df show inode counts instead of data blocks?",
+    "difficulty": 2,
+    "q": "What makes this cleanup line dangerous?",
     "answers": [
-      "-i",
-      "-h",
-      "-T",
-      "-P"
+      "If STAGING_DIR is empty, it becomes rm -rf /*",
+      "The quotes stop * from expanding",
+      "rm -rf skips files it can’t read",
+      "$(...) runs in a subshell, so nothing is set"
     ],
-    "explain": "The -i option reports inode usage, rather than filesystem block usage.",
-    "source": "https://man7.org/linux/man-pages/man1/df.1.html",
-    "code": "df -h /var",
-    "reviewed": true
+    "explain": "If get_staging_dir prints nothing, the line expands to rm -rf /*. Write \"${STAGING_DIR:?}\"/* so the shell aborts when the variable is unset or empty. The * sits outside the quotes, so it still expands.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
+    "code": "#!/bin/bash\nSTAGING_DIR=$(get_staging_dir)\nrm -rf \"$STAGING_DIR\"/*",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0004",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The command should list listening TCP sockets, but it omits listening sockets by default. What flag is missing?",
+    "q": "Meant to show listening TCP sockets, this prints established connections instead. What’s missing?",
     "answers": [
       "-l",
       "-p",
@@ -61,39 +64,42 @@
     "explain": "ss -l selects listening sockets; -n requests numeric addresses and ports.",
     "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
     "code": "ss -tn",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0005",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "The desired journal output is only the current boot. Which option should be added?",
+    "q": "pg_dump fails (bad password), yet this prints “backup complete”. What’s missing?",
     "answers": [
-      "-b",
-      "--list-boots",
-      "--rotate",
-      "--disk-usage"
+      "set -o pipefail",
+      "set -u",
+      "set -x",
+      "trap 'exit 1' ERR"
     ],
-    "explain": "The -b filter limits output to a boot, current by default when no offset is provided.",
-    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
-    "code": "journalctl -u demo.service",
-    "reviewed": true
+    "explain": "A pipeline’s exit status is the last command’s, and gzip happily compresses empty input, so set -e sees success and an empty backup is “complete”. With pipefail the pipeline fails when pg_dump does.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html",
+    "code": "#!/bin/bash\nset -e\npg_dump appdb | gzip > /backups/appdb.sql.gz\necho \"backup complete\"",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0006",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "The intent is to find regular files, but the command selects directories. Which change is needed?",
+    "q": "The key ends up with odd permissions instead of rw-------. Why?",
     "answers": [
-      "Change -type d to -type f",
-      "Change -name to -path",
-      "Add -maxdepth 0",
-      "Use -empty instead of -type"
+      "YAML reads 600 as a decimal number, not octal",
+      "copy ignores mode under /etc",
+      "Private keys need a symbolic mode like u=rw",
+      "The remote umask is applied after mode"
     ],
-    "explain": "find -type f matches regular files; -type d selects directories.",
-    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
-    "code": "find /tmp -type d -name '*.log'",
-    "reviewed": true
+    "explain": "Unquoted 600 reaches Ansible as the decimal integer 600 (octal 1130), not 0600. Quote it with a leading zero, mode: '0600', or use a symbolic mode. ansible-lint flags this as risky-octal.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "code": "- name: Install private key\n  ansible.builtin.copy:\n    src: app.key\n    dest: /etc/app/app.key\n    mode: 600",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0007",
@@ -109,13 +115,14 @@
     "explain": "Ansible joins failed_when list entries with implicit AND; use an explicit OR expression for either condition.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "failed_when:\n  - result.rc != 0\n  - \"'ERROR' in result.stdout\"",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0008",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "A task changes a file but the handler never runs because the task does not notify it. Which field is missing?",
+    "q": "The config file changes, but the service keeps running the old config. What’s missing from the task?",
     "answers": [
       "notify",
       "register",
@@ -125,23 +132,25 @@
     "explain": "The notify field names handlers that should run when a task reports a change.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "code": "- name: Update configuration\n  ansible.builtin.copy:\n    src: demo.conf\n    dest: /etc/demo.conf",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0009",
     "category": "spot-the-bug",
     "difficulty": 3,
-    "q": "This task is explicitly allowed to modify the system even in a global check-mode run. What setting causes it?",
+    "q": "Every run re-applies the migrations, yet the play reports no changes. What makes this task idempotent?",
     "answers": [
-      "check_mode: false",
-      "The command module name",
-      "The use of a task name",
-      "The absence of a register field"
+      "creates: a marker file the migration writes",
+      "Keep changed_when: false; it already prevents re-runs",
+      "Adding check_mode: true",
+      "Switching to ansible.builtin.shell"
     ],
-    "explain": "check_mode: false forces normal execution for the task, including during a global check-mode run.",
-    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
-    "code": "- name: Run maintenance\n  ansible.builtin.command: /usr/local/bin/maintain\n  check_mode: false",
-    "reviewed": true
+    "explain": "changed_when only changes what’s reported: the command still runs every time. creates skips the task when that path exists (or have migrate report its state and base changed_when on the output).",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
+    "code": "- name: Run database migrations\n  ansible.builtin.command: /opt/app/bin/migrate --apply\n  changed_when: false",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0010",
@@ -157,7 +166,8 @@
     "explain": "changed_when overrides the task's changed status, which determines whether it notifies handlers.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- ansible.builtin.command: /usr/local/bin/check\n  register: result\n  failed_when: result.rc not in [0, 2]\n  notify: Refresh",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0011",
@@ -172,7 +182,8 @@
     ],
     "explain": "Multiple notifications to the same handler normally result in one execution at the handler flush.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "spot-the-bug-0012",
@@ -180,14 +191,15 @@
     "difficulty": 3,
     "q": "The developer expects ignore_errors to handle a host that cannot be contacted. What is the issue?",
     "answers": [
-      "Unreachable errors need separate handling",
-      "ignore_errors only applies to successful tasks",
-      "ignore_errors automatically retries indefinitely",
-      "The setting forces all hosts to become unreachable"
+      "Unreachable isn’t failed: use ignore_unreachable",
+      "It also needs any_errors_fatal: false on the play",
+      "ignore_errors only works with shell",
+      "Unreachable hosts are retried automatically"
     ],
-    "explain": "ignore_errors handles failed task results, not unreachable connection failures; ignore_unreachable addresses that case.",
+    "explain": "ignore_errors only covers a task that ran and returned failed. A host Ansible can’t connect to is UNREACHABLE, which ignore_errors doesn’t cover; ignore_unreachable: true does.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- name: Check remote service\n  ansible.builtin.command: uptime\n  ignore_errors: true",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   }
 ]
