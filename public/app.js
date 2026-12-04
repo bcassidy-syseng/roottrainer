@@ -665,12 +665,14 @@ async function boardsView() {
   }
   catch (e) { show('<h1>Leaderboards</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
   const draw = () => {
-    const tabs = [['today', '☀️ Today'], ['overall', '🏆 Overall'], ['cats', '🎲 Topics'], ['ach', '🏅']];
+    const tabs = [['today', '☀️ Today'], ['week', 'Week'], ['overall', '🏆 Overall'], ['cats', '🎲 Topics'], ['ach', '🏅']];
     let body = '';
     if (BOARD_TAB === 'today') {
       body = '<p class="muted" style="font-size:14px">Today’s daily challenge. Unfinished rounds count at their score so far.</p>' +
         list(b.daily, r => r.done ? r.right + '/10 right' : r.n + '/10 so far', 'No one has played today’s challenge yet. Be the first!', undefined, viewerUnlocked) +
         (b.dailyYesterday.length ? '<h2>Yesterday</h2>' + list(b.dailyYesterday.slice(0, 10), r => r.right + '/10 right', undefined, undefined, viewerUnlocked) : '');
+    } else if (BOARD_TAB === 'week') {
+      body='<p class="muted">Week of '+esc(b.weeklyStart)+'. Only completed daily challenges count. Resets Monday (Eastern).</p>'+list(b.weekly||[],r=>r.days+' completed daily challenges','No completed challenges this week.',undefined,viewerUnlocked);
     } else if (BOARD_TAB === 'overall') {
       body = '<p class="muted" style="font-size:14px">Your best round in each topic, added up. Play every topic to climb.</p>' +
         list(b.overall, r => r.categories + ' of ' + Object.values(CATS).filter(c=>c.id!=='mixed'&&c.count>=10).length + ' topics' + (r.ach ? ' · 🏅 ' + r.ach : ''), 'No rounds played yet.', undefined, viewerUnlocked);
