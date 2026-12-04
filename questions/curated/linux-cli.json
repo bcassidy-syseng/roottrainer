@@ -1,0 +1,392 @@
+[
+  {
+    "id": "cli-0001",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints the full path of the directory you're in?",
+    "answers": [
+      "pwd",
+      "whoami",
+      "ls -d",
+      "cd -"
+    ],
+    "explain": "pwd prints the working directory. cd - jumps back to the previous directory, and whoami prints your user name.",
+    "source": "https://man7.org/linux/man-pages/man1/pwd.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0002",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does this redirection do?",
+    "code": "make 2>&1 | tee build.log",
+    "answers": [
+      "Sends standard error to wherever standard output is going, so both reach tee",
+      "Writes the output to a file named 1",
+      "Runs make twice and keeps the second run",
+      "Sends standard output into standard error"
+    ],
+    "explain": "2>&1 duplicates file descriptor 2 (stderr) onto descriptor 1 (stdout), so errors go down the pipe too.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#Redirections",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0003",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What happens to notes.txt here?",
+    "code": "echo \"done\" >> notes.txt",
+    "answers": [
+      "The line is added to the end, and the file is created if it doesn't exist",
+      "The file is replaced with just that line",
+      "Nothing, if the file doesn't already exist",
+      "The line is added to the start of the file"
+    ],
+    "explain": ">> appends; a single > truncates the file first. Both create the file if it's missing.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#Appending-Redirected-Output",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0004",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which grep option prints only the lines that do NOT match?",
+    "answers": [
+      "-v",
+      "-n",
+      "-l",
+      "-c"
+    ],
+    "explain": "-v (--invert-match) selects non-matching lines. -n adds line numbers, -l lists file names and -c counts matches.",
+    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0005",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which ls option shows hidden files, the ones whose names start with a dot?",
+    "answers": [
+      "-a",
+      "-h",
+      "-R",
+      "-t"
+    ],
+    "explain": "-a (--all) includes entries starting with a dot. -h makes sizes human-readable, -R recurses and -t sorts by time.",
+    "source": "https://man7.org/linux/man-pages/man1/ls.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0006",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does tail -f do?",
+    "code": "tail -f /var/log/nginx/error.log",
+    "answers": [
+      "Keeps printing new lines as they're added to the file",
+      "Prints the first ten lines of the file",
+      "Prints the file in reverse order",
+      "Fixes broken line endings in the file"
+    ],
+    "explain": "-f (--follow) keeps the file open and prints lines as they're written. Ctrl+C stops it.",
+    "source": "https://man7.org/linux/man-pages/man1/tail.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0007",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "In bash, what does $? hold?",
+    "answers": [
+      "The exit status of the last command that finished",
+      "The process ID of the current shell",
+      "The number of arguments passed to the script",
+      "The process ID of the last background job"
+    ],
+    "explain": "$? is the last exit status: 0 for success, anything else for failure. $$ is the shell's PID, $# the argument count and $! the last background job's PID.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0008",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "When does the second command run?",
+    "code": "mkdir /srv/app && cd /srv/app",
+    "answers": [
+      "Only if mkdir succeeds",
+      "Only if mkdir fails",
+      "Always, after mkdir finishes",
+      "At the same time as mkdir, in the background"
+    ],
+    "explain": "&& runs the next command only when the previous one exits with 0. || runs it only on failure, and ; always runs it.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#Lists",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0009",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command shows how much disk space each item in the current directory uses?",
+    "answers": [
+      "du -sh *",
+      "df -h",
+      "free -h",
+      "ls -i"
+    ],
+    "explain": "du measures what files and directories use; -s gives one total per argument and -h makes it readable. df shows free space per filesystem.",
+    "source": "https://man7.org/linux/man-pages/man1/du.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0010",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this find command match?",
+    "code": "find /var/log -name \"*.log\" -mtime +7",
+    "answers": [
+      ".log files last modified more than 7 days ago",
+      ".log files modified in the last 7 days",
+      ".log files modified exactly 7 days ago",
+      ".log files last read more than 7 days ago"
+    ],
+    "explain": "-mtime +7 means a modification age above 7 whole days (find rounds the age down, so in practice 8 or more full days). -atime is for last access.",
+    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0011",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this command do to config.txt?",
+    "code": "sed -i 's/foo/bar/g' config.txt",
+    "answers": [
+      "Replaces every foo with bar on every line, editing the file in place",
+      "Replaces only the first foo in the file",
+      "Prints the changed text and leaves the file alone",
+      "Deletes every line that contains foo"
+    ],
+    "explain": "-i edits in place, and the g flag replaces every match on a line instead of just the first.",
+    "source": "https://www.gnu.org/software/sed/manual/sed.html#The-_0022s_0022-Command",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0012",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Without the g flag, how much does sed replace?",
+    "code": "sed 's/a/b/' list.txt",
+    "answers": [
+      "The first a on each line",
+      "Only the first a in the whole file",
+      "Every a on every line",
+      "Only lines that are exactly a"
+    ],
+    "explain": "sed works line by line. Without g, s/// replaces the first match on each line.",
+    "source": "https://www.gnu.org/software/sed/manual/sed.html#The-_0022s_0022-Command",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0013",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this print?",
+    "code": "awk -F: '{print $1}' /etc/passwd",
+    "answers": [
+      "Every user name: the first colon-separated field of each line",
+      "The first line of /etc/passwd",
+      "Every line that contains a colon",
+      "The number of fields on each line"
+    ],
+    "explain": "-F: sets the field separator to a colon, and $1 is the first field, which in /etc/passwd is the user name.",
+    "source": "https://www.gnu.org/software/gawk/manual/gawk.html#Field-Separators",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0014",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this print for each line of data.csv?",
+    "code": "cut -d, -f2 data.csv",
+    "answers": [
+      "The second comma-separated field",
+      "The first two characters",
+      "Everything except the second field",
+      "The second line only"
+    ],
+    "explain": "-d sets the delimiter and -f picks fields. cut doesn't understand quoted CSV, so commas inside quotes will split fields.",
+    "source": "https://man7.org/linux/man-pages/man1/cut.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0015",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Why is the input sorted before uniq here?",
+    "code": "sort access.log | uniq -c",
+    "answers": [
+      "uniq only merges duplicate lines that are next to each other",
+      "uniq can't read from a pipe",
+      "sort removes the duplicates and uniq numbers the lines",
+      "uniq -c needs alphabetical input to count characters"
+    ],
+    "explain": "uniq compares each line with the one before it, so duplicates have to be adjacent. sort -u removes duplicates on its own but doesn't count them.",
+    "source": "https://man7.org/linux/man-pages/man1/uniq.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0016",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this tar command do?",
+    "code": "tar -czf backup.tar.gz /etc",
+    "answers": [
+      "Creates a gzip-compressed archive of /etc",
+      "Extracts backup.tar.gz into /etc",
+      "Lists what's inside backup.tar.gz",
+      "Creates a bzip2-compressed archive of /etc"
+    ],
+    "explain": "-c creates, -z filters through gzip and -f names the archive file. -x extracts, -t lists and -j uses bzip2.",
+    "source": "https://www.gnu.org/software/tar/manual/tar.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0017",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Which command makes a symbolic link named current that points to releases/v2?",
+    "answers": [
+      "ln -s releases/v2 current",
+      "ln -s current releases/v2",
+      "ln releases/v2 current",
+      "cp -s current releases/v2"
+    ],
+    "explain": "ln -s TARGET LINK_NAME: the target comes first. Without -s, ln makes a hard link.",
+    "source": "https://man7.org/linux/man-pages/man1/ln.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0018",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Which grep option prints only the part of each line that matched?",
+    "answers": [
+      "-o",
+      "-x",
+      "-w",
+      "-h"
+    ],
+    "explain": "-o (--only-matching) prints just the matched text. -x needs the whole line to match, -w whole words, and -h hides file names.",
+    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0019",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this print?",
+    "code": "grep -rl 'TODO' src/",
+    "answers": [
+      "The names of files under src/ that contain TODO",
+      "Every line under src/ that contains TODO",
+      "How many TODOs each file under src/ has",
+      "Files under src/ that don't contain TODO"
+    ],
+    "explain": "-r searches directories recursively and -l lists matching file names instead of the lines. -L lists files with no match.",
+    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0020",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does !! do at a bash prompt?",
+    "answers": [
+      "Repeats the previous command",
+      "Runs the previous command as root",
+      "Negates the exit status of the previous command",
+      "Clears the command history"
+    ],
+    "explain": "!! is history expansion for the last command, which is why sudo !! re-runs it with sudo.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#Event-Designators",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0021",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "What does the pipefail option change?",
+    "code": "set -o pipefail\ncurl -s \"$URL\" | jq .name",
+    "answers": [
+      "The pipeline's status is the last command that failed, not just the last command's",
+      "The script stops as soon as any command fails",
+      "Each pipe waits for the previous command to finish before starting",
+      "Errors in the pipe are printed to standard output"
+    ],
+    "explain": "Normally a pipeline's status is its last command's, so a failed curl is hidden by a successful jq. With pipefail, it's the rightmost non-zero status. set -e is what stops the script.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0022",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "Why use -print0 and xargs -0 together?",
+    "code": "find . -name '*.tmp' -print0 | xargs -0 rm",
+    "answers": [
+      "File names are separated by null characters, so names with spaces or newlines aren't split",
+      "It deletes files without asking, even if they're read-only",
+      "It makes xargs run one rm per file",
+      "It skips empty files"
+    ],
+    "explain": "xargs normally splits on whitespace. A null byte can't appear in a file name, so it's a safe separator.",
+    "source": "https://man7.org/linux/man-pages/man1/xargs.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0023",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "In a bash script, what does \"$@\" give you?",
+    "answers": [
+      "Every argument as a separate word, keeping spaces inside each argument",
+      "All the arguments joined into one string",
+      "The number of arguments",
+      "The script's own name"
+    ],
+    "explain": "Quoted \"$@\" expands to \"$1\" \"$2\" …, so an argument like \"my file\" stays one word. \"$*\" joins them into one string and $# is the count.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0024",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "What's the difference between ending -exec with + and with \\;?",
+    "code": "find . -type f -exec chmod 644 {} +",
+    "answers": [
+      "+ passes many file names to each chmod; \\; runs chmod once per file",
+      "+ runs the commands in parallel; \\; runs them one at a time",
+      "+ includes directories; \\; includes only files",
+      "They're the same; + is just newer syntax"
+    ],
+    "explain": "With +, find builds command lines with as many names as fit, like xargs, so it's much faster on big trees.",
+    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "cli-0025",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "Which loop reads a file line by line without trimming leading spaces or treating backslashes as escapes?",
+    "answers": [
+      "while IFS= read -r line; do …; done < file",
+      "for line in $(cat file); do …; done",
+      "while read line; do …; done < file",
+      "cat file | while read line; do …; done"
+    ],
+    "explain": "IFS= keeps leading and trailing whitespace, and -r stops backslashes being treated as escapes. for … in $(cat) splits on every space, not on lines.",
+    "source": "https://www.gnu.org/software/bash/manual/bash.html#Bash-Builtins",
+    "reviewed": true
+  }
+]

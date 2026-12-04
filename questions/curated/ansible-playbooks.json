@@ -1,0 +1,384 @@
+[
+  {
+    "id": "pb-0001",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command encrypts an existing file of secrets with Ansible Vault?",
+    "answers": [
+      "ansible-vault encrypt secrets.yml",
+      "ansible-vault create secrets.yml",
+      "ansible-playbook --encrypt secrets.yml",
+      "ansible-galaxy vault secrets.yml"
+    ],
+    "explain": "encrypt works on a file that already exists; create makes a new encrypted file. Run playbooks that use it with --ask-vault-pass or a vault password file.",
+    "source": "https://docs.ansible.com/ansible/latest/vault_guide/vault_encrypting_content.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0002",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Inside a loop, which variable holds the current element unless you rename it?",
+    "code": "- ansible.builtin.user:\n    name: \"{{ ??? }}\"\n  loop: [alice, bob]",
+    "answers": [
+      "item",
+      "loop",
+      "element",
+      "this"
+    ],
+    "explain": "Each pass of loop sets item. loop_control: loop_var lets you call it something else.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_loops.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0003",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does register do on a task?",
+    "code": "- ansible.builtin.command: uptime\n  register: up",
+    "answers": [
+      "Saves the task's result (output, return code, changed) in a variable named up",
+      "Registers the host in the inventory as up",
+      "Marks the task to run only once",
+      "Writes the output to a file named up"
+    ],
+    "explain": "The registered variable holds the module's return values, such as up.stdout and up.rc, for later tasks to use.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_variables.html#registering-variables",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0004",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command runs only the tasks tagged config?",
+    "answers": [
+      "ansible-playbook site.yml --tags config",
+      "ansible-playbook site.yml --limit config",
+      "ansible-playbook site.yml --only config",
+      "ansible-playbook site.yml -t=skip config"
+    ],
+    "explain": "--tags runs only matching tasks; --skip-tags does the opposite. --limit picks hosts, not tasks.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_tags.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0005",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "In a role, which file holds the tasks that run when the role is applied?",
+    "answers": [
+      "tasks/main.yml",
+      "main.yml",
+      "role.yml",
+      "playbook/main.yml"
+    ],
+    "explain": "Each role directory has its own main.yml: tasks/, handlers/, defaults/, vars/ and meta/. Ansible loads them by that convention.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0006",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does ignore_errors: true do on a task?",
+    "answers": [
+      "The play carries on to the next task even if this one fails",
+      "The task is skipped",
+      "Errors are hidden from the output",
+      "The task is retried until it succeeds"
+    ],
+    "explain": "The failure is still shown, but the host isn't removed from the play. It doesn't help with unreachable hosts.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0007",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does this expression give when port isn't defined?",
+    "code": "{{ port | default(8080) }}",
+    "answers": [
+      "8080",
+      "An error: port is undefined",
+      "An empty string",
+      "0"
+    ],
+    "explain": "The default filter supplies a value for undefined variables instead of failing the task.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html#providing-default-values",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0008",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command creates the standard directory layout for a new role?",
+    "answers": [
+      "ansible-galaxy role init myrole",
+      "ansible-playbook --new-role myrole",
+      "ansible-doc role myrole",
+      "mkdir -p roles/myrole/main"
+    ],
+    "explain": "role init creates tasks, handlers, defaults, vars, templates, files and meta, each with a starter main.yml where it needs one.",
+    "source": "https://docs.ansible.com/ansible/latest/galaxy/dev_guide.html#creating-roles-for-galaxy",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0009",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "Three tasks notify the same handler, and all three report changed. How many times does the handler run?",
+    "answers": [
+      "Once, after the tasks in that section have finished",
+      "Three times, straight after each task",
+      "Once, straight after the first task",
+      "Not at all, because it was notified more than once"
+    ],
+    "explain": "Handlers run once, at the end of the section that notified them, however many tasks notified them. A handler is only notified by a task that reports changed.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0010",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "How should a variable be written inside a when condition?",
+    "answers": [
+      "As a bare expression: when: ansible_facts['os_family'] == 'RedHat'",
+      "In braces: when: \"{{ ansible_facts['os_family'] }}\" == 'RedHat'",
+      "With a dollar sign: when: $os_family == 'RedHat'",
+      "In square brackets only: when: [os_family] == 'RedHat'"
+    ],
+    "explain": "when is already a raw Jinja2 expression, so variables are used without {{ }}.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0011",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "Which of these wins if the same variable is set in all of them?",
+    "answers": [
+      "Extra vars passed with -e",
+      "host_vars for the host",
+      "group_vars/all",
+      "The role's defaults/main.yml"
+    ],
+    "explain": "Extra vars always have the highest precedence. Role defaults are second from the bottom (only command-line values, which aren't variables, are lower), which is why they're the place for values meant to be overridden.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_variables.html#understanding-variable-precedence",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0012",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "Which role directory is meant for values that users of the role can easily override?",
+    "answers": [
+      "defaults/",
+      "vars/",
+      "meta/",
+      "files/"
+    ],
+    "explain": "defaults/main.yml has very low precedence, so nearly anything overrides it. vars/main.yml is much higher, for values the role doesn't expect to change.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0013",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "In a block, when do the rescue tasks run?",
+    "answers": [
+      "When a task in the block fails",
+      "Always, after the block finishes",
+      "Only if every task in the block fails",
+      "Only when the play is run with --check"
+    ],
+    "explain": "rescue is like catch: it runs when a block task fails. always runs whatever happened, like finally.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0014",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "Why add changed_when: false to this task?",
+    "code": "- ansible.builtin.command: git -C /opt/app rev-parse HEAD\n  register: rev\n  changed_when: false",
+    "answers": [
+      "It only reads information, so it shouldn't show as a change",
+      "It stops the command running in check mode",
+      "It hides the output from the log",
+      "It makes the task fail if the command changes anything"
+    ],
+    "explain": "command always reports changed, because Ansible can't tell what a command did. changed_when sets the rule yourself; false is right for read-only commands.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html#defining-changed",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0015",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "What does serial: 2 do in a play?",
+    "code": "- hosts: webservers\n  serial: 2",
+    "answers": [
+      "Runs the whole play on 2 hosts at a time, batch by batch",
+      "Runs each task twice",
+      "Limits Ansible to 2 parallel connections for the whole run",
+      "Retries failed tasks twice"
+    ],
+    "explain": "serial is for rolling updates: each batch finishes the play before the next starts, so most of the servers stay up.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html#setting-the-batch-size-with-serial",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0016",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "What does delegate_to: localhost do on a task?",
+    "answers": [
+      "Runs the task on the control node, once for each host in the play",
+      "Runs the task only once, on the first host",
+      "Runs the task on every host with sudo",
+      "Moves the host to the localhost group"
+    ],
+    "explain": "The task runs on the delegated machine, but host variables still come from the host being processed. Add run_once to do it only once.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_delegation.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0017",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "In a role, where does the template module look for src: nginx.conf.j2 first?",
+    "answers": [
+      "The role's templates/ directory",
+      "The role's files/ directory",
+      "The current working directory",
+      "/etc/ansible/templates"
+    ],
+    "explain": "Inside a role, template looks in templates/ and copy looks in files/, so a bare file name is enough.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0018",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "Which option lists every task a playbook would run, without running anything?",
+    "answers": [
+      "ansible-playbook site.yml --list-tasks",
+      "ansible-playbook site.yml --check",
+      "ansible-playbook site.yml --step",
+      "ansible-playbook site.yml --syntax-check"
+    ],
+    "explain": "--list-tasks prints them per play (with tags). --check still connects and evaluates each task; --step asks before each one.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0019",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "Why set no_log: true on a task?",
+    "answers": [
+      "To keep sensitive values like passwords out of the output and logs",
+      "To stop the task writing to syslog on the managed node",
+      "To make the task run faster",
+      "To skip the task in check mode"
+    ],
+    "explain": "no_log hides the task's arguments and results, even with -vvv. Use it on tasks that handle secrets.",
+    "source": "https://docs.ansible.com/ansible/latest/reference_appendices/faq.html#how-do-i-keep-secret-data-in-my-playbook",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0020",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "What does lineinfile do with these settings?",
+    "code": "- ansible.builtin.lineinfile:\n    path: /etc/ssh/sshd_config\n    regexp: '^#?PermitRootLogin'\n    line: 'PermitRootLogin no'",
+    "answers": [
+      "Replaces the last line matching the regexp with the new line, or adds it if none match",
+      "Adds the line every time the playbook runs",
+      "Deletes every line matching the regexp",
+      "Replaces the whole file with that one line"
+    ],
+    "explain": "With regexp, the last matching line is replaced; with no match, the line is added at the end. A second run reports ok, so it's idempotent.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/lineinfile_module.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0021",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "What's the difference between import_tasks and include_tasks?",
+    "answers": [
+      "import is static, processed when the playbook is read; include is dynamic, processed when it's reached",
+      "import runs the tasks in parallel; include runs them one by one",
+      "import works only in roles; include only in playbooks",
+      "There's no difference: import is the older name"
+    ],
+    "explain": "Because imports happen up front, tags and when on an import apply to every task inside, and --list-tasks sees them. Includes can use loops and variables known only at run time.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0022",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "How do you make notified handlers run straight away, in the middle of a play?",
+    "answers": [
+      "Add a task: - ansible.builtin.meta: flush_handlers",
+      "Set handlers: immediate on the play",
+      "Add notify: now to the task",
+      "Run ansible-playbook with --flush"
+    ],
+    "explain": "meta: flush_handlers runs every handler notified so far at that point, instead of waiting for the end of the section.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html#controlling-when-handlers-run",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0023",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "Two tasks notify restart web stack, and two handlers both run. What makes that work?",
+    "code": "handlers:\n  - name: restart nginx\n    ansible.builtin.service: { name: nginx, state: restarted }\n    listen: restart web stack\n  - name: restart php-fpm\n    ansible.builtin.service: { name: php-fpm, state: restarted }\n    listen: restart web stack",
+    "answers": [
+      "listen: each handler subscribes to the same topic, so one notify triggers both",
+      "Handler names are matched by prefix",
+      "Ansible runs every handler in the play when any is notified",
+      "notify accepts a regular expression"
+    ],
+    "explain": "listen gives handlers a shared topic to subscribe to, so tasks can notify the topic instead of naming each handler.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html#naming-handlers",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0024",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "You nest loops by looping over include_tasks, and the inner file loops too. Why set loop_control: loop_var?",
+    "answers": [
+      "So the inner loop's item doesn't clash with the outer loop's",
+      "So the loop runs in parallel",
+      "So Ansible can loop over more than 100 items",
+      "So the loop variable is kept after the play ends"
+    ],
+    "explain": "Both loops would use item by default, so the inner loop would overwrite the outer one's item. Ansible fails the task when it finds the loop variable already in use. Rename one with loop_var.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_loops.html",
+    "reviewed": true
+  },
+  {
+    "id": "pb-0025",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "A task is tagged always. When does it not run?",
+    "answers": [
+      "Only when you skip it: --skip-tags always, or --skip-tags with another of its tags",
+      "Whenever you use --tags with any other tag",
+      "In check mode",
+      "When the host is in the always group"
+    ],
+    "explain": "Tasks tagged always run even when you pick other tags with --tags. Only skipping the always tag itself (or the task's other tags) leaves them out.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_tags.html#special-tags",
+    "reviewed": true
+  }
+]

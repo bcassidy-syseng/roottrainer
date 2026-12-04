@@ -1,0 +1,389 @@
+[
+  {
+    "id": "adm-0001",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "After this command, who can do what with report.txt?",
+    "code": "chmod 640 report.txt",
+    "answers": [
+      "Owner reads and writes, group reads, others have no access",
+      "Owner reads, writes and runs it; group reads; others read",
+      "Owner reads and writes; group and others read",
+      "Everyone reads; only the owner writes"
+    ],
+    "explain": "Each digit is read (4) + write (2) + execute (1), for owner, group and others in that order: 6 = rw-, 4 = r--, 0 = ---.",
+    "source": "https://man7.org/linux/man-pages/man1/chmod.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0002",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command gives the file's owner permission to run deploy.sh, leaving everything else as it is?",
+    "answers": [
+      "chmod u+x deploy.sh",
+      "chmod 700 deploy.sh",
+      "chmod a+x deploy.sh",
+      "chown +x deploy.sh"
+    ],
+    "explain": "Symbolic mode changes only what you name: u is the owner, +x adds execute. A number like 700 replaces every permission, and a+x adds it for everyone.",
+    "source": "https://man7.org/linux/man-pages/man1/chmod.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0003",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Where are local users' hashed passwords stored on a modern Linux system?",
+    "answers": [
+      "/etc/shadow",
+      "/etc/passwd",
+      "/etc/group",
+      "/etc/login.defs"
+    ],
+    "explain": "/etc/passwd is readable by everyone, so the hashes moved to /etc/shadow, which only root can read. The x in passwd's second field points there.",
+    "source": "https://man7.org/linux/man-pages/man5/shadow.5.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0004",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows only the sshd unit's logs?",
+    "answers": [
+      "journalctl -u sshd",
+      "journalctl -k sshd",
+      "systemctl log sshd",
+      "dmesg -u sshd"
+    ],
+    "explain": "-u (--unit) filters by systemd unit; add -f to follow new lines. -k shows kernel messages only.",
+    "source": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0005",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows free space on each mounted filesystem?",
+    "answers": [
+      "df -h",
+      "du -sh /",
+      "lsblk -f",
+      "free -h"
+    ],
+    "explain": "df reports filesystem usage and free space; -h makes the sizes readable. free is memory, not disk.",
+    "source": "https://man7.org/linux/man-pages/man1/df.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0006",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "In a crontab, when does this run?",
+    "code": "*/15 * * * * /usr/local/bin/sync.sh",
+    "answers": [
+      "Every 15 minutes",
+      "At 15 minutes past every hour",
+      "Every 15 hours",
+      "On the 15th of every month"
+    ],
+    "explain": "The fields are minute, hour, day of month, month and day of week. */15 in the minute field means every 15th minute: :00, :15, :30, :45.",
+    "source": "https://man7.org/linux/man-pages/man5/crontab.5.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0007",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "On the server, which file lists the public keys allowed to log in as a user over SSH?",
+    "answers": [
+      "~/.ssh/authorized_keys",
+      "~/.ssh/known_hosts",
+      "~/.ssh/id_ed25519.pub",
+      "/etc/ssh/ssh_config"
+    ],
+    "explain": "sshd checks the target user's ~/.ssh/authorized_keys by default. known_hosts is the client's list of server keys, and ssh_config is client settings.",
+    "source": "https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0008",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows the IP addresses on every network interface?",
+    "answers": [
+      "ip addr",
+      "ip route",
+      "ss -a",
+      "hostname -f"
+    ],
+    "explain": "ip addr (or ip a) lists each interface and its addresses, replacing the older ifconfig. ip route shows the routing table.",
+    "source": "https://man7.org/linux/man-pages/man8/ip-address.8.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0009",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "With this umask, what permissions do newly created files and directories get?",
+    "code": "umask 022",
+    "answers": [
+      "Files 644, directories 755",
+      "Files 755, directories 755",
+      "Files 022, directories 022",
+      "Files 600, directories 700"
+    ],
+    "explain": "The umask removes bits from the default 666 for files and 777 for directories: 666 − 022 = 644, 777 − 022 = 755.",
+    "source": "https://man7.org/linux/man-pages/man2/umask.2.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0010",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "Why does this command need -a?",
+    "code": "usermod -aG docker alice",
+    "answers": [
+      "Without -a, alice's supplementary groups are replaced by just docker",
+      "Without -a, the docker group would be created",
+      "-a applies the change to all users named alice",
+      "-a makes the change take effect without logging out"
+    ],
+    "explain": "-G alone sets the complete list of supplementary groups. -a appends instead. Either way, alice has to log in again to get the new group.",
+    "source": "https://man7.org/linux/man-pages/man8/usermod.8.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0011",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "Why edit sudoers with visudo instead of a normal editor?",
+    "answers": [
+      "It locks the file and checks the syntax before saving, so a typo can't lock everyone out of sudo",
+      "It's the only editor that can open files owned by root",
+      "It encrypts the file after editing",
+      "It automatically restarts the sudo service"
+    ],
+    "explain": "A syntax error in sudoers can break sudo entirely. visudo refuses to save a broken file and stops two people editing it at once.",
+    "source": "https://man7.org/linux/man-pages/man8/visudo.8.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0012",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "What does this do?",
+    "code": "systemctl enable nginx",
+    "answers": [
+      "Sets nginx to start at boot, without starting it now",
+      "Starts nginx now and at every boot",
+      "Starts nginx now, but not at boot",
+      "Allows nginx through the firewall"
+    ],
+    "explain": "enable creates the symlinks that start the unit at boot. Add --now to start it straight away as well.",
+    "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0013",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "You've edited a unit file under /etc/systemd/system. What do you run before restarting the service?",
+    "answers": [
+      "systemctl daemon-reload",
+      "systemctl reset-failed",
+      "systemctl reload-or-restart --all",
+      "systemctl reenable --now"
+    ],
+    "explain": "daemon-reload makes systemd re-read unit files. Without it, systemd keeps using the old definition and warns that the file changed on disk.",
+    "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0014",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "What does this show?",
+    "code": "journalctl -b -1",
+    "answers": [
+      "Logs from the previous boot",
+      "The last log line only",
+      "Logs from one hour ago",
+      "Logs at error priority and above"
+    ],
+    "explain": "-b picks a boot: 0 is the current one, -1 the one before. It needs a persistent journal (/var/log/journal) to see earlier boots.",
+    "source": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0015",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "Which command lists listening TCP ports with the process that owns each one?",
+    "answers": [
+      "ss -tlnp",
+      "ip route show",
+      "netstat -r",
+      "lsof -d"
+    ],
+    "explain": "ss -t is TCP, -l listening, -n numeric (no name lookups) and -p the process. It needs root to show other users' processes.",
+    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0016",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "What signal does kill send when you don't name one?",
+    "code": "kill 4021",
+    "answers": [
+      "SIGTERM, asking the process to exit cleanly",
+      "SIGKILL, which can't be caught",
+      "SIGHUP, asking it to reload",
+      "SIGSTOP, pausing it"
+    ],
+    "explain": "The default is SIGTERM (15), which a program can catch to clean up. SIGKILL (9) can't be caught or ignored, so use it last.",
+    "source": "https://man7.org/linux/man-pages/man1/kill.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0017",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "On RHEL 9, which command finds the package that provides /usr/bin/dig?",
+    "answers": [
+      "dnf provides /usr/bin/dig",
+      "dnf search /usr/bin/dig",
+      "rpm -qa dig",
+      "dnf info dig"
+    ],
+    "explain": "dnf provides (also whatprovides) searches the repositories for the package containing a file. On RHEL it's bind-utils.",
+    "source": "https://dnf.readthedocs.io/en/latest/command_ref.html#provides-command-label",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0018",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "In a crontab, when does this run?",
+    "code": "0 2 * * 1-5 /usr/local/bin/backup.sh",
+    "answers": [
+      "At 2:00 AM, Monday to Friday",
+      "At 2:00 AM on the 1st to 5th of each month",
+      "Every 2 hours on weekdays",
+      "At 12:02 AM, Monday to Friday"
+    ],
+    "explain": "Minute 0, hour 2, any day of month, any month, and day of week 1–5 (0 and 7 are Sunday).",
+    "source": "https://man7.org/linux/man-pages/man5/crontab.5.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0019",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "What does chown -R do here?",
+    "code": "chown -R www-data:www-data /var/www/site",
+    "answers": [
+      "Sets the owner and group of the directory and everything inside it",
+      "Sets only the directory's owner, not the files inside",
+      "Copies the directory to the www-data user's home",
+      "Makes www-data an administrator of the site"
+    ],
+    "explain": "user:group sets both at once, and -R recurses through the whole tree.",
+    "source": "https://man7.org/linux/man-pages/man1/chown.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0020",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "What does the setgid bit do on a directory?",
+    "code": "chmod g+s /srv/shared",
+    "answers": [
+      "New files and folders created inside get the directory's group",
+      "Only the group can delete files inside",
+      "Files run inside it run as the group",
+      "The directory can't be renamed"
+    ],
+    "explain": "On a directory, setgid makes new entries inherit its group (and new subdirectories inherit setgid), which is how shared team folders keep one group.",
+    "source": "https://www.gnu.org/software/coreutils/manual/html_node/Directory-Setuid-and-Setgid.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0021",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "Why does /tmp have the sticky bit set?",
+    "code": "drwxrwxrwt  /tmp",
+    "answers": [
+      "Everyone can create files, but only the file's owner, the directory's owner or root can delete or rename it",
+      "Files in it are kept across reboots",
+      "Files in it are deleted after ten days",
+      "Only root can list its contents"
+    ],
+    "explain": "On a world-writable directory, the sticky bit (the t) stops users deleting each other's files.",
+    "source": "https://man7.org/linux/man-pages/man7/inode.7.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0022",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "In /etc/fstab, what does the nofail option do?",
+    "code": "/dev/sdb1  /data  xfs  defaults,nofail  0 2",
+    "answers": [
+      "Boot carries on even if this device can't be mounted",
+      "The filesystem is checked for errors at every boot",
+      "The mount can never fail because errors are ignored",
+      "The device is mounted read-only if it has errors"
+    ],
+    "explain": "Without nofail, a missing disk can drop the system into emergency mode at boot. With it, systemd doesn't make boot wait on this mount succeeding.",
+    "source": "https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0023",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "What does it mean when systemctl shows a unit as masked?",
+    "answers": [
+      "It's linked to /dev/null, so it can't be started at all, even by hand",
+      "It's disabled at boot but can still be started by hand",
+      "It failed its last start and is waiting to retry",
+      "It's hidden from systemctl list-units"
+    ],
+    "explain": "mask is stronger than disable: nothing can start the unit until you run systemctl unmask.",
+    "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0024",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "What does setenforce 0 do on a system where SELinux is enforcing?",
+    "answers": [
+      "Switches SELinux to permissive mode until the next reboot or until it's set back",
+      "Disables SELinux permanently",
+      "Turns SELinux off and relabels the filesystem",
+      "Blocks all access that isn't explicitly allowed"
+    ],
+    "explain": "In permissive mode SELinux logs denials but doesn't block them. The mode at boot comes from /etc/selinux/config.",
+    "source": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/changing-selinux-states-and-modes_using-selinux",
+    "reviewed": true
+  },
+  {
+    "id": "adm-0025",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "In free -h, what's the difference between the free and available columns?",
+    "answers": [
+      "available estimates what new programs can use, including cache the kernel can reclaim",
+      "available is swap space; free is RAM",
+      "free includes the cache; available doesn't",
+      "They're the same number, rounded differently"
+    ],
+    "explain": "Linux uses idle memory for the page cache, so free looks low on a healthy system. available is the better guide to how much memory is really left.",
+    "source": "https://man7.org/linux/man-pages/man1/free.1.html",
+    "reviewed": true
+  }
+]

@@ -1,0 +1,383 @@
+[
+  {
+    "id": "ans-0001",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Ansible is agentless. What does a Linux managed node normally need so Ansible can manage it?",
+    "answers": [
+      "SSH access and Python",
+      "The Ansible agent running as a service",
+      "Ansible installed on the node itself",
+      "An open port for the Ansible web API"
+    ],
+    "explain": "Ansible connects over SSH, copies small Python modules across, runs them and removes them. Nothing stays running on the node.",
+    "source": "https://docs.ansible.com/ansible/latest/getting_started/index.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0002",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Where does Ansible look for its inventory if you don't tell it otherwise?",
+    "answers": [
+      "/etc/ansible/hosts",
+      "~/.ansible/inventory",
+      "./hosts.yml",
+      "/etc/hosts"
+    ],
+    "explain": "/etc/ansible/hosts is the default. Most projects set inventory in ansible.cfg or pass -i instead.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0003",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does this ad-hoc command actually test?",
+    "code": "ansible all -m ansible.builtin.ping",
+    "answers": [
+      "That Ansible can log in to each host and run Python there",
+      "That each host answers ICMP ping",
+      "That each host can reach the internet",
+      "That DNS resolves each host's name"
+    ],
+    "explain": "The ping module isn't ICMP: it logs in, runs a tiny module and expects pong back, so it proves SSH and Python both work.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/ping_module.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0004",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which command shows the documentation and examples for the copy module, right in the terminal?",
+    "answers": [
+      "ansible-doc ansible.builtin.copy",
+      "ansible-galaxy info copy",
+      "ansible copy --help",
+      "man ansible-copy"
+    ],
+    "explain": "ansible-doc reads the documentation built into each module. ansible-doc -l lists every module you have installed.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-doc.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0005",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "In Ansible, what does idempotent mean?",
+    "answers": [
+      "Running the same playbook again changes nothing if the system is already in the desired state",
+      "Every task runs on all hosts at exactly the same time",
+      "A failed task is retried until it succeeds",
+      "The playbook can only be run once per host"
+    ],
+    "explain": "Most modules check the current state first and only act if it differs, so a second run should report ok, not changed.",
+    "source": "https://docs.ansible.com/ansible/latest/reference_appendices/glossary.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0006",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which command-line flag runs tasks with privilege escalation (sudo by default)?",
+    "answers": [
+      "-b (--become)",
+      "-s (--sudo)",
+      "-u root",
+      "-K"
+    ],
+    "explain": "-b turns on become, using sudo unless you choose another method. -K (--ask-become-pass) only asks for the password; it doesn't turn become on.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0007",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Where would you put variables that apply to every host in the webservers group?",
+    "answers": [
+      "group_vars/webservers.yml",
+      "host_vars/webservers.yml",
+      "vars/webservers.yml",
+      "inventory/webservers.vars"
+    ],
+    "explain": "group_vars/<group> (a file or a directory) next to the inventory or the playbook holds a group's variables. host_vars/<host> is for one host.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#organizing-host-and-group-variables",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0008",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does this ad-hoc command do?",
+    "code": "ansible webservers -m ansible.builtin.service -a \"name=httpd state=restarted\" -b",
+    "answers": [
+      "Restarts httpd, with sudo, on every host in the webservers group",
+      "Installs httpd on the webservers group",
+      "Shows whether httpd is running, without changing anything",
+      "Restarts httpd on the control node only"
+    ],
+    "explain": "-m picks the module, -a passes its arguments and -b uses become. state=restarted always restarts, so it reports changed every time.",
+    "source": "https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0009",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module deletes a file when used with state: absent?",
+    "answers": [
+      "ansible.builtin.file",
+      "ansible.builtin.copy",
+      "ansible.builtin.stat",
+      "ansible.builtin.lineinfile"
+    ],
+    "explain": "file with state: absent removes a file, link or whole directory tree. If the path is already gone, it reports ok.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0010",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Why would you use the shell module instead of the command module?",
+    "answers": [
+      "You need pipes, redirection, or shell operators like ; and &&",
+      "You need the command to run with sudo",
+      "You need the task to be idempotent",
+      "You need the command to run on Windows"
+    ],
+    "explain": "command runs the program directly, with no shell, so |, <, >, ; and & don't work. (Since ansible-core 2.16 it does expand variables like $HOME itself.) No shell is also why command is the safer default.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0011",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What does :children mean in this INI inventory?",
+    "code": "[prod:children]\nwebservers\ndbservers",
+    "answers": [
+      "prod is a group made of the webservers and dbservers groups",
+      "webservers and dbservers are hosts in the prod group",
+      "prod's variables are copied down to the hosts",
+      "prod runs after webservers and dbservers"
+    ],
+    "explain": ":children lists groups, not hosts. Every host in webservers and dbservers is also in prod.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0012",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Which module gathers facts like ansible_facts['distribution'] at the start of a play?",
+    "answers": [
+      "ansible.builtin.setup",
+      "ansible.builtin.gather",
+      "ansible.builtin.facts",
+      "ansible.builtin.debug"
+    ],
+    "explain": "setup runs automatically unless the play sets gather_facts: false. You can run it ad hoc too: ansible host -m setup.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/setup_module.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0013",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "ANSIBLE_CONFIG isn't set. Both ./ansible.cfg and ~/.ansible.cfg exist. Which one does Ansible use?",
+    "answers": [
+      "./ansible.cfg, in the current directory",
+      "~/.ansible.cfg, in your home directory",
+      "Both, merged together",
+      "/etc/ansible/ansible.cfg"
+    ],
+    "explain": "The search order is ANSIBLE_CONFIG, ./ansible.cfg, ~/.ansible.cfg, then /etc/ansible/ansible.cfg, and the first one found wins: they're never merged. A world-writable current directory is skipped for safety.",
+    "source": "https://docs.ansible.com/ansible/latest/reference_appendices/config.html#the-configuration-file",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0014",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Which command draws your inventory as a tree of groups and hosts?",
+    "answers": [
+      "ansible-inventory --graph",
+      "ansible-inventory --tree",
+      "ansible all --list-groups",
+      "ansible-doc --inventory"
+    ],
+    "explain": "--graph shows the group hierarchy; --list prints everything as JSON, including variables. ansible all --list-hosts lists the matching hosts.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-inventory.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0015",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Which hosts does this pattern target?",
+    "code": "ansible 'webservers:!staging' -m ansible.builtin.ping",
+    "answers": [
+      "Hosts in webservers that aren't in staging",
+      "Hosts in either webservers or staging",
+      "Hosts in both webservers and staging",
+      "Every host except webservers and staging"
+    ],
+    "explain": "! excludes, & intersects, and : (or a comma) adds. The single quotes stop bash interpreting the !.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_patterns.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0016",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What does --check do when you run a playbook?",
+    "answers": [
+      "Reports what would change without changing anything, for modules that support check mode",
+      "Checks the YAML syntax and stops",
+      "Runs the playbook, then checks it a second time",
+      "Checks every host can be reached before starting"
+    ],
+    "explain": "Check mode is a dry run. Modules that don't support it report nothing and do nothing; command and shell only support it when given creates or removes. --syntax-check is the YAML check.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0017",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What does --diff add to a playbook run?",
+    "answers": [
+      "Before-and-after differences for files and templates that change",
+      "The differences between two inventories",
+      "A comparison with the last run's output",
+      "Which hosts differ from the rest of their group"
+    ],
+    "explain": "--diff shows what would change in files, and it pairs well with --check to preview a change safely.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html#using-diff-mode",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0018",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "In ansible.builtin.copy, what is ansible.builtin?",
+    "answers": [
+      "The collection the copy module comes from",
+      "The Python package you install with pip",
+      "The role that provides the copy module",
+      "The directory the module is copied to on the node"
+    ],
+    "explain": "This is a fully qualified collection name: namespace.collection.module. The docs recommend always using FQCNs, so it's clear exactly which collection's module runs.",
+    "source": "https://docs.ansible.com/ansible/latest/collections_guide/collections_using_playbooks.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0019",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Which command installs the community.general collection?",
+    "answers": [
+      "ansible-galaxy collection install community.general",
+      "pip install community.general",
+      "ansible-galaxy role install community.general",
+      "ansible-playbook --install community.general"
+    ],
+    "explain": "Collections come from Ansible Galaxy (or Automation Hub) through ansible-galaxy collection install. You can list them in a requirements.yml too.",
+    "source": "https://docs.ansible.com/ansible/latest/collections_guide/collections_installing.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0020",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What is ansible_host used for in an inventory?",
+    "code": "web1 ansible_host=10.0.4.21",
+    "answers": [
+      "The address to connect to, when the inventory name is just a label",
+      "The name Ansible writes into /etc/hostname",
+      "The control node's own address",
+      "The host that runs delegated tasks"
+    ],
+    "explain": "The inventory name (web1) is what you target and see in output; ansible_host is where Ansible actually connects.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#connecting-to-hosts-behavioral-inventory-parameters",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0021",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "By default, how many hosts does Ansible work on at once, and how do you change that?",
+    "answers": [
+      "5, changed with -f (--forks)",
+      "1, changed with serial",
+      "All of them, changed with --limit",
+      "10, changed with strategy: free"
+    ],
+    "explain": "The forks setting defaults to 5 parallel processes. Raise it with -f or forks in ansible.cfg if the control node can cope.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0022",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "How does creates make this command task idempotent?",
+    "code": "- ansible.builtin.command: /opt/app/install.sh\n  args:\n    creates: /opt/app/.installed",
+    "answers": [
+      "The task is skipped if /opt/app/.installed already exists",
+      "Ansible creates /opt/app/.installed after the script runs",
+      "The task fails if /opt/app/.installed doesn't exist",
+      "Ansible runs the script only in check mode"
+    ],
+    "explain": "command can't tell whether a script already ran, so creates (or removes) gives it a file to check. The script itself has to make that file.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0023",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "What's the difference between the copy and template modules?",
+    "answers": [
+      "template renders Jinja2 variables on the control node first; copy sends the file as it is",
+      "template only works on text files; copy only on binary files",
+      "copy can set permissions; template can't",
+      "template copies from the managed node; copy copies to it"
+    ],
+    "explain": "template fills in {{ variables }} and logic, then copies the result. Both can set owner, group and mode.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0024",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "When does Ansible ignore an ansible.cfg in the current directory?",
+    "answers": [
+      "When the directory is world-writable",
+      "When the file is larger than 1 MB",
+      "When ~/.ansible.cfg also exists",
+      "When you run ansible-playbook as root"
+    ],
+    "explain": "Anyone could drop a config file into a world-writable directory, so Ansible won't load one from there. Set ANSIBLE_CONFIG to use it deliberately.",
+    "source": "https://docs.ansible.com/ansible/latest/reference_appendices/config.html#avoiding-security-risks-with-ansible-cfg-in-the-current-directory",
+    "reviewed": true
+  },
+  {
+    "id": "ans-0025",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "Which pattern targets only the hosts that are in both webservers and staging?",
+    "answers": [
+      "webservers:&staging",
+      "webservers:staging",
+      "webservers:!staging",
+      "webservers,staging"
+    ],
+    "explain": "& is intersection. A plain : or comma is a union, so webservers:staging targets hosts in either group.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_patterns.html",
+    "reviewed": true
+  }
+]
