@@ -3,7 +3,8 @@ import { Hub, easternDay } from './hub.js';
 import { POOL, BANK } from './questions.js';
 import { Accounts, sessionCookie, readCookie, expiredCookie, sameKey } from './accounts.js';
 
-export const BUILD = 'roottrainer-0.1';
+// Not exported: workerd treats every named export of the entry module as an entrypoint (class or handler only).
+const BUILD = 'roottrainer-0.1';
 export class TriviaHub extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
