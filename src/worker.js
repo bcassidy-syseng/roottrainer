@@ -54,6 +54,12 @@ export default {
 };
 async function route(request, env, url) {
   const p = url.pathname;
+  if (p.startsWith('/api/') && request.method === 'POST') {
+    const size=Number(request.headers.get('Content-Length')||0);
+    if(size>16384)return json({error:'Request too large.'},413);
+    const type=request.headers.get('Content-Type')||'';
+    if(size>0&&!type.startsWith('application/json'))return json({error:'Expected JSON.'},415);
+  }
   if (p === '/api/health') return json({ ok: true, build: BUILD, bank: BANK, questions: Object.fromEntries(Object.entries(POOL.byCategory).map(([k, v]) => [k, v.length])) });
   if (!p.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: 'Not found' }, 404);
   if (request.method !== 'GET' && (request.method !== 'POST' || request.headers.get('Origin') !== url.origin)) return json({error:'Invalid request origin or method.'},403);
@@ -88,6 +94,7 @@ async function route(request, env, url) {
     return json({ error: 'Not found' }, 404);
   }
 
+  if(!token) return json({error:'Sign in to RootTrainer.',signIn:true},401);
   const me=await auth('/auth/session',{token});
   if (!me.ok) return json({error:'Sign in to RootTrainer.',signIn:true},401);
   if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,name:me.name,team:me.team});
