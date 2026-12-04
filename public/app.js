@@ -162,7 +162,13 @@ const PRESTIGE_MOTIFS = {
   "ansible-core": { "color": "#e3a9a9", "label": "Ansible Fundamentals",
     "art": "<circle cx=\"50\" cy=\"31\" r=\"6\"/><circle cx=\"30\" cy=\"64\" r=\"5\"/><circle cx=\"50\" cy=\"64\" r=\"5\"/><circle cx=\"70\" cy=\"64\" r=\"5\"/><path d=\"M50 37V59M46 36 33 60M54 36 67 60\"/>" },
   "ansible-playbooks": { "color": "#a9d3a0", "label": "Ansible Playbooks & Roles",
-    "art": "<rect x=\"31\" y=\"25\" width=\"38\" height=\"47\" rx=\"3\"/><path d=\"M37 37 40 40 45 34M49 37H62M37 49 40 52 45 46M49 49H62M37 61 40 64 45 58M49 61H62\"/>" }
+    "art": "<rect x=\"31\" y=\"25\" width=\"38\" height=\"47\" rx=\"3\"/><path d=\"M37 37 40 40 45 34M49 37H62M37 49 40 52 45 46M49 49H62M37 61 40 64 45 58M49 61H62\"/>" },
+  "networking-dns": { "color": "#9ccbf2", "label": "Networking & DNS",
+    "art": "<circle cx=\"50\" cy=\"48\" r=\"21\"/><path d=\"M29 48H71M33 37H67M33 59H67M50 27C40 36 40 60 50 69M50 27C60 36 60 60 50 69\"/>" },
+  "incident-response": { "color": "#e9c27f", "label": "Incident Response",
+    "art": "<rect x=\"24\" y=\"29\" width=\"52\" height=\"37\" rx=\"4\"/><path d=\"M29 51H38L42 41L48 60L53 45L57 51H71M42 72H58\"/>" },
+  "spot-the-bug": { "color": "#cbb6ee", "label": "Spot the Bug",
+    "art": "<circle cx=\"45\" cy=\"44\" r=\"16\"/><path d=\"M57 56 71 70M40 37 34 44 40 51M50 37 56 44 50 51\"/>" }
 };
 const PRESTIGE_NEUTRAL = {"color":"#d8c6a2","art":"<circle cx=\"50\" cy=\"48\" r=\"13\"/><path d=\"M50 39V57M41 48H59\"/>"};
 // [light, mid, dark] per rank. mid is also the badge colour (--pm).

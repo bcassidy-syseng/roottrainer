@@ -1,5 +1,5 @@
 /*
- * The question pool for Work Trivia: Linux and Ansible practice for the Professional role. Curated banks in
+ * RootTrainer's question pool. Curated banks in
  * questions/curated, written with a version note in each question where behaviour differs between
  * versions (GNU coreutils, systemd, ansible-core). Bundled into the Worker, so a round never waits on anything outside.
  *
@@ -15,10 +15,10 @@ import networking_dns from '../questions/curated/networking-dns.json' with { typ
 import incident_response from '../questions/curated/incident-response.json' with { type: 'json' };
 import spot_the_bug from '../questions/curated/spot-the-bug.json' with { type: 'json' };
 export const CATEGORIES = [
-  { id: 'linux-cli', name: 'Linux Command Line', blurb: 'Shell, pipes, find, grep, sed, awk and the everyday tools' },
-  { id: 'linux-admin', name: 'Linux Administration', blurb: 'Permissions, users, systemd, storage, networking and packages' },
-  { id: 'ansible-core', name: 'Ansible Fundamentals', blurb: 'Inventory, modules, ad-hoc commands, facts and configuration' },
-  { id: 'ansible-playbooks', name: 'Ansible Playbooks & Roles', blurb: 'Variables, handlers, loops, templates, roles and Vault' },
+  { id: 'linux-cli', core: true, name: 'Linux Command Line', blurb: 'Shell, pipes, find, grep, sed, awk and the everyday tools' },
+  { id: 'linux-admin', core: true, name: 'Linux Administration', blurb: 'Permissions, users, systemd, storage, networking and packages' },
+  { id: 'ansible-core', core: true, name: 'Ansible Fundamentals', blurb: 'Inventory, modules, ad-hoc commands, facts and configuration' },
+  { id: 'ansible-playbooks', core: true, name: 'Ansible Playbooks & Roles', blurb: 'Variables, handlers, loops, templates, roles and Vault' },
   { id: 'networking-dns', name: 'Networking & DNS', blurb: 'Protocols, addressing, TCP and DNS' },
   { id: 'incident-response', name: 'Incident Response', blurb: 'Diagnose synthetic infrastructure incidents' },
   { id: 'spot-the-bug', name: 'Spot the Bug', blurb: 'Find errors in commands and playbooks' }

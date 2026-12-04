@@ -3,7 +3,7 @@
     "id": "trivia-first-page",
     "group": "journey",
     "name": "First Page",
-    "description": "Complete your first scored Work Trivia round.",
+    "description": "Complete your first scored RootTrainer round.",
     "rarity": "bronze",
     "requiresMode": "core",
     "condition": {
@@ -830,7 +830,7 @@
     "id": "trivia-all-rounder",
     "group": "special",
     "name": "Full Stack",
-    "description": "Correctly answer 25 distinct questions in every category.",
+    "description": "Correctly answer 25 distinct questions in every Linux and Ansible category.",
     "rarity": "silver",
     "requiresMode": "core",
     "condition": {
@@ -846,7 +846,7 @@
     "id": "trivia-polymath",
     "group": "special",
     "name": "Polymath",
-    "description": "Correctly answer 75 distinct questions in every category.",
+    "description": "Correctly answer 75 distinct questions in every Linux and Ansible category.",
     "rarity": "gold",
     "requiresMode": "core",
     "condition": {
@@ -862,7 +862,7 @@
     "id": "trivia-oracle",
     "group": "special",
     "name": "Root Access",
-    "description": "Earn the highest mastery achievement in every category.",
+    "description": "Earn the highest mastery achievement in every Linux and Ansible category.",
     "rarity": "mythic",
     "requiresMode": "core",
     "condition": {
@@ -926,7 +926,7 @@
     "id": "trivia-six-perfect",
     "group": "special",
     "name": "All Systems Green",
-    "description": "Complete a perfect category-only round of at least 10 questions in every category.",
+    "description": "Complete a perfect category-only round of at least 10 questions in every Linux and Ansible category.",
     "rarity": "mythic",
     "requiresMode": "core",
     "condition": {
@@ -943,7 +943,7 @@
     "id": "trivia-every-difficulty",
     "group": "special",
     "name": "Full Spectrum",
-    "description": "Correctly answer 10 distinct questions at each of the three difficulty levels in every category.",
+    "description": "Correctly answer 10 distinct questions at each of the three difficulty levels in every Linux and Ansible category.",
     "rarity": "gold",
     "requiresMode": "core",
     "condition": {
@@ -1041,7 +1041,7 @@
     "id": "trivia-mixed-perfect",
     "group": "skill",
     "name": "Cross-Platform",
-    "description": "Complete a perfect mixed round containing at least one question from every category.",
+    "description": "Complete a perfect mixed round containing at least one question from every Linux and Ansible category.",
     "rarity": "gold",
     "requiresMode": "core",
     "condition": {
@@ -1107,7 +1107,7 @@
     "id": "trivia-balanced-round",
     "group": "skill",
     "name": "Full Coverage",
-    "description": "Answer at least one hard question and at least one question from every category correctly in a single round.",
+    "description": "Answer at least one hard question and at least one question from every Linux and Ansible category correctly in a single round.",
     "rarity": "silver",
     "requiresMode": "core",
     "condition": {
@@ -1156,7 +1156,7 @@
     "id": "trivia-all-recovery",
     "group": "learning",
     "name": "Wisdom from Failure",
-    "description": "Redeem at least five distinct missed questions in every category.",
+    "description": "Redeem at least five distinct missed questions in every Linux and Ansible category.",
     "rarity": "silver",
     "requiresMode": "core",
     "condition": {
@@ -1223,7 +1223,7 @@
     "id": "trivia-practice-breadth",
     "group": "learning",
     "name": "A Curious Mind",
-    "description": "Correctly answer at least 10 distinct questions in Practice in every category.",
+    "description": "Correctly answer at least 10 distinct questions in Practice in every Linux and Ansible category.",
     "rarity": "silver",
     "requiresMode": "practice",
     "condition": {
@@ -1488,7 +1488,7 @@
     "id": "trivia-duel-all-rounder",
     "group": "duel",
     "name": "Master of Arms",
-    "description": "Win a category-only Duel of at least 10 questions in every category.",
+    "description": "Win a category-only Duel of at least 10 questions in every Linux and Ansible category.",
     "rarity": "mythic",
     "requiresMode": "duel",
     "condition": {
@@ -1636,7 +1636,7 @@
     "id": "trivia-survival-six",
     "group": "survival",
     "name": "Across the Fleet",
-    "description": "Correctly answer at least three questions from every category in a single Survival run.",
+    "description": "Correctly answer at least three questions from every Linux and Ansible category in a single Survival run.",
     "rarity": "silver",
     "requiresMode": "survival",
     "condition": {
@@ -1824,7 +1824,7 @@
     "id": "trivia-full-archive",
     "group": "legendary",
     "name": "The Complete Chronicle",
-    "description": "Correctly answer 145 distinct questions in every category.",
+    "description": "Correctly answer 145 distinct questions in every Linux and Ansible category.",
     "rarity": "mythic",
     "requiresMode": "core",
     "condition": {
@@ -1840,7 +1840,7 @@
     "id": "trivia-mythic-shelf",
     "group": "legendary",
     "name": "The Platinum Shelf",
-    "description": "Earn 10 other Platinum Work Trivia achievements.",
+    "description": "Earn 10 other Platinum RootTrainer achievements.",
     "rarity": "mythic",
     "requiresMode": "core",
     "condition": {

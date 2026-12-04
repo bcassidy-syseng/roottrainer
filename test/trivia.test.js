@@ -1,7 +1,7 @@
-// Work Trivia: the pool, solo rounds, code snippets, the Worker's routes and the Professional-role gate.
+// RootTrainer engine: the pool, solo rounds, code snippets.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Hub, ROUND, bonusWindow, BONUS_MIN, BONUS_MAX } from '../src/hub.js';
+import { Hub, ROUND, bonusWindow, BONUS_MIN, BONUS_MAX , easternDay } from '../src/hub.js';
 import { makePool, valid, validCode, CATEGORIES, POOL } from '../src/questions.js';
 import { seeded } from './helpers/seeded.js';
 
@@ -135,7 +135,7 @@ test('code questions: the snippet is sent with the question, gets more reading t
 
 test('a daily cap on rounds', async () => {
   const { hub, storage } = setup();
-  await storage.put('day:' + P + ':' + new Date(1_000_000).toISOString().slice(0, 10), 100);
+  await storage.put('day:' + P + ':' + easternDay(1_000_000), 100);   // the cap follows the Eastern day, like the daily
   assert.match((await hub.start(P, 'Bryan', 'linux-cli')).error, /100 rounds today/);
 });
 

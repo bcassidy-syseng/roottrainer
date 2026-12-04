@@ -25,7 +25,7 @@ const HOUR = 3600e3;
 const isId = id => /^\d{17,20}$/.test(String(id || ''));
 const clean = name => String(name || 'Someone').replace(/[*_~`|>@]/g, '').slice(0, 40);
 const catName = c => (c === 'mixed' ? 'Mixed' : (CATEGORY[c] || {}).name || c);
-const link = id => ({ label: 'Open the duel', url: 'https://nexusplaygroup.com/work/#/duel/' + id });
+const link = id => ({ label: 'Open the duel', url: '/#/duel/' + id });
 
 export const duelMethods = {
   /** Challenge a friend: picks and keeps the questions, and DMs them. */
@@ -35,7 +35,7 @@ export const duelMethods = {
     if (to === player) return { error: 'You can’t duel yourself.' };
     const known = (await this.storage.get('players')) || [];
     const them = known.includes(to) && await this.storage.get('p:' + to);
-    if (!them) return { error: 'They haven’t played Work Trivia yet: duels are for people who have.' };
+    if (!them) return { error: 'They haven’t played RootTrainer yet: duels are for people who have.' };
     if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a topic.' };
     const mine = await this.myDuels(player);
     const open = mine.filter(d => d.status === 'open');
@@ -55,7 +55,7 @@ export const duelMethods = {
     await this.hydrate(duel);
     await this.storage.put('duel:' + id, duel);
     for (const who of [player, to]) await this.storage.put('duels:' + who, [id, ...((await this.storage.get('duels:' + who)) || [])].slice(0, 100));
-    await this.duelDm(to, `⚔️ ${clean(duel.from.name)} challenged you to a Work Trivia duel${prev ? ' (a rematch)' : ''}: ${catName(category)}, 10 questions. You have ${DUEL_HOURS} hours to play.`, link(id));
+    await this.duelDm(to, `⚔️ ${clean(duel.from.name)} challenged you to a RootTrainer duel${prev ? ' (a rematch)' : ''}: ${catName(category)}, 10 questions. You have ${DUEL_HOURS} hours to play.`, link(id));
     return { duel: this.duelView(duel, player) };
   },
 
@@ -198,7 +198,7 @@ export const duelMethods = {
       await this.storage.put('ach:' + me, rec);
       earned[me] = fresh.map(x => shown(x, rec));
       const big = fresh.filter(x => ANNOUNCE.has(x.rarity)), who = me === a ? d.from.name : d.to.name;
-      if (big.length) { try { await this.announce(`🏅 **${clean(who)}** earned ${big.map(x => `**${x.name}**`).join(', ')} in a Work Trivia duel. ${big.length === 1 ? big[0].description : ''}`.trim()); } catch { /* extra */ } }
+      if (big.length) { try { await this.announce(`🏅 **${clean(who)}** earned ${big.map(x => `**${x.name}**`).join(', ')} in a RootTrainer duel. ${big.length === 1 ? big[0].description : ''}`.trim()); } catch { /* extra */ } }
       const p = await this.storage.get('p:' + me);
       if (p) { p.duelRecord = p.duelRecord || { w: 0, l: 0, t: 0 }; p.duelRecord[outcome === 'won' ? 'w' : outcome === 'lost' ? 'l' : 't']++; await this.storage.put('p:' + me, p); }
     }
@@ -208,7 +208,7 @@ export const duelMethods = {
     const waiting = lastToFinish ? (lastToFinish === a ? b : a) : null;
     for (const me of waiting ? [waiting] : [a, b]) {
       const other = me === a ? d.to.name : d.from.name, mine = d.result.scores[me].score, theirs = d.result.scores[me === a ? b : a].score;
-      const head = draw ? `🤝 Your Work Trivia duel with ${clean(other)} is a tie` : winner === me ? `🏆 You won your Work Trivia duel with ${clean(other)}` : `⚔️ ${clean(other)} won your Work Trivia duel`;
+      const head = draw ? `🤝 Your RootTrainer duel with ${clean(other)} is a tie` : winner === me ? `🏆 You won your RootTrainer duel with ${clean(other)}` : `⚔️ ${clean(other)} won your RootTrainer duel`;
       await this.duelDm(me, `${head}: ${mine.toLocaleString('en-US')} to ${theirs.toLocaleString('en-US')}.`, link(d.id));
     }
     return d;

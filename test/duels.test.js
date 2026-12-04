@@ -39,8 +39,8 @@ test('a duel: one set of questions for both, shuffled separately; the other’s 
   const id = made.duel.id;
   assert.equal(made.duel.opponent.name, 'John');
   assert.equal(dms[0].id, B);
-  assert.match(dms[0].text, /Bryan challenged you to a Work Trivia duel: Linux Command Line, 10 questions/);
-  assert.equal(dms[0].button.url, 'https://nexusplaygroup.com/work/#/duel/' + id);
+  assert.match(dms[0].text, /Bryan challenged you to a RootTrainer duel: Linux Command Line, 10 questions/);
+  assert.equal(dms[0].button.url, '/#/duel/' + id);   // RootTrainer's own route, never Nexus
   const a = await playSide(hub, clock, A, id, n => n < 7);
   assert.equal(a.last.done.category, 'duel');
   assert.equal(a.last.done.duel.mine.done, true);
@@ -56,7 +56,7 @@ test('a duel: one set of questions for both, shuffled separately; the other’s 
   assert.equal(last.done.duel.status, 'done');
   assert.equal(last.done.duel.result.outcome, 'won');
   assert.equal((await hub.duel(A, id)).duel.result.outcome, 'lost');
-  assert.ok(dms.some(d => d.id === A && /John won your Work Trivia duel/.test(d.text)), 'the one who was waiting hears how it went');
+  assert.ok(dms.some(d => d.id === A && /John won your RootTrainer duel/.test(d.text)), 'the one who was waiting hears how it went');
   assert.equal(dms.filter(d => d.id === B && /won|tie/.test(d.text)).length, 0, 'John was there: no DM');
   assert.deepEqual(storage.m.get('p:' + B).duelRecord, { w: 1, l: 0, t: 0 });
   assert.deepEqual(storage.m.get('p:' + A).duelRecord, { w: 0, l: 1, t: 0 });
@@ -98,7 +98,7 @@ test('24 hours: if only one played, it expires with no result; if both started, 
 
 test('declining, and the guards: no self-duels, only Trivia players, a cap between two people', async () => {
   const { hub, players, clock } = setup();
-  assert.match((await hub.createDuel(A, 'Bryan', B, 'linux-cli')).error, /haven’t played Work Trivia/);
+  assert.match((await hub.createDuel(A, 'Bryan', B, 'linux-cli')).error, /haven’t played RootTrainer/);
   await players();
   assert.match((await hub.createDuel(A, 'Bryan', A, 'linux-cli')).error, /yourself/);
   assert.match((await hub.createDuel(A, 'Bryan', B, 'nope')).error, /topic/);

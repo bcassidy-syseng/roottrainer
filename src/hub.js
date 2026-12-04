@@ -1,6 +1,5 @@
 /*
- * Work Trivia (Linux and Ansible, for the Professional role): a copy of Nexus Trivia's hub (nexus-trivia/src/hub.js)
- * with the Magic parts taken out. Solo rounds, without Cloudflare: the TriviaHub Durable Object (worker.js) wraps this, and
+ * RootTrainer's game engine (derived from Nexus Trivia's hub, with the Magic and Discord parts taken out). Solo rounds, without Cloudflare: the TriviaHub Durable Object (worker.js) wraps this, and
  * tests drive it with fake storage.
  *
  * A round is 10 questions from one category (or Mixed). The phone gets one question at a time,
@@ -22,7 +21,7 @@
  * dscore:<date> everyone's score so far. Leaderboards: each category's best single round, and
  * Overall (the sum of your best round in each category, so it rewards range, not
  * playing the most). A new top score in a category, and each morning's daily result, are
- * announced (worker.js posts them to Discord when TRIVIA_DISCORD_WEBHOOK is set).
+ * passed to announce() (a no-op in RootTrainer: there is no Discord or webhook).
  *
  * The playful redesign (28 Nov 2026): Practice rounds (category 'practice', from one category or
  * 'missed'): no clock, no points, no boards. Every question you get wrong in a scored round goes
@@ -59,6 +58,8 @@ const clean = name => String(name || 'Someone').replace(/[*_~`|>@]/g, '').slice(
 export const ROUND = 10;
 export const BONUS_MIN = 15, BONUS_MAX = 45, BONUS = 50;
 export const DAILY_ROUNDS = 100;
+/** How far back an unvisited stretch of days is settled. */
+export const SETTLE_DAYS = 14;
 const SEEN = 300, MISSED = 200, PRACTICE_FROM = 'missed';
 /** The daily's mix (1 Dec 2026): 4 easy, 4 medium, 2 hard, when the pool allows. */
 export const DAILY_MIX = { 1: 4, 2: 4, 3: 2 };
@@ -67,7 +68,7 @@ export const DAILY_MIN_TOPIC = 60;
 /** Report DMs to the moderator: at most this many a day, so a burst can't flood them. */
 export const REPORT_DMS_PER_DAY = 30;
 const DUEL_CLOSED = { error: 'That duel has finished.', closed: true, gone: true };
-const DAILY_CLOSED = { error: 'That daily challenge closed at midnight Eastern. Your score so far counts.', closed: true, gone: true };
+const DAILY_CLOSED = { error: 'That daily challenge closed at midnight Eastern. Your score so far stays on that day’s board, but only finished dailies count toward the weekly ranking.', closed: true, gone: true };
 const DAILY_OPEN = { error: 'Finish today’s challenge first: you’re partway through it.', dailyOpen: true };
 export const REPORT_REASONS = { wrong: 'The answer is wrong', unclear: 'The question is unclear', outdated: 'It’s out of date', link: 'The source link is broken or doesn’t back it up', other: 'Something else' };
 
@@ -295,7 +296,7 @@ export class Hub {
     if (await this.dailyOpen(player)) return DAILY_OPEN;
     if (category === 'practice') return this.startPractice(player, name, from, replace);
     if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a category.' };
-    const day = new Date(this.now()).toISOString().slice(0, 10), dayKey = 'day:' + player + ':' + day;
+    const day = easternDay(this.now()), dayKey = 'day:' + player + ':' + day;
     const today = (await this.storage.get(dayKey)) || 0;
     if (today >= DAILY_ROUNDS) return { error: `That’s ${DAILY_ROUNDS} rounds today. More tomorrow!` };
     const ids = await this.pick(player, category);
@@ -424,7 +425,7 @@ export class Hub {
     const key = 'dms:' + easternDay(this.now()), sent = (await this.storage.get(key)) || 0;
     if (sent >= REPORT_DMS_PER_DAY) return;
     await this.storage.put(key, sent + 1);
-    const text = `⚑ New Work Trivia report from ${clean(r.name)}: ${REPORT_REASONS[r.reason]}.\n> ${String(q.q).slice(0, 180)}` +
+    const text = `⚑ New RootTrainer report from ${clean(r.name)}: ${REPORT_REASONS[r.reason]}.\n> ${String(q.q).slice(0, 180)}` +
       (r.note ? `\nNote: “${r.note.slice(0, 200)}”` : '') + `\n(${CATEGORY[q.category] ? CATEGORY[q.category].name : q.category} · ${q.id})`;
     for (const id of to) { try { await this.dm(id, text); } catch { /* the queue still has it */ } }
   }
@@ -663,7 +664,7 @@ export class Hub {
     const big = fresh.filter(d => ANNOUNCE.has(d.rarity));
     if (big.length) {
       const list = big.map(d => `**${d.name}** (${d.rarity === 'mythic' ? 'Platinum' : 'Gold'})`);
-      try { await this.announce(`🏅 **${clean(round.name)}** earned ${big.length > 1 ? 'Work Trivia achievements' : 'a Work Trivia achievement'}: ${names(list)}. ${big.length === 1 ? big[0].description : ''}`.trim()); } catch { /* the post is extra */ }
+      try { await this.announce(`🏅 **${clean(round.name)}** earned ${big.length > 1 ? 'RootTrainer achievements' : 'a RootTrainer achievement'}: ${names(list)}. ${big.length === 1 ? big[0].description : ''}`.trim()); } catch { /* the post is extra */ }
     }
     return fresh.map(d => shown(d, rec));
   }
@@ -777,10 +778,22 @@ export class Hub {
       records: Object.fromEntries(Object.entries(records).map(([k, r]) => [k, { name: r.name, score: r.score, you: r.player === me }])) };
   }
 
-  /** The morning post (once a day, from the Worker's cron): yesterday's daily challenge result. */
+  /**
+   * Settles finished daily challenges (no cron: the Worker calls this on the first request of each Eastern day).
+   * Every unsettled day back to the last settled one is handled, up to SETTLE_DAYS, so a quiet weekend or a
+   * holiday with no visits still credits each day's winner.
+   */
   async morning() {
-    const today = easternDay(this.now()), day = dayBefore(today);
-    if (await this.storage.get('posted:' + day)) return { already: true };
+    const today = easternDay(this.now()), days = [];
+    for (let d = dayBefore(today), i = 0; i < SETTLE_DAYS; i++, d = dayBefore(d)) { if (await this.storage.get('posted:' + d)) break; days.unshift(d); }
+    if (!days.length) return { already: true };
+    let out;
+    for (const d of days) out = await this.settleDay(d);
+    return out;
+  }
+
+  /** One day's result: daily wins counted once (final:), then the announcement (posted:). */
+  async settleDay(day) {
     const board = (await this.dailyBoard(day)).filter(r => r.done || r.n > 0);
     if (!board.length) { await this.storage.put('posted:' + day, true); return { none: true }; }
     const top = board[0];
