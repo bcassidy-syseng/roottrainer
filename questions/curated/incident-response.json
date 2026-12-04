@@ -1,0 +1,189 @@
+[
+  {
+    "id": "incident-response-0001",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "New files fail with no space left. What is exhausted?",
+    "answers": [
+      "Filesystem inodes",
+      "Data block capacity",
+      "System RAM",
+      "Network bandwidth"
+    ],
+    "explain": "df -i reports inode usage; 100% means there are no free inodes on this filesystem.",
+    "source": "https://man7.org/linux/man-pages/man1/df.1.html",
+    "code": "$ df -h /var\nSize Used Avail Use%\n100G 31G 69G 31%\n$ df -i /var\nInodes IUsed IFree IUse%\n655360 655360 0 100%",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0002",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which command is the most relevant next step for service-specific logs?",
+    "answers": [
+      "journalctl -u demo.service",
+      "df -h /var/log",
+      "ss -lntp",
+      "find /tmp -type f"
+    ],
+    "explain": "journalctl -u filters the journal to messages associated with the specified unit.",
+    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "code": "$ systemctl status demo.service\nActive: failed (Result: exit-code)",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0003",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "The application is expected to listen on TCP 8080. What does this listing establish?",
+    "answers": [
+      "No TCP listener on port 8080 is shown",
+      "The application is consuming too much memory",
+      "The firewall is dropping all outbound traffic",
+      "The DNS server returned a name error"
+    ],
+    "explain": "ss -lnt lists listening TCP sockets numerically; the displayed listeners do not include 8080.",
+    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "code": "$ ss -lnt\nState   Local Address:Port\nLISTEN  127.0.0.1:5432\nLISTEN  0.0.0.0:22",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0004",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What does this disk report indicate?",
+    "answers": [
+      "The root filesystem has no reported available blocks",
+      "The machine has no available RAM",
+      "The inode count is at its maximum",
+      "The disk has been remounted as read-only"
+    ],
+    "explain": "df -h reports block space; zero available space indicates no available blocks to ordinary processes.",
+    "source": "https://man7.org/linux/man-pages/man1/df.1.html",
+    "code": "$ df -h /\nFilesystem Size Used Avail Use%\n/dev/vda1   20G  20G    0 100%",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0005",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "A locally running service listens only as shown. Why might a remote client fail to reach it directly?",
+    "answers": [
+      "The listener is bound to loopback",
+      "The TCP port is reserved by DHCP",
+      "The DNS record has no TTL",
+      "The host has exhausted its inode table"
+    ],
+    "explain": "A loopback address accepts local traffic, rather than a direct connection to a non-loopback interface.",
+    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "code": "$ ss -lnt\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:*",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0006",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "One host failed this task, while another continued. Which behavior explains it?",
+    "answers": [
+      "Default failure handling is per host",
+      "Ansible always aborts every host on failure",
+      "Ansible ignored the nonzero status automatically",
+      "The playbook ran only in check mode"
+    ],
+    "explain": "By default a failed task stops execution for that host, not necessarily the other hosts.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "code": "host-a | FAILED! => rc=1\nhost-b | CHANGED",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0007",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "A unit file on disk was edited. Which command tells the service manager to reload unit definitions?",
+    "answers": [
+      "systemctl daemon-reload",
+      "systemctl reset-failed",
+      "journalctl --rotate",
+      "systemctl list-units"
+    ],
+    "explain": "daemon-reload reloads systemd manager configuration and unit definitions; restarting a service is a separate operation.",
+    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0008",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "You need messages for this service from the current boot only. Which command fits?",
+    "answers": [
+      "journalctl -b -u demo.service",
+      "journalctl --list-boots",
+      "systemctl list-unit-files",
+      "journalctl -u demo.service --disk-usage"
+    ],
+    "explain": "Combining -b and -u filters the journal by current boot and unit.",
+    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0009",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "What TCP state indicates the local endpoint received FIN and is waiting for the local application to close?",
+    "answers": [
+      "CLOSE-WAIT",
+      "FIN-WAIT-2",
+      "SYN-SENT",
+      "TIME-WAIT"
+    ],
+    "explain": "CLOSE-WAIT waits for termination from the local application after remote FIN.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc9293",
+    "code": "$ ss -tan\nCLOSE-WAIT 1 0 10.0.0.2:8080 10.0.0.3:52100",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0010",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "A configuration task changed and notified a handler. A subsequent task failed on the same host. Why might the handler not run?",
+    "answers": [
+      "Ansible normally skips pending handlers on a failed host",
+      "Notified handlers always execute before the next task",
+      "All service modules are unsupported in handlers",
+      "A changed task cancels its own notifications"
+    ],
+    "explain": "By default a later failure can prevent previously notified handlers from running on that host.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0011",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "A service unit remains active after editing its file. What distinction matters before applying changes?",
+    "answers": [
+      "Reloading unit definitions is distinct from restarting the service",
+      "Reloading the manager always kills every active service",
+      "A journal rotation automatically applies unit edits",
+      "A reset-failed command always restarts the process"
+    ],
+    "explain": "daemon-reload updates manager configuration; a service restart may be required to apply changed execution settings.",
+    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "reviewed": true
+  },
+  {
+    "id": "incident-response-0012",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "A task inside a block failed, but the rescue task completed. How does Ansible treat the failure for continued execution?",
+    "answers": [
+      "It can continue as if the failure was handled",
+      "It always aborts the entire play across all hosts",
+      "It disables every handler on every remaining host",
+      "It reruns the original failing task automatically"
+    ],
+    "explain": "A successful rescue handles the failed block so the play can continue, subject to other failures.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html",
+    "reviewed": true
+  }
+]

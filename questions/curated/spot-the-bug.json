@@ -1,0 +1,193 @@
+[
+  {
+    "id": "spot-the-bug-0001",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intended search is for literal text a.b. What should change?",
+    "answers": [
+      "Use grep -F",
+      "Add grep -v",
+      "Use grep -c",
+      "Add grep -n"
+    ],
+    "explain": "Without fixed-string mode the dot is a regular-expression wildcard; -F treats the pattern literally.",
+    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "code": "grep 'a.b' app.log",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0002",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The shell expands *.log before find receives it. What fixes the command?",
+    "answers": [
+      "Quote '*.log'",
+      "Remove the -name test",
+      "Replace find with df -h",
+      "Use -type d instead of -name"
+    ],
+    "explain": "Quoting the pattern leaves glob interpretation to find rather than the shell.",
+    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+    "code": "find /var/log -name *.log",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0003",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "Which option makes df show inode counts instead of data blocks?",
+    "answers": [
+      "-i",
+      "-h",
+      "-T",
+      "-P"
+    ],
+    "explain": "The -i option reports inode usage, rather than filesystem block usage.",
+    "source": "https://man7.org/linux/man-pages/man1/df.1.html",
+    "code": "df -h /var",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0004",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The command should list listening TCP sockets, but it omits listening sockets by default. What flag is missing?",
+    "answers": [
+      "-l",
+      "-p",
+      "-n",
+      "-o"
+    ],
+    "explain": "ss -l selects listening sockets; -n requests numeric addresses and ports.",
+    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "code": "ss -tn",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0005",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The desired journal output is only the current boot. Which option should be added?",
+    "answers": [
+      "-b",
+      "--list-boots",
+      "--rotate",
+      "--disk-usage"
+    ],
+    "explain": "The -b filter limits output to a boot, current by default when no offset is provided.",
+    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "code": "journalctl -u demo.service",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0006",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The intent is to find regular files, but the command selects directories. Which change is needed?",
+    "answers": [
+      "Change -type d to -type f",
+      "Change -name to -path",
+      "Add -maxdepth 0",
+      "Use -empty instead of -type"
+    ],
+    "explain": "find -type f matches regular files; -type d selects directories.",
+    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+    "code": "find /tmp -type d -name '*.log'",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0007",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The task should fail when either condition is true. What is wrong with this failed_when list?",
+    "answers": [
+      "List conditions are combined with AND",
+      "Lists are always interpreted as strings",
+      "List conditions are combined with XOR",
+      "Only the first list element is evaluated"
+    ],
+    "explain": "Ansible joins failed_when list entries with implicit AND; use an explicit OR expression for either condition.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "code": "failed_when:\n  - result.rc != 0\n  - \"'ERROR' in result.stdout\"",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0008",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "A task changes a file but the handler never runs because the task does not notify it. Which field is missing?",
+    "answers": [
+      "notify",
+      "register",
+      "delegate_to",
+      "ignore_errors"
+    ],
+    "explain": "The notify field names handlers that should run when a task reports a change.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "code": "- name: Update configuration\n  ansible.builtin.copy:\n    src: demo.conf\n    dest: /etc/demo.conf",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0009",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "This task is explicitly allowed to modify the system even in a global check-mode run. What setting causes it?",
+    "answers": [
+      "check_mode: false",
+      "The command module name",
+      "The use of a task name",
+      "The absence of a register field"
+    ],
+    "explain": "check_mode: false forces normal execution for the task, including during a global check-mode run.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
+    "code": "- name: Run maintenance\n  ansible.builtin.command: /usr/local/bin/maintain\n  check_mode: false",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0010",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "The intent is to trigger a handler only when return code 2 indicates change. Which expression should be added?",
+    "answers": [
+      "changed_when: result.rc == 2",
+      "failed_when: result.rc == 2",
+      "ignore_errors: true",
+      "check_mode: true"
+    ],
+    "explain": "changed_when overrides the task's changed status, which determines whether it notifies handlers.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "code": "- ansible.builtin.command: /usr/local/bin/check\n  register: result\n  failed_when: result.rc not in [0, 2]\n  notify: Refresh",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0011",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "A handler is notified multiple times during one task section. Why should the developer not expect one restart per notification?",
+    "answers": [
+      "Handlers are normally deduplicated before execution",
+      "Every notification runs the handler immediately",
+      "Handlers run only in check mode by default",
+      "Ansible drops all notifications after the first task"
+    ],
+    "explain": "Multiple notifications to the same handler normally result in one execution at the handler flush.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "reviewed": true
+  },
+  {
+    "id": "spot-the-bug-0012",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "The developer expects ignore_errors to handle a host that cannot be contacted. What is the issue?",
+    "answers": [
+      "Unreachable errors need separate handling",
+      "ignore_errors only applies to successful tasks",
+      "ignore_errors automatically retries indefinitely",
+      "The setting forces all hosts to become unreachable"
+    ],
+    "explain": "ignore_errors handles failed task results, not unreachable connection failures; ignore_unreachable addresses that case.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "code": "- name: Check remote service\n  ansible.builtin.command: uptime\n  ignore_errors: true",
+    "reviewed": true
+  }
+]

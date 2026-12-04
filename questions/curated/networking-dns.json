@@ -1,0 +1,182 @@
+[
+  {
+    "id": "networking-dns-0001",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which DNS record maps a name to an IPv4 address?",
+    "answers": [
+      "A",
+      "PTR",
+      "MX",
+      "SOA"
+    ],
+    "explain": "An A resource record contains an IPv4 address.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1035",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0002",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does an MX record identify?",
+    "answers": [
+      "A mail exchanger",
+      "An IPv4 subnet mask",
+      "A DNS cache expiry",
+      "An authoritative zone serial"
+    ],
+    "explain": "MX records identify hosts that exchange mail for a domain.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1035",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0003",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which address belongs to RFC 1918 private space?",
+    "answers": [
+      "172.20.5.2",
+      "172.32.5.2",
+      "192.0.2.1",
+      "198.51.100.5"
+    ],
+    "explain": "The private 172.16.0.0/12 block covers 172.16 through 172.31.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1918",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0004",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which transport offers a reliable, ordered byte stream?",
+    "answers": [
+      "TCP",
+      "UDP",
+      "ICMP echo",
+      "Ethernet broadcast"
+    ],
+    "explain": "TCP provides applications with reliable, in-order stream delivery.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc9293",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0005",
+    "category": "networking-dns",
+    "difficulty": 2,
+    "q": "A cached DNS record has a TTL of 300 seconds when received. What does that value govern?",
+    "answers": [
+      "How long the cached record may be reused",
+      "How many retries a resolver may make",
+      "The maximum DNS response size in bytes",
+      "The time a TCP handshake may take"
+    ],
+    "explain": "The TTL limits how long a resource record can be retained in a cache.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1034",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0006",
+    "category": "networking-dns",
+    "difficulty": 2,
+    "q": "What is the usual first message from a DHCPv4 client acquiring a new lease?",
+    "answers": [
+      "DHCPDISCOVER",
+      "DHCPACK",
+      "DHCPNAK",
+      "DHCPRELEASE"
+    ],
+    "explain": "A client starts discovery to find available DHCP servers.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc2131",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0007",
+    "category": "networking-dns",
+    "difficulty": 2,
+    "q": "What does the DNS response code NXDOMAIN indicate?",
+    "answers": [
+      "The queried name does not exist",
+      "The server timed out during transfer",
+      "The requested record type is unsupported",
+      "The answer has expired in the client cache"
+    ],
+    "explain": "NXDOMAIN is the DNS name error; it is distinct from an existing name without that record type.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1035",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0008",
+    "category": "networking-dns",
+    "difficulty": 2,
+    "q": "Which protocol pair must modern recursive DNS servers support for queries?",
+    "answers": [
+      "TCP and UDP",
+      "TCP and SCTP",
+      "UDP and ICMP",
+      "HTTP and FTP"
+    ],
+    "explain": "RFC 9210 requires recursive DNS servers to support both UDP and TCP queries.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc9210",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0009",
+    "category": "networking-dns",
+    "difficulty": 3,
+    "q": "Which TCP state represents an endpoint that sent FIN and received its acknowledgement but still awaits peer FIN?",
+    "answers": [
+      "FIN-WAIT-2",
+      "CLOSE-WAIT",
+      "SYN-RECEIVED",
+      "TIME-WAIT"
+    ],
+    "explain": "FIN-WAIT-2 waits for the remote connection termination request.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc9293",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0010",
+    "category": "networking-dns",
+    "difficulty": 3,
+    "q": "What does TCP's advertised receive window principally control?",
+    "answers": [
+      "How much data the sender may have outstanding",
+      "The number of DNS servers a host may query",
+      "The minimum delay between TCP connections",
+      "Which port the application chooses at startup"
+    ],
+    "explain": "The advertised receive window implements flow control to protect receiver capacity.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc9293",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0011",
+    "category": "networking-dns",
+    "difficulty": 3,
+    "q": "What does a CNAME record represent?",
+    "answers": [
+      "An alias for a canonical name",
+      "A zone's primary mail exchange host",
+      "A mapping from IPv4 address to subnet",
+      "A signed proof that no names exist"
+    ],
+    "explain": "CNAME identifies the canonical domain name corresponding to an alias.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1034",
+    "reviewed": true
+  },
+  {
+    "id": "networking-dns-0012",
+    "category": "networking-dns",
+    "difficulty": 3,
+    "q": "A DHCP client reaches its T1 renewal time while its lease is still valid. What does it normally attempt first?",
+    "answers": [
+      "Unicast DHCPREQUEST to its server",
+      "Broadcast DHCPDISCOVER for a new address",
+      "Send DHCPDECLINE to all servers",
+      "Delete its address and wait for a new offer"
+    ],
+    "explain": "At T1 the client enters renewal and normally unicasts a DHCPREQUEST to its leasing server.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc2131",
+    "reviewed": true
+  }
+]

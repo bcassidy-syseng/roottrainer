@@ -11,11 +11,17 @@ import linuxAdmin from '../questions/curated/linux-admin.json' with { type: 'jso
 import ansibleCore from '../questions/curated/ansible-core.json' with { type: 'json' };
 import ansiblePlaybooks from '../questions/curated/ansible-playbooks.json' with { type: 'json' };
 
+import networking_dns from '../questions/curated/networking-dns.json' with { type: 'json' };
+import incident_response from '../questions/curated/incident-response.json' with { type: 'json' };
+import spot_the_bug from '../questions/curated/spot-the-bug.json' with { type: 'json' };
 export const CATEGORIES = [
   { id: 'linux-cli', name: 'Linux Command Line', blurb: 'Shell, pipes, find, grep, sed, awk and the everyday tools' },
   { id: 'linux-admin', name: 'Linux Administration', blurb: 'Permissions, users, systemd, storage, networking and packages' },
   { id: 'ansible-core', name: 'Ansible Fundamentals', blurb: 'Inventory, modules, ad-hoc commands, facts and configuration' },
-  { id: 'ansible-playbooks', name: 'Ansible Playbooks & Roles', blurb: 'Variables, handlers, loops, templates, roles and Vault' }
+  { id: 'ansible-playbooks', name: 'Ansible Playbooks & Roles', blurb: 'Variables, handlers, loops, templates, roles and Vault' },
+  { id: 'networking-dns', name: 'Networking & DNS', blurb: 'Protocols, addressing, TCP and DNS' },
+  { id: 'incident-response', name: 'Incident Response', blurb: 'Diagnose synthetic infrastructure incidents' },
+  { id: 'spot-the-bug', name: 'Spot the Bug', blurb: 'Find errors in commands and playbooks' }
 ];
 export const CATEGORY = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
@@ -45,7 +51,7 @@ export function makePool(lists) {
   return { byId, byCategory };
 }
 
-export const POOL = makePool([linuxCli, linuxAdmin, ansibleCore, ansiblePlaybooks]);
+export const POOL = makePool([linuxCli, linuxAdmin, ansibleCore, ansiblePlaybooks, networking_dns, incident_response, spot_the_bug]);
 
 /** A short fingerprint of the question bank (ids and right answers), stamped on each round and daily for the record. */
 export function bankStamp(pool) {
