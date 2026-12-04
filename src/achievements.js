@@ -1,5 +1,5 @@
 /*
- * Work Trivia achievements: Nexus Trivia's 120 definitions (30 Nov 2026), with the Magic categories' own
+ * RootTrainer achievements: Nexus Trivia's 120 definitions (30 Nov 2026), with the Magic categories' own
  * achievements replaced by four for each Work Trivia category and the Magic-flavoured names changed (112 in
  * src/achievements.json). Set up like Dandân's: earned and shown on the round's
  * result, listed on a profile tab, points beside names on the boards, and gold and mythic achievements
@@ -27,12 +27,17 @@
  *   c = round counters (see blank()), daily = { dates, perfect, accurate, hard }, earned = { id: time }.
  */
 import DEFS from './achievements.json' with { type: 'json' };
+import { CATEGORIES } from './questions.js';
 
 export { DEFS };
 export const POINTS = { bronze: 5, silver: 10, gold: 25, mythic: 50 };
 export const ANNOUNCE = new Set(['gold', 'mythic']);
-/** The core categories (every Work Trivia category): the "every category" achievements count these. Named SIX in Nexus Trivia, where there were six. */
-export const SIX = ['linux-cli', 'linux-admin', 'ansible-core', 'ansible-playbooks'];
+/**
+ * The core categories (flagged core in questions.js: the four Linux and Ansible banks). The "every core category"
+ * achievements count these. A new bank joins once it has its own mastery tiers and enough questions to reach them;
+ * otherwise those achievements would become unreachable. (Named SIX in Nexus Trivia, where there were six.)
+ */
+export const SIX = CATEGORIES.filter(c => c.core).map(c => c.id);
 export const LIVE_MODES = new Set(['core', 'daily', 'practice', 'duel']);   // duels from 1 Dec 2026
 export const ROUND_SIZE = 10;
 const DAY_MS = 864e5;

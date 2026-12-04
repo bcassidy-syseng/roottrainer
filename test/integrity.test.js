@@ -102,7 +102,7 @@ test('reports: the moderator gets a DM (when they’ve turned it on), at most a 
   await hub.report(A, 'Bryan', 'linux-cli-2', 'unclear', 'Which Urza?');
   assert.equal(dms.length, 1);
   assert.equal(dms[0][0], MOD);
-  assert.match(dms[0][1], /New Work Trivia report from Bryan: The question is unclear/);
+  assert.match(dms[0][1], /New RootTrainer report from Bryan: The question is unclear/);
   assert.match(dms[0][1], /Which Urza\?/);
   assert.equal(dms[0][1].includes('right linux-cli-2'), false, 'the DM never carries the answer');
   await hub.report(A, 'Bryan', 'linux-cli-2', 'wrong');
