@@ -1,0 +1,224 @@
+/*
+ * Duels (NEX-199, 1 Dec 2026): challenge a friend to the same 10 questions, played whenever suits you
+ * both within 24 hours.
+ *
+ *   - The set is picked once, from questions neither player has seen lately, and kept with the duel
+ *     (a snapshot, like the daily), so both get exactly the same questions. Each player's answers are
+ *     shuffled on their own.
+ *   - Normal feedback for each player. The other player's score stays hidden until you've finished.
+ *   - Scored like any round (100 a right answer plus the speed bonus). Higher score wins; equal is a tie.
+ *   - 24 hours from the challenge: if both have started by then, unfinished rounds count at their score so
+ *     far and the duel is decided; if one never started, it expires with no result.
+ *   - No self-duels; at most 10 open challenges sent at once, and 3 open between the same two people.
+ *   - Duels don't touch topic bests, records or Overall. They have their own won–lost on your stats, and
+ *     the 18 Duel achievements.
+ *   - The challenged player gets a Discord DM; so does whoever finished first, when the result is in.
+ *
+ * Storage: duel:<id> (the duel and both plays), duels:<player> (their duel ids, newest first).
+ * Installed on Hub.prototype by hub.js.
+ */
+import { CATEGORY } from './questions.js';
+import { noteDuel, award, shown, ANNOUNCE } from './achievements.js';
+
+export const DUEL_HOURS = 24, DUEL_MAX_SENT = 10, DUEL_MAX_PAIR = 3, DUEL_LIST = 40;
+const HOUR = 3600e3;
+const isId = id => /^\d{17,20}$/.test(String(id || ''));
+const clean = name => String(name || 'Someone').replace(/[*_~`|>@]/g, '').slice(0, 40);
+const catName = c => (c === 'mixed' ? 'Mixed' : (CATEGORY[c] || {}).name || c);
+const link = id => ({ label: 'Open the duel', url: 'https://nexusplaygroup.com/work/#/duel/' + id });
+
+export const duelMethods = {
+  /** Challenge a friend: picks and keeps the questions, and DMs them. */
+  async createDuel(player, name, to, category, rematchOf) {
+    to = String(to || ''); category = String(category || 'mixed');
+    if (!isId(to)) return { error: 'Pick a friend to challenge.' };
+    if (to === player) return { error: 'You can’t duel yourself.' };
+    const known = (await this.storage.get('players')) || [];
+    const them = known.includes(to) && await this.storage.get('p:' + to);
+    if (!them) return { error: 'They haven’t played Work Trivia yet: duels are for people who have.' };
+    if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a topic.' };
+    const mine = await this.myDuels(player);
+    const open = mine.filter(d => d.status === 'open');
+    if (open.filter(d => d.from.id === player).length >= DUEL_MAX_SENT) return { error: `You have ${DUEL_MAX_SENT} challenges waiting already.` };
+    if (open.filter(d => [d.from.id, d.to.id].includes(to)).length >= DUEL_MAX_PAIR) return { error: 'You two already have a few duels going: finish those first.' };
+    let prev = null;
+    if (rematchOf) {
+      prev = await this.storage.get('duel:' + String(rematchOf));
+      if (!prev || ![prev.from.id, prev.to.id].includes(player) || ![prev.from.id, prev.to.id].includes(to) || prev.status === 'open') prev = null;
+    }
+    const ids = await this.duelPick(player, to, category);
+    if (ids.length < 10) return { error: 'That topic doesn’t have enough questions for a duel yet.', soon: true };
+    const id = 'd' + [...crypto.getRandomValues(new Uint8Array(10))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const now = this.now();
+    const duel = { id, v: 1, from: { id: player, name: String(name || '').slice(0, 40) }, to: { id: to, name: them.name || 'Friend' }, category, created: now, expires: now + DUEL_HOURS * HOUR,
+      ids, order: { [player]: ids.map(() => this.shuffle([0, 1, 2, 3])), [to]: ids.map(() => this.shuffle([0, 1, 2, 3])) }, plays: {}, status: 'open', ...(prev ? { rematchOf: prev.id } : {}) };
+    await this.hydrate(duel);
+    await this.storage.put('duel:' + id, duel);
+    for (const who of [player, to]) await this.storage.put('duels:' + who, [id, ...((await this.storage.get('duels:' + who)) || [])].slice(0, 100));
+    await this.duelDm(to, `⚔️ ${clean(duel.from.name)} challenged you to a Work Trivia duel${prev ? ' (a rematch)' : ''}: ${catName(category)}, 10 questions. You have ${DUEL_HOURS} hours to play.`, link(id));
+    return { duel: this.duelView(duel, player) };
+  },
+
+  /** Ten questions neither player has seen lately, if there are enough (then ones only one has seen, then any). */
+  async duelPick(a, b, category) {
+    const pulled = await this.pulled();
+    const seenA = new Set((await this.storage.get('seen:' + a)) || []), seenB = new Set((await this.storage.get('seen:' + b)) || []);
+    const all = (category === 'mixed' ? Object.values(this.pool.byCategory).flat() : this.pool.byCategory[category] || []).filter(id => !pulled.has(id));
+    const tiers = [all.filter(id => !seenA.has(id) && !seenB.has(id)), all.filter(id => seenA.has(id) !== seenB.has(id)), all.filter(id => seenA.has(id) && seenB.has(id))];
+    let chosen = tiers.flatMap(t => this.shuffle(t));
+    if (category === 'mixed') chosen = this.spread(chosen, this.rng);
+    return chosen.slice(0, 10);
+  },
+
+  /** A player's duels (expired ones settled on the way), newest first. */
+  async myDuels(player) {
+    const out = [];
+    for (const id of ((await this.storage.get('duels:' + player)) || []).slice(0, DUEL_LIST)) {
+      const d = await this.storage.get('duel:' + id);
+      if (d) out.push(await this.settleIfDue(d));
+    }
+    return out;
+  },
+
+  /** The Duels page: my duels and who I could challenge. */
+  async duels(player) {
+    const list = await this.myDuels(player);
+    const known = (await this.storage.get('players')) || [], friends = [];
+    for (const id of known) { if (id === player) continue; const p = await this.storage.get('p:' + id); if (p && p.name) friends.push({ id, name: p.name }); }
+    friends.sort((x, y) => x.name.localeCompare(y.name));
+    const p = (await this.storage.get('p:' + player)) || {};
+    return { duels: list.map(d => this.duelView(d, player)), friends, record: p.duelRecord || { w: 0, l: 0, t: 0 }, hours: DUEL_HOURS };
+  },
+
+  async duel(player, id) {
+    const d = await this.storage.get('duel:' + String(id || ''));
+    if (!d || ![d.from.id, d.to.id].includes(player)) return { error: 'That duel isn’t one of yours.', gone: true };
+    return { duel: this.duelView(await this.settleIfDue(d), player) };
+  },
+
+  /** The challenged player can say no before playing. */
+  async declineDuel(player, id) {
+    const d = await this.storage.get('duel:' + String(id || ''));
+    if (!d || d.to.id !== player) return { error: 'Only the challenged player can decline.' };
+    if (d.status !== 'open' || d.plays[player]) return { error: 'It’s too late to decline this one.' };
+    d.status = 'declined'; d.ended = this.now();
+    await this.storage.put('duel:' + d.id, d);
+    return { duel: this.duelView(d, player) };
+  },
+
+  /** What one player sees of a duel: never the other's score before they've finished themselves. */
+  duelView(d, me) {
+    const you = d.from.id === me ? 'from' : 'to', other = you === 'from' ? d.to : d.from;
+    const mine = d.plays[me] || null, theirs = d.plays[other.id] || null;
+    const reveal = (mine && mine.done) || d.status !== 'open';
+    const side = (p, show) => p ? { started: true, done: !!p.done, n: p.n, ...(show ? { score: p.score, right: p.right } : {}) } : { started: false, done: false, n: 0 };
+    const r = d.result;
+    return { id: d.id, status: d.status, category: d.category, categoryName: catName(d.category), created: d.created, expires: d.expires, you, rematchOf: d.rematchOf || null,
+      opponent: { id: other.id, name: other.name }, mine: side(mine, true), theirs: side(theirs, reveal),
+      ...(r ? { result: { outcome: r.draw ? 'tied' : r.winner === me ? 'won' : 'lost', you: r.scores[me], them: r.scores[other.id] } } : {}),
+      canPlay: d.status === 'open' && !(mine && mine.done) && this.now() < d.expires,
+      canDecline: you === 'to' && d.status === 'open' && !mine };
+  },
+
+  /** Starts (or carries on) my round of a duel. */
+  async startDuel(player, name, duelId, replace) {
+    const d = await this.storage.get('duel:' + String(duelId || ''));
+    if (!d || ![d.from.id, d.to.id].includes(player)) return { error: 'That duel isn’t one of yours.', gone: true };
+    await this.settleIfDue(d);
+    if (d.status !== 'open') return { error: d.status === 'declined' ? 'That duel was declined.' : 'That duel has finished.', closed: true };
+    const mine = d.plays[player];
+    if (mine && mine.done) return { error: 'You’ve played this duel: the result comes when they finish.', played: true };
+    if (mine) return { error: 'You’ve started this duel: carry on with it.', resume: true };
+    const blocked = await this.guardOpen(player, replace);
+    if (blocked) return blocked;
+    const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const round = { id, player, name: String(name || '').slice(0, 40), category: 'duel', duel: d.id, ids: d.ids, qs: d.qs, order: d.order[player], ...(d.bank ? { bank: d.bank } : {}),
+      n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
+    d.plays[player] = { round: id, n: 0, score: 0, right: 0, base: 0, correct: [], started: this.now(), done: false };
+    await this.storage.put('duel:' + d.id, d);
+    await this.storage.put('round:' + id, round);
+    await this.storage.put('open:' + player, id);
+    await this.achRecord(player);
+    await this.storage.put('seen:' + player, [...d.ids, ...((await this.storage.get('seen:' + player)) || [])].slice(0, 300));
+    return { round: id, category: 'duel', total: d.ids.length, question: this.ask(round), duel: this.duelView(d, player) };
+  },
+
+  /** After each answer in a duel round: the duel keeps the running score; the last answer may settle it. */
+  async duelProgress(round, correct, points) {
+    const d = await this.storage.get('duel:' + round.duel);
+    if (!d || !d.plays[round.player]) return null;
+    const p = d.plays[round.player];
+    p.n = round.n; p.score = round.score; p.right = round.right; p.base += correct ? 100 : 0; p.correct.push(!!correct);
+    if (round.n >= round.ids.length) { p.done = true; p.at = this.now(); }
+    await this.storage.put('duel:' + d.id, d);
+    const other = d.from.id === round.player ? d.to.id : d.from.id;
+    if (p.done && d.plays[other] && d.plays[other].done) await this.settle(d, round.player);
+    return d;
+  },
+
+  /** A duel round can't be answered once its duel is over (24 hours passed, or settled): it's cleared. */
+  async closedDuel(round) {
+    if (!round.duel) return false;
+    const d = await this.storage.get('duel:' + round.duel);
+    if (d) await this.settleIfDue(d);
+    if (d && d.status === 'open') return false;
+    await this.storage.delete('round:' + round.id);
+    if ((await this.storage.get('open:' + round.player)) === round.id) await this.storage.delete('open:' + round.player);
+    return true;
+  },
+
+  /** 24 hours up: decided on scores so far if both started; otherwise it expires with no result. */
+  async settleIfDue(d) {
+    if (d.status !== 'open' || this.now() < d.expires) return d;
+    if (d.plays[d.from.id] && d.plays[d.to.id]) await this.settle(d, null);
+    else { d.status = 'expired'; d.ended = this.now(); await this.storage.put('duel:' + d.id, d); }
+    return d;
+  },
+
+  /** The result: both records, achievements for both, and a DM to whoever was waiting. */
+  async settle(d, lastToFinish) {
+    const a = d.from.id, b = d.to.id, pa = d.plays[a], pb = d.plays[b];
+    const draw = pa.score === pb.score, winner = draw ? null : pa.score > pb.score ? a : b;
+    d.status = 'done'; d.ended = this.now();
+    d.result = { draw, winner, scores: { [a]: { score: pa.score, right: pa.right }, [b]: { score: pb.score, right: pb.right } } };
+    await this.storage.put('duel:' + d.id, d);
+    const prev = d.rematchOf ? await this.storage.get('duel:' + d.rematchOf) : null;
+    const earned = {};
+    for (const [me, mp, op, oppId] of [[a, pa, pb, b], [b, pb, pa, a]]) {
+      const outcome = draw ? 'tied' : winner === me ? 'won' : 'lost';
+      let behind = 0, cm = 0, co = 0;
+      for (let i = 0; i < d.ids.length; i++) { cm += mp.correct[i] ? 1 : 0; co += op.correct[i] ? 1 : 0; if (i < mp.correct.length && i < op.correct.length) behind = Math.max(behind, co - cm); }
+      const hardRight = mp.correct.filter((ok, i) => ok && (d.qs[i] || {}).difficulty === 3).length;
+      const n = d.ids.length;
+      const rec = await this.achRecord(me);
+      noteDuel(rec, { opponent: oppId, outcome, received: me === b, category: d.category, n, myRight: mp.right, oppRight: op.right, myBase: mp.base, oppBase: op.base,
+        hardRight, trailedBy: behind, bothAccurate: mp.right / n >= 0.8 && op.right / n >= 0.8,
+        rematchAfterLoss: !!(prev && prev.result && !prev.result.draw && prev.result.winner === oppId) });
+      const fresh = award(rec, this.liveDefs, this.now());
+      await this.storage.put('ach:' + me, rec);
+      earned[me] = fresh.map(x => shown(x, rec));
+      const big = fresh.filter(x => ANNOUNCE.has(x.rarity)), who = me === a ? d.from.name : d.to.name;
+      if (big.length) { try { await this.announce(`🏅 **${clean(who)}** earned ${big.map(x => `**${x.name}**`).join(', ')} in a Work Trivia duel. ${big.length === 1 ? big[0].description : ''}`.trim()); } catch { /* extra */ } }
+      const p = await this.storage.get('p:' + me);
+      if (p) { p.duelRecord = p.duelRecord || { w: 0, l: 0, t: 0 }; p.duelRecord[outcome === 'won' ? 'w' : outcome === 'lost' ? 'l' : 't']++; await this.storage.put('p:' + me, p); }
+    }
+    d.earned = earned;
+    await this.storage.put('duel:' + d.id, d);
+    // The one who finished first has been waiting: tell them how it went.
+    const waiting = lastToFinish ? (lastToFinish === a ? b : a) : null;
+    for (const me of waiting ? [waiting] : [a, b]) {
+      const other = me === a ? d.to.name : d.from.name, mine = d.result.scores[me].score, theirs = d.result.scores[me === a ? b : a].score;
+      const head = draw ? `🤝 Your Work Trivia duel with ${clean(other)} is a tie` : winner === me ? `🏆 You won your Work Trivia duel with ${clean(other)}` : `⚔️ ${clean(other)} won your Work Trivia duel`;
+      await this.duelDm(me, `${head}: ${mine.toLocaleString('en-US')} to ${theirs.toLocaleString('en-US')}.`, link(d.id));
+    }
+    return d;
+  },
+
+  /** A duel DM, at most 20 a day for each player. */
+  async duelDm(to, text, button) {
+    const key = 'duelDms:' + to + ':' + new Date(this.now()).toISOString().slice(0, 10), n = (await this.storage.get(key)) || 0;
+    if (n >= 20) return;
+    await this.storage.put(key, n + 1);
+    try { await this.dm(to, text, button); } catch { /* the Duels page still has it */ }
+  }
+};

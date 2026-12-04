@@ -1,0 +1,11 @@
+{
+  "name": "roottrainer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import ./test/stubs/register.js --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.160.1"
+  }
+}
