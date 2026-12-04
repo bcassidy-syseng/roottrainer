@@ -6,13 +6,14 @@
     "q": "Which DNS record maps a name to an IPv4 address?",
     "answers": [
       "A",
+      "AAAA",
       "PTR",
-      "MX",
-      "SOA"
+      "CNAME"
     ],
-    "explain": "An A resource record contains an IPv4 address.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc1035",
-    "reviewed": true
+    "explain": "An A record holds a 32-bit IPv4 address. AAAA is its IPv6 counterpart; PTR maps an address back to a name.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-3.4.1",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0002",
@@ -20,14 +21,15 @@
     "difficulty": 1,
     "q": "What does an MX record identify?",
     "answers": [
-      "A mail exchanger",
-      "An IPv4 subnet mask",
-      "A DNS cache expiry",
-      "An authoritative zone serial"
+      "A host that accepts mail for the domain",
+      "The domain’s authoritative name server",
+      "The SPF policy for outgoing mail",
+      "The host that answers reverse lookups"
     ],
-    "explain": "MX records identify hosts that exchange mail for a domain.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc1035",
-    "reviewed": true
+    "explain": "MX records name the mail exchangers for a domain, each with a preference (lower is tried first). Name servers are NS records; SPF lives in a TXT record.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-3.3.9",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0003",
@@ -40,24 +42,26 @@
       "192.0.2.1",
       "198.51.100.5"
     ],
-    "explain": "The private 172.16.0.0/12 block covers 172.16 through 172.31.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc1918",
-    "reviewed": true
+    "explain": "The private 172.16.0.0/12 block runs from 172.16.0.0 to 172.31.255.255, so 172.32.x.x is public. 192.0.2.0/24 and 198.51.100.0/24 are documentation ranges (RFC 5737), not private space.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1918#section-3",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0004",
     "category": "networking-dns",
     "difficulty": 1,
-    "q": "Which transport offers a reliable, ordered byte stream?",
+    "q": "Which protocol gives applications a reliable, ordered byte stream?",
     "answers": [
       "TCP",
       "UDP",
-      "ICMP echo",
-      "Ethernet broadcast"
+      "IP",
+      "ICMP"
     ],
-    "explain": "TCP provides applications with reliable, in-order stream delivery.",
+    "explain": "TCP retransmits lost segments and delivers bytes in order. UDP sends independent datagrams with no delivery guarantee; IP and ICMP sit below the transport layer.",
     "source": "https://datatracker.ietf.org/doc/html/rfc9293",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0005",
@@ -72,7 +76,8 @@
     ],
     "explain": "The TTL limits how long a resource record can be retained in a cache.",
     "source": "https://datatracker.ietf.org/doc/html/rfc1034",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0006",
@@ -87,7 +92,8 @@
     ],
     "explain": "A client starts discovery to find available DHCP servers.",
     "source": "https://datatracker.ietf.org/doc/html/rfc2131",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0007",
@@ -100,9 +106,10 @@
       "The requested record type is unsupported",
       "The answer has expired in the client cache"
     ],
-    "explain": "NXDOMAIN is the DNS name error; it is distinct from an existing name without that record type.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc1035",
-    "reviewed": true
+    "explain": "NXDOMAIN is the common name for RCODE 3, “Name Error”: the name itself doesn’t exist. A name that exists but has no record of the requested type returns NOERROR with an empty answer (NODATA).",
+    "source": "https://datatracker.ietf.org/doc/html/rfc2308#section-1",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0008",
@@ -110,14 +117,15 @@
     "difficulty": 2,
     "q": "Which protocol pair must modern recursive DNS servers support for queries?",
     "answers": [
-      "TCP and UDP",
-      "TCP and SCTP",
-      "UDP and ICMP",
-      "HTTP and FTP"
+      "UDP and TCP",
+      "UDP only",
+      "TCP only",
+      "UDP and QUIC"
     ],
-    "explain": "RFC 9210 requires recursive DNS servers to support both UDP and TCP queries.",
+    "explain": "RFC 9210 (BCP 235) makes TCP support a requirement alongside UDP: large responses, truncation (TC bit) fallback and zone transfers all depend on it. Blocking TCP/53 breaks DNS in subtle ways.",
     "source": "https://datatracker.ietf.org/doc/html/rfc9210",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0009",
@@ -131,8 +139,9 @@
       "TIME-WAIT"
     ],
     "explain": "FIN-WAIT-2 waits for the remote connection termination request.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc9293",
-    "reviewed": true
+    "source": "https://datatracker.ietf.org/doc/html/rfc9293#section-3.3.2",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0010",
@@ -140,29 +149,32 @@
     "difficulty": 3,
     "q": "What does TCP's advertised receive window principally control?",
     "answers": [
-      "How much data the sender may have outstanding",
-      "The number of DNS servers a host may query",
-      "The minimum delay between TCP connections",
-      "Which port the application chooses at startup"
+      "How much data the sender may have unacknowledged",
+      "The sender’s congestion window, which reacts to loss",
+      "The maximum segment size",
+      "The retransmission timeout"
     ],
-    "explain": "The advertised receive window implements flow control to protect receiver capacity.",
+    "explain": "The receive window is flow control: the receiver advertises how much more data it can buffer. The congestion window is the sender’s own estimate of network capacity; the sender is limited by the smaller of the two.",
     "source": "https://datatracker.ietf.org/doc/html/rfc9293",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0011",
     "category": "networking-dns",
     "difficulty": 3,
-    "q": "What does a CNAME record represent?",
+    "q": "A DNS server rejects this record at the zone apex. Why?",
     "answers": [
-      "An alias for a canonical name",
-      "A zone's primary mail exchange host",
-      "A mapping from IPv4 address to subnet",
-      "A signed proof that no names exist"
+      "A CNAME can’t coexist with the apex’s SOA and NS records",
+      "CNAME targets must be inside the same zone as the alias",
+      "A CNAME at the zone apex needs a TTL of at least 3600",
+      "Only A and AAAA records are allowed at a zone’s apex name"
     ],
-    "explain": "CNAME identifies the canonical domain name corresponding to an alias.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc1034",
-    "reviewed": true
+    "explain": "A name with a CNAME may hold no other data, but every zone apex must carry SOA and NS records, so a CNAME there conflicts. Providers offer ALIAS/ANAME or “CNAME flattening” to fill that need.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1034#section-3.6.2",
+    "reviewed": true,
+    "code": "example.com.  300  IN  CNAME  lb.provider.example.",
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "networking-dns-0012",
@@ -176,7 +188,8 @@
       "Delete its address and wait for a new offer"
     ],
     "explain": "At T1 the client enters renewal and normally unicasts a DHCPREQUEST to its leasing server.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc2131",
-    "reviewed": true
+    "source": "https://datatracker.ietf.org/doc/html/rfc2131#section-4.4.5",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   }
 ]

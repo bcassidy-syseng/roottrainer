@@ -13,7 +13,8 @@
     "explain": "df -i reports inode usage; 100% means there are no free inodes on this filesystem.",
     "source": "https://man7.org/linux/man-pages/man1/df.1.html",
     "code": "$ df -h /var\nSize Used Avail Use%\n100G 31G 69G 31%\n$ df -i /var\nInodes IUsed IFree IUse%\n655360 655360 0 100%",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0002",
@@ -22,14 +23,15 @@
     "q": "Which command is the most relevant next step for service-specific logs?",
     "answers": [
       "journalctl -u demo.service",
+      "systemctl restart demo.service",
       "df -h /var/log",
-      "ss -lntp",
-      "find /tmp -type f"
+      "ss -lntp"
     ],
-    "explain": "journalctl -u filters the journal to messages associated with the specified unit.",
+    "explain": "The unit has already failed: read why before changing anything. journalctl -u shows that unit’s messages, including its last output and exit status. Restarting first destroys nothing, but it skips the evidence and often just fails again.",
     "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
     "code": "$ systemctl status demo.service\nActive: failed (Result: exit-code)",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0003",
@@ -37,31 +39,33 @@
     "difficulty": 1,
     "q": "The application is expected to listen on TCP 8080. What does this listing establish?",
     "answers": [
-      "No TCP listener on port 8080 is shown",
-      "The application is consuming too much memory",
-      "The firewall is dropping all outbound traffic",
-      "The DNS server returned a name error"
+      "Nothing is listening on TCP 8080",
+      "A firewall is blocking port 8080",
+      "The app is listening only on IPv6",
+      "ss hides listeners unless -a is given"
     ],
-    "explain": "ss -lnt lists listening TCP sockets numerically; the displayed listeners do not include 8080.",
+    "explain": "ss -l lists listening sockets; neither 0.0.0.0:8080 nor [::]:8080 appears, so no process is listening on that port. A firewall rule can’t be judged from this output, and -l already selects listeners.",
     "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
     "code": "$ ss -lnt\nState   Local Address:Port\nLISTEN  127.0.0.1:5432\nLISTEN  0.0.0.0:22",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0004",
     "category": "incident-response",
-    "difficulty": 1,
-    "q": "What does this disk report indicate?",
+    "difficulty": 2,
+    "q": "The app (an unprivileged user) can’t write to /srv, but root still can. Why is Avail 0 when Used is below Size?",
     "answers": [
-      "The root filesystem has no reported available blocks",
-      "The machine has no available RAM",
-      "The inode count is at its maximum",
-      "The disk has been remounted as read-only"
+      "ext4 keeps blocks reserved for root (5% by default)",
+      "Deleted files are still held open by a running process",
+      "The filesystem has run out of inodes",
+      "df rounds Size up to the next 10G"
     ],
-    "explain": "df -h reports block space; zero available space indicates no available blocks to ordinary processes.",
-    "source": "https://man7.org/linux/man-pages/man1/df.1.html",
-    "code": "$ df -h /\nFilesystem Size Used Avail Use%\n/dev/vda1   20G  20G    0 100%",
-    "reviewed": true
+    "explain": "mke2fs reserves a share of blocks (5% unless changed with -m or tune2fs) for the super-user, so root daemons keep working when users fill the disk. 5% of 200G is the missing 10G. Deleted-but-open files would show up in Used, not explain the gap.",
+    "source": "https://man7.org/linux/man-pages/man8/mke2fs.8.html",
+    "code": "$ df -h /srv\nFilesystem  Size  Used Avail Use% Mounted on\n/dev/sdb1   200G  190G     0 100% /srv\n$ sudo touch /srv/probe && echo ok\nok",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0005",
@@ -69,15 +73,16 @@
     "difficulty": 2,
     "q": "A locally running service listens only as shown. Why might a remote client fail to reach it directly?",
     "answers": [
-      "The listener is bound to loopback",
-      "The TCP port is reserved by DHCP",
-      "The DNS record has no TTL",
-      "The host has exhausted its inode table"
+      "It’s bound to loopback, so only local clients connect",
+      "A host firewall must be dropping inbound port 8080 traffic",
+      "It’s listening only on IPv6",
+      "Its listen backlog of 128 is full"
     ],
-    "explain": "A loopback address accepts local traffic, rather than a direct connection to a non-loopback interface.",
+    "explain": "The local address 127.0.0.1:8080 means the socket accepts connections arriving on loopback only. Remote clients need it bound to 0.0.0.0, [::] or a routable address. A firewall can’t be judged from this output.",
     "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
     "code": "$ ss -lnt\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:*",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0006",
@@ -93,7 +98,8 @@
     "explain": "By default a failed task stops execution for that host, not necessarily the other hosts.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "host-a | FAILED! => rc=1\nhost-b | CHANGED",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0007",
@@ -108,38 +114,42 @@
     ],
     "explain": "daemon-reload reloads systemd manager configuration and unit definitions; restarting a service is a separate operation.",
     "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0008",
     "category": "incident-response",
     "difficulty": 2,
-    "q": "You need messages for this service from the current boot only. Which command fits?",
+    "q": "demo.service keeps dying under load. What does this evidence support?",
     "answers": [
-      "journalctl -b -u demo.service",
-      "journalctl --list-boots",
-      "systemctl list-unit-files",
-      "journalctl -u demo.service --disk-usage"
+      "The kernel’s OOM killer ended it for memory use",
+      "Its systemd watchdog timed out and systemd killed it",
+      "It crashed with a segmentation fault",
+      "An administrator ran systemctl kill on it"
     ],
-    "explain": "Combining -b and -u filters the journal by current boot and unit.",
-    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
-    "reviewed": true
+    "explain": "SIGKILL plus a kernel “Out of memory: Killed process” line for the same PID is the OOM killer. A segfault shows SIGSEGV. Next: find why memory grows (a leak, load, a missing limit) rather than only adding RAM or restarting.",
+    "source": "https://www.kernel.org/doc/html/latest/admin-guide/mm/concepts.html#oom-killer",
+    "reviewed": true,
+    "code": "$ systemctl status demo.service\n   Main PID: 4121 (code=killed, signal=KILL)\n$ journalctl -k -b | grep -i 'killed process'\nOut of memory: Killed process 4121 (demo) total-vm:8123456kB, anon-rss:3950112kB",
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0009",
     "category": "incident-response",
     "difficulty": 3,
-    "q": "What TCP state indicates the local endpoint received FIN and is waiting for the local application to close?",
+    "q": "After a few days the app on :8080 fails with “Too many open files”. What do these sockets point to?",
     "answers": [
-      "CLOSE-WAIT",
-      "FIN-WAIT-2",
-      "SYN-SENT",
-      "TIME-WAIT"
+      "The app isn’t closing sockets after clients hang up",
+      "Clients aren’t finishing the TCP handshake",
+      "The kernel holds closed sockets in TIME-WAIT",
+      "A firewall drops the clients’ final ACKs"
     ],
-    "explain": "CLOSE-WAIT waits for termination from the local application after remote FIN.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc9293",
-    "code": "$ ss -tan\nCLOSE-WAIT 1 0 10.0.0.2:8080 10.0.0.3:52100",
-    "reviewed": true
+    "explain": "CLOSE-WAIT means the peer sent FIN and the local application hasn’t called close() yet. Thousands of them is a descriptor leak in the app: each one holds a file descriptor until the process closes it. A restart hides it until it builds up again.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc9293#section-3.3.2",
+    "code": "$ ss -tan state close-wait '( sport = :8080 )' | wc -l\n4127",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0010",
@@ -147,29 +157,32 @@
     "difficulty": 3,
     "q": "A configuration task changed and notified a handler. A subsequent task failed on the same host. Why might the handler not run?",
     "answers": [
-      "Ansible normally skips pending handlers on a failed host",
-      "Notified handlers always execute before the next task",
-      "All service modules are unsupported in handlers",
-      "A changed task cancels its own notifications"
+      "A host that fails stops before its pending handlers run",
+      "Handlers run immediately when the task changes",
+      "Handlers only run when every host succeeds",
+      "A failed task clears notifications on all hosts"
     ],
-    "explain": "By default a later failure can prevent previously notified handlers from running on that host.",
-    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
-    "reviewed": true
+    "explain": "By default, when a task fails on a host, handlers already notified on that host don’t run, which can leave changed config unapplied. force_handlers (or --force-handlers) runs them anyway.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0011",
     "category": "incident-response",
     "difficulty": 3,
-    "q": "A service unit remains active after editing its file. What distinction matters before applying changes?",
+    "q": "Users get HTTP 502 from nginx. What does this log line establish?",
     "answers": [
-      "Reloading unit definitions is distinct from restarting the service",
-      "Reloading the manager always kills every active service",
-      "A journal rotation automatically applies unit edits",
-      "A reset-failed command always restarts the process"
+      "Nothing accepted connections on 127.0.0.1:8080",
+      "The upstream accepted the request but replied too slowly",
+      "The client’s DNS lookup failed",
+      "nginx lacks permission to read a file"
     ],
-    "explain": "daemon-reload updates manager configuration; a service restart may be required to apply changed execution settings.",
-    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
-    "reviewed": true
+    "explain": "Error 111 is ECONNREFUSED: nothing was listening on that address and port (backend down, crashed, or bound elsewhere). A slow backend logs “upstream timed out (110)” and usually gives 504. Next: check the backend’s unit and listeners before restarting anything.",
+    "source": "https://man7.org/linux/man-pages/man2/connect.2.html",
+    "reviewed": true,
+    "code": "[error] 2211#2211: *981 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.4.17, server: app.example.test, request: \"GET / HTTP/1.1\", upstream: \"http://127.0.0.1:8080/\"",
+    "reviewedOn": "2026-12-04"
   },
   {
     "id": "incident-response-0012",
@@ -177,13 +190,14 @@
     "difficulty": 3,
     "q": "A task inside a block failed, but the rescue task completed. How does Ansible treat the failure for continued execution?",
     "answers": [
-      "It can continue as if the failure was handled",
-      "It always aborts the entire play across all hosts",
-      "It disables every handler on every remaining host",
-      "It reruns the original failing task automatically"
+      "The host carries on, and the failure is counted as rescued",
+      "The play stops for that host, while the other hosts continue",
+      "Ansible retries the block once before the rescue",
+      "The rescue output replaces the failed task’s result"
     ],
-    "explain": "A successful rescue handles the failed block so the play can continue, subject to other failures.",
+    "explain": "When a rescue section completes, Ansible treats the block’s failure as handled for that host: it continues with the play, and the recap counts it under rescued rather than failed.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html",
-    "reviewed": true
+    "reviewed": true,
+    "reviewedOn": "2026-12-04"
   }
 ]
