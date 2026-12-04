@@ -12,10 +12,23 @@ Node 22. Run `npm install`, `npm test`. Create an untracked .dev.vars file with 
 2. Confirm roottrainer.app is an active Cloudflare zone in your account; remove conflicting DNS records only after checking what they serve. Keep the Workers **Free** plan, with no paid add-ons. Limits are shared across the account; monitor usage. No cron triggers.
 3. Create GitHub environment production with restricted deployment branches (main) and required approval where supported. Add environment secrets: CLOUDFLARE_API_TOKEN (least privilege Worker deployment and custom domain permissions), CLOUDFLARE_ACCOUNT_ID, ROOTTRAINER_INVITES (JSON map team slug to unique random invite, 24+ characters; generate securely), TRIVIA_ADMIN_KEY (random 32+ characters). Never commit or post these values. Changing invites prevents new joins using old codes, not existing sessions.
 4. Run Actions > Deploy RootTrainer manually on main. It runs engine tests, a dry-run bundle and browser smoke tests before deployment, then checks /api/health. Verify DNS/TLS and two independent browser accounts, same-team duels, cross-team privacy, recovery, daily and weekly ranks, and mobile layout. Do not share the link until smoke checks pass. Share invite privately. Keep team groups voluntary; scores are not job performance measures.
-5. Report moderation: owner uses GET /api/admin/reports?team=TEAM and POST to the same URL with Authorization: Bearer <admin key>, Origin: https://roottrainer.app, JSON {id,action} (dismiss/pull/restore). Keep keys in a local secure tool; never paste in a public client or URL. Admin dashboard not built.
+5. Owner tools (bearer key, no browser session; never put the key in a URL or a shared client):
+   ```sh
+   K=$(your-password-manager get roottrainer-admin)   # however you store it
+   H="Authorization: Bearer $K"
+   curl -sH "$H" 'https://roottrainer.app/api/admin/reports?team=TEAM'                     # report queue
+   curl -sH "$H" -H 'Content-Type: application/json' -d '{"id":"QUESTION_ID","action":"pull"}' 'https://roottrainer.app/api/admin/reports?team=TEAM'   # dismiss | pull | restore
+   curl -sH "$H" 'https://roottrainer.app/api/admin/members?team=TEAM'                     # members: id, name, joined, devices
+   curl -sH "$H" -H 'Content-Type: application/json' -d '{"id":"PLAYER_ID"}' 'https://roottrainer.app/api/admin/members/remove?team=TEAM'   # remove a member and their data
+   ```
+6. Emergency switch: removing a team from `ROOTTRAINER_INVITES` (and redeploying the secret) signs everyone in that team out and blocks recovery, without deleting data. Putting it back restores access. A missing or malformed secret blocks everyone (fails closed). Changing a team's invite value only stops new joins with the old code.
 
-## Privacy and release limitations
+## Accounts, privacy and limits
 
-Recovery codes are high-entropy bearer credentials, stored hashed; they can be reused and must be protected. Logout revokes that session only; full account recovery rotation, team member removal and retention/delete workflows are still required before broad release. Use nicknames, no employee identifiers or real company logs. Team codes are configured by the owner, not open registration. IP-derived hashes are used for short-window rate limits; storage cleanup/quotas need further review. No offline competitive scoring; PWA offline screen preserves no private state. Browser tests are a smoke suite, not a security audit. Incident Response and Spot the Bug are initial scored scenario rounds, not multi-step branching labs.
+- Invite-only per team. Sessions: 30 days, sliding (renewed when used after 15 days), at most 10 devices per account. Recovery codes, session tokens and client IPs are stored only as SHA-256 hashes.
+- Players can make a new recovery code (old one stops, other devices signed out), sign out everywhere, and delete their account (team data deleted; past daily/duel scores stay on boards as "Former player").
+- Lockout counts failed invite/recovery guesses only (10 per 10 minutes per address), so an office behind one NAT can all join. Sign-ups: 30 per hour per address; 250 members per team. Expired sessions and rate-limit windows are swept daily.
+- Use nicknames, no employee identifiers or real company logs. Scores are not job performance measures.
+- No offline competitive scoring; the PWA offline screen holds no private state. Incident Response and Spot the Bug are scored scenario rounds, not yet multi-step branching labs.
 
 Cloudflare docs: https://developers.cloudflare.com/workers/configuration/routing/ ; https://developers.cloudflare.com/workers/configuration/secrets/ ; https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ .

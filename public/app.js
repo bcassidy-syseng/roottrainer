@@ -15,6 +15,7 @@ const LOOK = {
   'linux-cli': ['⌨️', '#7fb0d8'], 'linux-admin': ['🖥️', '#e0c35a'], 'ansible-core': ['🛰️', '#e08a8a'], 'ansible-playbooks': ['📋', '#8fd46f'],
 };
 const look = id => LOOK[id] || ['✦', '#5fc79a'];
+const LOGO = '<svg viewBox="0 0 128 128" aria-hidden="true"><rect x="6" y="6" width="116" height="116" rx="26" fill="#17231f" stroke="#60dca0" stroke-width="8"/><path d="M32 42l24 22-24 22M66 88h30" fill="none" stroke="#60dca0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const MAX = 1500;   // the best possible round (10 × 150)
 
 async function api(path, method, body) {
@@ -30,8 +31,12 @@ async function api(path, method, body) {
   return out;
 }
 
+const NAV = [['#/','Play','<path d="M5 7l5 5-5 5M12 17h7"/>'],['#/leaderboard','Rankings','<path d="M5 20V10M12 20V4M19 20v-7"/>'],['#/duels','Duels','<path d="M5 19 19 5M14 5h5v5M19 19 5 5M5 10V5h5"/>'],['#/achievements','Awards','<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/>'],['#/account','Account','<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']];
 function frame(inner) {
-  return '<header class="appbar"><a class="home" href="#/">⌘ RootTrainer</a><span class="acct" aria-label="Player">'+esc((ACCOUNT?.name||'?').slice(0,2).toUpperCase())+'</span></header><main>'+inner+'</main><nav class="bottomnav" aria-label="Game navigation"><a href="#/">Play</a><a href="#/leaderboard">Rankings</a><a href="#/duels">Duels</a><a href="#/achievements">Awards</a><a href="#/account">Account</a></nav>';
+  const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
+  const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
+  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><span class="acct" aria-label="Player">' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</span></header><main>' + inner + '</main>' +
+    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</a>').join('') + '</nav>';
 }
 function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
 /** Playing hides the app bar: just the round, like a lesson. */
@@ -869,7 +874,7 @@ function route() {
   return home();
 }
 function loginView(){
-  stopClock(); closeSheet(); app.innerHTML='<main class="login"><h1>RootTrainer</h1><p class="sub">Challenge your colleagues. Sharpen your skills.</p><form id="join"><label>Display name<input name="name" maxlength="32" required autocomplete="nickname"></label><label>Team invite code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form><details><summary>Already have an account?</summary><form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details><p id="login-error" class="note err" role="alert" hidden></p><p class="muted">Voluntary play. Use a nickname. No employer credentials required.</p></main>';
+  stopClock(); closeSheet(); app.innerHTML='<main class="login"><h1 class="brand">'+LOGO+'<span>Root<b>Trainer</b></span></h1><p class="sub">Train your brain. Elevate your privileges.</p><p class="muted">Daily challenges, duels and technical labs for your team: Linux, Ansible, networking, incidents and code review.</p><form id="join"><label>Display name<input name="name" maxlength="32" required autocomplete="nickname"></label><label>Team invite code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form><details><summary>Already have an account?</summary><form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details><p id="login-error" class="note err" role="alert" hidden></p><p class="muted">Voluntary play. Use a nickname. No employer credentials required.</p></main>';
   for(const [id,endpoint] of [['join','join'],['recover','recover']])document.getElementById(id).onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button');btn.disabled=true;try{const response=await fetch('/api/auth/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to sign in.');ACCOUNT=data;if(data.recovery){const code=data.recovery;delete ACCOUNT.recovery;app.innerHTML='<main class="login">'+recoveryHtml(code,'Save your recovery code','I saved it — play')+'</main>';wireRecovery(code,()=>{location.hash='#/';route();});}else{location.hash='#/';route();}}catch(err){const el=document.getElementById('login-error');if(el){el.hidden=false;el.textContent=err.message;}btn.disabled=false;}};
 }
 /** Shows a recovery code once, grouped for reading, with a copy button. */
