@@ -114,7 +114,7 @@ test('Worker: every game and account route needs a session; health and sign-in a
 });
 
 test('Worker: CSRF — cookie writes need this origin; oversized and non-JSON bodies are refused', async () => {
-  const { call, join } = setup();
+  const { call, join, env: sameEnv } = setup();
   const { cookie } = await join('A');
   assert.equal((await call('/api/rounds', { body: { category: 'linux-cli' }, cookie, origin: 'https://evil.example' })).status, 403);
   assert.equal((await call('/api/rounds', { body: { category: 'linux-cli' }, cookie, origin: '' })).status, 403);
@@ -126,6 +126,9 @@ test('Worker: CSRF — cookie writes need this origin; oversized and non-JSON bo
   const res = await worker.fetch(new Request('https://roottrainer.app/api/auth/join', { method: 'POST', body: chunked, duplex: 'half', headers: { Origin: 'https://roottrainer.app', 'Content-Type': 'application/json' } }), env);
   assert.equal(res.status, 413, 'no Content-Length still capped');
   assert.equal((await call('/api/rounds', { body: {}, cookie, headers: { 'Content-Type': 'text/plain' } })).status, 415);
+  // An empty POST (the app's "next question" call) carries Content-Length: 0 and no type: allowed.
+  const empty = await worker.fetch(new Request('https://roottrainer.app/api/rounds/open', { method: 'POST', headers: { Origin: 'https://roottrainer.app', 'Content-Length': '0', Cookie: cookie } }), sameEnv);
+  assert.equal(empty.status, 404, 'reaches routing (not 415, not 401)');
 });
 
 test('Worker: sessions renew their cookie; logout clears it', async () => {

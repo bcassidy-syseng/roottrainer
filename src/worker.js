@@ -84,7 +84,9 @@ async function route(request, env, url) {
     const size=Number(request.headers.get('Content-Length')||0);
     if(size>MAX_BODY)return json({error:'Request too large.'},413);
     const type=request.headers.get('Content-Type')||'';
-    if((size>0||request.body)&&!type.startsWith('application/json'))return json({error:'Expected JSON.'},415);
+    // A body is present when Content-Length says so, or when it's absent (chunked). workerd gives an empty POST a non-null body.
+    const declared=request.headers.get('Content-Length');
+    if((size>0||(declared===null&&request.body))&&!type.startsWith('application/json'))return json({error:'Expected JSON.'},415);
   }
   if (p === '/api/health') return json({ ok: true, build: BUILD, bank: BANK, questions: Object.fromEntries(Object.entries(POOL.byCategory).map(([k, v]) => [k, v.length])) });
   if (!p.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: 'Not found' }, 404);
