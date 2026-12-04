@@ -253,7 +253,7 @@ export class Hub {
   async daily(day) {
     const have = await this.storage.get('daily:' + day);
     if (have) { if (await this.hydrate(have)) await this.storage.put('daily:' + day, have); return have; }
-    const rng = seededFrom('nexus-work:' + day), pulled = await this.pulled();
+    const rng = seededFrom('roottrainer:' + day), pulled = await this.pulled();
     // Topics too small to keep a daily fresh wait until they reach DAILY_MIN_TOPIC (until three topics do, every topic counts).
     const big = Object.entries(this.pool.byCategory).filter(([, ids]) => ids.length >= DAILY_MIN_TOPIC);
     const all = (big.length >= 3 ? big : Object.entries(this.pool.byCategory)).flatMap(([, ids]) => ids).filter(id => !pulled.has(id)).sort();   // (a tiny test pool: every topic)
@@ -598,7 +598,7 @@ export class Hub {
         await this.storage.put('records', records);
         out.record = true;
         if (rec && round.score > 0) {
-          try { await this.announce(`🏆 **${clean(p.name)}** set a new Work Trivia record in **${name}**: ${round.score.toLocaleString('en-US')} points` +
+          try { await this.announce(`🏆 **${clean(p.name)}** set a new RootTrainer record in **${name}**: ${round.score.toLocaleString('en-US')} points` +
             `${rec.player === round.player ? ' (beating their own ' : ` (beating ${clean(rec.name)}’s `}${rec.score.toLocaleString('en-US')}).`); } catch { /* the post is extra */ }
         }
       }
@@ -740,6 +740,24 @@ export class Hub {
     return Hub.ranked(Object.entries(scores).map(([id, s]) => ({ id, name: s.name, score: s.score, right: s.right, n: s.n, done: !!s.done, at: s.at })), 'score');
   }
 
+  /** Monday through Sunday, Eastern dates, completed daily challenges only. */
+  async weeklyBoard(day) {
+    const date=new Date(day+'T12:00:00Z');
+    const offset=(date.getUTCDay()+6)%7;
+    let first=day;
+    for(let i=0;i<offset;i++)first=dayBefore(first);
+    const totals=new Map();
+    for(let d=day;;d=dayBefore(d)){
+      for(const r of await this.dailyBoard(d)){
+        if(!r.done)continue;
+        const p=totals.get(r.id)||{id:r.id,name:r.name,score:0,days:0};
+        p.score+=r.score;p.days++;totals.set(r.id,p);
+      }
+      if(d===first)break;
+    }
+    return {start:first,rows:Hub.ranked([...totals.values()],'score')};
+  }
+
   /** Every board at once (the page's Leaderboards), each row marked when it's `me`. Discord ids stay here. */
   async boards(me) {
     const ach = await this.achPoints((await this.storage.get('players')) || []);
@@ -753,7 +771,8 @@ export class Hub {
     const records = (await this.storage.get('records')) || {};
     const cats = {};
     for (const c of [{ id: 'mixed' }, ...CATEGORIES]) cats[c.id] = strip(await this.categoryBoard(c.id));
-    return { today, yesterday, daily: strip(await this.dailyBoard(today)), dailyYesterday: strip(await this.dailyBoard(yesterday)),
+    const week=await this.weeklyBoard(today);
+    return { today, yesterday, weeklyStart:week.start, weekly:strip(week.rows), daily: strip(await this.dailyBoard(today)), dailyYesterday: strip(await this.dailyBoard(yesterday)),
       overall: strip(await this.overallBoard()), categories: cats, achievements: strip(await this.achievementBoard()),
       records: Object.fromEntries(Object.entries(records).map(([k, r]) => [k, { name: r.name, score: r.score, you: r.player === me }])) };
   }
@@ -773,8 +792,8 @@ export class Hub {
     }
     const medal = ['🥇', '🥈', '🥉'];
     const lines = board.slice(0, 3).map(r => `${medal[r.rank - 1] || '·'} **${clean(r.name)}** ${r.score.toLocaleString('en-US')} (${r.right}/10)`);
-    const text = `🧠 **Yesterday’s Work Trivia daily challenge:** ${winners.length > 1 ? 'a tie between ' + names(winners.map(w => '**' + clean(w.name) + '**')) : '**' + clean(top.name) + '** won'} ` +
-      `with ${top.score.toLocaleString('en-US')} points. ${board.length} played.\n${lines.join('\n')}\nToday’s challenge is up in Nexus → Work Trivia.`;
+    const text = `🧠 **Yesterday’s RootTrainer daily challenge:** ${winners.length > 1 ? 'a tie between ' + names(winners.map(w => '**' + clean(w.name) + '**')) : '**' + clean(top.name) + '** won'} ` +
+      `with ${top.score.toLocaleString('en-US')} points. ${board.length} played.\n${lines.join('\n')}\nToday’s challenge is up in RootTrainer.`;
     await this.storage.put('final:' + day, true);
     let sent = false;
     try { sent = (await this.announce(text)) !== false; } catch { sent = false; }

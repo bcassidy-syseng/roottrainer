@@ -130,7 +130,7 @@ test('records: beating someone’s top score in a category is announced; the fir
   assert.ok(beat.done.record);
   const records = posts.filter(t => t.startsWith('🏆'));   // a perfect round can also post an achievement (🏅)
   assert.equal(records.length, 1);
-  assert.match(records[0], /🏆 \*\*John\*\* set a new Work Trivia record in \*\*Linux Command Line\*\*: [\d,]+ points \(beating Bryan’s [\d,]+\)\./);
+  assert.match(records[0], /🏆 \*\*John\*\* set a new RootTrainer record in \*\*Linux Command Line\*\*: [\d,]+ points \(beating Bryan’s [\d,]+\)\./);
   const daily = await playRound(hub, clock, C, 'Sam', 'daily', 10);
   assert.ok(!daily.done.record, 'the daily has its own board, not records');
 });
@@ -143,7 +143,7 @@ test('the morning post: yesterday’s winner and top three, once', async () => {
   clock.set(NOON + 21 * 3600 * 1000);   // 9 AM Eastern the next day
   const out = await hub.morning();
   assert.ok(out.posted);
-  assert.match(posts[0], /Yesterday’s Work Trivia daily challenge:\*\* \*\*Bryan\*\* won with [\d,]+ points\. 3 played\./);
+  assert.match(posts[0], /Yesterday’s RootTrainer daily challenge:\*\* \*\*Bryan\*\* won with [\d,]+ points\. 3 played\./);
   assert.match(posts[0], /🥇 \*\*Bryan\*\*[\s\S]*🥈 \*\*Sam\*\*[\s\S]*🥉 \*\*John\*\*/);
   assert.ok((await hub.morning()).already, 'never twice');
   assert.equal(posts.length, 1);
