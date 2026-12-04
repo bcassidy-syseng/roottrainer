@@ -11,6 +11,7 @@ const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: red
 /** Each topic's badge: an emoji and a colour. */
 const LOOK = {
   mixed: ['🎲', '#5fc79a'], daily: ['☀️', '#dcb462'], practice: ['🎯', '#5fc79a'],
+  'networking-dns': ['🌐','#75b6ed'], 'incident-response': ['🚨','#e1b86d'], 'spot-the-bug': ['🐛','#bca1e8'],
   'linux-cli': ['⌨️', '#7fb0d8'], 'linux-admin': ['🖥️', '#e0c35a'], 'ansible-core': ['🛰️', '#e08a8a'], 'ansible-playbooks': ['📋', '#8fd46f'],
 };
 const look = id => LOOK[id] || ['✦', '#5fc79a'];
@@ -119,9 +120,9 @@ async function home() {
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
     dailyCard(me) + duelCard(me) +
     (me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
-    '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.map(topic).join('') + '</ul>' + prestigeReadyHtml() +
+    '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
-    prestigeCollectionLink(me.prestige) + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Linux and Ansible practice for the Professional role. Each answer links to the official docs; answers follow current GNU/Linux tools, systemd and ansible-core.</p>');
+    prestigeCollectionLink(me.prestige) + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
   app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => topicSheet(b.dataset.topic));
