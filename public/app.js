@@ -1,0 +1,870 @@
+'use strict';
+const API = '/api';
+let ACCOUNT = null;
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sound = () => {};
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* no buzz is fine */ } };
+const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+/** Each topic's badge: an emoji and a colour. */
+const LOOK = {
+  mixed: ['🎲', '#5fc79a'], daily: ['☀️', '#dcb462'], practice: ['🎯', '#5fc79a'],
+  'linux-cli': ['⌨️', '#7fb0d8'], 'linux-admin': ['🖥️', '#e0c35a'], 'ansible-core': ['🛰️', '#e08a8a'], 'ansible-playbooks': ['📋', '#8fd46f'],
+};
+const look = id => LOOK[id] || ['✦', '#5fc79a'];
+const MAX = 1500;   // the best possible round (10 × 150)
+
+async function api(path, method, body) {
+  let res;
+  try {
+    res = await fetch(API + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) { throw new Error('Could not reach RootTrainer. Check your signal and try again.'); }
+  const out = await res.json().catch(() => ({}));
+  if (res.status === 401 && out.signIn) { ACCOUNT=null; queueMicrotask(loginView); throw new Error(out.error); }
+  // Without the Professional role in Discord: the No access screen (and the App Binder card shows a lock).
+
+
+  if (!res.ok && !out.gone && !out.soon) { const err = new Error(out.error || 'Something went wrong (' + res.status + ').'); err.body = out; throw err; }
+  return out;
+}
+
+function frame(inner) {
+  return '<header class="appbar"><a class="home" href="#/">⌘ RootTrainer</a><span class="acct" aria-label="Player">'+esc((ACCOUNT?.name||'?').slice(0,2).toUpperCase())+'</span></header><main>'+inner+'</main><nav class="bottomnav" aria-label="Game navigation"><a href="#/">Play</a><a href="#/leaderboard">Rankings</a><a href="#/duels">Duels</a><a href="#/achievements">Awards</a><a href="#/account">Account</a></nav>';
+}
+function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
+/** Playing hides the app bar: just the round, like a lesson. */
+function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; }
+
+let TOAST = null;
+function toast(text) {
+  if (TOAST) { clearTimeout(TOAST.t); TOAST.el.remove(); }
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = text;
+  document.body.appendChild(el);
+  TOAST = { el, t: setTimeout(() => { el.remove(); TOAST = null; }, 4000) };
+}
+
+/** A bottom sheet over the page. Escape or the scrim closes it. Returns the sheet element. */
+let SHEET = null;
+function openSheet(html, label) {
+  closeSheet();
+  const scrim = document.createElement('div'), sheet = document.createElement('div');
+  scrim.className = 'scrim'; sheet.className = 'sheet';
+  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', label || 'Options');
+  sheet.innerHTML = '<div class="grab" aria-hidden="true"></div>' + html;
+  scrim.onclick = closeSheet;
+  document.body.append(scrim, sheet);
+  const before = document.activeElement;
+  SHEET = { scrim, sheet, before };
+  const first = sheet.querySelector('button, input, textarea, a');
+  if (first) first.focus();
+  // Keep Tab inside the sheet while it's open (design review PR 4), and the page behind it out of reach.
+  app.inert = true;
+  sheet.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const f = [...sheet.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea, a[href], select')].filter(x => x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+  });
+  return sheet;
+}
+function closeSheet() {
+  if (!SHEET) return;
+  const { scrim, sheet, before } = SHEET; SHEET = null;
+  scrim.remove(); sheet.remove();
+  app.inert = false;
+  if (before && before.isConnected) before.focus();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && SHEET) { closeSheet(); return; }
+  if (location.hash !== '#/play' || SHEET || !R || R.done || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return;
+  if (!R.result && /^[1-4]$/.test(e.key)) { pick(Number(e.key) - 1); e.preventDefault(); }
+  else if (!R.result && /^[a-d]$/i.test(e.key)) { pick('abcd'.indexOf(e.key.toLowerCase())); e.preventDefault(); }
+  else if (e.key === 'Enter' && !R.result && R.pick !== null) { check(); e.preventDefault(); }
+  else if (e.key === 'Enter' && R.result && !/^(BUTTON|A)$/.test((e.target || {}).tagName)) { const go = document.getElementById('next'); if (go) { go.click(); e.preventDefault(); } }
+});
+
+/** A question's code snippet (a command, a task, a config line): monospace, scrolls sideways, never wrapped. */
+const codeBlock = c => c ? '<pre class="code" tabindex="0" aria-label="Code"><code>' + esc(c) + '</code></pre>' : '';
+const badge = (id, pct) => { const [e, c] = look(id); return '<span class="ring" style="--c:' + c + ';--p:' + (pct || 0) + '"><span class="face" aria-hidden="true">' + e + '</span></span>'; };
+
+/* ---------- Home ---------- */
+let CATS = null, ME = null;
+async function home() {
+  stopClock();
+  show('<h1>RootTrainer</h1><div class="sk" style="margin-top:16px"></div><ul class="topics" style="margin-top:20px">' + Array.from({ length: 4 }, () => '<li class="sk" aria-hidden="true"></li>').join('') + '</ul>');
+  let cats, me;
+  try { [cats, me] = await Promise.all([api('/categories'), api('/me')]); }
+  catch (e) { if (!ACCOUNT) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
+  CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
+  const ready = c => c.count >= 10;
+  const pct = me.answered ? Math.round(100 * me.right / me.answered) + '%' : '—';
+  const streak = me.daily ? me.daily.streak : 0;
+  const inRound = me.open && !(me.daily && me.daily.played && !me.daily.done);
+  const topic = c => {
+    const best = me.best && me.best[c.id];
+    return '<li' + (c.id === 'mixed' ? ' class="wide"' : '') + '><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (ready(c) ? '' : ' disabled') + '>' +
+      (prestigeCycle(c.id)?.rank ? prestigeEmblem(c.id,prestigeCycle(c.id).rank) : badge(c.id, best ? Math.round(100 * best.score / MAX) : 0)) +
+      '<span class="txt"><b>' + esc(c.name) + '</b><small>' + (!ready(c) ? 'Coming soon' : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
+      (ready(c) ? prestigeSummary(c.id) : '') + '</span></button></li>';
+  };
+  show('<h1 class="sr">RootTrainer</h1><div class="strip" aria-label="Your trivia">' +
+      '<div class="fire' + (streak ? ' on' : '') + '" title="Daily streak"><span class="e" aria-hidden="true">🔥</span>' + streak + '<span class="sr"> day streak</span></div>' +
+      '<div title="Points"><span class="e" aria-hidden="true">⚡</span>' + (me.points || 0).toLocaleString() + '<span class="sr"> points</span></div>' +
+      '<div title="Answers right"><span class="e" aria-hidden="true">🎯</span>' + pct + '<span class="sr"> right</span></div></div>' +
+    (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
+    dailyCard(me) + duelCard(me) +
+    (me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
+    '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.map(topic).join('') + '</ul>' + prestigeReadyHtml() +
+    '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
+    prestigeCollectionLink(me.prestige) + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Linux and Ansible practice for the Professional role. Each answer links to the official docs; answers follow current GNU/Linux tools, systemd and ansible-core.</p>');
+  wirePrestige(app);
+  const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
+  app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => topicSheet(b.dataset.topic));
+  const m = document.getElementById('misses'); if (m) m.onclick = () => start('practice', m, 'missed');
+  app.querySelectorAll('[data-cat="daily"]').forEach(b => b.onclick = () => start('daily', b));
+}
+
+/** Today's challenge: play it, carry on, or how you did. */
+function dailyCard(me) {
+  const d = me.daily;
+  if (!d || !d.ready) return '';
+  const day = new Date(d.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  let body;
+  if (!d.played) body = '<p>Ten mixed questions, the same for everyone. One go: make it count.</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
+  else if (!d.done) body = '<p>You’re partway through. Carry on whenever you like.</p><a class="btn gold wide" href="#/play">Carry on</a>';
+  else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div><div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div></div>' +
+    '<p class="muted" style="font-size:14px">Done for today. A new one at midnight. <a href="#/leaderboard">See the board ›</a></p>';
+  return '<section class="daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) +
+    (d.streak ? ' · 🔥 ' + d.streak + '-day streak' : '') + '</span></span></div>' + body + '</section>';
+}
+
+/** Topic coverage (TR-14): of this topic's questions, how many you've seen, got right, and got right first time. */
+const cov = id => (ME && ME.coverage && ME.coverage[id]) || null;
+const prestigeCycle = id => ME?.prestige?.categories?.[id] || null;
+// Discovery is account-wide and based on earned server state, not eligibility or local storage.
+const hasPrestiged = data => !!(data && (data.total > 0 || Object.values(data.categories || {}).some(p => p?.rank > 0)));
+const PRESTIGE_NAMES = ['','Intern','Junior','Associate','Engineer','Senior','Staff','Principal','Distinguished','Fellow','Legend'];
+const prestigeName = rank => rank > 10 ? 'Hall of Fame' : PRESTIGE_NAMES[rank] || 'Unranked';
+// Prestige crests (original heraldry, inspired by the idea of evolving rank insignia, not any game's artwork).
+// The subject engraving in the middle never changes. Around it, each rank adds one piece of metalwork, and the
+// metal climbs in order (bronze, silver, gold, enamelled gold, platinum-gold), so a higher rank never looks cheaper.
+// Ranks above 11 share the Hall of Fame crest and keep their own number on the badge.
+const PRESTIGE_MOTIFS = {
+  "linux-cli": { "color": "#a8cce1", "label": "Linux Command Line",
+    "art": "<rect x=\"25\" y=\"30\" width=\"50\" height=\"38\" rx=\"4\"/><path d=\"M33 42 41 49 33 56M45 57H57\"/>" },
+  "linux-admin": { "color": "#e4cb87", "label": "Linux Administration",
+    "art": "<rect x=\"29\" y=\"27\" width=\"42\" height=\"14\" rx=\"2\"/><rect x=\"29\" y=\"45\" width=\"42\" height=\"14\" rx=\"2\"/><circle cx=\"36\" cy=\"34\" r=\"2.2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"36\" cy=\"52\" r=\"2.2\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M50 59V68M38 68H62\"/>" },
+  "ansible-core": { "color": "#e3a9a9", "label": "Ansible Fundamentals",
+    "art": "<circle cx=\"50\" cy=\"31\" r=\"6\"/><circle cx=\"30\" cy=\"64\" r=\"5\"/><circle cx=\"50\" cy=\"64\" r=\"5\"/><circle cx=\"70\" cy=\"64\" r=\"5\"/><path d=\"M50 37V59M46 36 33 60M54 36 67 60\"/>" },
+  "ansible-playbooks": { "color": "#a9d3a0", "label": "Ansible Playbooks & Roles",
+    "art": "<rect x=\"31\" y=\"25\" width=\"38\" height=\"47\" rx=\"3\"/><path d=\"M37 37 40 40 45 34M49 37H62M37 49 40 52 45 46M49 49H62M37 61 40 64 45 58M49 61H62\"/>" }
+};
+const PRESTIGE_NEUTRAL = {"color":"#d8c6a2","art":"<circle cx=\"50\" cy=\"48\" r=\"13\"/><path d=\"M50 39V57M41 48H59\"/>"};
+// [light, mid, dark] per rank. mid is also the badge colour (--pm).
+const PRESTIGE_METALS = [
+  ['#c98f5a','#9a6639','#5c3a1f'], ['#d79b62','#a8713f','#633f20'],           // 1-2 bronze
+  ['#eef1f3','#b4bcc3','#5f676e'], ['#f6f8fa','#c3cad0','#68717a'],           // 3-4 silver
+  ['#f4d98f','#cfa24a','#7d5a1c'], ['#f6dc93','#d4a84d','#82601e'], ['#f8e09a','#d8ad52','#876421'], // 5-7 gold
+  ['#fae4a2','#dcb257','#8b6823'], ['#fbe8ab','#e0b85e','#906d25'],           // 8-9 enamelled gold
+  ['#fff0bf','#e8c266','#977228'], ['#fffaf0','#efd38c','#a07a2e']            // 10 bright gold, 11 platinum-gold
+];
+// What each rank adds, in order. Every rank's outline differs from the one before it.
+const PRESTIGE_TIERS = [
+  {},                                                   // 1 Intern: a plain medallion
+  { chevron:1 },                                        // 2 Junior: a chevron beneath
+  { shield:1 },                                         // 3 Associate: mounted on a shield
+  { shield:1, finial:1, bevel:1 },                      // 4 Engineer: raised rim and a finial
+  { shield:1, finial:1, bevel:1, wings:2 },             // 5 Senior: first wings
+  { shield:1, finial:1, bevel:1, wings:3 },             // 6 Staff: full wings
+  { shield:1, crown:1, bevel:1, wings:3 },              // 7 Principal: crowned
+  { shield:1, crown:1, bevel:1, wings:4, enamel:1 },    // 8 Distinguished: enamelled field, greater wings
+  { shield:1, crown:1, bevel:1, wings:4, enamel:1, laurel:1 },            // 9 Fellow: laurels
+  { shield:1, crown:1, bevel:1, wings:4, enamel:1, laurel:1, halo:1 },    // 10 Legend: a pointed halo
+  { shield:1, crown:1, bevel:1, wings:5, enamel:1, laurel:1, halo:2, gem:1 } // 11 Hall of Fame: double halo, jewelled crown
+];
+let PRESTIGE_SEQ = 0;   // gradient ids must be unique on a page full of crests
+const pmPt = (x,y) => x.toFixed(1)+' '+y.toFixed(1);
+/** A leaf or feather from root (rx,ry) to tip (tx,ty), w wide at its middle. */
+function pmLeaf(rx,ry,tx,ty,w){
+  const mx=(rx+tx)/2,my=(ry+ty)/2,dx=tx-rx,dy=ty-ry,l=Math.hypot(dx,dy)||1,nx=-dy/l*w,ny=dx/l*w;
+  return 'M'+pmPt(rx,ry)+'Q'+pmPt(mx+nx,my+ny)+' '+pmPt(tx,ty)+'Q'+pmPt(mx-nx,my-ny)+' '+pmPt(rx,ry)+'Z';
+}
+const pmMirror = d => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g,(m,x,y)=>(100-x).toFixed(1)+' '+y);
+function prestigeArtwork(id,rank) {
+  if(!Number.isSafeInteger(rank)||rank<1)return '';
+  const i=Math.min(10,rank-1),[hi,mid,lo]=PRESTIGE_METALS[i],t=PRESTIGE_TIERS[i],n=++PRESTIGE_SEQ;
+  const topic=Object.prototype.hasOwnProperty.call(PRESTIGE_MOTIFS,id)?PRESTIGE_MOTIFS[id]:PRESTIGE_NEUTRAL;
+  const g='pmg'+n,e='pme'+n,metal='fill="url(#'+g+')" stroke="#120d08" stroke-width="1.3" stroke-linejoin="round"';
+  const CX=50,CY=46,R=21;
+  let out='<defs><linearGradient id="'+g+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+hi+'"/><stop offset=".55" stop-color="'+mid+'"/><stop offset="1" stop-color="'+lo+'"/></linearGradient>'+
+    (t.enamel?'<linearGradient id="'+e+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2323"/><stop offset="1" stop-color="#3b0d0f"/></linearGradient>':'')+'</defs>';
+  if(t.halo){   // a halo behind everything, with points at the diagonals; the Hall of Fame's is doubled
+    let d='';[45,135,225,315].forEach(deg=>{const a=deg*Math.PI/180,w=.13;
+      d+='M'+pmPt(CX+Math.cos(a-w)*38,CY+Math.sin(a-w)*38)+'L'+pmPt(CX+Math.cos(a)*49,CY+Math.sin(a)*49)+'L'+pmPt(CX+Math.cos(a+w)*38,CY+Math.sin(a+w)*38)+'Z';});
+    out+='<path d="'+d+'" '+metal+' stroke-width="1"/><circle cx="'+CX+'" cy="'+CY+'" r="40" fill="none" stroke="#120d08" stroke-width="5"/><circle cx="'+CX+'" cy="'+CY+'" r="40" fill="none" stroke="url(#'+g+')" stroke-width="3"/>'+
+      (t.halo>1?'<circle cx="'+CX+'" cy="'+CY+'" r="45" fill="none" stroke="#120d08" stroke-width="3.4"/><circle cx="'+CX+'" cy="'+CY+'" r="45" fill="none" stroke="url(#'+g+')" stroke-width="1.8"/>':'');
+  }
+  if(t.wings){  // broad, layered feathers sweeping out from behind the shield, longest at the top
+    const tips=[[3,17],[1,30],[3,43],[8,55],[15,65]].slice(0,t.wings),reach=t.wings<3?.74:1;
+    let d='';tips.forEach(([tx,ty],k)=>{const rx=31,ry=30+k*7;d+=pmLeaf(rx,ry,rx+(tx-rx)*reach,ry+(ty-ry)*reach,7-k*.5);});
+    out+='<path d="'+d+'" '+metal+'/><path d="'+pmMirror(d)+'" '+metal+'/>';
+  }
+  if(t.laurel){ // laurel sprays rising round the shield's lower sides
+    let d='';for(let k=0;k<6;k++){const a=Math.PI*(.5+k*.075),x=CX+Math.cos(a)*30,y=CY+12+Math.sin(a)*30;d+=pmLeaf(x,y,x-Math.sin(a)*-10+(k?-3:0),y-Math.cos(a)*-10-6,3.6);}
+    out+='<path d="'+d+'" '+metal+'/><path d="'+pmMirror(d)+'" '+metal+'/>';
+  }
+  if(t.shield){
+    const sh='M50 17 78 23Q80 52 73 64Q65 77 50 85Q35 77 27 64Q20 52 22 23Z';
+    out+='<path d="'+sh+'" '+metal+'/><path d="M50 21.5 74 26.5Q75.5 52 69.5 62Q62.5 73 50 80Q37.5 73 30.5 62Q24.5 52 26 26.5Z" fill="'+(t.enamel?'url(#'+e+')':'#2a2018')+'"/>';
+    if(t.bevel)out+='<path d="M50 24.5 71.5 29Q72.5 51 67 60.5Q60.5 70.5 50 77Q39.5 70.5 33 60.5Q27.5 51 28.5 29Z" fill="none" stroke="url(#'+g+')" stroke-width="1.1" opacity=".75"/>';
+  }
+  if(t.finial)out+='<path d="M44 19 50 7 56 19Z" '+metal+'/>';
+  if(t.crown)out+='<path d="M35 22 37 9 43.5 15 50 4 56.5 15 63 9 65 22Z" '+metal+'/>'+
+    (t.gem?'<circle cx="50" cy="13.5" r="3.4" fill="#b3202e" stroke="#120d08" stroke-width="1"/><circle cx="49" cy="12.4" r="1.1" fill="#ffd9d9"/>':'');
+  if(t.chevron)out+='<path d="M36 70 50 78 64 70 64 76 50 84 36 76Z" '+metal+'/>';
+  // the medallion: a heavy rim (heavier before the shield arrives) around the fixed subject engraving
+  out+='<circle cx="'+CX+'" cy="'+CY+'" r="'+(R+(t.shield?3:5))+'" '+metal+'/>'+
+    '<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="#1d1813" stroke="#120d08" stroke-width="1.2"/>'+
+    '<path d="M'+(CX-R+5)+' '+(CY-11)+'A'+(R-2)+' '+(R-2)+' 0 0 1 '+(CX+R-5)+' '+(CY-11)+'" fill="none" stroke="#fff2d5" stroke-opacity=".18" stroke-width="1.6" stroke-linecap="round"/>'+
+    '<g transform="translate('+CX+' '+CY+') scale(.74) translate(-50 -48)" color="'+topic.color+'" stroke="'+topic.color+'" fill="none" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">'+topic.art+'</g>';
+  return out;
+}
+function prestigeEmblem(id,rank) {
+  const art=prestigeArtwork(id,rank);if(!art)return '';
+  const i=Math.min(10,rank-1),color=PRESTIGE_METALS[i][1];
+  return '<span class="prestige-medal p-medal-'+i+'" style="--pm:'+color+'" aria-hidden="true"><svg viewBox="0 0 100 100">'+art+'</svg><b>'+rank+'</b></span>';
+}
+function prestigeClass(id) {
+  const rank=prestigeCycle(id)?.rank||0;
+  return rank?' prestige-rank prestige-rank-'+Math.min(rank,11):'';
+}
+function prestigeMilestone(total){
+  return total>=100?'Greybeard':total>=50?'Distinguished Engineer':total>=25?'Seasoned':total>=10?'Veteran':'';
+}
+function prestigeIdentity(data){
+  if(!data?.total)return '';
+  const e=data.equipped, milestone=prestigeMilestone(data.total);
+  return '<span class="prestige-identity">'+(e?prestigeEmblem(e.category,e.rank):'')+'<span>'+(e?'Prestige '+e.rank+' · '+esc(CATS?.[e.category]?.name||e.category):'')+'<small>'+data.total+' total Prestiges'+(milestone?' · '+milestone:'')+'</small></span></span>';
+}
+function prestigeCollectionLink(data){
+  if(!hasPrestiged(data))return '';
+  return '<button class="prestige-link" id="prestige-vault"><span>Prestige collection</span><span aria-hidden="true">›</span></button>';
+}
+function prestigeRecord(data){
+  const cats=Object.entries(data.categories||{}).filter(([,p])=>p.of>0);
+  const complete=cats.length>0&&cats.every(([,p])=>p.rank>0);
+  return '<section class="prestige-panel"><h4>Your Prestige record</h4>'+prestigeIdentity(data)+
+    (complete?'<p><b>Full Stack</b> · Every current category prestiged</p>':'')+
+    '<p>'+cats.filter(([,p])=>p.rank>0).length+' / '+cats.length+' categories prestiged</p></section>';
+}
+function prestigeVault(){
+  const data=ME?.prestige;if(!hasPrestiged(data))return;
+  const earned=Object.entries(data.categories||{}).filter(([,p])=>p.rank>0);
+  const rows=earned.map(([id,p])=>'<h4>'+esc(CATS?.[id]?.name||id)+'</h4><div class="prestige-vault-grid">'+Array.from({length:Math.min(p.rank,11)},(_,i)=>{
+    const rank=i===10?p.rank:i+1;
+    return '<button class="prestige-equip" data-equip-cat="'+esc(id)+'" data-equip-rank="'+rank+'" aria-pressed="'+(data.equipped?.category===id&&data.equipped?.rank===rank)+'">'+prestigeEmblem(id,rank)+'<span>'+prestigeName(rank)+'</span><small>P'+rank+'</small></button>';
+  }).join('')+'</div>'+(p.rank>11?'<p>Hall of Fame ranks 11–'+p.rank+' share the same crest.</p><label>Equip Hall of Fame rank <input type="number" min="11" max="'+p.rank+'" value="'+p.rank+'" data-grand-rank="'+esc(id)+'"></label><button class="btn ghost" data-grand-equip="'+esc(id)+'">Equip rank</button>':'')).join('');
+  const sheet=openSheet('<h3>Prestige collection</h3>'+prestigeRecord(data)+rows+'<button class="btn ghost wide" id="vault-close">Close</button>','Prestige collection');
+  sheet.querySelector('#vault-close').onclick=closeSheet;
+  async function equip(id,rank,button){
+    if(PRESTIGE_BUSY)return;
+    PRESTIGE_BUSY=true;button.disabled=true;
+    try{const out=await api('/prestige/equip','POST',{category:id,rank});if(!out.ok||!out.prestige)throw Error(out.error||'Emblem not equipped.');ME.prestige=out.prestige;if(sheet.isConnected){prestigeVault();toast('Emblem equipped.');}}
+    catch(e){toast(e.message);button.disabled=false;}finally{PRESTIGE_BUSY=false;}
+  }
+  sheet.querySelectorAll('[data-equip-cat]').forEach(b=>b.onclick=()=>equip(b.dataset.equipCat,Number(b.dataset.equipRank),b));
+  sheet.querySelectorAll('[data-grand-equip]').forEach(b=>b.onclick=()=>{const i=[...sheet.querySelectorAll('[data-grand-rank]')].find(x=>x.dataset.grandRank===b.dataset.grandEquip);if(i?.checkValidity())equip(b.dataset.grandEquip,Number(i.value),b);});
+}
+function prestigeSummary(id) {
+  const p=prestigeCycle(id), c=cov(id);
+  if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+' this cycle · P'+p.rank+(p.ready?' · Ready':'')+'</small>';
+  return c?.seen?'<small class="seen">'+c.seen+'/'+c.of+' seen</small>':'';
+}
+function prestigePanel(id) {
+  const p=prestigeCycle(id); if(!p?.rank)return '';
+  const pct=p.of?Math.min(100,Math.floor(p.seen*100/p.of)):0;
+  return '<section class="prestige-panel"><h4>'+(p.rank?prestigeEmblem(id,p.rank)+' Prestige '+p.rank+' · '+prestigeName(p.rank):'Prestige progression')+'</h4><p>'+p.seen+' / '+p.of+' questions this cycle</p><div class="prestige-progress" role="progressbar" aria-label="Current cycle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div><p>'+p.right+' distinct correct this cycle. Wrong answers count toward completion.</p>'+(p.ready?'<button class="btn gold wide" data-prestige-claim="'+esc(id)+'">Enter Prestige '+(p.rank+1)+'</button>':'')+'</section>';
+}
+let PRESTIGE_BUSY=false;
+function prestigeConfirm(id) {
+  const p=prestigeCycle(id);if(!p?.ready)return;
+  const next=p.rank+1,name=esc(CATS?.[id]?.name||id), first=!hasPrestiged(ME?.prestige);
+  const sheet=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>'+(first?'You completed a category!':'Enter Prestige '+next+'?')+'</h3><p>'+name+' · '+prestigeName(next)+'</p>'+(first?'<p>You discovered Prestige. Earn an emblem and begin a fresh question cycle.</p>':'')+'<p>Reset only this category’s cycle. Keep lifetime scores, achievements and missed questions.</p></div><button class="btn gold wide" id="prestige-confirm">Enter Prestige '+next+'</button><button class="btn ghost wide" id="prestige-later">Not now</button>','Confirm Prestige');
+  sheet.querySelector('#prestige-later').onclick=closeSheet;
+  const confirm=sheet.querySelector('#prestige-confirm');
+  confirm.onclick=async()=>{
+    if(PRESTIGE_BUSY)return;PRESTIGE_BUSY=true;confirm.disabled=true;
+    try{
+      const out=await api('/prestige/claim','POST',{category:id,expectedRank:p.rank});
+      if(!out.ok||!out.prestige)throw Error(out.error||'Prestige not confirmed.');
+      if(ME)ME.prestige=out.prestige;
+      if(!sheet.isConnected)return;
+      if(location.hash==='#/play'&&R?.done){
+        closeSheet();
+        const offer=app.querySelector('.prestige-discovery');
+        if(offer){offer.outerHTML=prestigeReadyHtml();wirePrestige(app);}
+      }else if(location.hash==='#/play'){location.hash='#/';toast('Prestige '+next+' earned!');return;}
+      else{await home();if(location.hash&&location.hash!=='#/')return;}
+      if(out.repeat){closeSheet();toast('Prestige '+next+' earned!');return;}
+      sound('unlock');if(!calm())confetti();
+      const reveal=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>Prestige '+next+' earned</h3><p>'+prestigeName(next)+' · '+name+'</p><p>Your next cycle has begun.</p>'+(first?'<p>Your Prestige collection is now available on the RootTrainer home screen.</p>':'')+'<button class="btn gold wide" id="prestige-done">Continue</button></div>','Prestige earned');
+      reveal.querySelector('#prestige-done').onclick=closeSheet;
+    }catch(e){toast(e.message);confirm.disabled=false;}finally{PRESTIGE_BUSY=false;}
+  };
+}
+function wirePrestige(root){root.querySelectorAll('[data-prestige-claim]').forEach(b=>b.onclick=()=>prestigeConfirm(b.dataset.prestigeClaim));}
+function prestigeReadyHtml(onlyId){
+  const entries=Object.entries(ME?.prestige?.categories||{}).filter(([id,p])=>p.ready&&(!onlyId||id===onlyId));
+  if(!entries.length)return '';
+  const first=!hasPrestiged(ME?.prestige);
+  return '<div class="prestige-discovery">'+entries.map(([id,p])=>'<button data-prestige-claim="'+esc(id)+'"><span>'+esc(CATS?.[id]?.name||id)+(first?' completed':' · Prestige '+(p.rank+1))+'</span><small>'+(first?'Claim reward':'Claim')+' ›</small></button>').join('')+'</div>';
+}
+function coverageHtml(id) {
+  const c = cov(id);
+  if (!c || !c.of) return '';
+  const pct = n => Math.round(100 * n / c.of);
+  return '<div class="cov"><div class="cov-bar" role="img" aria-label="' + c.seen + ' of ' + c.of + ' seen, ' + c.right + ' right, ' + c.first + ' right first time">' +
+    '<i class="s" style="width:' + pct(c.seen) + '%"></i><i class="r" style="width:' + pct(c.right) + '%"></i><i class="f" style="width:' + pct(c.first) + '%"></i></div>' +
+    '<p class="cov-key"><span><i class="s"></i>' + c.seen + ' of ' + c.of + ' seen</span><span><i class="r"></i>' + c.right + ' right</span><span><i class="f"></i>' + c.first + ' first try</span></p></div>';
+}
+
+/** Tapping a topic: play it for points, or practise it with no clock. */
+function topicSheet(id) {
+  const c = CATS[id], best = ME && ME.best && ME.best[id];
+  const sheet = openSheet('<h3>' + badge(id, best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
+    '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) +
+    '<div class="choices"><button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' +
+    '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn as you go</span></span></button></div>', c.name);
+  const p=prestigeCycle(id);
+  if(p?.rank||p?.ready){
+    const choices=sheet.querySelector('.choices');
+    choices.insertAdjacentHTML('afterend',p.rank?prestigePanel(id):prestigeReadyHtml(id));
+    wirePrestige(sheet);
+  }
+  sheet.querySelector('[data-m="play"]').onclick = e => start(id, e.currentTarget);
+  sheet.querySelector('[data-m="practice"]').onclick = e => start('practice', e.currentTarget, id);
+}
+
+/* ---------- A round ---------- */
+/** The phone's clock may not match the server's: count down from when the question arrived, by the time the server says is left. */
+const arrived = q => Object.assign(q, { until: q.practice || q.seconds == null ? null : Date.now() + (typeof q.left === 'number' ? q.left : q.seconds * 1000) });
+let R = null;   // { round, category, practice, total, score, combo, question, pick, result, final, done }
+let CLOCK = null;
+function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
+
+async function start(category, btn, from, replace) {
+  if (btn) btn.disabled = true;
+  try {
+    let out;
+    try { out = await api('/rounds', 'POST', Object.assign({ category, from }, replace ? { replace } : {})); }
+    catch (e) {
+      if (e.body && e.body.resume) { location.hash = '#/play'; return; }
+      // A round in progress (design review PR 3): it's only thrown away if you say so here.
+      if (e.body && e.body.conflict && e.body.inProgress) {
+        if (btn) btn.disabled = false;
+        const o = e.body.inProgress;
+        const what = o.daily ? 'today’s challenge' : o.practice ? 'a Practice round' : 'a ' + (o.category === 'mixed' ? 'Mixed' : catName(o.category) || 'RootTrainer') + ' round';
+        const sheet = openSheet('<h3>Finish your round first?</h3><p class="muted">You’re partway through ' + esc(what) + ': question ' + (o.n + 1) + ' of ' + o.total +
+          (o.practice ? '' : ', ' + Number(o.score || 0).toLocaleString() + ' points so far') + '. Starting something new throws it away.</p>' +
+          '<div class="row-btns"><a class="btn ok" href="#/play" id="carry">Carry on</a><button class="btn ghost" id="fresh">Start new</button></div>', 'Finish your round first?');
+        sheet.querySelector('#carry').onclick = () => { closeSheet(); R = null; };
+        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round); };
+        return;
+      }
+      if (e.body && e.body.dailyOpen) {
+        if (btn) btn.disabled = false;
+        const sheet = openSheet('<h3>Finish today’s challenge first</h3><p class="muted">You’re partway through the daily challenge. Starting something else would throw the rest of it away.</p>' +
+          '<div class="row-btns"><a class="btn gold" href="#/play" id="carry">Carry on</a><button class="btn ghost" id="later">Not now</button></div>', 'Finish today’s challenge first');
+        sheet.querySelector('#later').onclick = closeSheet;
+        sheet.querySelector('#carry').onclick = () => closeSheet();
+        return;
+      }
+      throw e;
+    }
+    if (out.error) { toast(out.error); if (btn) btn.disabled = false; return; }
+    R = { round: out.round, category, practice: !!out.practice, total: out.total, score: 0, combo: 0, question: arrived(out.question), pick: null, result: null };
+    sound('shuffle');
+    location.hash === '#/play' ? render() : (location.hash = '#/play');
+  } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+}
+
+/** #/play: the round in memory, or the open one on the server after a reload. */
+async function play() {
+  if (R && (R.question || R.result || R.done)) return render();
+  showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
+  try {
+    const open = await api('/rounds/open');
+    if (open.none) { if (open.closed) toast('That daily challenge closed at midnight. Your score so far counts.'); location.hash = '#/'; return; }
+    R = { round: open.round, category: open.category, practice: !!open.practice, total: open.total, score: open.score, combo: 0, question: null, pick: null, result: null };
+    // Between questions (design review PR 3): show the last answer's feedback again, then Next as usual.
+    if (open.feedback) {
+      const f = open.feedback;
+      R.question = Object.assign(f.question, { until: null }); R.pick = f.choice === undefined ? null : f.choice;
+      R.result = Object.assign({}, f.result, { picked: R.pick, more: true }); R.combo = f.result.combo || 0;
+      render(); return;
+    }
+    const nx = await api('/rounds/' + open.round + '/next', 'POST');
+    R.question = arrived(nx.question); R.combo = nx.question.combo || 0;
+    render();
+  } catch (e) { showBare('<div class="note err" role="alert" style="margin-top:30px">' + esc(e.message) + '</div><p><a class="btn ghost" href="#/">Back to RootTrainer</a></p>'); }
+}
+
+const catName = id => (CATS && CATS[id] && CATS[id].name) || '';
+function render() {
+  stopClock();
+  if (R.done) return renderDone();
+  const q = R.question, res = R.result;
+  const done = q.n + (res ? 1 : 0);
+  const keys = ['A', 'B', 'C', 'D'];
+  const [e, c] = look(q.category);
+  showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' +
+      '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
+      '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
+      '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
+    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : R.practice ? 'Practice · ' : '') + (catName(q.category) || q.categoryName)) + '</span>' +
+      (R.practice ? '<span class="timer off" aria-label="No clock">∞</span>'
+        : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + ' pts</span>' +
+          (res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>')) + '</div>' +
+    '<p class="qtext" id="qtext">' + esc(q.q) + '</p>' +
+    codeBlock(q.code) +
+    '<div class="answers" role="group" aria-label="Answers">' + q.answers.map((a, i) => {
+      const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
+      const mark = !res ? '' : i === res.right ? '<span class="mark" aria-label="Right answer">✓</span>' : i === res.picked ? '<span class="mark" aria-label="Your answer">✗</span>' : '';
+      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span>' + esc(a) + '</span>' + mark + '</button>';
+    }).join('') + '</div>' +
+    (res ? '<div class="spacer"></div>' + verdict(res)
+      : '<div class="checkbar"><label class="guess"><input type="checkbox" id="guess"' + (R.guess ? ' checked' : '') + '> 🤔 I guessed</label>' +
+        '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check</button>' +
+        '<p class="hint">' + (R.pick === null ? 'Tap an answer' : R.practice ? 'Take your time' : 'No rush: quicker answers just earn a bonus') + '</p></div>'));
+  document.getElementById('quit').onclick = quitSheet;
+  if (res) {
+    const go = document.getElementById('next'); go.focus({ preventScroll: true }); go.onclick = next;
+    keepAnswersInView();
+    const rp = document.getElementById('report'); if (rp) rp.onclick = () => reportSheet(res.id, q.q);
+    return;
+  }
+  app.querySelectorAll('.ans').forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
+  document.getElementById('check').onclick = check;
+  document.getElementById('guess').onchange = e => { R.guess = e.target.checked; };
+  if (!R.practice) tick();
+}
+
+/** The coloured sheet after Check: right or not, why, the source, report, and Continue. */
+function verdict(res) {
+  const q = R.question, good = res.correct, late = !good && (res.late || res.picked === null);
+  const cheers = ['Nice!', 'Correct!', 'Spot on!', 'Brilliant!', 'You know your stuff!'];
+  const title = good ? (res.combo >= 3 ? res.combo + ' in a row!' : cheers[(q.n + res.points) % cheers.length]) : late ? 'Out of time' : 'Not quite';
+  return '<section class="verdict ' + (good ? 'ok' : 'no') + '" aria-live="assertive"><div class="in">' +
+    '<h3><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h3>' +
+    (good && res.points > 100 ? '<p class="split">100 for the answer + ' + (res.points - 100) + ' speed bonus</p>' : good && res.points === 100 ? '<p class="split">100 for the answer (no speed bonus left)</p>' : '') +
+    (good ? '' : '<p class="ans-was">Answer: ' + esc(q.answers[res.right]) + '</p>') +
+    (good && res.guess ? '<p class="guessed">🤔 Lucky guess! ' + (R.practice ? 'It stays in Practice until you know it.' : 'It’ll come back in Practice and in later rounds.') + '</p>' : '') +
+    (res.explain ? '<p class="why">' + esc(res.explain) + '</p>' : '') +
+    '<div class="tools">' + (res.source ? '<a href="' + esc(res.source) + '" target="_blank" rel="noopener">Source ›</a>' : '<span></span>') +
+      '<button class="link" id="report">⚑ Report</button></div>' +
+    '<button class="btn ' + (good ? 'ok' : 'no') + ' wide" id="next">' + (res.more ? 'Continue' : 'See results') + '</button></div></section>';
+}
+
+/* The feedback sheet never hides the answers (design review PR 4): the space under the page matches the
+ * sheet, and the page scrolls so the right answer (and yours) sit just above it. */
+function keepAnswersInView() {
+  const sheet = app.querySelector('.verdict .in'), spacer = app.querySelector('.spacer');
+  if (!sheet || !spacer) return;
+  spacer.style.height = (sheet.offsetHeight + 16) + 'px';
+  const right = app.querySelector('.ans.right');
+  if (!right) return;
+  // Both marks when they fit; otherwise the right answer comes first (the sticky bar is about 70px).
+  const marks = [...app.querySelectorAll('.ans.right, .ans.wrong')].map(m => m.getBoundingClientRect());
+  const room = window.innerHeight - sheet.offsetHeight - 12, bar = 70;
+  const fits = rs => Math.max(...rs.map(r => r.bottom)) - Math.min(...rs.map(r => r.top)) <= room - bar;
+  const use = fits(marks) ? marks : [right.getBoundingClientRect()];
+  let by = Math.max(...use.map(r => r.bottom)) - room;            // scroll until the lowest one clears the sheet
+  by = Math.min(by, Math.min(...use.map(r => r.top)) - bar);      // but not past the top one
+  if (by > 0) window.scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' });
+}
+
+function pick(i) {
+  if (R.result || SENDING) return;
+  R.pick = R.pick === i ? null : i;
+  app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
+  const ck = document.getElementById('check'); ck.disabled = R.pick === null;
+  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Tap an answer' : R.practice ? 'Take your time' : 'No rush: quicker answers just earn a bonus';
+}
+function check() { if (R.pick !== null) answer(R.pick); }
+
+/** The speed-bonus ring: +50 shrinking to +0 (drawn from the server's clock, so a slow phone can't buy
+ * bonus). There's no time limit: when the bonus runs out the question just waits for you. */
+let LASTSEC = null;
+function tick() {
+  const q = R.question, ring = document.getElementById('timer'), secs = document.getElementById('secs');
+  if (!ring || q.until == null) return;
+  const left = Math.max(0, q.until - Date.now()), bonus = Math.round(50 * left / (q.seconds * 1000));
+  ring.style.setProperty('--p', (100 * left / (q.seconds * 1000)).toFixed(1));
+  ring.classList.toggle('low', left <= 0);
+  if (bonus !== LASTSEC) { secs.textContent = '+' + bonus; LASTSEC = bonus; }
+  if (left <= 0) { ring.title = 'No speed bonus now, but a right answer still scores 100'; return; }
+  CLOCK = requestAnimationFrame(tick);
+}
+
+let SENDING = false;
+async function answer(choice) {
+  if (SENDING || R.result) return;
+  SENDING = true; stopClock();
+  app.querySelectorAll('.ans').forEach(b => b.disabled = true);
+  const ck = document.getElementById('check'); if (ck) ck.disabled = true;
+  const gb = document.getElementById('guess'); if (gb) gb.disabled = true;
+  try {
+    const out = await api('/rounds/' + R.round + '/answer', 'POST', { n: R.question.n, choice, guess: !!R.guess });
+    if (out.gone) { toast(out.error); R = null; location.hash = '#/'; return; }
+    if (out.error) { toast(out.error); return; }
+    R.score = out.score; R.combo = out.combo || 0;
+    R.result = { ...out, picked: choice };
+    if (out.done) R.final = out.done;
+    if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
+    render();
+    if (out.correct && [3, 5, 10].includes(R.combo)) celebrate(R.combo);
+  } catch (e) {
+    toast(e.message);
+    app.querySelectorAll('.ans').forEach(b => b.disabled = false);
+    if (ck) ck.disabled = R.pick === null;
+    if (gb) gb.disabled = false;
+    if (!R.result && !R.practice) tick();
+  } finally { SENDING = false; }
+}
+
+/** 3, 5 and 10 in a row get a pop-up. */
+function celebrate(n) {
+  sound('unlock');
+  const c = document.getElementById('combo'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  if (calm()) return;
+  const el = document.createElement('div');
+  el.className = 'burst'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<b>🔥 ' + n + ' in a row!</b><span>' + (n >= 10 ? 'Flawless!' : n >= 5 ? 'On fire!' : 'Heating up!') + '</span>';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1400);
+}
+
+async function next() {
+  if (R.final) { R.done = true; sound('trade-done'); location.hash === '#/play' ? render() : (location.hash = '#/play'); return; }
+  const btn = document.getElementById('next'); btn.disabled = true;
+  try {
+    const out = await api('/rounds/' + R.round + '/next', 'POST');
+    if (out.gone) { toast(out.error); R = null; location.hash = '#/'; return; }
+    R.question = arrived(out.question); R.result = null; R.pick = null; R.guess = false; LASTSEC = null;
+    render(); window.scrollTo(0, 0);
+  } catch (e) { toast(e.message); btn.disabled = false; }
+}
+
+function quitSheet() {
+  const daily = R.question && R.question.daily;
+  const sheet = openSheet('<h3>Leave this round?</h3><p class="muted">' +
+    (R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
+      : 'It stays open, so you can carry on from RootTrainer (the speed bonus keeps shrinking on this question).') + '</p>' +
+    '<div class="row-btns"><button class="btn ok" id="stay">Keep playing</button><button class="btn ghost" id="leave">Leave</button></div>', 'Leave this round?');
+  sheet.querySelector('#stay').onclick = closeSheet;
+  sheet.querySelector('#leave').onclick = () => { closeSheet(); stopClock(); R = null; location.hash = '#/'; };
+}
+
+/* ---------- The end of a round ---------- */
+function renderDone() {
+  const f = R.final, of = f.of, pctRight = Math.round(100 * f.right / of);
+  const name = f.categoryName || catName(f.category) || f.category;
+  const [trophy, title] = f.right === of ? ['🏆', 'Flawless!'] : pctRight >= 80 ? ['🌟', 'Great round!'] : pctRight >= 50 ? ['✨', 'Nicely done!'] : ['📚', 'Every round teaches you something'];
+  const tiles = f.practice
+    ? [['Right', f.right + '/' + of, 'var(--ok)'], ['Best combo', '🔥 ' + (f.bestCombo || 0), 'var(--warn)'], ['Misses left', f.missed, 'var(--accent)']]
+    : [['Points', '⚡ ' + f.score.toLocaleString(), 'var(--cb-gold)'], ['Right', pctRight + '%', 'var(--ok)'], ['Best combo', '🔥 ' + (f.bestCombo || 0), 'var(--warn)']];
+  const pills = [];
+  if (f.duel) pills.push(f.duel.result ? '<span class="pill">' + (f.duel.result.outcome === 'won' ? '🏆 You won ' : f.duel.result.outcome === 'lost' ? esc(f.duel.opponent.name) + ' won ' : '🤝 A tie ') + f.duel.result.you.score.toLocaleString() + '–' + f.duel.result.them.score.toLocaleString() + '</span>'
+    : '<span class="pill v">⚔️ Waiting for ' + esc(f.duel.opponent.name) + ': check Duels for the result</span>');
+  else if (f.daily) pills.push('<span class="pill">#' + f.daily.rank + ' of ' + f.daily.of + ' today</span>', '<span class="pill v">🔥 ' + f.daily.streak + '-day streak</span>');
+  else if (f.record) pills.push('<span class="pill">🏆 Category record!</span>');
+  else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + f.previousBest.toLocaleString() + ')') + '</span>');
+  showBare('<div class="final" role="alert"><div class="trophy" aria-hidden="true">' + trophy + '</div><h1>' + esc(title) + '</h1><p class="muted" style="margin:0">' + esc(name) + '</p>' +
+      '<div class="tiles">' + tiles.map(([h, v, c]) => '<div class="tile" style="--c:' + c + '"><div class="h">' + esc(h) + '</div><div class="v">' + esc(v) + '</div></div>').join('') + '</div>' +
+      pills.join('') + '</div>' +
+    (f.achievements && f.achievements.length ? '<div class="unlocked" role="status"><h2>🏅 Unlocked</h2>' + achList(f.achievements) + '</div>' : '') +
+    '<div class="row-btns" style="margin-top:22px"><a class="btn ok wide" href="#/">Continue</a></div>' +
+    '<div class="row-btns"><a class="btn ghost" href="#/review">Review answers</a>' +
+      (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">Today’s board</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practise again' : 'Play again') + '</button>') + '</div>');
+  const again = document.getElementById('again');
+  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; R = null; start(cat, e.currentTarget, from); };
+  if ((f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();
+  if (f.achievements && f.achievements.length) sound('unlock');
+  LAST = f;
+  const node=app.querySelector('.final');
+  api('/me').then(me=>{
+    if(!node?.isConnected||LAST!==f||!me.prestige)return;
+    ME=me;const box=document.createElement('div');box.innerHTML=prestigeReadyHtml();
+    if(box.firstElementChild){node.after(box);wirePrestige(box);}
+  }).catch(()=>{});
+}
+function confetti() {
+  const box = document.createElement('div'), colours = ['#dcb462', '#9b82e0', '#8fd46f', '#ff9e8c', '#7fb0d8', '#f2d38e'];
+  box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: 70 }, (_, i) => '<i style="left:' + (Math.random() * 100) + '%;background:' + colours[i % colours.length] + ';animation-duration:' + (1.6 + Math.random() * 1.6) + 's;animation-delay:' + (Math.random() * .5) + 's;transform:rotate(' + (Math.random() * 360) + 'deg)"></i>').join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4000);
+}
+
+/* ---------- The review ---------- */
+let LAST = null;
+async function review() {
+  stopClock();
+  if (!LAST) {   // after a reload: the latest finished round is kept on the server (design review PR 3)
+    try { const kept = await api('/rounds/last'); if (kept.done) LAST = kept.done; } catch (e) { /* fall through */ }
+    if (!LAST) { location.hash = '#/'; return; }
+  }
+  const f = LAST;
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Review</h1><p class="sub">' + f.right + ' of ' + f.of + ' right. Missed and guessed ones wait for you in Practice.</p><ol class="rv">' +
+    f.recap.map((x, i) => '<li class="' + (x.correct ? 'y' : 'n') + '"><p class="q"><span class="sr">' + (x.correct ? 'Right. ' : 'Wrong. ') + '</span>' + esc(x.q) + '</p>' +
+      (x.correct ? '<p class="a">✓ <b>' + esc(x.answer) + '</b>' + (x.guess ? '<span class="gtag">🤔 guessed</span>' : '') + '</p>'
+        : '<p class="a">You: ' + (x.picked === null ? '<s>no answer</s>' : '<s>' + esc(x.picked) + '</s>') + '</p><p class="a">Answer: <b>' + esc(x.answer) + '</b></p>') +
+      (x.explain ? '<p class="why">' + esc(x.explain) + '</p>' : '') +
+      '<div class="tools">' + (x.source ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Source ›</a>' : '<span></span>') +
+        (x.id ? '<button class="link" data-rep="' + i + '">⚑ Report</button>' : '') + '</div></li>').join('') + '</ol>' +
+    '<div class="row-btns"><a class="btn ok wide" href="#/">Done</a></div>');
+  app.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const x = f.recap[Number(b.dataset.rep)]; reportSheet(x.id, x.q); });
+}
+
+/* ---------- Reports ---------- */
+const REASONS = { wrong: 'The answer is wrong', unclear: 'The question is unclear', outdated: 'It’s out of date', link: 'The source link is broken or doesn’t back it up', other: 'Something else' };
+function reportSheet(id, text) {
+  const sheet = openSheet('<h3>⚑ Report this question</h3><p class="muted" style="font-size:14px">“' + esc(text) + '”</p>' +
+    '<div class="reasons" role="radiogroup" aria-label="What’s wrong?">' + Object.entries(REASONS).map(([k, v]) => '<label><input type="radio" name="why" value="' + k + '">' + esc(v) + '</label>').join('') + '</div>' +
+    '<label for="note" class="muted" style="font-size:14px">Anything to add? (optional)</label><textarea id="note" maxlength="300" placeholder="e.g. This flag changed in ansible-core 2.16"></textarea>' +
+    '<div class="row-btns"><button class="btn" id="send" disabled>Send report</button><button class="btn ghost" id="cancel">Cancel</button></div>', 'Report this question');
+  const send = sheet.querySelector('#send');
+  sheet.querySelectorAll('input[name=why]').forEach(r => r.onchange = () => { send.disabled = false; });
+  sheet.querySelector('#cancel').onclick = closeSheet;
+  send.onclick = async () => {
+    const reason = (sheet.querySelector('input[name=why]:checked') || {}).value;
+    send.disabled = true;
+    try {
+      const out = await api('/questions/' + encodeURIComponent(id) + '/report', 'POST', { reason, note: sheet.querySelector('#note').value });
+      closeSheet(); toast(out.already ? 'You’ve already reported this one. Thanks!' : 'Thanks! Reported for a look.');
+    } catch (e) { toast(e.message); send.disabled = false; }
+  };
+}
+/* Reported questions are reviewed by the moderator in the Admin app (1 Dec 2026): the queue carries answers. */
+
+/* ---------- Leaderboards ---------- */
+let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
+async function boardsView() {
+  stopClock();
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1><p class="muted" role="status">Loading…</p>');
+  let b;
+  // Do not advertise other players' emblems to a viewer who has not discovered Prestige.
+  let viewerUnlocked=false;
+  try {
+    const [boards, viewer] = await Promise.all([api('/boards'), api('/me').catch(()=>null)]);
+    b=boards;viewerUnlocked=hasPrestiged(viewer?.prestige);
+    if (!CATS) CATS = Object.fromEntries((await api('/categories')).categories.map(c => [c.id, c]));
+  }
+  catch (e) { show('<h1>Leaderboards</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  const draw = () => {
+    const tabs = [['today', '☀️ Today'], ['overall', '🏆 Overall'], ['cats', '🎲 Topics'], ['ach', '🏅']];
+    let body = '';
+    if (BOARD_TAB === 'today') {
+      body = '<p class="muted" style="font-size:14px">Today’s daily challenge. Unfinished rounds count at their score so far.</p>' +
+        list(b.daily, r => r.done ? r.right + '/10 right' : r.n + '/10 so far', 'No one has played today’s challenge yet. Be the first!', undefined, viewerUnlocked) +
+        (b.dailyYesterday.length ? '<h2>Yesterday</h2>' + list(b.dailyYesterday.slice(0, 10), r => r.right + '/10 right', undefined, undefined, viewerUnlocked) : '');
+    } else if (BOARD_TAB === 'overall') {
+      body = '<p class="muted" style="font-size:14px">Your best round in each topic, added up. Play every topic to climb.</p>' +
+        list(b.overall, r => r.categories + ' of ' + Object.values(CATS).filter(c=>c.id!=='mixed'&&c.count>=10).length + ' topics' + (r.ach ? ' · 🏅 ' + r.ach : ''), 'No rounds played yet.', undefined, viewerUnlocked);
+    } else if (BOARD_TAB === 'ach') {
+      body = '<p class="muted" style="font-size:14px">Achievement points: Bronze 5, Silver 10, Gold 25, Platinum 50. <a href="#/achievements">Yours ›</a></p>' +
+        list(b.achievements || [], r => r.count + ' earned', 'No achievements earned yet.', 'points', viewerUnlocked);
+    } else {
+      const cats = [['mixed', 'Mixed'], ...Object.values(CATS).filter(c => c.id !== 'mixed').map(c => [c.id, c.name])];
+      const rec = b.records[BOARD_CAT];
+      body = '<div class="chips" role="group" aria-label="Topic">' + cats.map(([k, n]) => '<button class="chip" data-bcat="' + esc(k) + '" aria-pressed="' + (k === BOARD_CAT) + '">' + look(k)[0] + ' ' + esc(n) + '</button>').join('') + '</div>' +
+        (rec ? '<p class="rec">Record: <b>' + esc(rec.you ? 'You' : rec.name) + '</b>, ' + rec.score.toLocaleString() + ' points</p>' : '') +
+        list(b.categories[BOARD_CAT] || [], r => r.right + '/10 right', 'No rounds in this topic yet.', undefined, viewerUnlocked);
+    }
+    show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
+      '<div class="tabs" role="tablist">' + tabs.map(([k, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '>' + n + '</button>').join('') + '</div>' + body);
+    app.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { BOARD_TAB = x.dataset.tab; draw(); });
+    app.querySelectorAll('[data-bcat]').forEach(x => x.onclick = () => { BOARD_CAT = x.dataset.bcat; draw(); });
+  };
+  draw();
+}
+/** A ranked list: medal or rank, name (with a detail line), points. */
+function list(rows, detail, empty, key, viewerUnlocked=false) {
+  if (!rows.length) return '<p class="muted">' + esc(empty || 'Nobody yet.') + '</p>';
+  const medal = ['🥇', '🥈', '🥉'];
+  return '<ol class="lb">' + rows.map(r => '<li class="' + (r.you ? 'you' : '') + '"><span class="rk">' + (medal[r.rank - 1] || r.rank) + '</span>' +
+    '<span class="nm">' + esc(r.name || 'Someone') + (r.you ? ' <span class="muted">(you)</span>' : '') + '<small>' + esc(detail(r)) + '</small>' + (viewerUnlocked?prestigeIdentity(r.prestige):'') + '</span><span class="pts">' + (r[key || 'score'] || 0).toLocaleString() + '</span></li>').join('') + '</ol>';
+}
+
+/* ---------- Achievements ---------- */
+const RARITY = { mythic: ['Platinum', '💎'], gold: ['Gold', '🏆'], silver: ['Silver', '⭐'], bronze: ['Bronze', '🎖️'] };
+const MODES = { duel: 'Duels', survival: 'Survival', party: 'Party games' };
+/** The Hall's wings, in order: each achievement's journey group. */
+const WINGS = [['journey', 'First steps', 'Your first rounds'], ['skill', 'Skill', 'Scores, streaks and speed'], ['accuracy', 'Accuracy', 'Getting them right'],
+  ['mastery', 'Mastery', 'Topic by topic'], ['learning', 'Learning', 'Coming back to what you missed'], ['daily', 'Daily challenge', 'Every day’s ten'],
+  ['duel', 'Duels', 'Head to head with a friend'], ['special', 'Special', 'Odd and rare feats'], ['legendary', 'Legendary', 'The very top'],
+  ['survival', 'Survival', ''], ['party', 'Party', '']];
+let ACH_PLAYERS = 0;
+/** "Earned by 2 of 9": counts only, never names. */
+function whoHas(a) {
+  if (typeof a.by !== 'number' || ACH_PLAYERS < 2) return '';
+  if (a.earned) return a.by <= 1 ? 'Only you so far' : 'You and ' + (a.by - 1) + (a.by === 2 ? ' other' : ' others');
+  return a.by ? 'Earned by ' + a.by + ' of ' + ACH_PLAYERS : 'Nobody has this yet';
+}
+/** Achievement cards: earned ones with their date, the rest with a progress bar. */
+function achList(items) {
+  return '<ul class="achs">' + items.map(a => {
+    const [label, icon] = RARITY[a.rarity] || ['', '🏅'], pct = a.need ? Math.round(100 * (a.progress || 0) / a.need) : 0;
+    return '<li class="ach r-' + esc(a.rarity) + (a.earned ? ' got' : '') + '"><span class="gem" aria-hidden="true">' + icon + '</span><span class="t"><b>' + esc(a.name) + '</b><small>' + esc(a.description) + '</small>' +
+      (a.earned ? '<small>' + esc(label) + ' · earned ' + new Date(a.earned).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + (a.retired ? ' · retired, yours to keep' : '') + '</small>'
+        : a.progress !== null && a.need > 1 ? '<div class="bar" role="progressbar" aria-label="' + esc(a.name) + ' progress" aria-valuemin="0" aria-valuemax="' + a.need + '" aria-valuenow="' + (a.progress || 0) + '"><i style="width:' + pct + '%"></i></div><small>' + (a.progress || 0).toLocaleString() + ' of ' + a.need.toLocaleString() + '</small>' : '') +
+      (whoHas(a) ? '<small class="who">' + esc(whoHas(a)) + '</small>' : '') +
+      '</span><span class="pt">' + a.points + '</span></li>';
+  }).join('') + '</ul>';
+}
+let ACH_TAB = 'hall';
+async function achievementsView() {
+  stopClock();
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="muted" role="status">Loading…</p>');
+  let a;
+  try { a = await api('/achievements'); } catch (e) { show('<h1>Hall of Achievements</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  ACH_PLAYERS = a.players || 0;
+  const ratio = x => x.need ? (x.progress || 0) / x.need : 0;
+  const draw = () => {
+    const got = a.list.filter(x => x.earned).sort((x, y) => y.earned - x.earned);
+    const left = a.list.filter(x => !x.earned);
+    let body = '';
+    if (ACH_TAB === 'close') {
+      const close = left.filter(x => ratio(x) > 0).sort((x, y) => ratio(y) - ratio(x)).slice(0, 8);
+      const fresh = left.filter(x => !ratio(x)).slice(0, 8 - close.length);
+      body = '<p class="muted" style="font-size:14px">The ones you’re closest to. Every round counts, Practice included for its own.</p>' + achList(close.concat(fresh));
+    } else if (ACH_TAB === 'got') {
+      body = got.length ? achList(got) : '<p class="muted">None yet. Finish a round to earn your first.</p>';
+    } else {
+      // The Hall: every achievement by journey. Earned first (newest first), then the closest; progress is
+      // only drawn where it can be measured. Retired ones you earned stay in their wing.
+      const known = new Set(WINGS.map(w => w[0]));
+      const wings = WINGS.concat([['other', 'More', '']]).map(([g, name, blurb]) => [name, blurb, a.list.filter(x => g === 'other' ? !known.has(x.group) : x.group === g)]).filter(w => w[2].length);
+      body = wings.map(([name, blurb, xs]) => {
+        const n = xs.filter(x => x.earned).length, pct = Math.round(100 * n / xs.length);
+        xs.sort((x, y) => (y.earned ? 1 : 0) - (x.earned ? 1 : 0) || (y.earned || 0) - (x.earned || 0) || ratio(y) - ratio(x));
+        return '<section class="wing"><h2>' + esc(name) + ' <span class="muted" style="font-size:14px">' + n + ' of ' + xs.length + '</span></h2>' +
+          (blurb ? '<p class="muted wing-blurb">' + esc(blurb) + '</p>' : '') +
+          '<div class="bar wing-bar" role="progressbar" aria-label="' + esc(name) + ': ' + n + ' of ' + xs.length + ' earned" aria-valuemin="0" aria-valuemax="' + xs.length + '" aria-valuenow="' + n + '"><i style="width:' + pct + '%"></i></div>' +
+          achList(xs) + '</section>';
+      }).join('');
+    }
+    const soon = Object.entries(a.waiting || {}).filter(([k]) => MODES[k]).map(([k, n]) => n + ' with ' + MODES[k]).join(', ');
+    const byRarity = Object.entries(RARITY).map(([r, [label, icon]]) => { const xs = a.list.filter(x => x.rarity === r); return xs.length ? '<span title="' + label + '">' + icon + ' ' + xs.filter(x => x.earned).length + '/' + xs.length + '</span>' : ''; }).join('');
+    show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Hall of Achievements</h1>' +
+      '<div class="ach-sum"><div><b>' + a.points.toLocaleString() + '</b><span>points</span></div><div><b>' + a.earned + '</b><span>of ' + a.of + ' earned</span></div></div>' +
+      '<p class="ach-rar" aria-label="Earned by rarity">' + byRarity + '</p>' +
+      '<div class="tabs" role="tablist">' + [['hall', 'Hall'], ['close', 'Next up'], ['got', 'Earned']].map(([k, n]) => '<button role="tab" data-atab="' + k + '" aria-selected="' + (k === ACH_TAB) + '">' + n + '</button>').join('') + '</div>' + body +
+      (soon ? '<p class="fan">Coming later: ' + esc(soon) + '.</p>' : ''));
+    app.querySelectorAll('[data-atab]').forEach(x => x.onclick = () => { ACH_TAB = x.dataset.atab; draw(); });
+  };
+  draw();
+}
+
+/* ---------- Routing ---------- */
+/* ---------- Duels (NEX-199, 1 Dec 2026) ----------
+ * Challenge a friend to the same 10 questions; 24 hours to play. Their score stays hidden until you've
+ * finished yours. #/duels lists them; #/duel/<id> is one (a shared link opens it). */
+const ago = t => { const m = Math.round((t - Date.now()) / 60000); const h = Math.round(Math.abs(m) / 60); return Math.abs(m) < 60 ? Math.abs(m) + ' min' : h + ' h'; };
+function duelLine(d) {
+  const them = esc(d.opponent.name);
+  if (d.status === 'declined') return them + ' declined';
+  if (d.status === 'expired') return 'Ran out of time';
+  if (d.result) return (d.result.outcome === 'won' ? '🏆 You won ' : d.result.outcome === 'lost' ? 'You lost ' : '🤝 A tie ') + d.result.you.score.toLocaleString() + '–' + d.result.them.score.toLocaleString();
+  if (d.canPlay && !d.mine.started) return 'Your turn · ' + ago(d.expires) + ' left';
+  if (d.canPlay) return 'You’re partway through · ' + ago(d.expires) + ' left';
+  if (d.mine.done) return 'Waiting for ' + them + (d.theirs.started ? ' (playing)' : '') + ' · ' + ago(d.expires) + ' left';
+  return 'Open · ' + ago(d.expires) + ' left';
+}
+function duelItem(d) {
+  return '<li><a class="duelrow" href="#/duel/' + esc(d.id) + '"><span class="ico" aria-hidden="true">⚔️</span><span><b>' + esc(d.opponent.name) + ' · ' + esc(d.categoryName) + '</b>' +
+    '<span>' + duelLine(d) + '</span></span><i aria-hidden="true">›</i></a></li>';
+}
+async function duelsView() {
+  stopClock();
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1><p class="muted" role="status">Loading…</p>');
+  let r;
+  try { r = await api('/duels'); } catch (e) { show('<h1>Duels</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  const turn = r.duels.filter(d => d.canPlay), waiting = r.duels.filter(d => !d.canPlay && d.status === 'open'), done = r.duels.filter(d => d.status !== 'open').slice(0, 12);
+  const sec = (title, list) => list.length ? '<h2>' + title + '</h2><ul class="duels">' + list.map(duelItem).join('') + '</ul>' : '';
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>' +
+    '<p class="sub">The same 10 questions for you and a friend. ' + r.hours + ' hours to play, whenever suits you. You see their score once you’ve finished yours.</p>' +
+    '<div class="strip" aria-label="Your duel record"><div><span class="e" aria-hidden="true">🏆</span>' + r.record.w + '<span class="sr"> won</span></div><div><span class="e" aria-hidden="true">💀</span>' + r.record.l + '<span class="sr"> lost</span></div><div><span class="e" aria-hidden="true">🤝</span>' + r.record.t + '<span class="sr"> tied</span></div></div>' +
+    '<button class="btn ok wide" id="challenge"' + (r.friends.length ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
+    (r.friends.length ? '' : '<p class="muted">Duels are for people who’ve played RootTrainer: once a colleague has, you can challenge them.</p>') +
+    sec('Your turn', turn) + sec('Waiting', waiting) + sec('Finished', done) +
+    (r.duels.length ? '' : '<p class="muted" style="margin-top:18px">No duels yet.</p>'));
+  const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends);
+}
+function challengeSheet(friends, preset) {
+  let who = preset && preset.to || null, topic = preset && preset.category || 'mixed';
+  const topics = [{ id: 'mixed', name: 'Mixed' }].concat(Object.values(CATS || {}).filter(c => c.id !== 'mixed' && c.count >= 10));
+  const sheet = openSheet('<h3>Challenge a friend</h3><p class="muted">Who?</p><div class="pickgrid" role="group" aria-label="Friend">' +
+    friends.map(f => '<button class="chipbtn" data-who="' + esc(f.id) + '" aria-pressed="' + (f.id === who) + '">' + esc(f.name) + '</button>').join('') + '</div>' +
+    '<p class="muted">Topic</p><div class="pickgrid" role="group" aria-label="Topic">' + topics.map(t => '<button class="chipbtn" data-topic="' + esc(t.id) + '" aria-pressed="' + (t.id === topic) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
+    '<p class="err" id="cherr" role="alert"></p><div class="row-btns"><button class="btn ok" id="send"' + (who ? '' : ' disabled') + '>Send challenge</button><button class="btn ghost" id="nope">Cancel</button></div>', 'Challenge a friend');
+  const sync = () => { sheet.querySelectorAll('[data-who]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.who === who))); sheet.querySelectorAll('[data-topic]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.topic === topic))); sheet.querySelector('#send').disabled = !who; };
+  sheet.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { who = b.dataset.who; sync(); });
+  sheet.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => { topic = b.dataset.topic; sync(); });
+  sheet.querySelector('#nope').onclick = closeSheet;
+  sheet.querySelector('#send').onclick = async e => {
+    e.currentTarget.disabled = true;
+    try { const out = await api('/duels', 'POST', Object.assign({ to: who, category: topic }, preset && preset.rematchOf ? { rematchOf: preset.rematchOf } : {})); closeSheet(); toast('Challenge sent. It’s waiting for them in Duels.'); location.hash = '#/duel/' + out.duel.id; }
+    catch (x) { sheet.querySelector('#cherr').textContent = x.message; e.currentTarget.disabled = false; }
+  };
+}
+async function duelPage(id) {
+  stopClock();
+  show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><p class="muted" role="status">Loading…</p>');
+  let d;
+  try { d = (await api('/duels/' + id)).duel; } catch (e) { show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  const them = esc(d.opponent.name);
+  const side = (label, s) => '<div class="tile" style="--c:var(--accent)"><div class="h">' + label + '</div><div class="v">' + (s.score !== undefined ? s.score.toLocaleString() : s.done ? '✓' : s.started ? '…' : '—') + '</div>' +
+    '<div class="h">' + (s.right !== undefined ? s.right + '/10 right' : s.done ? 'finished' : s.started ? 'playing' : 'not started') + '</div></div>';
+  show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>You vs ' + them + '</h1><p class="sub">' + esc(d.categoryName) + ' · 10 questions' + (d.rematchOf ? ' · rematch' : '') + '</p>' +
+    '<div class="final"><div class="tiles">' + side('You', d.mine) + side(them, d.theirs) + '</div><p class="muted">' + duelLine(d) + '</p>' +
+    (d.status === 'open' && d.mine.done && d.theirs.score === undefined ? '' : '') + '</div>' +
+    '<div class="row-btns">' + (d.canPlay ? '<button class="btn ok wide" id="play">' + (d.mine.started ? 'Carry on' : 'Play your round') + '</button>' : '') +
+      (d.canDecline ? '<button class="btn ghost" id="decline">Decline</button>' : '') +
+      (d.status !== 'open' ? '<button class="btn ok" id="rematch">⚔️ Rematch</button>' : '') + '</div>' +
+    (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
+  const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
+  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); duelPage(d.id); } catch (x) { toast(x.message); e.currentTarget.disabled = false; } };
+  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { const r = await api('/duels'); challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id }); };
+}
+function duelCard(me) {
+  const s = me.duels;
+  if (!s) return '';
+  const text = s.yourTurn ? s.yourTurn + ' waiting for you' : s.waiting ? 'Waiting on ' + s.waiting + ' friend' + (s.waiting === 1 ? '' : 's') : 'Challenge a friend: same 10 questions, 24 hours';
+  return '<a class="misses duelcard" href="#/duels"><span class="ico" aria-hidden="true">⚔️</span><span><b>Duels' + (s.yourTurn ? ' <span class="dot-badge">' + s.yourTurn + '</span>' : '') + '</b><span>' + esc(text) + '</span></span><i aria-hidden="true">›</i></a>';
+}
+
+function route() {
+  document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
+  if (!ACCOUNT) return loginView();
+  if(location.hash==='#/account') return accountView();
+  window.scrollTo(0, 0);
+  if (location.hash === '#/play') return play();
+  if (location.hash === '#/review') return review();
+  if (location.hash === '#/leaderboard') return boardsView();
+    if (location.hash === '#/achievements') return achievementsView();
+  if (location.hash === '#/duels') return duelsView();
+  const dm = location.hash.match(/^#\/duel\/(d[0-9a-f]{20})$/); if (dm) return duelPage(dm[1]);
+  return home();
+}
+function loginView(){
+  stopClock(); closeSheet(); app.innerHTML='<main class="login"><h1>RootTrainer</h1><p class="sub">Challenge your colleagues. Sharpen your skills.</p><form id="join"><label>Display name<input name="name" maxlength="32" required autocomplete="nickname"></label><label>Team invite code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form><details><summary>Already have an account?</summary><form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details><p id="login-error" class="note err" role="alert" hidden></p><p class="muted">Voluntary play. Use a nickname. No employer credentials required.</p></main>';
+  for(const [id,endpoint] of [['join','join'],['recover','recover']])document.getElementById(id).onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button');btn.disabled=true;try{const response=await fetch('/api/auth/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to sign in.');ACCOUNT=data;if(data.recovery){app.innerHTML='<main class="login"><h1>Save your recovery code</h1><p>It restores your progress on another device. Keep it private; it grants access to your account.</p><pre class="code" id="recovery-code"></pre><button class="btn wide" id="continue">I saved it — play</button></main>';document.getElementById('recovery-code').textContent=data.recovery;document.getElementById('continue').onclick=()=>{location.hash='#/';route();};}else{location.hash='#/';route();}}catch(err){const el=document.getElementById('login-error');if(el){el.hidden=false;el.textContent=err.message;}btn.disabled=false;}};
+}
+function accountView(){show('<h1>Account</h1><p>'+esc(ACCOUNT.name)+'</p><p class="muted">Team: '+esc(ACCOUNT.team)+'</p><button id="logout" class="btn ghost">Sign out</button><p class="muted">Keep your recovery code somewhere safe before signing out.</p>');document.getElementById('logout').onclick=async()=>{try{await api('/auth/logout','POST',{});ACCOUNT=null;location.hash='#/';loginView();}catch(e){toast(e.message);}};}
+async function boot(){try{const r=await fetch('/api/auth/me',{cache:'no-store'});if(r.ok)ACCOUNT=await r.json();}catch{}route();}
+window.addEventListener('hashchange',route);
+boot();
