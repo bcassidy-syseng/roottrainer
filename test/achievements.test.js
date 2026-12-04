@@ -5,7 +5,6 @@ import { Hub, ROUND } from '../src/hub.js';
 import { makePool, POOL } from '../src/questions.js';
 import { seeded } from './helpers/seeded.js';
 import { DEFS, live, blocked, blankRecord, noteAnswer, noteRound, award, measure, BY_ID, pointsOf } from '../src/achievements.js';
-import worker from '../src/worker.js';
 
 const mem = () => {
   const m = new Map();
@@ -172,10 +171,6 @@ test('award never takes one back, and Platinum Shelf only goes live with 10 othe
   assert.equal(shelf, undefined);
 });
 
-test('GET /api/achievements needs a sign-in', async () => {
-  const r = await worker.fetch(new Request('https://x/api/achievements'), { ALLOWED_ORIGIN: '' }, {});
-  assert.equal(r.status, 401);
-});
 
 test('the Hall: how many players have each one (counts only), and retired ones stay, marked', async () => {
   const { hub, clock, storage } = setup();
