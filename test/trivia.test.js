@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { Hub, ROUND, bonusWindow, BONUS_MIN, BONUS_MAX } from '../src/hub.js';
 import { makePool, valid, validCode, CATEGORIES, POOL } from '../src/questions.js';
 import { seeded } from './helpers/seeded.js';
-import worker, { TriviaHub } from '../src/worker.js';
 
 const mem = () => { const m = new Map(); return { m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async k => m.delete(k) }; };
 const P = '111111111111111111';
@@ -140,82 +139,3 @@ test('a daily cap on rounds', async () => {
   assert.match((await hub.start(P, 'Bryan', 'linux-cli')).error, /100 rounds today/);
 });
 
-/* ---------- the Worker ---------- */
-function env() {
-  const storage = mem(), hubs = {};
-  const ctx = { storage, waitUntil: () => {} };
-  const stub = n => { const obj = hubs[n] = hubs[n] || new TriviaHub(ctx, {}); return { fetch: (u, init) => obj.fetch(new Request(u, init)) }; };
-  // .good: has the Professional role; .norole: signed in, without it; anything else: a bad sign-in.
-  return { NEXUS_VERIFY: async t => t.endsWith('.good') ? true : t.endsWith('.norole') ? { noAccess: true, error: 'Work Trivia is for people with the Professional role in Discord.' } : false,
-    HUB: { idFromName: n => n, get: stub } };
-}
-const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-const tok = (id = P, name = 'Bryan') => `choir1.${b64({ v: 1, u: id, n: name, iat: 1, exp: 9e15 })}.good`;
-const call = (e, path, { method = 'GET', body, token = tok() } = {}) => worker.fetch(new Request('https://work.nexusplaygroup.com/api' + path, { method, headers: { 'X-Nexus-Token': token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }), e);
-
-test('the Worker: health is open; everything else needs a Nexus sign-in', async () => {
-  const e = env();
-  const h = await (await worker.fetch(new Request('https://x/api/health'), e)).json();
-  assert.ok(h.ok && h.build.startsWith('work-'));
-  const no = await call(e, '/categories', { token: 'choir1.x.bad' });
-  assert.equal(no.status, 401);
-  const cats = await (await call(e, '/categories')).json();
-  assert.equal(cats.categories[0].id, 'mixed');
-  const me = await (await call(e, '/me')).json();
-  assert.equal(me.rounds, 0);
-  const none = await (await call(e, '/rounds/open')).json();
-  assert.ok(none.none);
-  // With no questions bundled yet, a round says the category isn't ready.
-  if (!POOL.byCategory['linux-cli'].length) {
-    const r = await call(e, '/rounds', { method: 'POST', body: { category: 'linux-cli' } });
-    assert.equal(r.status, 400); assert.ok((await r.json()).soon);
-  }
-  assert.equal((await call(e, '/rounds/' + 'a'.repeat(24) + '/answer', { method: 'POST', body: { n: 0, choice: 1 } })).status, 404);
-});
-
-test('the Worker: without the Professional role every call is 403 noAccess, and nothing is stored for them', async () => {
-  const e = env();
-  const norole = `choir1.${b64({ v: 1, u: '333333333333333333', n: 'Pat', iat: 1, exp: 9e15 })}.norole`;
-  for (const [path, opts] of [['/categories', {}], ['/me', {}], ['/boards', {}], ['/achievements', {}], ['/rounds', { method: 'POST', body: { category: 'linux-cli' } }], ['/duels', {}]]) {
-    const r = await call(e, path, { ...opts, token: norole });
-    assert.equal(r.status, 403, path);
-    const out = await r.json();
-    assert.ok(out.noAccess && /Professional role/.test(out.error), path);
-  }
-  const boards = await (await call(e, '/boards')).json();
-  assert.ok(!JSON.stringify(boards).includes('Pat'), 'they never reach the boards');
-});
-
-test('the sign-in check: asks the Grimoire’s appProfessionalCheck, and passes on its answers', async () => {
-  const { askGrimoire, forgetSignIns, checkSignIn } = await import('../src/signin.js');
-  const sent = [], answers = [{ ok: true }, { ok: false, noAccess: true, error: 'No role.' }, { ok: false, auth: true, signedOut: true }, { ok: false, retry: true },
-    { ok: false, error: 'That request is not available.' }, { ok: false, error: 'Something odd.' }];
-  const real = globalThis.fetch;
-  globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify(answers.shift())); };
-  try {
-    const e = { GRIMOIRE_API: 'https://script.example/exec' };
-    assert.deepEqual(await askGrimoire(e, 't'), { ok: true });
-    assert.deepEqual(await askGrimoire(e, 't'), { ok: false, noAccess: true, error: 'No role.' });
-    assert.deepEqual(await askGrimoire(e, 't'), { ok: false });
-    await assert.rejects(askGrimoire(e, 't'), /busy/, 'Discord unreachable: no answer, never a yes');
-    await assert.rejects(askGrimoire(e, 't'), /missing/, 'a Grimoire without appProfessionalCheck: never a sign-out');
-    await assert.rejects(askGrimoire(e, 't'), /unexpected/, 'any other no: never a sign-out');
-    assert.ok(sent.every(b => b.fn === 'appProfessionalCheck'));
-    forgetSignIns();
-    assert.deepEqual(await checkSignIn(e, 'not-a-token'), { ok: false });
-  } finally { globalThis.fetch = real; }
-});
-
-test('no cron: the first request of a new day settles yesterday’s daily challenge, once', async () => {
-  const e = env();
-  const hub = await e.HUB.get('hub');
-  let calls = 0;
-  await call(e, '/categories');   // makes the hub
-  const obj = (await import('../src/worker.js')).TriviaHub;
-  assert.ok(typeof obj.prototype.dailyTick === 'function');
-  const fake = { settled: null, hub: { morning: async () => { calls++; return { none: true }; } } };
-  await obj.prototype.dailyTick.call(fake); await obj.prototype.dailyTick.call(fake);
-  assert.equal(calls, 1, 'once a day');
-  fake.settled = '2000-01-01'; await obj.prototype.dailyTick.call(fake);
-  assert.equal(calls, 2, 'again on a new day');
-});

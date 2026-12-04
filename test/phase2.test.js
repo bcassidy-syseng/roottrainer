@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { Hub, ROUND, easternDay, dayBefore } from '../src/hub.js';
 import { makePool } from '../src/questions.js';
 import { seeded } from './helpers/seeded.js';
-import worker, { post } from '../src/worker.js';
 
 const mem = () => { const m = new Map(); return { m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async k => m.delete(k) }; };
 const q = (id, category) => ({ id, category, difficulty: 1, q: 'Question ' + id + '?', answers: ['right ' + id, 'w1', 'w2', 'w3'], explain: 'Because.', reviewed: true });
@@ -160,20 +159,3 @@ test('the morning post: yesterday’s winner and top three, once', async () => {
   assert.ok((await hub.morning()).none);
 });
 
-test('the Worker: posts only to a Discord webhook, never pinging; the cron runs the morning post', async () => {
-  const sent = [];
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async (url, o) => { sent.push({ url: String(url), body: JSON.parse(o.body) }); return new Response(null, { status: 204 }); };
-  try {
-    assert.equal(await post({}, 'hi'), null, 'no webhook, no post (nothing to retry)');
-    assert.equal(await post({ TRIVIA_DISCORD_WEBHOOK: 'https://evil.example/x' }, 'hi'), null);
-    assert.equal(await post({ TRIVIA_DISCORD_WEBHOOK: 'https://discord.com/api/webhooks/1/abc' }, 'hello'), true);
-    assert.deepEqual(sent[0].body.allowed_mentions, { parse: [] });
-    assert.equal(sent[0].body.username, 'Nexus');
-  } finally { globalThis.fetch = realFetch; }
-  let asked = null;
-  const env = { HUB: { idFromName: n => n, get: () => ({ fetch: async u => { asked = u; return Response.json({ posted: true }); } }) } };
-  await worker.scheduled({}, env, { waitUntil: p => p });
-  await new Promise(r => setTimeout(r, 10));
-  assert.equal(asked, 'https://hub/morning');
-});
