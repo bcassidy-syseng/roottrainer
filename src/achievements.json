@@ -1,0 +1,1856 @@
+[
+  {
+    "id": "trivia-first-page",
+    "group": "journey",
+    "name": "First Page",
+    "description": "Complete your first scored Work Trivia round.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "rounds_completed",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-apprentice",
+    "group": "journey",
+    "name": "Junior Admin",
+    "description": "Correctly answer 25 distinct questions.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_correct",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-adept",
+    "group": "journey",
+    "name": "Sysadmin",
+    "description": "Correctly answer 100 distinct questions.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_correct",
+      "threshold": 100
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-arcanist",
+    "group": "journey",
+    "name": "Senior Engineer",
+    "description": "Correctly answer 250 distinct questions.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_correct",
+      "threshold": 250
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-archmage",
+    "group": "journey",
+    "name": "Principal Engineer",
+    "description": "Correctly answer 500 distinct questions.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_correct",
+      "threshold": 500
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-living-grimoire",
+    "group": "journey",
+    "name": "Living Man Page",
+    "description": "Correctly answer 750 distinct questions.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_correct",
+      "threshold": 750
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-linux-cli-1",
+    "group": "mastery",
+    "name": "Shell Apprentice",
+    "description": "Correctly answer 25 distinct Linux command line questions.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "linux-cli"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-linux-cli-2",
+    "group": "mastery",
+    "name": "Pipe Fitter",
+    "description": "Correctly answer 75 distinct Linux command line questions.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 75,
+      "category": "linux-cli"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-linux-cli-3",
+    "group": "mastery",
+    "name": "Terminal Virtuoso",
+    "description": "Correctly answer 125 distinct Linux command line questions including at least 20 hard questions.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 125,
+      "category": "linux-cli",
+      "minimumHardUniqueCorrect": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-linux-cli-hard",
+    "group": "mastery",
+    "name": "The One-Liner",
+    "description": "Correctly answer 25 distinct hard Linux command line questions.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "linux-cli",
+      "difficulty": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-linux-admin-1",
+    "group": "mastery",
+    "name": "Junior Sysadmin",
+    "description": "Correctly answer 25 distinct Linux administration questions.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "linux-admin"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-linux-admin-2",
+    "group": "mastery",
+    "name": "Root Operator",
+    "description": "Correctly answer 75 distinct Linux administration questions.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 75,
+      "category": "linux-admin"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-linux-admin-3",
+    "group": "mastery",
+    "name": "Uptime Guardian",
+    "description": "Correctly answer 125 distinct Linux administration questions including at least 20 hard questions.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 125,
+      "category": "linux-admin",
+      "minimumHardUniqueCorrect": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-linux-admin-hard",
+    "group": "mastery",
+    "name": "Kernel Whisperer",
+    "description": "Correctly answer 25 distinct hard Linux administration questions.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "linux-admin",
+      "difficulty": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-ansible-core-1",
+    "group": "mastery",
+    "name": "First Inventory",
+    "description": "Correctly answer 25 distinct Ansible fundamentals questions.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "ansible-core"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-ansible-core-2",
+    "group": "mastery",
+    "name": "Ad-Hoc Hero",
+    "description": "Correctly answer 75 distinct Ansible fundamentals questions.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 75,
+      "category": "ansible-core"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-ansible-core-3",
+    "group": "mastery",
+    "name": "Control Node",
+    "description": "Correctly answer 125 distinct Ansible fundamentals questions including at least 20 hard questions.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 125,
+      "category": "ansible-core",
+      "minimumHardUniqueCorrect": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-ansible-core-hard",
+    "group": "mastery",
+    "name": "Idempotent Mind",
+    "description": "Correctly answer 25 distinct hard Ansible fundamentals questions.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "ansible-core",
+      "difficulty": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-ansible-playbooks-1",
+    "group": "mastery",
+    "name": "Playbook Apprentice",
+    "description": "Correctly answer 25 distinct Ansible playbook and role questions.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "ansible-playbooks"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-ansible-playbooks-2",
+    "group": "mastery",
+    "name": "Handler of Handlers",
+    "description": "Correctly answer 75 distinct Ansible playbook and role questions.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 75,
+      "category": "ansible-playbooks"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-ansible-playbooks-3",
+    "group": "mastery",
+    "name": "Role Architect",
+    "description": "Correctly answer 125 distinct Ansible playbook and role questions including at least 20 hard questions.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 125,
+      "category": "ansible-playbooks",
+      "minimumHardUniqueCorrect": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-ansible-playbooks-hard",
+    "group": "mastery",
+    "name": "Galaxy Brain",
+    "description": "Correctly answer 25 distinct hard Ansible playbook and role questions.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "category_unique_correct",
+      "threshold": 25,
+      "category": "ansible-playbooks",
+      "difficulty": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-clean-start",
+    "group": "accuracy",
+    "name": "Clean Start",
+    "description": "Finish a perfect round of at least 5 questions.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_round_min_length",
+      "threshold": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-flawless",
+    "group": "accuracy",
+    "name": "Flawless Victory",
+    "description": "Finish a perfect round of at least 10 questions.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_round_min_length",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-untouchable",
+    "group": "accuracy",
+    "name": "Untouchable",
+    "description": "Finish a perfect round of at least 20 questions.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_round_min_length",
+      "threshold": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-on-a-roll",
+    "group": "accuracy",
+    "name": "On a Roll",
+    "description": "Answer 5 consecutive questions correctly in one round.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "max_round_correct_streak",
+      "threshold": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-unerring",
+    "group": "accuracy",
+    "name": "Unerring",
+    "description": "Answer 15 consecutive questions correctly in one round.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "max_round_correct_streak",
+      "threshold": 15
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-hard-truths",
+    "group": "accuracy",
+    "name": "Hard Truths",
+    "description": "Correctly answer at least 5 hard questions in one round without a mistake.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_round_hard_correct",
+      "threshold": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-consistent",
+    "group": "accuracy",
+    "name": "Steady Hand",
+    "description": "Finish 10 rounds of at least 10 questions with at least 90% accuracy.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "high_accuracy_rounds",
+      "threshold": 10,
+      "minQuestions": 10,
+      "minAccuracy": 0.9
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-second-chance",
+    "group": "accuracy",
+    "name": "Second Chance",
+    "description": "Correctly answer 25 distinct questions you previously got wrong, in later rounds.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_redeemed",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-daily-first",
+    "group": "daily",
+    "name": "Daily Standup",
+    "description": "Complete your first Daily Challenge.",
+    "rarity": "bronze",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_dates_completed",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-seven",
+    "group": "daily",
+    "name": "Regular at the Desk",
+    "description": "Complete Daily Challenges on 7 distinct dates.",
+    "rarity": "bronze",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_dates_completed",
+      "threshold": 7
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-thirty",
+    "group": "daily",
+    "name": "Devoted Scholar",
+    "description": "Complete Daily Challenges on 30 distinct dates.",
+    "rarity": "silver",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_dates_completed",
+      "threshold": 30
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-hundred",
+    "group": "daily",
+    "name": "Keeper of the Calendar",
+    "description": "Complete Daily Challenges on 100 distinct dates.",
+    "rarity": "gold",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_dates_completed",
+      "threshold": 100
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-streak-three",
+    "group": "daily",
+    "name": "Three Days of Study",
+    "description": "Complete Daily Challenges on 3 consecutive challenge dates.",
+    "rarity": "bronze",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "longest_daily_streak",
+      "threshold": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-streak-seven",
+    "group": "daily",
+    "name": "Unbroken Week",
+    "description": "Complete Daily Challenges on 7 consecutive challenge dates.",
+    "rarity": "silver",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "longest_daily_streak",
+      "threshold": 7
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-first",
+    "group": "duel",
+    "name": "The Gauntlet",
+    "description": "Complete your first resolved Duel.",
+    "rarity": "bronze",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duels_completed",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-win",
+    "group": "duel",
+    "name": "First Blood",
+    "description": "Win your first Duel.",
+    "rarity": "bronze",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duels_won",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-ten",
+    "group": "duel",
+    "name": "Duelist",
+    "description": "Win 10 Duels.",
+    "rarity": "silver",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duels_won",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-twenty-five",
+    "group": "duel",
+    "name": "Champion of the Desk",
+    "description": "Win 25 Duels.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duels_won",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-five-friends",
+    "group": "duel",
+    "name": "Across the Table",
+    "description": "Win a Duel against 5 distinct opponents.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "distinct_opponents_defeated",
+      "threshold": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-tie",
+    "group": "duel",
+    "name": "Stalemate",
+    "description": "Finish a Duel tied on the final official result.",
+    "rarity": "bronze",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duels_tied",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-rematch",
+    "group": "duel",
+    "name": "Revenge Arc",
+    "description": "Win an explicit rematch after losing the preceding Duel against that opponent.",
+    "rarity": "silver",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "rematch_wins_after_loss",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-comeback",
+    "group": "duel",
+    "name": "Against All Odds",
+    "description": "Win a Duel after trailing by at least 3 correct answers at the same question index.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "comeback_wins",
+      "threshold": 1,
+      "minCorrectDeficit": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survive-ten",
+    "group": "survival",
+    "name": "Still Standing",
+    "description": "Answer 10 questions correctly in one Survival run.",
+    "rarity": "bronze",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survive-25",
+    "group": "survival",
+    "name": "Against the Horde",
+    "description": "Answer 25 questions correctly in one Survival run.",
+    "rarity": "silver",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survive-50",
+    "group": "survival",
+    "name": "Last One Standing",
+    "description": "Answer 50 questions correctly in one Survival run.",
+    "rarity": "mythic",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct",
+      "threshold": 50
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survive-hard",
+    "group": "survival",
+    "name": "Trial by Fire",
+    "description": "Answer 10 hard questions correctly in one Survival run.",
+    "rarity": "gold",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_hard_correct",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survive-streak",
+    "group": "survival",
+    "name": "Iron Mind",
+    "description": "Answer 15 consecutive questions correctly in one Survival run.",
+    "rarity": "gold",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct_streak",
+      "threshold": 15
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survive-last-life",
+    "group": "survival",
+    "name": "One Life Left",
+    "description": "With one life remaining after your second mistake, answer 10 more questions correctly before another mistake.",
+    "rarity": "gold",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct_after_second_mistake",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-all-rounder",
+    "group": "special",
+    "name": "Full Stack",
+    "description": "Correctly answer 25 distinct questions in every category.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "all_core_categories_unique_correct",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-polymath",
+    "group": "special",
+    "name": "Polymath",
+    "description": "Correctly answer 75 distinct questions in every category.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "all_core_categories_unique_correct",
+      "threshold": 75
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-oracle",
+    "group": "special",
+    "name": "Root Access",
+    "description": "Earn the highest mastery achievement in every category.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "all_core_category_gold_earned",
+      "threshold": 4
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-hard-fifty",
+    "group": "special",
+    "name": "Undocumented Features",
+    "description": "Correctly answer 50 distinct hard questions.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_hard_correct",
+      "threshold": 50
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-hard-hundred",
+    "group": "special",
+    "name": "Greybeard",
+    "description": "Correctly answer 100 distinct hard questions.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_hard_correct",
+      "threshold": 100
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-hard-redemption",
+    "group": "special",
+    "name": "From the Ashes",
+    "description": "Correctly answer 10 distinct hard questions that you previously got wrong, in later rounds.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_hard_redeemed",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-six-perfect",
+    "group": "special",
+    "name": "All Systems Green",
+    "description": "Complete a perfect category-only round of at least 10 questions in every category.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "core_categories_with_perfect_round",
+      "threshold": 4,
+      "minQuestions": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-every-difficulty",
+    "group": "special",
+    "name": "Full Spectrum",
+    "description": "Correctly answer 10 distinct questions at each of the three difficulty levels in every category.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "minimum_unique_correct_per_category_difficulty",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": true
+  },
+  {
+    "id": "trivia-first-sight",
+    "group": "skill",
+    "name": "Uncharted Territory",
+    "description": "Correctly answer 10 previously unseen questions in one completed round.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "round_unseen_correct_max",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-first-sight-perfect",
+    "group": "skill",
+    "name": "Cold Boot",
+    "description": "Complete a perfect round of at least 10 questions, all previously unseen.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_unseen_round_max_length",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-ten-hard",
+    "group": "skill",
+    "name": "No Easy Answers",
+    "description": "Complete a perfect round of at least 10 hard questions with no easier questions.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_all_hard_round_max_length",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-easy-perfect",
+    "group": "skill",
+    "name": "Solid Foundations",
+    "description": "Complete a perfect round of at least 10 easy questions with no other difficulties.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_single_difficulty_round_max_length",
+      "threshold": 10,
+      "difficulty": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-medium-perfect",
+    "group": "skill",
+    "name": "Trial of the Sysadmin",
+    "description": "Complete a perfect round of at least 10 medium questions with no other difficulties.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_single_difficulty_round_max_length",
+      "threshold": 10,
+      "difficulty": 2
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-mixed-perfect",
+    "group": "skill",
+    "name": "Cross-Platform",
+    "description": "Complete a perfect mixed round containing at least one question from every category.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_all_category_rounds",
+      "threshold": 1,
+      "categoryScope": "all-categories"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-hard-first",
+    "group": "skill",
+    "name": "Read the Logs",
+    "description": "Correctly answer 25 distinct hard questions on your first-ever attempt.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_first_attempt_hard_correct",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-perfect-five",
+    "group": "skill",
+    "name": "Picture Perfect",
+    "description": "Complete five perfect rounds of at least 10 questions each with all questions previously unseen.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "perfect_unseen_rounds",
+      "threshold": 5,
+      "minQuestions": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-streak-twenty",
+    "group": "skill",
+    "name": "Mind over Matter",
+    "description": "Answer 20 consecutive questions correctly in a single round.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "max_round_correct_streak",
+      "threshold": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-balanced-round",
+    "group": "skill",
+    "name": "Full Coverage",
+    "description": "Answer at least one hard question and at least one question from every category correctly in a single round.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "balanced_rounds",
+      "threshold": 1,
+      "categoryScope": "all-categories"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-first-recovery",
+    "group": "learning",
+    "name": "Lessons Learned",
+    "description": "Correctly answer a previously missed question in a later round.",
+    "rarity": "bronze",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_redeemed",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-fifty-recovery",
+    "group": "learning",
+    "name": "The Second Sunrise",
+    "description": "Correctly answer 50 distinct previously missed questions in later rounds.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_redeemed",
+      "threshold": 50
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-all-recovery",
+    "group": "learning",
+    "name": "Wisdom from Failure",
+    "description": "Redeem at least five distinct missed questions in every category.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "all_core_categories_unique_redeemed",
+      "threshold": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-retained-week",
+    "group": "learning",
+    "name": "Memory Palace",
+    "description": "Correctly answer 10 distinct previously missed questions at least seven days after seeing their correct answers.",
+    "rarity": "silver",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_delayed_redeemed",
+      "threshold": 10,
+      "minDelayDays": 7
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-retained-month",
+    "group": "learning",
+    "name": "Echoes of Memory",
+    "description": "Correctly answer 25 distinct previously missed questions at least 30 days after seeing their correct answers.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_delayed_redeemed",
+      "threshold": 25,
+      "minDelayDays": 30
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-practice-first",
+    "group": "learning",
+    "name": "RTFM",
+    "description": "Complete your first practice round of at least five questions.",
+    "rarity": "bronze",
+    "requiresMode": "practice",
+    "condition": {
+      "metric": "practice_rounds_completed",
+      "threshold": 1,
+      "minQuestions": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-practice-breadth",
+    "group": "learning",
+    "name": "A Curious Mind",
+    "description": "Correctly answer at least 10 distinct questions in Practice in every category.",
+    "rarity": "silver",
+    "requiresMode": "practice",
+    "condition": {
+      "metric": "practice_all_core_categories_unique_correct",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-hard-recovery-25",
+    "group": "learning",
+    "name": "Rise Again",
+    "description": "Correctly answer 25 distinct previously missed hard questions in later rounds.",
+    "rarity": "gold",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "unique_hard_redeemed",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-perfect",
+    "group": "daily",
+    "name": "Daybreak",
+    "description": "Finish a Daily Challenge with every answer correct.",
+    "rarity": "silver",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_perfect_dates",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-perfect-five",
+    "group": "daily",
+    "name": "Solar Ascension",
+    "description": "Finish five different Daily Challenges perfectly.",
+    "rarity": "gold",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_perfect_dates",
+      "threshold": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-perfect-20",
+    "group": "daily",
+    "name": "The Golden Calendar",
+    "description": "Finish 20 different Daily Challenges perfectly.",
+    "rarity": "gold",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_perfect_dates",
+      "threshold": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-weekend",
+    "group": "daily",
+    "name": "Weekend On-Call",
+    "description": "Complete both Saturday and Sunday challenges during the same calendar weekend.",
+    "rarity": "bronze",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_complete_weekends",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-week",
+    "group": "daily",
+    "name": "Seven Seals",
+    "description": "Finish seven Daily Challenges with at least 80% accuracy each, not necessarily consecutively.",
+    "rarity": "silver",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_high_accuracy_dates",
+      "threshold": 7,
+      "minAccuracy": 0.8
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-hard-25",
+    "group": "daily",
+    "name": "Dawn of Knowledge",
+    "description": "Correctly answer 25 distinct hard questions in Daily Challenges.",
+    "rarity": "gold",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_unique_hard_correct",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-monthly",
+    "group": "daily",
+    "name": "After Hours",
+    "description": "Complete 12 Daily Challenges in a single calendar month.",
+    "rarity": "silver",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_max_dates_in_month",
+      "threshold": 12
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-daily-return",
+    "group": "daily",
+    "name": "A New Chapter",
+    "description": "Complete a Daily Challenge on a date at least seven calendar days after a previous completed Daily Challenge.",
+    "rarity": "bronze",
+    "requiresMode": "daily",
+    "condition": {
+      "metric": "daily_return_after_gap",
+      "threshold": 1,
+      "minGapDays": 7
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-perfect",
+    "group": "duel",
+    "name": "Perfect Parry",
+    "description": "Win a Duel of at least 10 questions with every answer correct.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_perfect_wins",
+      "threshold": 1,
+      "minQuestions": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-narrow",
+    "group": "duel",
+    "name": "By a Hair",
+    "description": "Win a Duel by exactly one correct answer with a strictly higher base score.",
+    "rarity": "silver",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_narrow_wins",
+      "threshold": 1,
+      "correctMargin": 1,
+      "requireHigherBaseScore": true
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-sweep",
+    "group": "duel",
+    "name": "Decisive Victory",
+    "description": "Win a Duel of at least 10 questions with at least five more correct answers than your opponent.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_correct_margin_wins",
+      "threshold": 1,
+      "minQuestions": 10,
+      "minCorrectMargin": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-three",
+    "group": "duel",
+    "name": "Triple Threat",
+    "description": "Win three consecutive completed Duels against three different opponents.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_distinct_win_streak",
+      "threshold": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-rival",
+    "group": "duel",
+    "name": "Worthy Rival",
+    "description": "Complete five Duels against the same opponent, with at least one win and one loss.",
+    "rarity": "silver",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_rival_matches",
+      "threshold": 5,
+      "minWins": 1,
+      "minLosses": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-ten-friends",
+    "group": "duel",
+    "name": "The Whole Team",
+    "description": "Complete Duels against 10 distinct opponents.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "distinct_duel_opponents",
+      "threshold": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-all-rounder",
+    "group": "duel",
+    "name": "Master of Arms",
+    "description": "Win a category-only Duel of at least 10 questions in every category.",
+    "rarity": "mythic",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_core_categories_won",
+      "threshold": 4,
+      "minQuestions": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-hard",
+    "group": "duel",
+    "name": "Battle of Wits",
+    "description": "Win a Duel while correctly answering at least five hard questions.",
+    "rarity": "gold",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_hard_wins",
+      "threshold": 1,
+      "minHardCorrect": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-accept",
+    "group": "duel",
+    "name": "Answer the Call",
+    "description": "Complete your first Duel initiated by another player.",
+    "rarity": "bronze",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "received_duels_completed",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-duel-even",
+    "group": "duel",
+    "name": "Evenly Matched",
+    "description": "Complete a Duel of at least 10 questions in which both players answer at least 80% of the questions correctly.",
+    "rarity": "silver",
+    "requiresMode": "duel",
+    "condition": {
+      "metric": "duel_mutual_high_accuracy",
+      "threshold": 1,
+      "minQuestions": 10,
+      "minAccuracy": 0.8
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-first",
+    "group": "survival",
+    "name": "Into the Wilds",
+    "description": "Complete your first Survival run.",
+    "rarity": "bronze",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_runs_completed",
+      "threshold": 1
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-perfect-25",
+    "group": "survival",
+    "name": "Unscathed",
+    "description": "Answer the first 25 questions of a Survival run correctly before making any mistake.",
+    "rarity": "gold",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_initial_correct_streak",
+      "threshold": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-75",
+    "group": "survival",
+    "name": "Against Eternity",
+    "description": "Answer 75 questions correctly in one Survival run.",
+    "rarity": "gold",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct",
+      "threshold": 75
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-100",
+    "group": "survival",
+    "name": "The Immortal Mind",
+    "description": "Answer 100 questions correctly in one Survival run.",
+    "rarity": "mythic",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct",
+      "threshold": 100
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-hard-20",
+    "group": "survival",
+    "name": "The Crucible",
+    "description": "Answer 20 hard questions correctly in one Survival run.",
+    "rarity": "gold",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_hard_correct",
+      "threshold": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-six",
+    "group": "survival",
+    "name": "Across the Fleet",
+    "description": "Correctly answer at least three questions from every category in a single Survival run.",
+    "rarity": "silver",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_min_core_category_correct",
+      "threshold": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-last-life-20",
+    "group": "survival",
+    "name": "One Spark Remains",
+    "description": "Answer 20 more questions correctly after your second mistake in a three-life Survival run.",
+    "rarity": "mythic",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_max_correct_after_second_mistake",
+      "threshold": 20
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-survival-rebound",
+    "group": "survival",
+    "name": "Back from the Brink",
+    "description": "After completing a Survival run with fewer than 10 correct answers, complete your next run with at least 25 correct answers.",
+    "rarity": "silver",
+    "requiresMode": "survival",
+    "condition": {
+      "metric": "survival_rebound_runs",
+      "threshold": 1,
+      "previousMaxCorrectExclusive": 10,
+      "minCorrect": 25
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-first",
+    "group": "party",
+    "name": "A Seat at the Table",
+    "description": "Complete your first live Party Mode game with at least three players.",
+    "rarity": "bronze",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_games_completed",
+      "threshold": 1,
+      "minPlayers": 3
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-host",
+    "group": "party",
+    "name": "The Host",
+    "description": "Host and complete a Party Mode game with at least four players.",
+    "rarity": "bronze",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_hosted_completed",
+      "threshold": 1,
+      "minPlayers": 4
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-win",
+    "group": "party",
+    "name": "Crowned in Company",
+    "description": "Finish as the sole winner of a Party Mode game with at least four players.",
+    "rarity": "silver",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_sole_wins",
+      "threshold": 1,
+      "minPlayers": 4
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-win-five",
+    "group": "party",
+    "name": "Court of Champions",
+    "description": "Finish as the sole winner of five Party Mode games, each with at least four players.",
+    "rarity": "gold",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_sole_wins",
+      "threshold": 5,
+      "minPlayers": 4
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-podium",
+    "group": "party",
+    "name": "Among the Legends",
+    "description": "Finish in the top three in five Party Mode games with at least six players.",
+    "rarity": "silver",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_top_three_finishes",
+      "threshold": 5,
+      "minPlayers": 6
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-perfect",
+    "group": "party",
+    "name": "The Table Falls Silent",
+    "description": "Finish as sole winner of a Party Mode game of at least 10 questions with a perfect score and at least four players.",
+    "rarity": "gold",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_perfect_sole_wins",
+      "threshold": 1,
+      "minPlayers": 4,
+      "minQuestions": 10
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-eight",
+    "group": "party",
+    "name": "All Hands",
+    "description": "Complete a Party Mode game with at least eight players.",
+    "rarity": "gold",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_games_completed",
+      "threshold": 1,
+      "minPlayers": 8
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-party-hard",
+    "group": "party",
+    "name": "Master of the Arena",
+    "description": "Finish as sole winner of a Party Mode game with at least six players while correctly answering at least five hard questions.",
+    "rarity": "mythic",
+    "requiresMode": "party",
+    "condition": {
+      "metric": "party_hard_sole_wins",
+      "threshold": 1,
+      "minPlayers": 6,
+      "minHardCorrect": 5
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-full-archive",
+    "group": "legendary",
+    "name": "The Complete Chronicle",
+    "description": "Correctly answer 145 distinct questions in every category.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "all_core_categories_unique_correct",
+      "threshold": 145
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  },
+  {
+    "id": "trivia-mythic-shelf",
+    "group": "legendary",
+    "name": "The Platinum Shelf",
+    "description": "Earn 10 other Platinum Work Trivia achievements.",
+    "rarity": "mythic",
+    "requiresMode": "core",
+    "condition": {
+      "metric": "other_achievements_earned",
+      "threshold": 10,
+      "requiredRarity": "mythic"
+    },
+    "reward": {
+      "type": "badge"
+    },
+    "enabledByDefault": false
+  }
+]
