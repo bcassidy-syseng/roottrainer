@@ -1924,5 +1924,177 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0116",
+    "category": "ansible.builtin.package_facts",
+    "difficulty": 1,
+    "q": "Which module selects a suitable package manager on supported operating systems for a common install operation?",
+    "answers": [
+      "ansible.builtin.package",
+      "ansible.builtin.apt",
+      "ansible.builtin.package_facts",
+      "ansible.builtin.service"
+    ],
+    "explain": "package delegates to an appropriate package manager; apt specifically targets APT-based systems.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/package_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0117",
+    "category": "ansible.builtin.apt",
+    "difficulty": 1,
+    "q": "Which module collects information about packages already installed on a managed host?",
+    "answers": [
+      "ansible.builtin.package_facts",
+      "ansible.builtin.package",
+      "ansible.builtin.apt",
+      "ansible.builtin.get_url"
+    ],
+    "explain": "package_facts returns installed package information as facts; package requests package state changes.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/package_facts_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0118",
+    "category": "ansible.builtin.systemd_service",
+    "difficulty": 1,
+    "q": "You need information about installed services and their states as facts. Which module is appropriate?",
+    "answers": [
+      "ansible.builtin.service_facts",
+      "ansible.builtin.service",
+      "ansible.builtin.systemd_service",
+      "ansible.builtin.package_facts"
+    ],
+    "explain": "service_facts collects service information; service primarily manages requested service state.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/service_facts_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0119",
+    "category": "ansible.builtin.pause",
+    "difficulty": 1,
+    "q": "Which module is designed to reboot a managed machine and wait for it to return?",
+    "answers": [
+      "ansible.builtin.reboot",
+      "ansible.builtin.wait_for",
+      "ansible.builtin.pause",
+      "ansible.builtin.service"
+    ],
+    "explain": "reboot initiates a restart and checks the host returns; pause merely waits or prompts. Use approved maintenance scope.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/reboot_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0120",
+    "category": "ansible.builtin.debug",
+    "difficulty": 1,
+    "q": "Which module sets a managed host's system hostname on supported platforms?",
+    "answers": [
+      "ansible.builtin.hostname",
+      "ansible.builtin.setup",
+      "ansible.builtin.debug",
+      "ansible.builtin.stat"
+    ],
+    "explain": "hostname manages the system name; setup gathers facts and does not set it.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/hostname_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0121",
+    "category": "ansible.builtin.stat",
+    "difficulty": 1,
+    "q": "Which module creates a unique temporary directory on a managed host?",
+    "answers": [
+      "ansible.builtin.tempfile",
+      "ansible.builtin.find",
+      "ansible.builtin.stat",
+      "ansible.builtin.fetch"
+    ],
+    "explain": "tempfile creates a temporary path with state: directory; find searches existing files.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/tempfile_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0122",
+    "category": "ansible.builtin.fetch",
+    "difficulty": 1,
+    "q": "Which module is intended to unpack an archive into a directory on a target?",
+    "answers": [
+      "ansible.builtin.unarchive",
+      "ansible.builtin.copy",
+      "ansible.builtin.fetch",
+      "ansible.builtin.find"
+    ],
+    "explain": "unarchive extracts archive contents; copy transfers files without extracting them.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/unarchive_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0123",
+    "category": "ansible.builtin.copy",
+    "difficulty": 1,
+    "q": "Which module reads a remote file into a base64-encoded result rather than saving a separate controller-side file?",
+    "answers": [
+      "ansible.builtin.slurp",
+      "ansible.builtin.fetch",
+      "ansible.builtin.copy",
+      "ansible.builtin.stat"
+    ],
+    "explain": "slurp returns encoded content; fetch saves a local copy. Base64 is not encryption, so protect sensitive data.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/slurp_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0124",
+    "category": "Both paths must be on the controller",
+    "difficulty": 1,
+    "q": "In this task, what does remote_src change about copy's source?",
+    "code": "ansible.builtin.copy:\n  src: /tmp/a\n  dest: /tmp/b\n  remote_src: true",
+    "answers": [
+      "The source is on the managed host",
+      "The destination is on the controller",
+      "Both paths must be on the controller",
+      "The source is a downloaded web URL"
+    ],
+    "explain": "remote_src: true makes copy read the source on the managed host; it does not reverse the destination.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0125",
+    "category": "The named account should be active",
+    "difficulty": 1,
+    "q": "When the user module has state: absent, what is the requested account state?",
+    "code": "ansible.builtin.user:\n  name: trainee\n  state: absent",
+    "answers": [
+      "The named account should not exist",
+      "The named account should be locked",
+      "The named account should be active",
+      "The named account should be recreated"
+    ],
+    "explain": "absent requests account removal; locking an account is a separate option. Home removal is separately controlled.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/user_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
