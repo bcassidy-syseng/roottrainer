@@ -724,5 +724,345 @@
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0046",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is Ansible primarily used for?",
+    "answers": [
+      "Automating system configuration and operations",
+      "Providing the Linux kernel scheduler",
+      "Serving DNS records for a domain",
+      "Replacing the underlying SSH protocol"
+    ],
+    "explain": "Ansible describes and performs automation across managed systems; it uses connection mechanisms such as SSH.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0047",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is the Ansible control node?",
+    "answers": [
+      "The system where Ansible commands run",
+      "Every server listed in the inventory",
+      "The network's default gateway device",
+      "The remote user's home directory"
+    ],
+    "explain": "The control node executes Ansible and coordinates tasks on managed nodes.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0048",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is a managed node in Ansible?",
+    "answers": [
+      "A system targeted by automation",
+      "A collection of playbook variables",
+      "A controller's installed module directory",
+      "A YAML key naming a task"
+    ],
+    "explain": "Managed nodes are hosts or devices that Ansible targets using an appropriate connection.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0049",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is an Ansible inventory?",
+    "answers": [
+      "A source describing target hosts and groups",
+      "A log of completed package upgrades",
+      "A cache of downloaded Linux kernels",
+      "A password database for the operating system"
+    ],
+    "explain": "An inventory defines the systems Ansible can target and can associate variables with them.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0050",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is a module in Ansible?",
+    "answers": [
+      "A unit of automation that performs a task",
+      "A separate physical server in the inventory",
+      "A password used for SSH authentication",
+      "An operating system network interface"
+    ],
+    "explain": "Modules provide reusable actions, such as managing files, services or packages.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0051",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Why put several inventory hosts in a group?",
+    "answers": [
+      "To target related systems together",
+      "To force every host to share a password",
+      "To merge their local filesystems",
+      "To assign every host the same IP address"
+    ],
+    "explain": "Groups let plays and ad hoc commands target related hosts and share group variables.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0052",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "In an INI inventory, what does [webservers] introduce?",
+    "answers": [
+      "A group named webservers",
+      "A task named webservers",
+      "A module named webservers",
+      "A variable named webservers"
+    ],
+    "explain": "A bracketed group header identifies the hosts that follow it until another section begins.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0053",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which executable is normally used to run an Ansible playbook?",
+    "answers": [
+      "ansible-playbook",
+      "ansible-inventory",
+      "ansible-doc",
+      "ansible-galaxy"
+    ],
+    "explain": "ansible-playbook executes plays from a playbook file; the other tools have different responsibilities.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0054",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does an Ansible ad hoc command typically do?",
+    "answers": [
+      "Runs a one-off task against selected hosts",
+      "Creates a complete reusable role automatically",
+      "Replaces all inventory entries with localhost",
+      "Installs a new operating system on the controller"
+    ],
+    "explain": "Ad hoc commands are useful for individual operations; reusable multi-step workflows usually belong in playbooks.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/command_guide/intro_adhoc.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0055",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which option selects the module in a normal ansible ad hoc command?",
+    "answers": [
+      "-m",
+      "-i",
+      "-u",
+      "-f"
+    ],
+    "explain": "The -m option names the module; -i selects inventory and -u selects the remote user.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0056",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does ansible.builtin.ping return after a successful normal module test?",
+    "answers": [
+      "pong",
+      "ICMP echo reply",
+      "HTTP 200 OK",
+      "DNS NOERROR"
+    ],
+    "explain": "The Ansible ping module returns pong when it can connect and run successfully; it is not ICMP ping.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/ping_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0057",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which Ansible module is intended to manage Ubuntu APT packages?",
+    "answers": [
+      "ansible.builtin.apt",
+      "ansible.builtin.copy",
+      "ansible.builtin.service",
+      "ansible.builtin.debug"
+    ],
+    "explain": "The apt module manages packages and package metadata on systems using APT.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0058",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "For ansible.builtin.apt, what does state: present request for a named package?",
+    "answers": [
+      "Ensure the package is installed",
+      "Always install the newest available version",
+      "Remove the package and its configuration",
+      "Only display the package's metadata"
+    ],
+    "explain": "present ensures installation without demanding a particular newest version; latest requests an upgrade when available.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0059",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module manages a service's running state across supported service managers?",
+    "answers": [
+      "ansible.builtin.service",
+      "ansible.builtin.copy",
+      "ansible.builtin.stat",
+      "ansible.builtin.debug"
+    ],
+    "explain": "service is a generic service-management module; systemd-specific functionality is also available.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/service_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0060",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "For ansible.builtin.service, what does state: started request?",
+    "answers": [
+      "Ensure the service is running",
+      "Restart the service on every invocation",
+      "Ensure the service is stopped",
+      "Delete the service's configuration file"
+    ],
+    "explain": "started is intended to bring a stopped service up without restarting one already running.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/service_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0061",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module transfers a regular local file to a managed host by default?",
+    "answers": [
+      "ansible.builtin.copy",
+      "ansible.builtin.fetch",
+      "ansible.builtin.stat",
+      "ansible.builtin.debug"
+    ],
+    "explain": "copy normally transfers from the controller to a managed host; fetch normally transfers in the opposite direction.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0062",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "In an Ansible copy task, what does dest identify?",
+    "answers": [
+      "The target path for the copied content",
+      "The source file on the controller",
+      "The inventory group to receive tasks",
+      "The remote login account"
+    ],
+    "explain": "dest specifies the destination on the managed host in an ordinary copy task.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0063",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module can create a directory with state: directory?",
+    "answers": [
+      "ansible.builtin.file",
+      "ansible.builtin.ping",
+      "ansible.builtin.debug",
+      "ansible.builtin.setup"
+    ],
+    "explain": "file manages filesystem attributes and can ensure a directory exists.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0064",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module prints a message or variable for troubleshooting a playbook?",
+    "answers": [
+      "ansible.builtin.debug",
+      "ansible.builtin.apt",
+      "ansible.builtin.service",
+      "ansible.builtin.user"
+    ],
+    "explain": "debug displays messages or variable values. Avoid printing secrets in automation output.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/debug_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0065",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which command shows the installed Ansible version?",
+    "answers": [
+      "ansible --version",
+      "ansible --inventory",
+      "ansible --list-hosts",
+      "ansible --module-name"
+    ],
+    "explain": "--version reports installed version and related configuration information.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

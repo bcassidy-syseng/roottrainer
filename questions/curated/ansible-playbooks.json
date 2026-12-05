@@ -730,5 +730,345 @@
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_delegation.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0046",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What is an Ansible playbook?",
+    "answers": [
+      "A reusable description of automation plays",
+      "A list of running Linux process IDs",
+      "A database of SSH private keys",
+      "A package repository configuration"
+    ],
+    "explain": "Playbooks describe the hosts, tasks and behavior of repeatable automation.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0047",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which format is normally used to write Ansible playbooks?",
+    "answers": [
+      "YAML",
+      "HTML",
+      "SQL",
+      "CSV"
+    ],
+    "explain": "Ansible playbooks are written in YAML, whose indentation and structure matter.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0048",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does a play associate in an Ansible playbook?",
+    "answers": [
+      "Target hosts with a set of tasks",
+      "A Linux process with its numeric PID",
+      "An IP address with a DNS record",
+      "A file extension with a text editor"
+    ],
+    "explain": "A play maps selected managed hosts to tasks and associated execution settings.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/get_started_playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0049",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does the hosts keyword in a play select?",
+    "answers": [
+      "The inventory hosts or groups targeted",
+      "The list of modules installed locally",
+      "The files used to store SSH keys",
+      "The Linux packages that will be removed"
+    ],
+    "explain": "hosts identifies the inventory pattern for a play. Confirm the target before running it.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/get_started_playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0050",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does the tasks keyword introduce in a play?",
+    "answers": [
+      "The list of task definitions",
+      "The list of inventory host groups",
+      "The names of local Linux users",
+      "The list of remote package repositories"
+    ],
+    "explain": "tasks contains the ordered actions that a play requests on its selected hosts.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/get_started_playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0051",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What is the usual purpose of a task's name field?",
+    "answers": [
+      "Provide a human-readable description",
+      "Select the SSH connection protocol",
+      "Change the module's Python executable",
+      "Set the remote filesystem permissions"
+    ],
+    "explain": "A descriptive name improves readability and identifies the task in execution output.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/get_started_playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0052",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which character normally introduces an item in a YAML block sequence?",
+    "answers": [
+      "A hyphen followed by a space",
+      "A comma followed by a space",
+      "A semicolon followed by a space",
+      "A closing square bracket"
+    ],
+    "explain": "YAML block sequences use a dash and space before items, such as entries in a tasks list.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0053",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Why is consistent indentation important in YAML?",
+    "answers": [
+      "It defines the nesting of data",
+      "It determines the host's network address",
+      "It controls the shell's process priority",
+      "It automatically encrypts variable values"
+    ],
+    "explain": "YAML uses indentation for structure. Incorrect indentation can change meaning or cause a parser error.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0054",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which character starts an ordinary YAML comment outside a quoted value?",
+    "answers": [
+      "#",
+      ";",
+      "%",
+      "@"
+    ],
+    "explain": "A hash introduces a comment when used at a valid comment position outside scalar content.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0055",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which playbook section commonly defines variables for a play?",
+    "answers": [
+      "vars",
+      "hosts",
+      "tasks",
+      "handlers"
+    ],
+    "explain": "vars defines play-level variables that tasks can reference.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0056",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "In an ordinary Ansible template, what does {{ app_port }} represent?",
+    "answers": [
+      "The value of the app_port variable",
+      "A comment that is removed from YAML",
+      "A command executed in the remote shell",
+      "The name of an inventory group"
+    ],
+    "explain": "Jinja expression delimiters insert or evaluate a variable in a templated value.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_templating.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0057",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which task keyword makes execution conditional on an expression?",
+    "answers": [
+      "when",
+      "name",
+      "notify",
+      "register"
+    ],
+    "explain": "when evaluates a condition to decide whether the task should execute on a host.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0058",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which task keyword repeats an action over a list of items?",
+    "answers": [
+      "loop",
+      "hosts",
+      "vars",
+      "handlers"
+    ],
+    "explain": "loop iterates over items, allowing one task definition to operate on several values.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0059",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What is a handler commonly used for in Ansible?",
+    "answers": [
+      "Reacting to a change by restarting a service",
+      "Declaring every managed host's IP address",
+      "Saving the inventory to a database",
+      "Installing Ansible on the control node"
+    ],
+    "explain": "Handlers are notified by tasks that report changes and commonly apply configuration changes to services.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0060",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which task keyword sends a notification to a named handler when the task reports changed?",
+    "answers": [
+      "notify",
+      "register",
+      "when",
+      "loop"
+    ],
+    "explain": "notify links a changing task to a handler, which runs according to handler scheduling rules.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0061",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What is an Ansible role intended to provide?",
+    "answers": [
+      "Reusable organization of related automation",
+      "A replacement for all Linux user accounts",
+      "An encrypted copy of every inventory host",
+      "A network route between two systems"
+    ],
+    "explain": "Roles organize tasks, variables, files, templates and handlers for reuse.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0062",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command checks playbook syntax without executing its tasks?",
+    "answers": [
+      "ansible-playbook site.yml --syntax-check",
+      "ansible-playbook site.yml --list-hosts",
+      "ansible-playbook site.yml --list-tags",
+      "ansible-playbook site.yml --version"
+    ],
+    "explain": "Syntax checking validates parsing but does not prove a playbook will succeed at runtime.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0063",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does changed usually indicate in Ansible task output?",
+    "answers": [
+      "The task reported a change to state",
+      "The host was removed from inventory",
+      "The task failed to parse its YAML",
+      "The controller changed its IP address"
+    ],
+    "explain": "Modules report whether they made a change; task settings can override that report.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0064",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does skipped normally indicate for an Ansible task?",
+    "answers": [
+      "The task was not executed for that host",
+      "The task failed and deleted its results",
+      "The task installed the newest package",
+      "The host was added to another inventory"
+    ],
+    "explain": "A conditional or other execution rule may cause a task to be skipped without indicating failure.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0065",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Why keep passwords out of ordinary plaintext playbook files?",
+    "answers": [
+      "They may be exposed through source control",
+      "They prevent YAML from supporting lists",
+      "They cause every module to run twice",
+      "They make host groups unavailable"
+    ],
+    "explain": "Secrets can leak through repository history and output; use an approved secret mechanism and avoid logging sensitive values.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

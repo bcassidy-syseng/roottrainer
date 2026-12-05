@@ -510,5 +510,175 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0031",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does booting a computer mean?",
+    "answers": [
+      "Starting the system and loading the operating system",
+      "Deleting the system's user accounts",
+      "Installing every available package update",
+      "Mounting a remote user's home directory"
+    ],
+    "explain": "Booting initializes the system and starts the operating system and its services.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/bootup.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0032",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is GRUB commonly used for on Ubuntu systems that use it?",
+    "answers": [
+      "Loading and selecting an operating system to boot",
+      "Installing ordinary application packages",
+      "Managing the DNS resolver's cache",
+      "Editing user password hashes"
+    ],
+    "explain": "GRUB is a bootloader and can offer entries for different installed kernels or operating systems.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/grub-mkconfig.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0033",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is the Linux kernel?",
+    "answers": [
+      "The core that manages hardware and system resources",
+      "An ordinary user's interactive shell",
+      "The collection of package repository URLs",
+      "The program that only handles DNS lookups"
+    ],
+    "explain": "The kernel provides core operating system facilities including process, memory and hardware management.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/intro.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0034",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does systemd commonly do on Ubuntu Server?",
+    "answers": [
+      "Manage system startup and services",
+      "Replace every application configuration file",
+      "Translate all domain names by itself",
+      "Store users' private SSH keys"
+    ],
+    "explain": "systemd acts as the system and service manager on standard Ubuntu Server installations.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0035",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a systemd service unit?",
+    "answers": [
+      "A definition of how a service is managed",
+      "A physical disk partition identifier",
+      "A DNS record for a remote host",
+      "An account's encrypted login password"
+    ],
+    "explain": "A service unit describes a process or service and how systemd manages its lifecycle.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.service.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0036",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which directory commonly holds installed kernel images on Ubuntu?",
+    "answers": [
+      "/boot",
+      "/home",
+      "/tmp",
+      "/var/log"
+    ],
+    "explain": "/boot commonly contains kernel and boot-related files; separate boot layouts are possible.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0037",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command requests a system reboot under systemd?",
+    "answers": [
+      "systemctl reboot",
+      "systemctl status",
+      "systemctl daemon-reload",
+      "systemctl get-default"
+    ],
+    "explain": "reboot restarts the system and interrupts running workloads. Only do so with authorization and appropriate coordination.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0038",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command requests that the system power off?",
+    "answers": [
+      "systemctl poweroff",
+      "systemctl get-default",
+      "systemctl list-units",
+      "systemctl show-environment"
+    ],
+    "explain": "poweroff requests system shutdown and power-off. It changes live availability, so coordinate before use.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0039",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does a read-only mount normally allow?",
+    "answers": [
+      "Reading files without ordinary writes to the filesystem",
+      "Deleting files without changing their contents",
+      "Installing software without updating the disk",
+      "Starting every service without authentication"
+    ],
+    "explain": "A read-only mount prevents ordinary writes through that mount; inspect the reason before attempting to change it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0040",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A machine reaches a normal login prompt after startup. What does this establish?",
+    "answers": [
+      "The system has reached a usable login stage",
+      "Every application has started successfully",
+      "All network destinations are reachable",
+      "Every filesystem is free of errors"
+    ],
+    "explain": "A login prompt indicates startup reached a login stage, but individual services and dependencies may still fail.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/bootup.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

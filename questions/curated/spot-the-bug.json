@@ -553,5 +553,175 @@
     "code": "- ansible.builtin.meta: flush_handlers\n- ansible.builtin.command: /usr/local/bin/check-config",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0033",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to enter /var/log, but the command is ls /var/log. What should replace it?",
+    "answers": [
+      "cd /var/log",
+      "cat /var/log",
+      "mkdir /var/log",
+      "touch /var/log"
+    ],
+    "explain": "ls lists the directory without changing the shell's working directory; cd changes it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0034",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to make a backup copy while retaining report.txt. The command is mv report.txt backup.txt. What is the appropriate tool?",
+    "answers": [
+      "cp",
+      "rm",
+      "rmdir",
+      "chmod"
+    ],
+    "explain": "mv moves or renames the original; cp makes a separate copy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0035",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A user tries mkdir notes.txt to create an empty text file that does not yet exist. Which command matches that intention?",
+    "answers": [
+      "touch notes.txt",
+      "rmdir notes.txt",
+      "cd notes.txt",
+      "ls notes.txt"
+    ],
+    "explain": "mkdir creates a directory; touch creates an empty file if the target does not exist.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/touch.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0036",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to read the text in notes.txt, but the command is ls notes.txt. Which command displays the text?",
+    "answers": [
+      "cat notes.txt",
+      "stat notes.txt",
+      "chmod notes.txt",
+      "mkdir notes.txt"
+    ],
+    "explain": "ls displays information about the entry; cat writes its contents to standard output.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cat.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0037",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A user runs systemctl enable demo.service expecting it to start immediately. Which command requests startup now?",
+    "answers": [
+      "systemctl start demo.service",
+      "systemctl is-enabled demo.service",
+      "systemctl status demo.service",
+      "systemctl disable demo.service"
+    ],
+    "explain": "enable configures activation links; start requests runtime activation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0038",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An operator runs df -h hoping to see RAM usage. Which command should they use instead?",
+    "answers": [
+      "free -h",
+      "du -h",
+      "ls -h",
+      "df -i"
+    ],
+    "explain": "df measures mounted filesystem space, not memory usage. free reads memory statistics.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/free.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0039",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to inspect package details, but the command is apt install tree. Which command avoids installing it?",
+    "answers": [
+      "apt show tree",
+      "apt remove tree",
+      "apt purge tree",
+      "apt reinstall tree"
+    ],
+    "explain": "apt show displays package metadata without requesting installation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0040",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to inspect file permissions, not modify them. Which command is appropriate instead of chmod?",
+    "answers": [
+      "ls -l notes.txt",
+      "chown root notes.txt",
+      "chmod 644 notes.txt",
+      "chgrp root notes.txt"
+    ],
+    "explain": "ls -l displays permission and ownership information; the other examples request changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0041",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A developer runs ansible-doc site.yml hoping to execute a playbook. Which executable is intended for playbook runs?",
+    "answers": [
+      "ansible-playbook",
+      "ansible-inventory",
+      "ansible-vault",
+      "ansible-galaxy"
+    ],
+    "explain": "ansible-doc displays documentation; ansible-playbook runs automation defined in a playbook.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0042",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to check an Ansible playbook's syntax without running its tasks. Which flag is missing from ansible-playbook site.yml?",
+    "answers": [
+      "--syntax-check",
+      "--verbose",
+      "--force-handlers",
+      "--flush-cache"
+    ],
+    "explain": "--syntax-check parses the playbook without executing its tasks; it does not guarantee runtime success.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

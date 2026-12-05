@@ -743,5 +743,345 @@
     "code": "path=/srv/app/config.yml\nprintf '%s\\n' \"${path##*/}\"",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0046",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does the command ls do without arguments?",
+    "answers": [
+      "Lists entries in the current directory",
+      "Changes to the home directory",
+      "Displays the contents of each file",
+      "Creates a directory named ls"
+    ],
+    "explain": "ls displays directory entries; hidden names are normally omitted unless requested.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0047",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which shell command changes your current directory to /etc?",
+    "answers": [
+      "cd /etc",
+      "ls /etc",
+      "cat /etc",
+      "pwd /etc"
+    ],
+    "explain": "cd changes the shell's working directory; ls merely lists its contents.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0048",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does cd .. normally do?",
+    "answers": [
+      "Moves to the parent directory",
+      "Moves to the root directory",
+      "Moves to the previous login shell",
+      "Moves to the user's home directory"
+    ],
+    "explain": "The pathname .. refers to the parent; Bash cd changes the working directory to it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0049",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which pathname is absolute?",
+    "answers": [
+      "/var/log/syslog",
+      "var/log/syslog",
+      "./var/log/syslog",
+      "../var/log/syslog"
+    ],
+    "explain": "An absolute pathname starts at the filesystem root with a slash; relative paths depend on the working directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0050",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "In Bash, what does an unquoted ~ at the start of a path normally represent?",
+    "answers": [
+      "The current user's home directory",
+      "The directory containing Bash itself",
+      "The previous command's output",
+      "The root directory of every disk"
+    ],
+    "explain": "Bash expands a bare tilde to the user's home directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0051",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command creates a directory named reports?",
+    "answers": [
+      "mkdir reports",
+      "touch reports",
+      "cat reports",
+      "rmdir reports"
+    ],
+    "explain": "mkdir creates directories. touch creates an empty file when the specified file does not exist.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/mkdir.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0052",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Assuming notes.txt does not exist, which command creates an empty file by that name?",
+    "answers": [
+      "touch notes.txt",
+      "mkdir notes.txt",
+      "less notes.txt",
+      "stat notes.txt"
+    ],
+    "explain": "touch creates a missing regular file and updates timestamps on an existing file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/touch.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0053",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command displays the contents of a short text file?",
+    "answers": [
+      "cat notes.txt",
+      "cd notes.txt",
+      "mkdir notes.txt",
+      "chmod notes.txt"
+    ],
+    "explain": "cat writes file contents to standard output; it is not an editor.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cat.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0054",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command lets you page through a long text file without editing it?",
+    "answers": [
+      "less notes.txt",
+      "mv notes.txt",
+      "touch notes.txt",
+      "mkdir notes.txt"
+    ],
+    "explain": "less is a pager. Use q to quit when finished reading.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/less.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0055",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Assuming the destination does not exist, which command copies report.txt to backup.txt?",
+    "answers": [
+      "cp report.txt backup.txt",
+      "mv report.txt backup.txt",
+      "cat backup.txt report.txt",
+      "touch backup.txt report.txt"
+    ],
+    "explain": "cp creates a copy; mv instead moves or renames the source.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0056",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command renames a file from old.txt to new.txt if new.txt does not exist?",
+    "answers": [
+      "mv old.txt new.txt",
+      "cp old.txt new.txt",
+      "touch old.txt new.txt",
+      "ln old.txt new.txt"
+    ],
+    "explain": "mv changes the pathname; cp would leave the original file in place.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/mv.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0057",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does rm report.txt normally do to an ordinary file?",
+    "answers": [
+      "Removes its directory entry",
+      "Moves it to a desktop recycle bin",
+      "Clears its contents but keeps its name",
+      "Changes it to a read-only file"
+    ],
+    "explain": "rm removes the named entry and normally provides no desktop trash recovery. Verify the target before running it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/rm.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0058",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command removes an empty directory named temp?",
+    "answers": [
+      "rmdir temp",
+      "mkdir temp",
+      "touch temp",
+      "pwd temp"
+    ],
+    "explain": "rmdir removes empty directories and refuses a nonempty directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/rmdir.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0059",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command opens the local manual for grep, if installed?",
+    "answers": [
+      "man grep",
+      "grep man",
+      "cat grep",
+      "cd grep"
+    ],
+    "explain": "man opens documentation for the named command, including options and usage.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/man.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0060",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which tool is a terminal text editor on Ubuntu when installed?",
+    "answers": [
+      "nano",
+      "less",
+      "grep",
+      "sort"
+    ],
+    "explain": "nano edits text interactively; less reads, grep searches and sort orders lines.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/nano.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0061",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does grep 'ERROR' app.log normally output?",
+    "answers": [
+      "Lines containing ERROR",
+      "Only the filename app.log",
+      "Every line except ERROR matches",
+      "A count of all bytes in app.log"
+    ],
+    "explain": "grep selects matching lines by default. Matching is case-sensitive unless an option changes it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0062",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does the pipe symbol | connect in a shell command?",
+    "answers": [
+      "Output of one command to input of the next",
+      "The same file to two different directories",
+      "The current user to another login shell",
+      "Two command names into one executable"
+    ],
+    "explain": "A pipe sends standard output from the left command to standard input of the right command.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0063",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints the words Hello world to the terminal?",
+    "answers": [
+      "echo 'Hello world'",
+      "mkdir 'Hello world'",
+      "cd 'Hello world'",
+      "find 'Hello world'"
+    ],
+    "explain": "echo writes its arguments followed by a newline by default; quotes preserve the phrase as one argument.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0064",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does ls -l add to an ordinary directory listing?",
+    "answers": [
+      "Detailed metadata for entries",
+      "Only names beginning with a dot",
+      "The contents of every listed file",
+      "The total number of shell commands"
+    ],
+    "explain": "Long format includes permissions, owner, size and modification time among other fields.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0065",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "In Bash, which shortcut normally interrupts a foreground command?",
+    "answers": [
+      "Ctrl+C",
+      "Ctrl+L",
+      "Ctrl+R",
+      "Ctrl+A"
+    ],
+    "explain": "With normal terminal settings Ctrl+C generates an interrupt for the foreground process group; some programs handle or ignore it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/stty.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

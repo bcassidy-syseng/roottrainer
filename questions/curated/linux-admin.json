@@ -733,5 +733,345 @@
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0046",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is the root account on a conventional Linux system?",
+    "answers": [
+      "The privileged account with UID 0",
+      "The first ordinary user created",
+      "The account running every application",
+      "The account assigned to a network router"
+    ],
+    "explain": "UID 0 normally has elevated system privileges; ordinary work should use a less privileged account.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/passwd.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0047",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is sudo commonly used for?",
+    "answers": [
+      "Run an authorized command as another user",
+      "Create a new Linux filesystem",
+      "Search a user's command history",
+      "Open a remote SSH connection"
+    ],
+    "explain": "sudo applies a configured authorization policy, often allowing selected commands as root.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sudo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0048",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which file contains local user account records such as usernames and UIDs?",
+    "answers": [
+      "/etc/passwd",
+      "/etc/hosts",
+      "/etc/fstab",
+      "/etc/resolv.conf"
+    ],
+    "explain": "/etc/passwd holds local account information; password hashes are normally stored separately in /etc/shadow.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/passwd.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0049",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the command id report?",
+    "answers": [
+      "User and group identity",
+      "Installed software and versions",
+      "Network address and routing table",
+      "Filesystem usage and mount points"
+    ],
+    "explain": "id reports user and group IDs and group memberships, which help explain access decisions.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/id.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0050",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a Linux process?",
+    "answers": [
+      "A running instance of a program",
+      "A file containing a list of packages",
+      "A directory on a mounted filesystem",
+      "A network address assigned to a host"
+    ],
+    "explain": "Processes represent executing programs with their own state and identifiers.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/proc.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0051",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays a live, updating view of processes and resource use?",
+    "answers": [
+      "top",
+      "mkdir",
+      "passwd",
+      "lsblk"
+    ],
+    "explain": "top provides an interactive overview of processes, CPU and memory; q normally exits it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/top.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0052",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does a PID identify?",
+    "answers": [
+      "A process",
+      "A filesystem type",
+      "A package repository",
+      "A network interface"
+    ],
+    "explain": "A process ID identifies a process within its PID namespace; IDs may be reused later.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/proc.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0053",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command checks the status of the systemd service demo.service?",
+    "answers": [
+      "systemctl status demo.service",
+      "systemctl start demo.service",
+      "systemctl stop demo.service",
+      "systemctl enable demo.service"
+    ],
+    "explain": "status displays service state; start, stop and enable request changes instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0054",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does systemctl start demo.service request?",
+    "answers": [
+      "Start the service now",
+      "Enable it for all future boots",
+      "Remove its installed package",
+      "Clear its journal history"
+    ],
+    "explain": "start requests runtime activation; enable controls configured activation links.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0055",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does systemctl stop demo.service request?",
+    "answers": [
+      "Stop the running service",
+      "Delete the service unit file",
+      "Uninstall the service package",
+      "Disable every service at boot"
+    ],
+    "explain": "stop requests deactivation now; it does not by itself uninstall or disable the service.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0056",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command reports memory and swap usage in human-readable units?",
+    "answers": [
+      "free -h",
+      "df -h",
+      "du -h",
+      "ls -lh"
+    ],
+    "explain": "free reads memory statistics; df and du describe storage usage instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/free.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0057",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is swap used for on Linux?",
+    "answers": [
+      "Backing some memory pages outside RAM",
+      "Storing all network routing rules",
+      "Replacing the system package manager",
+      "Naming a user's default directory"
+    ],
+    "explain": "Swap provides backing storage for eligible memory pages; it is not a substitute for RAM performance.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/swapon.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0058",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which directory typically contains host-specific system configuration?",
+    "answers": [
+      "/etc",
+      "/home",
+      "/tmp",
+      "/proc"
+    ],
+    "explain": "The filesystem hierarchy uses /etc for host configuration; /proc exposes kernel and process information.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0059",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which directory normally contains ordinary users' home directories?",
+    "answers": [
+      "/home",
+      "/boot",
+      "/dev",
+      "/sys"
+    ],
+    "explain": "/home is the usual location for user home directories, although accounts may use other paths.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0060",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the command apt update refresh on Ubuntu?",
+    "answers": [
+      "Package index information",
+      "All installed program versions",
+      "The currently running kernel",
+      "Every user's login password"
+    ],
+    "explain": "apt update refreshes available package metadata; installing upgrades is a separate action.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0061",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command requests installation of the package tree on Ubuntu?",
+    "answers": [
+      "sudo apt install tree",
+      "sudo apt remove tree",
+      "apt show tree",
+      "apt list tree"
+    ],
+    "explain": "apt install requests installation with dependency handling. Review the proposed changes before confirming.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0062",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays information about an available Ubuntu package without installing it?",
+    "answers": [
+      "apt show tree",
+      "apt install tree",
+      "apt remove tree",
+      "apt purge tree"
+    ],
+    "explain": "apt show displays package metadata from available indexes; it does not request installation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0063",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the letter r mean in a file's Unix permission bits?",
+    "answers": [
+      "Read",
+      "Rename",
+      "Restart",
+      "Remove"
+    ],
+    "explain": "r means read permission. Write and execute are represented by w and x; directory permissions have different practical effects.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0064",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command changes a file's owner when appropriately authorized?",
+    "answers": [
+      "chown",
+      "chmod",
+      "chgrp",
+      "stat"
+    ],
+    "explain": "chown changes owner and optionally group; chmod changes permission bits and stat reports metadata.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chown.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0065",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a filesystem mount?",
+    "answers": [
+      "Making a filesystem accessible at a path",
+      "Creating a new user login session",
+      "Adding a package to a repository",
+      "Starting a process in the background"
+    ],
+    "explain": "Mounting attaches a filesystem to the directory hierarchy; mounting over a directory can hide its existing entries.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

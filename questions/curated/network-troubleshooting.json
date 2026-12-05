@@ -509,5 +509,175 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0031",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command is commonly used to send ICMP echo requests to test a host's reachability?",
+    "answers": [
+      "ping",
+      "grep",
+      "mkdir",
+      "chmod"
+    ],
+    "explain": "ping sends ICMP echo requests. Lack of a reply does not by itself prove a host is down.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0032",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a network interface provide to the operating system?",
+    "answers": [
+      "A way to communicate over a network",
+      "A list of installed software packages",
+      "A directory for user passwords",
+      "A view of all mounted filesystems"
+    ],
+    "explain": "A network interface represents a link used for network communication; it may be physical or virtual.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0033",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command displays network interfaces and their link state?",
+    "answers": [
+      "ip link show",
+      "ip route show",
+      "df -h",
+      "free -h"
+    ],
+    "explain": "ip link show displays interfaces and link information such as administrative state and carrier indicators.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0034",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command displays the main IPv4 routing table by default?",
+    "answers": [
+      "ip route show",
+      "ip address show",
+      "ip link show",
+      "resolvectl status"
+    ],
+    "explain": "ip route show lists routes from the main IPv4 table by default. Other tables and IPv6 can be selected explicitly.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0035",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is the default gateway normally used for?",
+    "answers": [
+      "Forwarding traffic without a more specific route",
+      "Creating local user accounts on request",
+      "Storing a history of shell commands",
+      "Assigning permissions to application files"
+    ],
+    "explain": "A default route provides a fallback path when no more specific eligible route matches.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0036",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a successful ping to a host establish at the time of the test?",
+    "answers": [
+      "The tested ICMP echo exchange succeeded",
+      "Every TCP service on the host is healthy",
+      "The host's disk has sufficient space",
+      "All application logins will succeed"
+    ],
+    "explain": "A ping reply confirms that particular ICMP exchange, not the health of every service.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0037",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A laptop is connected to Ethernet but the cable is unplugged. What physical condition should you investigate first?",
+    "answers": [
+      "Link carrier",
+      "DNS record TTL",
+      "Linux user group membership",
+      "Journal retention policy"
+    ],
+    "explain": "Carrier indicates physical or link-layer connectivity on relevant interfaces. Check cable, port and link state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0038",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a DNS name resolution failure prevent an application from doing through that lookup?",
+    "answers": [
+      "Obtaining the requested name's address",
+      "Reading every file on its local disk",
+      "Displaying its own process ID",
+      "Checking the local system clock"
+    ],
+    "explain": "A failed address lookup prevents obtaining the address via that lookup; communication by an already-known address may still work.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0039",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a firewall commonly used for?",
+    "answers": [
+      "Control network traffic according to rules",
+      "Automatically upgrade every installed package",
+      "Create filesystem mount points at boot",
+      "Manage Linux process scheduling"
+    ],
+    "explain": "A firewall filters network traffic based on configured policy. Its presence does not establish the cause of a particular failure.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0040",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command shows the kernel's hostname on Ubuntu?",
+    "answers": [
+      "hostname",
+      "whoami",
+      "uname -r",
+      "pwd"
+    ],
+    "explain": "hostname displays the configured host name, which is distinct from an IP address or authenticated DNS identity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/hostname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

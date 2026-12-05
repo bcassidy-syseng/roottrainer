@@ -524,5 +524,175 @@
     "source": "https://datatracker.ietf.org/doc/html/rfc2131#section-4.4.5",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0033",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is the basic purpose of an IP address?",
+    "answers": [
+      "Identify a network interface for IP communication",
+      "Identify a user's password",
+      "Specify a filesystem's storage capacity",
+      "Identify a running program's process ID"
+    ],
+    "explain": "IP addresses provide network-layer addressing; interfaces may have multiple addresses.",
+    "source": "https://www.rfc-editor.org/rfc/rfc791.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0034",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is the main purpose of DNS?",
+    "answers": [
+      "Look up information associated with domain names",
+      "Encrypt files stored on a local disk",
+      "Automatically install network drivers",
+      "Measure the CPU load on a remote server"
+    ],
+    "explain": "DNS stores and retrieves records associated with names, including address records.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0035",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is DHCP commonly used for?",
+    "answers": [
+      "Automatically supply network configuration",
+      "Encrypt remote shell connections",
+      "Store DNS zone records permanently",
+      "Test filesystem consistency after boot"
+    ],
+    "explain": "DHCP can assign addresses and provide other configuration such as gateways and DNS servers.",
+    "source": "https://www.rfc-editor.org/rfc/rfc2131.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0036",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does a TCP or UDP port number help identify?",
+    "answers": [
+      "A transport-layer communication endpoint",
+      "The amount of physical RAM installed",
+      "A user's password expiration date",
+      "The name of the Linux kernel package"
+    ],
+    "explain": "Port numbers help distinguish transport endpoints and services on a host.",
+    "source": "https://www.rfc-editor.org/rfc/rfc6335.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0037",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which TCP port is conventionally used for HTTP?",
+    "answers": [
+      "80",
+      "22",
+      "443",
+      "25"
+    ],
+    "explain": "HTTP commonly uses TCP 80, while HTTPS commonly uses 443. Services may be configured differently.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0038",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which TCP port is conventionally used for HTTPS?",
+    "answers": [
+      "443",
+      "53",
+      "21",
+      "110"
+    ],
+    "explain": "HTTPS normally uses port 443, though a service may be configured to use another port.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0039",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which protocol provides datagram delivery without built-in reliable ordered delivery?",
+    "answers": [
+      "UDP",
+      "TCP",
+      "SSH",
+      "HTTPS"
+    ],
+    "explain": "UDP provides a datagram transport without TCP's built-in retransmission or ordering guarantees.",
+    "source": "https://www.rfc-editor.org/rfc/rfc768.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0040",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a router's basic job?",
+    "answers": [
+      "Forward packets between IP networks",
+      "Assign Unix file permissions",
+      "Execute an Ansible playbook",
+      "Store every DNS record on disk"
+    ],
+    "explain": "A router forwards packets using network-layer routing information.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1812.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0041",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does a DNS server's TTL value express?",
+    "answers": [
+      "How long a record may be cached",
+      "The maximum length of a domain name",
+      "The TCP port of the web application",
+      "The number of users allowed to log in"
+    ],
+    "explain": "TTL is measured in seconds and governs permitted DNS record caching.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0042",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which protocol protects ordinary HTTPS connections with encryption and server authentication?",
+    "answers": [
+      "TLS",
+      "DHCP",
+      "ARP",
+      "ICMP"
+    ],
+    "explain": "HTTPS uses TLS to protect communication. The client must also validate the server's identity.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
