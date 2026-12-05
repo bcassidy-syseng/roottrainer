@@ -86,7 +86,7 @@ for (const kind of ['es256', 'rs256']) test(`${kind}: save a passkey while signe
   const res = await login(auth);
   assert.equal(res.status, 200);
   const me = await (await call('/api/auth/me', { cookie: cookieOf(res) })).json();
-  assert.equal(me.name, 'Bryan'); assert.equal(me.owner, true);
+  assert.equal(me.name, 'Bryan'); assert.equal(me.owner, undefined); assert.equal(me.developer, undefined);
 });
 
 test('registration needs a session, a fresh one-time challenge, this origin and this site', async () => {
