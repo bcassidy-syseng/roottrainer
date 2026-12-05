@@ -126,6 +126,7 @@ async function home() {
       '<div title="Points"><span class="e" aria-hidden="true">⚡</span>' + (me.points || 0).toLocaleString() + '<span class="sr"> points</span></div>' +
       '<div title="Answers right"><span class="e" aria-hidden="true">🎯</span>' + pct + '<span class="sr"> right</span></div></div>' +
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
+    '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' +
     dailyCard(me) + duelCard(me) +
     (me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
     '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' + prestigeReadyHtml() +
@@ -372,6 +373,68 @@ function practiceHint(c, tier) {
   const level = PRACTICE_LEVELS.find(l => l[0] === tier) || PRACTICE_LEVELS[0];
   const n = c.tiers?.[tier];
   return level[2] + ' ' + (n != null && n < 10 ? 'Short round (up to ' + n + ' questions).' : 'Up to 10 questions.') + ' No clock or ranking.';
+}
+
+
+/* ---------- Quick reference (public authored examples; no quiz answers or execution) ---------- */
+let referenceModule = null;
+const REFERENCE_KIND = {inspect:'Inspect',probe:'Active check',change:'Changes state / may change state'};
+async function referenceView(hash) {
+  stopClock();
+  const account = ACCOUNT;
+  show('<h1>Quick Reference</h1><p class="muted" role="status">Loading commands…</p>');
+  try {
+    if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
+    const {REFERENCE_GROUPS, REFERENCE_ENTRIES, findReferences} = await referenceModule;
+    if (ACCOUNT !== account || location.hash !== hash) return;
+    show('<a class="lesson-back" href="#/">‹ All topics</a><h1>Quick Reference</h1>'+
+      '<p class="muted">Ubuntu 24.04 LTS · Check installed Ansible versions</p>'+
+      '<p class="ref-safety">Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.</p>'+
+      '<div class="ref-controls"><label for="ref-search">Search commands or tasks</label><input id="ref-search" type="search" placeholder="e.g. disk full, journalctl, SSH" autocomplete="off" spellcheck="false">'+
+      '<label for="ref-category">Category</label><select id="ref-category"><option value="all">All categories</option>'+
+      Object.entries(REFERENCE_GROUPS).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+
+      '</select></div><p id="ref-count" class="muted" role="status" aria-live="polite"></p><div id="ref-results" class="ref-results"></div>'+
+      '<p id="ref-copy-status" class="sr" role="status" aria-live="polite"></p>');
+    const search = app.querySelector('#ref-search'), category = app.querySelector('#ref-category');
+    const results = app.querySelector('#ref-results'), count = app.querySelector('#ref-count');
+    const status = app.querySelector('#ref-copy-status');
+    const render = () => {
+      const matches = findReferences(search.value, category.value);
+      count.textContent = matches.length+' of '+REFERENCE_ENTRIES.length+' commands';
+      results.innerHTML = matches.length ? matches.map(entry=>
+        '<article class="ref-card" data-ref-id="'+esc(entry.id)+'"><div class="ref-meta"><span>'+esc(REFERENCE_GROUPS[entry.category])+'</span><span class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</span></div>'+
+        '<h2>'+esc(entry.title)+'</h2><p>'+esc(entry.description)+'</p>'+
+        codeBlock(entry.command)+'<p class="ref-note">'+esc(entry.note)+'</p>'+
+        '<div class="ref-actions"><button type="button" class="btn ghost ref-copy" data-copy-ref="'+esc(entry.id)+'" aria-label="Copy '+esc(entry.title)+' command">Copy command</button>'+
+        '<a href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">Documentation ↗</a></div></article>'
+      ).join('') : '<p>No matching commands. Try another term or category.</p>';
+    };
+    search.addEventListener('input',render);
+    category.addEventListener('change',render);
+    results.addEventListener('click',async e=>{
+      const button = e.target.closest('[data-copy-ref]');
+      if (!button) return;
+      const entry = REFERENCE_ENTRIES.find(r=>r.id===button.dataset.copyRef);
+      if (!entry) return;
+      try {
+        if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(entry.command);
+        if (button.isConnected) { status.textContent = 'Copied '+entry.title+' command.'; toast('Command copied'); }
+      } catch(e) {
+        if (!button.isConnected) return;
+        const code = button.closest('.ref-card').querySelector('code');
+        const selection = window.getSelection();
+        if (selection && code) { const range = document.createRange(); range.selectNodeContents(code); selection.removeAllRanges(); selection.addRange(range); }
+        status.textContent = 'Automatic copy unavailable. Select and copy the command manually.';
+        toast('Copy unavailable. Select the command to copy.');
+      }
+    });
+    render();
+  } catch(e) {
+    if (ACCOUNT !== account || location.hash !== hash) return;
+    show('<h1>Quick Reference</h1><p class="note err" role="alert">Could not load the reference. Try again when connected.</p><button id="ref-retry" class="btn ghost">Try again</button>');
+    app.querySelector('#ref-retry').onclick = ()=>referenceView(hash);
+  }
 }
 
 /* ---------- Optional Ubuntu lessons ---------- */
@@ -965,6 +1028,7 @@ function route() {
   if(location.hash==='#/account') return accountView();
   window.scrollTo(0, 0);
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return lessonRoute(location.hash);
+  if (location.hash === '#/reference') return referenceView(location.hash);
   if (location.hash === '#/play') return play();
   if (location.hash === '#/review') return review();
   if (location.hash === '#/leaderboard') return boardsView();
