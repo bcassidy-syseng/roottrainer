@@ -26,7 +26,10 @@ async function visual(page, info, name) {
   const png = await page.screenshot({ path, fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
   // First run collects review candidates, never silently approves them.
   // Once committed, every run compares against the repository baseline.
-  if (existsSync(baseline) || process.env.RT_REQUIRE_VISUAL_BASELINES === '1') {
+  if (process.env.RT_REQUIRE_VISUAL_BASELINES === '1') {
+    expect(existsSync(baseline), 'Approved visual baseline required: ' + baseline).toBe(true);
+  }
+  if (existsSync(baseline)) {
     expect(png).toMatchSnapshot(file, { maxDiffPixelRatio: 0.005 });
   } else {
     console.log('Visual baseline pending review: ' + baseline);
