@@ -1,17 +1,18 @@
 import { test, expect } from '@playwright/test';
 
-// Each test gets its own team (a team code makes one organizer, then only invites work). See .dev.vars in CI.
+// Privileged fixture bootstrap uses only the local CI key, never a production secret.
+const TEST_ADMIN = 'roottrainer-e2e-local-only-key-1234567890';
 const code = (slot, info) => 'test-invite-' + slot + '-' + info.project.name.split('-')[0];
+const team = (slot, info) => 'e2e-' + slot + '-' + info.project.name.split('-')[0];
 async function organizer(page, slot, info, name = 'Organizer ' + slot) {
+  const response = await page.request.post('/api/admin/bootstrap?team=' + team(slot, info), {
+    headers: { Authorization: 'Bearer ' + TEST_ADMIN },
+    data: { name, invite: code(slot, info) }
+  });
+  expect(response.status()).toBe(201);
+  const data = await response.json();
+  const recovery = data.recovery.match(/.{1,8}/g).join('-');
   await page.goto('/');
-  await page.getByText('Setting up a new team?').click();
-  await page.locator('#join [name=name]').fill(name);
-  await page.locator('#join [name=invite]').fill(code(slot, info));
-  await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
-  await page.getByRole('button', { name: 'Use a recovery code instead' }).click();
-  await expect(page.getByRole('heading', { name: 'Save your recovery code' })).toBeVisible();
-  const recovery = (await page.locator('#recovery-code').textContent()).trim();
-  await page.locator('#continue').click();
   await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
   return recovery;
 }
@@ -194,11 +195,10 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
 test('wrong team code, dead invite link and unauthenticated requests grant nothing', async ({ page, request }) => {
   await page.goto('/');
   await expect(page.getByText(/invite-only/)).toBeVisible();
-  await page.getByText('Setting up a new team?').click();
-  await page.locator('#join [name=name]').fill('Unknown');
-  await page.locator('#join [name=invite]').fill('invalid');
-  await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
-  await expect(page.locator('#login-error')).toHaveText('Invalid invite.');
+  await expect(page.getByText('Setting up a new team?')).toHaveCount(0);
+  await expect(page.locator('#join, [name=invite]')).toHaveCount(0);
+  const invalid = await request.post('/api/auth/join', { headers: { Origin: 'http://localhost:8787' }, data: { name: 'Unknown', invite: 'invalid' } });
+  expect(invalid.status()).toBe(403);
   await page.goto('/#join=' + 'A'.repeat(22));
   await page.locator('[name=name]').fill('Nobody');
   await page.getByRole('button', { name: 'Join & play' }).click();
@@ -233,11 +233,9 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   await late.getByRole('button', { name: 'Join & play' }).click();
   await expect(late.locator('#login-error')).toContainText('expired or been used');
   await late.goto('/');
-  await late.getByText('Setting up a new team?').click();
-  await late.locator('#join [name=name]').fill('Code reuse');
-  await late.locator('#join [name=invite]').fill(code('b', info));
-  await late.locator('#join').getByRole('button', { name: 'Join & play' }).click();
-  await expect(late.locator('#login-error')).toContainText('joins by invitation');
+  await expect(late.getByText('Setting up a new team?')).toHaveCount(0);
+  const denied = await late.request.post('/api/auth/join', { headers: { Origin: 'http://localhost:8787' }, data: { name: 'Code reuse', invite: code('b', info) } });
+  expect(denied.status()).toBe(403);
   await expect(guest.locator('#invite-team')).toHaveCount(0);
   await page.locator('#qr-done').click();
   await expect(page.locator('#invite-team')).toHaveCount(0);
@@ -398,10 +396,14 @@ test('passkey: saved right after joining, then signs back in; Account lists and 
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
-  await page.goto('/');
-  await page.getByText('Setting up a new team?').click();
+  await organizer(page, 'd', info);
+  const invitation = await page.request.post('/api/invites', { headers: { Origin: 'http://localhost:8787' }, data: { kind: 'personal' } });
+  expect(invitation.ok()).toBe(true);
+  const { code: inviteCode } = await invitation.json();
+  await page.goto('/#/account');
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.goto('/#join=' + inviteCode);
   await page.locator('#join [name=name]').fill('Passkey ' + info.project.name.split('-')[0]);
-  await page.locator('#join [name=invite]').fill(code('d', info));
   await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
   await page.getByRole('button', { name: 'Save a passkey' }).click();
   await expect(page.locator('[data-topic=linux-cli], #login-error:not([hidden])').first()).toBeVisible();
@@ -413,7 +415,7 @@ test('passkey: saved right after joining, then signs back in; Account lists and 
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
   await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
   await page.goto('/#/account');
-  await expect(page.getByText('Organizer')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Invite one person' })).toHaveCount(0);
   await page.locator('#passkeys [data-rm]').click();
   await expect(page.locator('#passkeys')).toContainText('No passkeys yet');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
