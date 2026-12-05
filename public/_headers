@@ -11,3 +11,6 @@
   Cache-Control: no-cache
 /app.js
   Cache-Control: no-cache
+
+/lessons.mjs
+  Cache-Control: no-cache

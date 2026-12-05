@@ -372,11 +372,77 @@ function practiceHint(c, tier) {
   const n = c.tiers?.[tier];
   return level[2] + ' ' + (n != null && n < 10 ? 'Short round (up to ' + n + ' questions).' : 'Up to 10 questions.') + ' No clock or ranking.';
 }
+
+/* ---------- Optional Ubuntu lessons ---------- */
+// Only the authored lesson module is public. Ranked question answers remain server-side.
+const LESSON_CATEGORIES = new Set(['ssh-troubleshooting','log-collection','boot-recovery','network-troubleshooting']);
+let lessonModule = null;
+const lessonSessions = new WeakMap(); // Per signed-in account object; no browser-storage or server writes.
+function lessonState(account) {
+  if (!lessonSessions.has(account)) lessonSessions.set(account, { choices: new Map(), completed: new Set() });
+  return lessonSessions.get(account);
+}
+function lessonEntry(id) {
+  return LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practising · 3 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
+}
+async function lessonRoute(hash) {
+  stopClock();
+  const account = ACCOUNT;
+  show('<p class="muted" role="status">Loading lessons…</p>');
+  try {
+    if (!lessonModule) lessonModule = import('./lessons.mjs').catch(e => { lessonModule = null; throw e; });
+    const { LESSONS, LESSON_TOPICS } = await lessonModule;
+    if (ACCOUNT !== account || location.hash !== hash) return;
+    const state = lessonState(account);
+    const slug = hash.split('/')[2];
+    if (hash.startsWith('#/lessons/')) {
+      const topic = Object.hasOwn(LESSON_TOPICS, slug) ? LESSON_TOPICS[slug] : '';
+      if (!topic) { location.hash = '#/'; return; }
+      const items = LESSONS.filter(l => l.category === slug);
+      const n = items.filter(l => state.completed.has(l.id)).length;
+      show('<a class="lesson-back" href="#/">‹ All topics</a><h1>'+esc(topic)+'</h1><p class="muted">Ubuntu Server 24.04 LTS · Optional learning pathway</p>'+
+        '<p class="lesson-count">'+n+' of '+items.length+' knowledge checks completed this session</p>'+
+        '<ul class="lesson-list">'+items.map(l=>'<li><a href="#/lesson/'+esc(l.id)+'"><span class="lesson-tier">'+esc(tierName(l.tier))+' · ~'+l.minutes+' min</span><b>'+esc(l.title)+'</b><span>'+esc(l.objective)+'</span>'+(state.completed.has(l.id)?'<small class="lesson-done">✓ Check completed</small>':'')+'</a></li>').join('')+'</ul>'+
+        '<p class="muted">Read in any order. No timer, points or required unlocks. Completion is for this session only.</p>');
+      return;
+    }
+    const l = LESSONS.find(x => x.id === slug);
+    if (!l) { location.hash = '#/'; return; }
+    const items = LESSONS.filter(x => x.category === l.category);
+    const next = items[items.indexOf(l)+1];
+    show('<a class="lesson-back" href="#/lessons/'+esc(l.category)+'">‹ '+esc(LESSON_TOPICS[l.category])+'</a>'+
+      '<article class="lesson"><p class="lesson-tier">'+esc(tierName(l.tier))+' · ~'+l.minutes+' min · '+esc(l.platform)+'</p><h1>'+esc(l.title)+'</h1><p class="lesson-objective">'+esc(l.objective)+'</p>'+
+      '<p class="lesson-safety">Synthetic examples for learning; no commands are executed by RootTrainer. Verify local configuration and later Ubuntu versions before applying advice.</p>'+
+      l.sections.map(s=>'<section><h2>'+esc(s.heading)+'</h2><p>'+esc(s.body)+'</p>'+codeBlock(s.code)+'</section>').join('')+
+      '<section class="lesson-check"><h2>Check your understanding</h2><p>'+esc(l.check.prompt)+'</p><div role="group" aria-label="Knowledge check" class="lesson-options">'+
+      l.check.options.map((o,i)=>'<button type="button" data-lesson-option="'+i+'" aria-pressed="false">'+esc(o.text)+'</button>').join('')+'</div><div id="lesson-feedback" aria-live="polite" role="status"></div></section>'+
+      '<section class="lesson-takeaway"><h2>Remember</h2><p>'+esc(l.takeaway)+'</p></section>'+
+      '<button class="btn wide" id="lesson-practice">Practise '+esc(tierName(l.tier))+'</button><p class="muted lesson-practice-note">Optional topic-wide practice at this level, not just this lesson. No points or timer.</p>'+
+      (next?'<a class="btn ghost wide" href="#/lesson/'+esc(next.id)+'">Next lesson</a>':'')+
+      '<details class="lesson-references"><summary>Read the documentation</summary><ul>'+l.sources.map((s,i)=>'<li><a href="'+esc(s)+'" target="_blank" rel="noopener noreferrer">Reference '+(i+1)+' · '+esc(new URL(s).hostname)+'</a></li>').join('')+'</ul></details></article>');
+    const buttons = [...app.querySelectorAll('[data-lesson-option]')];
+    const feedback = app.querySelector('#lesson-feedback');
+    const paint = index => {
+      if (index === undefined) return;
+      buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index)); b.classList.toggle('lesson-correct',i===index&&index===l.check.correct); b.classList.toggle('lesson-retry',i===index&&index!==l.check.correct);});
+      const correct = index === l.check.correct;
+      feedback.textContent = (correct?'Correct. ':'Try again. ')+l.check.options[index].feedback.replace(/^Correct\.\s*/,'');
+      if (correct) state.completed.add(l.id);
+    };
+    buttons.forEach((b,i)=>b.onclick=()=>{state.choices.set(l.id,i);paint(i);});
+    paint(state.choices.get(l.id));
+    app.querySelector('#lesson-practice').onclick=e=>start('practice',e.currentTarget,l.category,undefined,l.tier);
+  } catch (e) {
+    if (ACCOUNT !== account || location.hash !== hash) return;
+    show('<div class="note err" role="alert">Could not load lessons. Try again when connected.</div><p><a class="btn ghost" href="#/">Back to topics</a></p>');
+  }
+}
+
 /** Tapping a topic: play it for points, or practise it with no clock. */
 function topicSheet(id) {
   const c = CATS[id], best = ME && ME.best && ME.best[id];
   const sheet = openSheet('<h3>' + badge(id, best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
-    '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) +
+    '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) + lessonEntry(id) +
     '<div class="choices"><button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' + practiceDifficultyHtml(c) +
     '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button></div>', c.name);
   const p=prestigeCycle(id);
@@ -897,6 +963,7 @@ function route() {
   if (!ACCOUNT) return loginView();
   if(location.hash==='#/account') return accountView();
   window.scrollTo(0, 0);
+  if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return lessonRoute(location.hash);
   if (location.hash === '#/play') return play();
   if (location.hash === '#/review') return review();
   if (location.hash === '#/leaderboard') return boardsView();

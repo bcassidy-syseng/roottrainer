@@ -372,6 +372,26 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .practice-level label { font-weight:650; font-size:15px; }
 .practice-level select { width:100%; min-height:46px; background:var(--rt-surface); color:var(--rt-text); border:1px solid var(--rt-border-hi); border-radius:10px; font:inherit; padding:8px 12px; }
 .practice-level p { margin:0; font-size:14px; }
+.lesson-entry { display:flex; align-items:center; gap:12px; min-height:54px; padding:10px 12px; border:1px solid var(--rt-border-hi); border-radius:12px; color:var(--rt-text); text-decoration:none; background:var(--rt-surface); margin-top:12px; }
+.lesson-entry > span:nth-child(2) { flex:1; min-width:0; }
+.lesson-entry small { display:block; color:var(--rt-text-2); font-size:13px; }
+.lesson-back { display:inline-flex; align-items:center; min-height:44px; color:var(--rt-green); font-size:15px; text-decoration:none; }
+.lesson-list { list-style:none; padding:0; display:grid; gap:12px; }
+.lesson-list a { display:grid; gap:6px; padding:14px; border:1px solid var(--rt-border-hi); border-radius:12px; background:var(--rt-surface); color:var(--rt-text); text-decoration:none; line-height:1.45; }
+.lesson-list a b { font-size:18px; } .lesson-list a > span:last-of-type { color:var(--rt-text-2); }
+.lesson-tier,.lesson-count,.lesson-done { color:var(--rt-green); font-size:14px; font-weight:600; }
+.lesson { min-width:0; overflow-wrap:anywhere; } .lesson h1 { line-height:1.2; }
+.lesson-objective { color:var(--rt-text); font-size:17px; line-height:1.5; }
+.lesson-safety,.lesson-practice-note { color:var(--rt-text-2); font-size:14px; line-height:1.45; }
+.lesson section { margin:22px 0; } .lesson section h2 { font-size:19px; margin:0 0 8px; }
+.lesson section p { font-size:16px; line-height:1.6; }
+.lesson .code { max-width:100%; box-sizing:border-box; overflow-x:auto; overflow-wrap:normal; }
+.lesson-options { display:grid; gap:10px; } .lesson-options button { min-height:48px; padding:12px; text-align:left; font:inherit; color:var(--rt-text); background:var(--rt-surface); border:1px solid var(--rt-border-hi); border-radius:10px; }
+.lesson-options button.lesson-correct { border:2px solid var(--rt-green); } .lesson-options button.lesson-retry { border:2px solid var(--rt-amber); }
+.lesson-options button:focus-visible,.lesson-list a:focus-visible,.lesson-entry:focus-visible { outline:2px solid var(--rt-blue); outline-offset:3px; }
+#lesson-feedback:not(:empty) { margin-top:12px; padding:12px; border-left:3px solid var(--rt-green); background:var(--rt-surface); font-size:16px; line-height:1.5; }
+.lesson-takeaway { border-top:1px solid var(--rt-border); padding-top:14px; }
+.lesson-references { margin:22px 0; } .lesson-references summary { cursor:pointer; min-height:44px; } .lesson-references a { color:var(--rt-blue); }
 </style>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
