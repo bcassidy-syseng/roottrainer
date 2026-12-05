@@ -30,7 +30,7 @@ export class TriviaHub extends DurableObject {
     if (p === '/boards') return Response.json(await this.hub.boards(who));
     if (p === '/achievements') return Response.json(await this.hub.achievements(who));
     if (p === '/morning') return Response.json(await this.hub.morning());
-    if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined));
+    if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier));
     if (p === '/last') return Response.json(await this.hub.lastResult(who));
     if (p === '/duels') return Response.json(await this.hub.duels(who));
     if (p === '/duel/new') return Response.json(await this.hub.createDuel(who, url.searchParams.get('name') || '', body.to, body.category, body.rematchOf));
@@ -207,7 +207,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   }
   if (p === '/api/rounds' && request.method === 'POST') {
     const body = await readJson(request);
-    const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace });
+    const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace, tier: body.tier });
     return json(out, out.error ? (out.played || out.resume || out.dailyOpen || out.conflict ? 409 : 400) : 201);
   }
   if (p === '/api/reports') return json({ error: 'Reported questions are reviewed in the Admin app now.', moved: true }, 410);
