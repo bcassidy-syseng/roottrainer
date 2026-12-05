@@ -1927,7 +1927,7 @@
   },
   {
     "id": "ans-0116",
-    "category": "ansible.builtin.package_facts",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "Which module selects a suitable package manager on supported operating systems for a common install operation?",
     "answers": [
@@ -1944,7 +1944,7 @@
   },
   {
     "id": "ans-0117",
-    "category": "ansible.builtin.apt",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "Which module collects information about packages already installed on a managed host?",
     "answers": [
@@ -1961,7 +1961,7 @@
   },
   {
     "id": "ans-0118",
-    "category": "ansible.builtin.systemd_service",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "You need information about installed services and their states as facts. Which module is appropriate?",
     "answers": [
@@ -1978,7 +1978,7 @@
   },
   {
     "id": "ans-0119",
-    "category": "ansible.builtin.pause",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "Which module is designed to reboot a managed machine and wait for it to return?",
     "answers": [
@@ -1995,7 +1995,7 @@
   },
   {
     "id": "ans-0120",
-    "category": "ansible.builtin.debug",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "Which module sets a managed host's system hostname on supported platforms?",
     "answers": [
@@ -2012,7 +2012,7 @@
   },
   {
     "id": "ans-0121",
-    "category": "ansible.builtin.stat",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "Which module creates a unique temporary directory on a managed host?",
     "answers": [
@@ -2029,7 +2029,7 @@
   },
   {
     "id": "ans-0122",
-    "category": "ansible.builtin.fetch",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "Which module is intended to unpack an archive into a directory on a target?",
     "answers": [
@@ -2046,7 +2046,7 @@
   },
   {
     "id": "ans-0123",
-    "category": "ansible.builtin.copy",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "Which module reads a remote file into a base64-encoded result rather than saving a separate controller-side file?",
     "answers": [
@@ -2063,7 +2063,7 @@
   },
   {
     "id": "ans-0124",
-    "category": "Both paths must be on the controller",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "In this task, what does remote_src change about copy's source?",
     "code": "ansible.builtin.copy:\n  src: /tmp/a\n  dest: /tmp/b\n  remote_src: true",
@@ -2081,7 +2081,7 @@
   },
   {
     "id": "ans-0125",
-    "category": "The named account should be active",
+    "category": "ansible-core",
     "difficulty": 1,
     "q": "When the user module has state: absent, what is the requested account state?",
     "code": "ansible.builtin.user:\n  name: trainee\n  state: absent",
