@@ -970,7 +970,7 @@
       "tail --retry /var/log/demo.log"
     ],
     "explain": "GNU tail -f follows the open file descriptor by default, even after renaming. -F means --follow=name --retry, so it can reopen the replacement file during rotation.",
-    "source": "https://manpages.debian.org/bookworm/coreutils/tail.1.en.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
