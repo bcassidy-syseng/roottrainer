@@ -1518,5 +1518,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0091",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is a shell in Linux?",
+    "answers": [
+      "A program that interprets commands",
+      "A filesystem used to store files",
+      "A kernel module for network access",
+      "A window that displays only logs"
+    ],
+    "explain": "A shell such as Bash interprets commands and starts programs. A terminal provides the interface through which you interact with it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0092",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is a command-line argument?",
+    "answers": [
+      "A value supplied to a command",
+      "The program's installed version",
+      "The directory where the kernel lives",
+      "The result of a previous command"
+    ],
+    "explain": "Arguments are values passed to a program, such as a filename or an option. Programs interpret them according to their own syntax.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0093",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is the usual purpose of a command-line option such as --help?",
+    "answers": [
+      "Modify or select command behavior",
+      "Rename the executable on disk",
+      "Change the shell's working directory",
+      "Set the operating system's boot target"
+    ],
+    "explain": "Options tell a program how to behave. Many GNU tools recognize --help to show usage, but conventions differ between tools.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0094",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does standard input mean for a program?",
+    "answers": [
+      "Its conventional input stream",
+      "Its current working directory",
+      "Its executable file on disk",
+      "Its saved configuration database"
+    ],
+    "explain": "Standard input is file descriptor 0. It can receive terminal input, file contents or data from another program through a pipe.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man3/stdin.3.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0095",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is standard output normally used for?",
+    "answers": [
+      "A program's ordinary output",
+      "Only a program's error messages",
+      "The user's saved environment variables",
+      "The program's process identifier"
+    ],
+    "explain": "Standard output is file descriptor 1. Shell redirection can send it to a file or pipe instead of the terminal.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man3/stdout.3.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0096",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why is standard error a separate stream from standard output?",
+    "answers": [
+      "Diagnostics can be handled separately",
+      "It always bypasses all shell redirection",
+      "It contains only numeric exit statuses",
+      "It automatically repairs failed commands"
+    ],
+    "explain": "Standard error is file descriptor 2; programs can write diagnostics there while ordinary data goes to standard output.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man3/stderr.3.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0097",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is an environment variable?",
+    "answers": [
+      "A named value in a process environment",
+      "A file stored in every home directory",
+      "An alias for a physical disk partition",
+      "A mandatory setting in every shell script"
+    ],
+    "explain": "Environment variables carry named string values to processes, such as HOME or LANG. Exported shell variables can be inherited by child processes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/environ.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0098",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is the purpose of the PATH environment variable?",
+    "answers": [
+      "Specify directories searched for command names",
+      "Specify where every document must be saved",
+      "Specify the address of a DNS server",
+      "Specify the name of the current user"
+    ],
+    "explain": "For commands without a slash, the shell searches PATH directories when resolving external executables.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0099",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is a symbolic link in a Linux filesystem?",
+    "answers": [
+      "An entry referring to another pathname",
+      "A full independent copy of a file",
+      "An archive containing multiple files",
+      "A directory that cannot be renamed"
+    ],
+    "explain": "A symbolic link contains a target pathname. It can refer to a file or directory and can become dangling if its target disappears.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/symlink.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0100",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does a shell script normally contain?",
+    "answers": [
+      "Commands and shell-language instructions",
+      "Compiled Linux kernel machine code",
+      "Only a list of package repository addresses",
+      "Only a table of filesystem identifiers"
+    ],
+    "explain": "A shell script is a text file interpreted by a shell. It can combine commands with variables, conditions and loops.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
