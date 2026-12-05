@@ -304,5 +304,209 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0019",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option displays timestamps in UTC?",
+    "answers": [
+      "--utc",
+      "--sync",
+      "--verify",
+      "--reverse"
+    ],
+    "explain": "UTC provides a common time reference across hosts without changing their system clocks.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0020",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option suppresses interactive paging for an authorized capture?",
+    "answers": [
+      "--no-pager",
+      "--no-tail",
+      "--no-hostname",
+      "--quiet"
+    ],
+    "explain": "--no-pager sends the output directly rather than launching a pager; other options change different behavior.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0021",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl flag reverses the displayed chronological order?",
+    "answers": [
+      "-r",
+      "-f",
+      "-k",
+      "-x"
+    ],
+    "explain": "-r displays newest entries first; -f follows new entries and -k selects kernel messages.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0022",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command queries journal entries for PID 1234 using the journal's trusted PID field?",
+    "answers": [
+      "journalctl _PID=1234",
+      "journalctl -u 1234",
+      "journalctl -b 1234",
+      "journalctl -p 1234"
+    ],
+    "explain": "Structured field matching selects entries attributed to that PID; add a boot or time boundary because PIDs are reused.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0023",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "Which journalctl output mode displays structured metadata in a readable multiline form?",
+    "answers": [
+      "-o verbose",
+      "-o cat",
+      "-o short",
+      "-o short-monotonic"
+    ],
+    "explain": "Verbose output includes journal fields useful for correlation rather than only a rendered message or abbreviated timestamp.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0024",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "A suspected incident spans midnight. What prevents accidental exclusion of early entries?",
+    "answers": [
+      "Explicit dated start and end times",
+      "Only the last ten journal entries",
+      "A filter for the current calendar day",
+      "A filter for the current PID alone"
+    ],
+    "explain": "An explicit time window with a known time zone captures both sides of midnight; record the collection scope.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0025",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "Which command prints the journal messages for the unit named worker.service and the current boot?",
+    "answers": [
+      "journalctl -b -u worker.service",
+      "journalctl -k worker.service",
+      "journalctl -p worker.service",
+      "journalctl -n worker.service"
+    ],
+    "explain": "Combining boot and unit selectors limits the evidence to the relevant service lifecycle in the current boot.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0026",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "A colleague wants only kernel messages tagged with warning priority or more severe for this boot. Which query fits?",
+    "answers": [
+      "journalctl -b -k -p warning",
+      "journalctl -b -p debug",
+      "journalctl -u kernel -p notice",
+      "journalctl -k -p info"
+    ],
+    "explain": "The kernel and boot filters scope the origin; warning includes priority warning and more severe levels.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0027",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "A service logs under a reused PID in two boots. Which extra constraint avoids combining those processes?",
+    "answers": [
+      "A boot ID or specific boot selector",
+      "A larger number of output lines",
+      "A change to the journal output format",
+      "An expanded severity threshold"
+    ],
+    "explain": "PID is not globally unique. Combine the PID with a boot identifier and a relevant time range.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0028",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "Which journal command checks internal consistency of available journal files without deleting them?",
+    "answers": [
+      "journalctl --verify",
+      "journalctl --rotate",
+      "journalctl --vacuum-time=1d",
+      "journalctl --flush"
+    ],
+    "explain": "Verification checks internal consistency; authenticity verification requires appropriate sealing information where configured.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0029",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "When correlating two machines' events, why is UTC conversion alone insufficient?",
+    "answers": [
+      "Their clocks may still differ",
+      "UTC cannot represent kernel events",
+      "UTC removes the original boot ID",
+      "UTC changes message severity"
+    ],
+    "explain": "A shared time zone removes display ambiguity but does not correct clock offsets. Record synchronization state and uncertainty.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0030",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "A log export contains no messages for a suspected time window. What should you establish before declaring no incident occurred?",
+    "answers": [
+      "Retention, access and query coverage",
+      "That all services use identical PIDs",
+      "That the terminal displays colored logs",
+      "That all hosts use one hostname"
+    ],
+    "explain": "Missing records can reflect retention, filtering, access or collection gaps rather than absence of events.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
