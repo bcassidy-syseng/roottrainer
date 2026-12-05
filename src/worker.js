@@ -164,8 +164,12 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,name:me.name,team:me.team,...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
+  if (p === '/api/auth/developer/activate' && request.method === 'POST') {
+    const b = await readJson(request);
+    return authed('/auth/developer/activate', { key: b.key, ip: request.headers.get('CF-Connecting-IP') || 'local' });
+  }
   if (p === '/api/auth/link' && request.method === 'POST') return authed('/auth/link');
   if (p === '/api/auth/passkeys' && request.method === 'GET') return authed('/auth/passkeys');
   if (p === '/api/auth/passkey/register/options' && request.method === 'POST') return authed('/auth/passkey/register/options', { rpId: env.PASSKEY_RP_ID || url.hostname });
