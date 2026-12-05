@@ -1007,7 +1007,14 @@ async function boot() {
   if (ACCOUNT && (PENDING.join || PENDING.link)) { delete PENDING.join; delete PENDING.link; setTimeout(() => toast('You’re already signed in on this device.'), 300); }
   route();
 }
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange', () => {
+  // An invite or sign-in link opened in a tab that already has RootTrainer: only the hash changes, no reload.
+  if (/^#(join|link)=/.test(location.hash)) {
+    takePending();
+    if (ACCOUNT) { delete PENDING.join; delete PENDING.link; toast('You’re already signed in on this device.'); }
+  }
+  route();
+});
 boot();
 
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(()=>{});
