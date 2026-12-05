@@ -164,7 +164,7 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
   if (p === '/api/auth/developer/activate' && request.method === 'POST') {
     const b = await readJson(request);
@@ -175,6 +175,10 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/auth/passkey/register/options' && request.method === 'POST') return authed('/auth/passkey/register/options', { rpId: env.PASSKEY_RP_ID || url.hostname });
   if (p === '/api/auth/passkey/register' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/register', { rpId: env.PASSKEY_RP_ID || url.hostname, origin: env.PASSKEY_ORIGIN || url.origin, credential: b.credential, label: b.label }); }
   if (p === '/api/auth/passkey/remove' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/remove', { cred: b.cred }); }
+  if (p === '/api/teams' && request.method === 'GET') return authed('/auth/teams');
+  if (p === '/api/teams/members' && request.method === 'GET') return authed('/auth/teams/members', { team: url.searchParams.get('team') });
+  if (p === '/api/teams/create' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/create', { name: b.name }); }
+  if (p === '/api/teams/update' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/update', { team: b.team, name: b.name, active: b.active }); }
   if (p === '/api/invites/teams' && request.method === 'GET') return authed('/auth/invites/teams');
   if (p === '/api/invites' && request.method === 'GET') return authed('/auth/invites', { team: url.searchParams.has('team') ? url.searchParams.get('team') : undefined });
   if (p === '/api/invites' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/create', { kind: b.kind, uses: b.uses, minutes: b.minutes, team: b.team }); }

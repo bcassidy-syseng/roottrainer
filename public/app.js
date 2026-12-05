@@ -1183,8 +1183,81 @@ async function loadInvites() {
     });
   } catch { if (box.isConnected) box.textContent = 'Could not load invitations. Refresh Account to try again.'; }
 }
+/** Only the server-authorized developer can load or change teams. */
+function wireManageTeams(refreshTeams, selector, inviteBusy) {
+  const panel = document.getElementById('manage-teams');
+  if (!panel) return;
+  const account = ACCOUNT, list = document.getElementById('team-list'), form = document.getElementById('team-create');
+  const field = document.getElementById('team-name'), status = document.getElementById('team-status');
+  let busy = false, loaded = false;
+  const active = () => panel.isConnected && ACCOUNT === account;
+  const lock = value => {
+    busy = value;
+    form.querySelectorAll('input,button').forEach(el => { el.disabled = value; });
+    list.querySelectorAll('button,input').forEach(el => { el.disabled = value || el.dataset.fixed === 'true'; });
+  };
+  const draw = async () => {
+    const data = await api('/teams');
+    if (!active()) return;
+    list.innerHTML = data.teams.map(t => '<section class="team-row"><p><b>' + esc(t.name) + '</b> <span class="pill">' + (t.active ? 'Active' : 'Disabled') + '</span></p>' +
+      (t.managed ? '<label>Rename team<input data-rename="' + esc(t.id) + '" maxlength="40" value="' + esc(t.name) + '"></label><div class="row-btns"><button class="btn ghost small" type="button" data-save-team="' + esc(t.id) + '">Save name</button>' +
+        '<button class="btn ghost small" type="button" data-toggle-team="' + esc(t.id) + '" data-active="' + t.active + '"' + (t.id === account.team && t.active ? ' data-fixed="true" disabled' : '') + '>' + (t.active ? 'Disable' : 'Reactivate') + '</button></div>' :
+        '<p class="muted small">Configured team — managed through the deployment secret.</p>') +
+      '<button class="btn ghost small" type="button" data-team-members="' + esc(t.id) + '">View members</button><div class="team-members" aria-live="polite"></div></section>').join('');
+    loaded = true;
+    lock(busy);
+    list.querySelectorAll('[data-save-team]').forEach(button => button.onclick = () => {
+      const id = button.dataset.saveTeam;
+      const name = button.closest('.team-row').querySelector('[data-rename]').value;
+      mutate('/teams/update', { team: id, name }, 'Team renamed.', id);
+    });
+    list.querySelectorAll('[data-toggle-team]').forEach(button => button.onclick = () => {
+      const id = button.dataset.toggleTeam, active = button.dataset.active !== 'true';
+      if (!active && !confirm('Disable this team? Members cannot sign in or play while it is disabled. Existing progress is kept.')) return;
+      mutate('/teams/update', { team: id, active }, active ? 'Team reactivated.' : 'Team disabled.', active ? id : account.team);
+    });
+    list.querySelectorAll('[data-team-members]').forEach(button => button.onclick = async () => {
+      const target = button.closest('.team-row').querySelector('.team-members');
+      button.disabled = true;
+      target.textContent = 'Loading members…';
+      try {
+        const r = await api('/teams/members?team=' + encodeURIComponent(button.dataset.teamMembers));
+        if (!active() || !target.isConnected) return;
+        target.textContent = r.members.length ? r.members.map(m => m.name).join(', ') : 'No members yet.';
+      } catch (e) { if (active() && target.isConnected) target.textContent = e.message; }
+      finally { if (active() && button.isConnected) button.disabled = busy; }
+    });
+  };
+  const mutate = async (path, body, message, preferred) => {
+    if (busy || !active()) return;
+    if (inviteBusy()) { status.textContent = 'Finish generating the invitation first.'; return; }
+    lock(true); status.textContent = 'Saving…';
+    try {
+      const result = await api(path, 'POST', body);
+      if (!active()) return;
+      if (path === '/teams/create') field.value = '';
+      status.textContent = message;
+      // Creation selects the new team immediately; no extra account switch or deploy.
+      await refreshTeams(preferred || result.team.id);
+      await draw();
+    } catch (e) { if (active()) status.textContent = e.message; }
+    finally { if (active()) lock(false); }
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    mutate('/teams/create', { name: field.value }, 'Team created. Choose an invitation above.');
+  };
+  panel.addEventListener('toggle', async () => {
+    if (!panel.open || loaded || busy || !active()) return;
+    lock(true);
+    try { await draw(); }
+    catch (e) { if (active()) status.textContent = e.message; }
+    finally { if (active()) lock(false); }
+  });
+}
+
 function accountView() {
-  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
     (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' :
       '<details id="developer-activation"><summary>Developer activation</summary><p class="muted small">For the site owner only. Activate invitation management for your signed-in account using the production admin key. Your gameplay team stays the same.</p>' +
@@ -1194,6 +1267,7 @@ function accountView() {
       '<div class="row-btns"><button id="inv-one" class="btn"' + (ACCOUNT.developer ? ' disabled' : '') + '>Invite one person</button><button id="inv-room" class="btn ghost"' + (ACCOUNT.developer ? ' disabled' : '') + '>Room invite</button></div>' +
       '<div class="room-opts"><label>Seats <input id="room-uses" type="number" min="2" max="100" value="25"></label><label>Open for <select id="room-min"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>' +
       '<div id="invites" class="invites" aria-live="polite"></div></section>' : '') +
+    (ACCOUNT.developer ? '<details class="acct-sec" id="manage-teams"><summary>Manage teams</summary><p class="muted">Create a private team, then invite people. Your current team and progress stay the same.</p><form id="team-create"><label>New team name<input id="team-name" required maxlength="40" autocomplete="off" placeholder="Friends"></label><button type="submit" class="btn">Create team</button></form><p id="team-status" class="muted small" role="status" aria-live="polite"></p><div id="team-list"></div></details>' : '') +
     (PASSKEYS ? '<section class="acct-sec"><h2>Passkeys</h2><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"></ul><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '') +
     '<section class="acct-sec"><h2>Link a device</h2><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
     '<section class="acct-sec"><h2>Recovery code</h2><p class="muted">A backup for when you can’t use a passkey or another device. Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
@@ -1266,8 +1340,9 @@ function accountView() {
         if (team) body.team = team;
         const r = await api('/invites', 'POST', body);
         if (!active()) return;
-        const destination = team ? 'Joins ' + team + ' only. ' : '';
-        qrSheet(location.origin + '/#join=' + r.code, (room ? 'Room invite' : 'Invite one person') + (team ? ' · ' + team : ''),
+        const label = team ? selector.selectedOptions[0]?.textContent || team : '';
+        const destination = team ? 'Joins ' + label + ' only. ' : '';
+        qrSheet(location.origin + '/#join=' + r.code, (room ? 'Room invite' : 'Invite one person') + (team ? ' · ' + label : ''),
           destination + (room ? 'Up to ' + r.invite.max + ' people can join until ' + clock(r.invite.expires) + '. Put it on screen or send the link.' : 'Works once, for 7 days. Send the link to one person, or let them scan it.'), room);
         loadInvites();
       } catch (e) { if (active()) toast(e.message); }
@@ -1277,12 +1352,21 @@ function accountView() {
     many.onclick = () => make(true);
     if (selector) {
       selector.onchange = () => { box.textContent = ''; buttons(); loadInvites(); };
-      api('/invites/teams').then(r => {
-        if (!active()) return;
-        selector.replaceChildren(...r.teams.map(team => new Option(team, team)));
-        selector.value = r.teams.includes(account.team) ? account.team : '';
-        buttons(); loadInvites();
-      }).catch(() => { if (active()) { selector.replaceChildren(new Option('Teams unavailable', '')); box.textContent = 'Could not load teams. Refresh Account to try again.'; } });
+      let refreshId = 0;
+      const refreshTeams = async preferred => {
+        const requestId = ++refreshId;
+        selector.disabled = one.disabled = many.disabled = true;
+        box.textContent = '';
+        try {
+          const r = await api('/invites/teams');
+          if (!active() || requestId !== refreshId) return;
+          selector.replaceChildren(...r.teams.map(team => new Option(r.labels?.[team] || team, team)));
+          selector.value = r.teams.includes(preferred) ? preferred : r.teams.includes(account.team) ? account.team : '';
+          buttons(); loadInvites();
+        } catch { if (active() && requestId === refreshId) { selector.replaceChildren(new Option('Teams unavailable', '')); box.textContent = 'Could not load teams. Refresh Account to try again.'; } }
+      };
+      refreshTeams(account.team);
+      wireManageTeams(refreshTeams, selector, () => busy);
     } else loadInvites();
   }
   document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { toast(e.message); } };

@@ -276,3 +276,85 @@ test('Developer activation attempt window expires without storing the key', asyn
   assert.equal((await accounts.activateDeveloper({ token: p.token, key: ADMIN, ip: 'activate' })).ok, true);
   assert.ok(!JSON.stringify([...storage.m]).includes(ADMIN));
 });
+
+
+test('Managed teams: developer creates, invites, renames and disables without touching existing teams', async () => {
+  const { call, join, cookieOf, env, playRound } = setup();
+  const developer = await join('Developer', 'alpha'), other = await join('Coworker', 'beta');
+  const req = async (path, cookie, body) => call(path, { cookie, body });
+  const data = async (path, cookie, body) => (await req(path, cookie, body)).json();
+  const me = cookie => data('/api/auth/me', cookie);
+  assert.equal((await req('/api/teams', developer.cookie)).status, 403);
+  assert.equal((await req('/api/auth/developer/activate', developer.cookie, { key: ADMIN })).status, 200);
+  for (const path of ['/api/teams', '/api/teams/members?team=alpha']) {
+    assert.equal((await req(path, '')).status, 401);
+    assert.equal((await req(path, other.cookie)).status, 403);
+  }
+  for (const path of ['/api/teams/create', '/api/teams/update']) {
+    assert.equal((await req(path, other.cookie, { name: 'Fake', developer: true })).status, 403);
+    assert.equal((await call(path, { cookie: developer.cookie, body: { name: 'Fake' }, origin: 'https://evil.example' })).status, 403);
+  }
+  for (const name of ['', 'x'.repeat(41), null, 'a\u202eb']) {
+    assert.equal((await req('/api/teams/create', developer.cookie, { name })).status, 400);
+  }
+  assert.equal((await req('/api/teams/create', developer.cookie, { name: 'Alpha' })).status, 409);
+  const created = await data('/api/teams/create', developer.cookie, { name: 'Friends', id: 'beta', active: false });
+  const team = created.team.id;
+  assert.match(team, /^rt-[a-f0-9]{24}$/);
+  assert.equal(created.team.active, true);
+  assert.equal((await req('/api/teams/create', developer.cookie, { name: 'friends' })).status, 409);
+  const destinations = await data('/api/invites/teams', developer.cookie);
+  assert.deepEqual(destinations.teams, ['alpha', 'beta', team].sort());
+  assert.equal(destinations.labels[team], 'Friends');
+  assert.equal((await req('/api/invites', other.cookie, { team })).status, 403);
+  assert.equal((await call('/api/auth/join', { body: { name: 'Guess', invite: team } })).status, 403);
+  const invitation = await data('/api/invites', developer.cookie, { team });
+  const joined = await call('/api/auth/join', { body: { name: 'Friend', invite: invitation.code } });
+  assert.equal(joined.status, 201);
+  const friendCookie = cookieOf(joined), recovery = (await joined.json()).recovery;
+  const friend = await me(friendCookie);
+  assert.equal(friend.team, team);
+  assert.equal(friend.teamName, 'Friends');
+  assert.equal(friend.owner, undefined);
+  assert.equal(friend.developer, undefined);
+  assert.equal((await req('/api/teams', friendCookie)).status, 403);
+  assert.equal((await req('/api/invites/teams', friendCookie)).status, 403);
+  const members = await data('/api/teams/members?team=' + team, developer.cookie);
+  assert.deepEqual(members.members, [{ id: friend.id, name: 'Friend' }]);
+  await playRound(developer.cookie); await playRound(friendCookie);
+  const boards = JSON.stringify(await data('/api/boards', friendCookie));
+  assert.ok(boards.includes('Friend') && !boards.includes('Developer'));
+  const changed = await data('/api/teams/update', developer.cookie, { team, name: 'Weekend friends' });
+  assert.equal(changed.team.id, team);
+  assert.equal((await me(friendCookie)).teamName, 'Weekend friends');
+  assert.equal(JSON.stringify(await data('/api/boards', friendCookie)), boards, 'rename retains gameplay');
+  const pending = await data('/api/invites', developer.cookie, { team });
+  const link = await data('/api/auth/link', friendCookie, {});
+  assert.equal((await req('/api/teams/update', developer.cookie, { team, active: false })).status, 200);
+  assert.equal((await req('/api/auth/me', friendCookie)).status, 401);
+  assert.equal((await req('/api/boards', friendCookie)).status, 401);
+  assert.equal((await req('/api/invites', developer.cookie, { team })).status, 404);
+  assert.equal((await call('/api/auth/join', { body: { name: 'Late', invite: pending.code } })).status, 403);
+  assert.equal((await call('/api/auth/recover', { body: { recovery } })).status, 403);
+  assert.equal((await call('/api/auth/link/claim', { body: { link: link.code } })).status, 403);
+  assert.ok(!(await data('/api/invites/teams', developer.cookie)).teams.includes(team));
+  assert.equal((await me(other.cookie)).team, 'beta');
+  assert.equal((await req('/api/teams/update', developer.cookie, { team, active: true })).status, 200);
+  assert.equal((await me(friendCookie)).team, team);
+  assert.equal(JSON.stringify(await data('/api/boards', friendCookie)), boards, 'reactivation retains gameplay');
+  assert.equal((await req('/api/teams/update', developer.cookie, { team: 'alpha', active: false })).status, 400);
+  const saved = env.ROOTTRAINER_INVITES;
+  env.ROOTTRAINER_INVITES = '{}';
+  assert.equal((await req('/api/auth/me', friendCookie)).status, 401);
+  env.ROOTTRAINER_INVITES = saved;
+  assert.equal((await me(friendCookie)).team, team);
+  env.ROOTTRAINER_INVITES = JSON.stringify({ ...INVITES, [team]: 'collision-secret-12345678' });
+  assert.equal((await req('/api/auth/me', friendCookie)).status, 401);
+  assert.equal((await call('/api/auth/join', { body: { name: 'Collision', invite: 'collision-secret-12345678' } })).status, 403);
+  env.ROOTTRAINER_INVITES = saved;
+  assert.equal((await me(friendCookie)).team, team);
+  const headers = { Authorization: 'Bearer ' + ADMIN };
+  const dev = await me(developer.cookie);
+  assert.equal((await call('/api/admin/developer?team=alpha', { headers, body: { id: dev.id, action: 'revoke' } })).status, 200);
+  assert.equal((await req('/api/teams/create', developer.cookie, { name: 'No' })).status, 403);
+});
