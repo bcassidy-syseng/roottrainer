@@ -1,5 +1,6 @@
 /* Public, unscored teaching content only. Never import the ranked question banks here. */
 export const LESSON_TOPICS = {
+  "linux-cli": "Linux Command Line",
   "ssh-troubleshooting": "SSH Troubleshooting",
   "log-collection": "Log Collection & Analysis",
   "boot-recovery": "Boot & Recovery",
@@ -1129,6 +1130,205 @@ export const LESSONS = [
     "sources": [
       "https://manpages.ubuntu.com/manpages/noble/man5/netplan.5.html",
       "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html"
+    ]
+  },
+  {
+    "category": "linux-cli",
+    "tier": "foundation",
+    "platform": "Ubuntu Server 24.04 LTS",
+    "id": "cli-terminal-shell",
+    "title": "Understand the terminal and shell",
+    "objective": "Identify the command, option and operand in a simple command, and distinguish input from output.",
+    "minutes": 4,
+    "sections": [
+      {
+        "heading": "Terminal, shell and prompt",
+        "body": "A terminal is the interface where you enter text and see results. Bash is a shell: it interprets what you type and runs built-in commands or other programs. The examples use $ to mark a regular-user prompt; type only the command after it. A prompt may look different on your own system."
+      },
+      {
+        "heading": "Read a command before running it",
+        "body": "Read from left to right: the command selects an action, options modify its behavior, and operands identify the data or paths to use. Here ls lists directory entries; -a includes names beginning with a dot, and /tmp is the directory to list. Options are case-sensitive unless the command documents otherwise.",
+        "code": "$ ls -a /tmp"
+      },
+      {
+        "heading": "Observe what success looks like",
+        "body": "In this simulated Bash session, pwd reports the current directory and printf displays the supplied text. Output is not another command to type. Bash returns to the prompt when the foreground command finishes. A command may succeed without printing anything, so silence alone does not prove failure.",
+        "code": "$ pwd\n/home/sam\n$ printf 'Ready\\n'\nReady\n$"
+      }
+    ],
+    "check": {
+      "prompt": "A runbook shows $ ls -a /tmp. You want to perform the observation on your authorized lab host. What should you enter?",
+      "options": [
+        {
+          "text": "$ ls -a /tmp",
+          "feedback": "The leading $ represents the example's prompt; it is not part of this command."
+        },
+        {
+          "text": "ls -a /tmp",
+          "feedback": "Enter the command and its arguments, leaving the displayed prompt out."
+        },
+        {
+          "text": "/tmp ls -a",
+          "feedback": "The first word selects the command. /tmp is its directory operand, not a program to run."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Read the command, options and destination first. Leave the example prompt out.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html"
+    ]
+  },
+  {
+    "category": "linux-cli",
+    "tier": "foundation",
+    "platform": "Ubuntu Server 24.04 LTS",
+    "id": "cli-paths",
+    "title": "Paths and directory navigation",
+    "objective": "Predict where a relative path resolves and verify the working directory before acting.",
+    "minutes": 4,
+    "sections": [
+      {
+        "heading": "Two ways to locate a file",
+        "body": "An absolute path begins with / and starts at the process's filesystem root. A relative path begins at the current working directory. A dot names the current directory and two dots name its parent. Bash expands an unquoted leading ~ to the home directory."
+      },
+      {
+        "heading": "Make your location visible",
+        "body": "In this example, pwd shows that the shell is in /home/sam/projects. ls lists two entries. Assuming reports is a directory, cd reports enters it. Running pwd again confirms the change.",
+        "code": "$ pwd\n/home/sam/projects\n$ ls -1\nnotes.txt\nreports\n$ cd reports\n$ pwd\n/home/sam/projects/reports"
+      },
+      {
+        "heading": "Read a file without moving",
+        "body": "While inside reports, the relative pathname ../notes.txt resolves to the notes file one level above. cat displays the readable file's contents but does not change the shell's current directory. A leading slash instead starts lookup at the filesystem root. Check paths before copying, moving or removing anything.",
+        "code": "$ cat ../notes.txt\nLab notes\n$ pwd\n/home/sam/projects/reports"
+      }
+    ],
+    "check": {
+      "prompt": "You are in /home/sam/projects/reports. Which command reads /home/sam/projects/notes.txt while leaving your current directory unchanged?",
+      "options": [
+        {
+          "text": "cat notes.txt",
+          "feedback": "This looks for notes.txt inside reports, not in its parent directory."
+        },
+        {
+          "text": "cd ../notes.txt",
+          "feedback": "cd changes the working directory and requires a directory, not a regular text file."
+        },
+        {
+          "text": "cat ../notes.txt",
+          "feedback": "The .. component refers to the parent directory; cat reads the file without moving your shell."
+        }
+      ],
+      "correct": 2
+    },
+    "takeaway": "Use pwd to establish your location. Resolve relative paths from that location before acting.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/cat.1.html"
+    ]
+  },
+  {
+    "category": "linux-cli",
+    "tier": "foundation",
+    "platform": "Ubuntu Server 24.04 LTS",
+    "id": "cli-files",
+    "title": "Work with files safely",
+    "objective": "Select an appropriate file operation and verify its outcome without overwriting important data.",
+    "minutes": 5,
+    "sections": [
+      {
+        "heading": "Choose the intended operation",
+        "body": "mkdir creates directories. touch creates an empty file if it is absent, but updates timestamps if it already exists. cat reads text. cp duplicates a file; mv moves or renames it. Both copy and move can overwrite an existing destination, so check the source, destination and authorization before running either."
+      },
+      {
+        "heading": "Create a separate lab directory",
+        "body": "This simulated session starts inside an authorized empty training directory. mkdir creates scratch, then touch creates scratch/draft.txt. ls -1 displays its name on a separate line. These are examples, not commands that RootTrainer executes.",
+        "code": "$ mkdir scratch\n$ touch scratch/draft.txt\n$ ls -1 scratch\ndraft.txt"
+      },
+      {
+        "heading": "Copy, rename and verify",
+        "body": "Within scratch, cp -i makes a copy named review.txt and requests confirmation before overwriting an existing destination. mv -i renames the copy to final.txt, also prompting before overwrite. The final listing shows that draft.txt remains. A filename listing verifies names, not identical contents. Use a trusted backup for important data; an interactive prompt is not a backup.",
+        "code": "$ cd scratch\n$ cp -i draft.txt review.txt\n$ mv -i review.txt final.txt\n$ ls -1\ndraft.txt\nfinal.txt"
+      }
+    ],
+    "check": {
+      "prompt": "In your authorized scratch directory, draft.txt must remain unchanged. You need a separate copy named audit.txt and want confirmation if that destination already exists. Which action fits?",
+      "options": [
+        {
+          "text": "cp -i draft.txt audit.txt",
+          "feedback": "Copy preserves the source and -i prompts before overwriting an existing destination."
+        },
+        {
+          "text": "mv -i draft.txt audit.txt",
+          "feedback": "Move renames the source; draft.txt would no longer remain at its original name after a successful move."
+        },
+        {
+          "text": "touch audit.txt",
+          "feedback": "Touch creates a missing empty file or updates timestamps. It does not copy the source contents."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Inspect first, choose copy or move intentionally, and verify the result before further changes.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/mkdir.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/touch.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/cat.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/mv.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html"
+    ]
+  },
+  {
+    "category": "linux-cli",
+    "tier": "foundation",
+    "platform": "Ubuntu Server 24.04 LTS",
+    "id": "cli-streams",
+    "title": "Pipes, streams and redirection",
+    "objective": "Predict where normal output and diagnostics go when a shell command uses a pipe or redirection.",
+    "minutes": 5,
+    "sections": [
+      {
+        "heading": "Three standard streams",
+        "body": "Programs conventionally receive input through standard input (0), write ordinary results to standard output (1), and send diagnostics to standard error (2). These may appear together in a terminal, but Bash can route them separately."
+      },
+      {
+        "heading": "Connect commands with a pipe",
+        "body": "A pipe sends the left command's standard output to the right command's standard input. Here printf produces three lines and grep selects the line containing ERROR. A plain pipe does not automatically include the left command's standard error.",
+        "code": "$ printf '%s\\n' INFO ERROR READY |\n>   grep ERROR\nERROR"
+      },
+      {
+        "heading": "Save output without losing evidence",
+        "body": "In normal Bash settings, > creates or truncates the destination, while >> appends. Use 2> to write diagnostics separately; 2>> appends them. The example starts with an existing notes.txt containing the first line. Appending preserves that line. Verify the target before redirecting, especially when it contains evidence.",
+        "code": "$ cat notes.txt\nFirst observation\n$ printf 'Second observation\\n' \\\n>   >> notes.txt\n$ cat notes.txt\nFirst observation\nSecond observation"
+      }
+    ],
+    "check": {
+      "prompt": "An authorized lab command report prints findings to standard output and errors to standard error. findings.txt already contains earlier observations. Which command appends the findings while leaving diagnostics in the terminal?",
+      "options": [
+        {
+          "text": "report > findings.txt",
+          "feedback": "This redirects standard output but normally truncates the existing file instead of appending."
+        },
+        {
+          "text": "report >> findings.txt",
+          "feedback": "Append redirects standard output to the end of the file. Standard error remains at its existing terminal destination."
+        },
+        {
+          "text": "report 2>> findings.txt",
+          "feedback": "Descriptor 2 is standard error. This appends diagnostics rather than the normal findings."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "A pipe connects commands; redirection selects a destination. Use append deliberately to preserve prior evidence.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/cat.1.html"
     ]
   }
 ];
