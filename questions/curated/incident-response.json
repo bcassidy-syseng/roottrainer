@@ -10,7 +10,7 @@
       "System RAM",
       "Network bandwidth"
     ],
-    "explain": "df -i reports inode usage; 100% means there are no free inodes on this filesystem.",
+    "explain": "df -h shows plenty of free data blocks, but df -i shows zero free inodes. New files require an inode even if their contents are tiny. Identify directories containing huge numbers of small files before coordinating cleanup.",
     "source": "https://man7.org/linux/man-pages/man1/df.1.html",
     "code": "$ df -h /var\nSize Used Avail Use%\n100G 31G 69G 31%\n$ df -i /var\nInodes IUsed IFree IUse%\n655360 655360 0 100%",
     "reviewed": true,
@@ -27,7 +27,7 @@
       "df -h /var/log",
       "ss -lntp"
     ],
-    "explain": "The unit has already failed: read why before changing anything. journalctl -u shows that unit’s messages, including its last output and exit status. Restarting first destroys nothing, but it skips the evidence and often just fails again.",
+    "explain": "Start with journalctl -u demo.service, optionally adding -b or --since for the incident window. The exit status tells you that a process failed, not why. Preserve logs and status evidence before restarting or editing anything.",
     "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
     "code": "$ systemctl status demo.service\nActive: failed (Result: exit-code)",
     "reviewed": true,
@@ -37,14 +37,14 @@
     "id": "incident-response-0003",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "The application is expected to listen on TCP 8080. What does this listing establish?",
+    "q": "In the current network namespace, the app should listen on TCP 8080. What does this complete listener listing establish?",
     "answers": [
       "Nothing is listening on TCP 8080",
       "A firewall is blocking port 8080",
       "The app is listening only on IPv6",
       "ss hides listeners unless -a is given"
     ],
-    "explain": "ss -l lists listening sockets; neither 0.0.0.0:8080 nor [::]:8080 appears, so no process is listening on that port. A firewall rule can’t be judged from this output, and -l already selects listeners.",
+    "explain": "ss -lnt lists listening TCP sockets in the current network namespace. No :8080 listener appears, so investigate the service's startup or bind configuration there. This listing alone cannot establish remote firewall behavior.",
     "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
     "code": "$ ss -lnt\nState   Local Address:Port\nLISTEN  127.0.0.1:5432\nLISTEN  0.0.0.0:22",
     "reviewed": true,
@@ -54,16 +54,16 @@
     "id": "incident-response-0004",
     "category": "incident-response",
     "difficulty": 2,
-    "q": "The app (an unprivileged user) can’t write to /srv, but root still can. Why is Avail 0 when Used is below Size?",
+    "q": "On an ext4 filesystem with ordinary reserved-block settings, what explains this difference between Size, Used and Avail?",
     "answers": [
       "ext4 keeps blocks reserved for root (5% by default)",
       "Deleted files are still held open by a running process",
       "The filesystem has run out of inodes",
       "df rounds Size up to the next 10G"
     ],
-    "explain": "mke2fs reserves a share of blocks (5% unless changed with -m or tune2fs) for the super-user, so root daemons keep working when users fill the disk. 5% of 200G is the missing 10G. Deleted-but-open files would show up in Used, not explain the gap.",
+    "explain": "On ext4, reserved blocks are normally unavailable to ordinary users but available to privileged processes; a 5% reservation on 200G is consistent with the 10G gap. Verify filesystem type and reservation with read-only inspection before changing it.",
     "source": "https://man7.org/linux/man-pages/man8/mke2fs.8.html",
-    "code": "$ df -h /srv\nFilesystem  Size  Used Avail Use% Mounted on\n/dev/sdb1   200G  190G     0 100% /srv\n$ sudo touch /srv/probe && echo ok\nok",
+    "code": "$ df -hT /srv\nFilesystem Type Size Used Avail Use% Mounted on\n/dev/sdb1 ext4 200G 190G 0 100% /srv",
     "reviewed": true,
     "reviewedOn": "2026-12-04"
   },
@@ -78,7 +78,7 @@
       "It’s listening only on IPv6",
       "Its listen backlog of 128 is full"
     ],
-    "explain": "The local address 127.0.0.1:8080 means the socket accepts connections arriving on loopback only. Remote clients need it bound to 0.0.0.0, [::] or a routable address. A firewall can’t be judged from this output.",
+    "explain": "127.0.0.1 is loopback, so the listener accepts local traffic rather than direct remote connections. Decide whether local-only access is intentional (for example, behind a reverse proxy) before widening its bind address or firewall exposure.",
     "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
     "code": "$ ss -lnt\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:*",
     "reviewed": true,
@@ -95,7 +95,7 @@
       "Ansible ignored the nonzero status automatically",
       "The playbook ran only in check mode"
     ],
-    "explain": "By default a failed task stops execution for that host, not necessarily the other hosts.",
+    "explain": "Ordinary Ansible task failures remove the affected host from the active play, while other hosts can continue. For coordinated rollouts, explicitly consider any_errors_fatal, serial and recovery logic; inspect the recap before assuming success.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "host-a | FAILED! => rc=1\nhost-b | CHANGED",
     "reviewed": true,
@@ -112,7 +112,7 @@
       "journalctl --rotate",
       "systemctl list-units"
     ],
-    "explain": "daemon-reload reloads systemd manager configuration and unit definitions; restarting a service is a separate operation.",
+    "explain": "daemon-reload makes the systemd manager reread unit definitions. It does not restart the running process. Validate the changed definition, reload the manager, then decide whether an authorized service restart is needed.",
     "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
     "reviewed": true,
     "reviewedOn": "2026-12-04"
@@ -123,12 +123,12 @@
     "difficulty": 2,
     "q": "demo.service keeps dying under load. What does this evidence support?",
     "answers": [
-      "The kernel’s OOM killer ended it for memory use",
-      "Its systemd watchdog timed out and systemd killed it",
-      "It crashed with a segmentation fault",
-      "An administrator ran systemctl kill on it"
+      "The kernel OOM killer terminated this process",
+      "The application exited normally",
+      "The process crashed with SIGSEGV",
+      "systemd stopped the process after a watchdog timeout"
     ],
-    "explain": "SIGKILL plus a kernel “Out of memory: Killed process” line for the same PID is the OOM killer. A segfault shows SIGSEGV. Next: find why memory grows (a leak, load, a missing limit) rather than only adding RAM or restarting.",
+    "explain": "The matching PID in the kernel OOM log establishes an OOM kill, not just an unexplained SIGKILL. Check service memory limits, memory.events and usage trends to distinguish a cgroup limit from broader memory pressure before changing resources.",
     "source": "https://www.kernel.org/doc/html/latest/admin-guide/mm/concepts.html#oom-killer",
     "reviewed": true,
     "code": "$ systemctl status demo.service\n   Main PID: 4121 (code=killed, signal=KILL)\n$ journalctl -k -b | grep -i 'killed process'\nOut of memory: Killed process 4121 (demo) total-vm:8123456kB, anon-rss:3950112kB",
@@ -140,12 +140,12 @@
     "difficulty": 3,
     "q": "After a few days the app on :8080 fails with “Too many open files”. What do these sockets point to?",
     "answers": [
-      "The app isn’t closing sockets after clients hang up",
-      "Clients aren’t finishing the TCP handshake",
-      "The kernel holds closed sockets in TIME-WAIT",
-      "A firewall drops the clients’ final ACKs"
+      "The app may be retaining sockets after peers close",
+      "The server has exhausted DNS cache entries",
+      "Every connection is still in the initial SYN handshake",
+      "TCP keepalive always closes these sockets automatically"
     ],
-    "explain": "CLOSE-WAIT means the peer sent FIN and the local application hasn’t called close() yet. Thousands of them is a descriptor leak in the app: each one holds a file descriptor until the process closes it. A restart hides it until it builds up again.",
+    "explain": "Persistent CLOSE-WAIT sockets mean peers have closed their sending side while local sockets remain open. A large growing count suggests an application closure leak, but confirm descriptor ownership and trends before concluding the root cause.",
     "source": "https://datatracker.ietf.org/doc/html/rfc9293#section-3.3.2",
     "code": "$ ss -tan state close-wait '( sport = :8080 )' | wc -l\n4127",
     "reviewed": true,
@@ -162,7 +162,7 @@
       "Handlers only run when every host succeeds",
       "A failed task clears notifications on all hosts"
     ],
-    "explain": "By default, when a task fails on a host, handlers already notified on that host don’t run, which can leave changed config unapplied. force_handlers (or --force-handlers) runs them anyway.",
+    "explain": "By default a later failure can prevent already-notified handlers from running on that host, leaving changed files unapplied. force_handlers can alter that behavior but is not automatically safe; validate config and design a recovery path.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "reviewed": true,
     "reviewedOn": "2026-12-04"
@@ -173,12 +173,12 @@
     "difficulty": 3,
     "q": "Users get HTTP 502 from nginx. What does this log line establish?",
     "answers": [
-      "Nothing accepted connections on 127.0.0.1:8080",
-      "The upstream accepted the request but replied too slowly",
-      "The client’s DNS lookup failed",
-      "nginx lacks permission to read a file"
+      "The TCP connection to the upstream was refused",
+      "The upstream accepted the request but responded too slowly",
+      "The client's DNS lookup failed before reaching nginx",
+      "nginx could not read a local static file"
     ],
-    "explain": "Error 111 is ECONNREFUSED: nothing was listening on that address and port (backend down, crashed, or bound elsewhere). A slow backend logs “upstream timed out (110)” and usually gives 504. Next: check the backend’s unit and listeners before restarting anything.",
+    "explain": "ECONNREFUSED establishes that the upstream connection attempt was rejected, commonly because no listener exists at that address or a firewall actively rejected it. Check the backend unit and namespace-local listeners before blaming HTTP processing.",
     "source": "https://man7.org/linux/man-pages/man2/connect.2.html",
     "reviewed": true,
     "code": "[error] 2211#2211: *981 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.4.17, server: app.example.test, request: \"GET / HTTP/1.1\", upstream: \"http://127.0.0.1:8080/\"",
@@ -195,7 +195,7 @@
       "Ansible retries the block once before the rescue",
       "The rescue output replaces the failed task’s result"
     ],
-    "explain": "When a rescue section completes, Ansible treats the block’s failure as handled for that host: it continues with the play, and the recap counts it under rescued rather than failed.",
+    "explain": "A successful rescue lets Ansible continue after an ordinary block failure; the recap records a rescued event. That does not guarantee rollback or correct final state: verify the recovery tasks and resulting service health explicitly.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html",
     "reviewed": true,
     "reviewedOn": "2026-12-04"
@@ -204,14 +204,14 @@
     "id": "incident-response-0013",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "Which read-only diagnostic helps distinguish network connection failure from SSH authentication failure?",
+    "q": "Which diagnostic command provides SSH connection and authentication stage details?",
     "answers": [
       "ssh -v output",
       "The remote user's shell history",
       "The local user's crontab",
       "The remote filesystem UUID"
     ],
-    "explain": "Verbose SSH output shows connection establishment and authentication phases without changing server configuration.",
+    "explain": "The timeout occurred during TCP connection establishment, before authentication. ssh -v helps locate the stage; check the destination address, route, port and listener. Authentication changes will not fix a connection that never establishes.",
     "source": "https://man.openbsd.org/ssh",
     "code": "$ ssh app.example.test\nssh: connect to host app.example.test port 22: Connection timed out",
     "reviewed": true
@@ -227,7 +227,7 @@
       "The user's password has expired",
       "The disk is using a different sector size"
     ],
-    "explain": "The ro mount option means normal writes are prohibited; investigate why it was mounted read-only.",
+    "explain": "The ro mount option and EROFS error indicate a read-only mount, not simply a mode-bit problem. Inspect kernel filesystem messages and mount policy; do not force a read-write remount until you know why it became read-only.",
     "source": "https://man7.org/linux/man-pages/man8/mount.8.html",
     "code": "$ findmnt -no OPTIONS /data\nro,relatime\n$ touch /data/probe\ntouch: cannot touch '/data/probe': Read-only file system",
     "reviewed": true
@@ -243,7 +243,7 @@
       "lsblk -f",
       "ip route show"
     ],
-    "explain": "list-timers shows next and last trigger times and associated timer units.",
+    "explain": "systemctl list-timers --all shows timer scheduling and last/next activation. If the timer fired, inspect journalctl -u demo.service for the triggered job; timer activation does not prove that the job completed successfully.",
     "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
     "code": "Expected: demo.timer triggers hourly\nObserved: no new hourly output",
     "reviewed": true
@@ -252,14 +252,14 @@
     "id": "incident-response-0016",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "What does this result establish about name resolution through the configured resolver?",
+    "q": "What can you conclude from this DNS response, without assuming the authoritative record is current?",
     "answers": [
-      "The resolver returned NXDOMAIN",
-      "The HTTP service accepted a connection but did not respond",
-      "The domain has no registered mail exchanger records",
-      "The client successfully reached the application server"
+      "This resolver returned NXDOMAIN for the query",
+      "The authoritative zone definitely has no such name",
+      "The HTTP server is offline",
+      "The domain cannot receive email"
     ],
-    "explain": "NXDOMAIN is a DNS result indicating the queried name does not exist according to the response.",
+    "explain": "The configured resolver reported NXDOMAIN for this query. That does not prove every authoritative server agrees or the cache is fresh. Compare the intended resolver and authoritative response before modifying DNS or restarting the application.",
     "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.1",
     "code": "$ dig app.example.test\n;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 42",
     "reviewed": true
@@ -275,23 +275,23 @@
       "systemctl reboot",
       "rm /srv/app/config.ini"
     ],
-    "explain": "namei -l shows ownership and modes of path components, helping identify a traversal or access issue.",
+    "explain": "namei -l shows ownership and permissions of each path component. Check search permission on directories, then file access, ACLs and security policy. Avoid recursively granting broad permissions just to make one error disappear.",
     "source": "https://man7.org/linux/man-pages/man1/namei.1.html",
-    "code": "$ sudo -u app cat /srv/app/config.ini\ncat: /srv/app/config.ini: Permission denied",
+    "code": "$ sudo -u app test -r /srv/app/config.ini\n$ echo $?\n1",
     "reviewed": true
   },
   {
     "id": "incident-response-0018",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "The service is running, but a reboot would not automatically start it through normal enablement. Which observation supports that?",
+    "q": "Which output establishes the running service is not normally enabled through its install links?",
     "answers": [
       "systemctl is-enabled reports disabled",
       "systemctl is-active reports active",
       "systemctl show reports MainPID=123",
       "systemctl status shows loaded"
     ],
-    "explain": "Active and enabled are separate states; disabled indicates no normal enablement links are configured.",
+    "explain": "disabled describes normal enablement, not runtime state; an active service may have been started manually or by another unit. It could still be activated by dependencies after reboot. Review the intended boot dependencies before enabling it.",
     "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
     "code": "$ systemctl is-active demo.service\nactive\n$ systemctl is-enabled demo.service\ndisabled",
     "reviewed": true
@@ -300,14 +300,14 @@
     "id": "incident-response-0019",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "What should be checked first when this command reports an address collision?",
+    "q": "An app cannot bind TCP port 8443. What is the most relevant first check?",
     "answers": [
       "Other local listeners on TCP 8443",
       "The configured DNS TTL",
       "The available swap partition",
       "The system's default shell"
     ],
-    "explain": "EADDRINUSE indicates an address/port is already in use; inspect listeners and bindings before restarting services.",
+    "explain": "EADDRINUSE indicates an address binding conflict; inspect local listeners with ss -lntp and check overlapping wildcard or IPv6 bindings. Identify the owner and purpose before stopping anything.",
     "source": "https://man7.org/linux/man-pages/man2/bind.2.html",
     "code": "app: bind 0.0.0.0:8443: Address already in use",
     "reviewed": true
@@ -323,7 +323,7 @@
       "systemctl list-jobs",
       "df -i /data"
     ],
-    "explain": "Kernel journal messages contain block-device and filesystem diagnostics; inspect evidence before attempting repair.",
+    "explain": "journalctl -k -b shows current-boot kernel evidence for I/O errors. Correlate the affected block device with its mount and storage health; preserve data and investigate before running repair tools or making write-heavy changes.",
     "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
     "code": "kernel: blk_update_request: I/O error, dev sdb, sector 2048",
     "reviewed": true
@@ -339,7 +339,7 @@
       "The file was automatically archived elsewhere on disk",
       "The filesystem always retains deleted files until reboot"
     ],
-    "explain": "An unlinked inode persists while open file references remain; safely coordinate closure or rotation with the service owner.",
+    "explain": "lsof +L1 shows open files with fewer than one link, including the deleted log. Its blocks persist until open references close. Coordinate a safe log reopen or restart and verify df afterward, rather than deleting more files blindly.",
     "source": "https://man7.org/linux/man-pages/man2/unlink.2.html",
     "code": "$ lsof +L1\nCOMMAND PID NAME\ndemo 123 /var/log/demo.log (deleted)",
     "reviewed": true
@@ -355,7 +355,7 @@
       "Disable certificate verification permanently on clients",
       "The server's certificate has definitely expired"
     ],
-    "explain": "An untrusted issuer can reflect missing intermediates, wrong trust roots or interception; do not bypass verification as a fix.",
+    "explain": "The certificate issuer could not be linked to a trusted root. Check the presented chain, intermediates, hostname, clock and trusted CA configuration. Disabling verification would hide the evidence and undermine server identity checks.",
     "source": "https://curl.se/docs/sslcerts.html",
     "code": "curl: (60) SSL certificate problem: unable to get local issuer certificate",
     "reviewed": true
@@ -366,12 +366,12 @@
     "difficulty": 2,
     "q": "Which explanation best fits this failure?",
     "answers": [
-      "The route to the destination cannot be resolved locally",
+      "A usable network path to the destination was not available",
       "The remote application rejected valid credentials",
       "The DNS server returned NXDOMAIN",
       "The HTTP server returned 403"
     ],
-    "explain": "ENETUNREACH indicates that a usable route could not be found; inspect routing and interfaces.",
+    "explain": "Network is unreachable indicates the connection could not find a usable network path (or received an unreachable error). Check ip route get, interface state and relevant routing policy before investigating HTTP credentials.",
     "source": "https://man7.org/linux/man-pages/man2/connect.2.html",
     "code": "$ curl http://192.0.2.25:8080/\ncurl: (7) Failed to connect: Network is unreachable",
     "reviewed": true
@@ -387,7 +387,7 @@
       "Loaded: loaded",
       "Main PID: 0 alone"
     ],
-    "explain": "start-limit-hit indicates the manager has limited repeated starts; investigate the underlying failure before resetting the limit.",
+    "explain": "start-limit-hit means systemd stopped further starts after repeated attempts exceeded its configured rate limit. Inspect earlier journal entries for the original failure; reset-failed clears the limit but does not fix the service.",
     "source": "https://man7.org/linux/man-pages/man5/systemd.unit.5.html",
     "code": "Active: failed (Result: start-limit-hit)",
     "reviewed": true
@@ -403,7 +403,7 @@
       "IPv6 has been disabled globally",
       "The default route is missing"
     ],
-    "explain": "UP is the administrative flag; NO-CARRIER means the lower layer is not operational.",
+    "explain": "UP is the administrative setting; NO-CARRIER means the lower layer is not operational. Inspect the physical link, virtual interface parent, or switch connection as appropriate. IP configuration alone does not restore carrier.",
     "source": "https://man7.org/linux/man-pages/man8/ip-link.8.html",
     "code": "2: eth0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 state DOWN",
     "reviewed": true
@@ -419,7 +419,7 @@
       "free -m",
       "systemctl list-timers"
     ],
-    "explain": "Resolve the containing mount and inspect its capacity; a directory's size alone does not identify the filesystem.",
+    "explain": "findmnt -T /var/log identifies which filesystem contains the directory, and df -h /var/log reports that filesystem's capacity. If it differs from /var, large logs may not explain the original alert. Check both mounts before cleanup.",
     "source": "https://man7.org/linux/man-pages/man8/findmnt.8.html",
     "code": "Alert: /var filesystem at 98%; /var/log is a separate mount on some hosts.",
     "reviewed": true
@@ -435,7 +435,7 @@
       "systemd discards the journal whenever a process restarts",
       "A successful restart proves the failure was a network fault"
     ],
-    "explain": "Use the service journal and timestamps to diagnose the prior failure instead of treating a restart as a root-cause fix.",
+    "explain": "A restart restored service but did not explain the failure. Correlate pre-failure logs, metrics and recent changes, then verify whether the underlying condition is still present. Separate restoration from root-cause analysis.",
     "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
     "code": "12:01 demo exited status=1\n12:03 demo started successfully",
     "reviewed": true
@@ -451,7 +451,7 @@
       "A stopped process awaiting SIGCONT",
       "A running process actively consuming CPU"
     ],
-    "explain": "D indicates uninterruptible sleep; investigate the wait source, often storage or another kernel operation.",
+    "explain": "D is uninterruptible sleep, often associated with waiting for kernel I/O. It does not establish a storage fault by itself. Inspect the process wait channel and kernel messages before assuming a stuck CPU or trying repeated signals.",
     "source": "https://man7.org/linux/man-pages/man1/ps.1.html",
     "code": "$ ps -o pid,stat,comm -p 987\nPID STAT COMMAND\n987 D demo",
     "reviewed": true
@@ -467,7 +467,7 @@
       "Editing the file automatically updates all running processes",
       "Environment variables can only come from the SSH login session"
     ],
-    "explain": "EnvironmentFile settings are read for process execution; an existing process does not automatically receive changes.",
+    "explain": "The existing process normally retains the environment supplied at startup. Editing EnvironmentFile does not change its live environment. Validate new settings and plan a controlled restart if the service requires them.",
     "source": "https://man7.org/linux/man-pages/man5/systemd.exec.5.html",
     "code": "EnvironmentFile=/etc/demo.env\nMain PID has not changed since the edit.",
     "reviewed": true
@@ -476,16 +476,16 @@
     "id": "incident-response-0030",
     "category": "incident-response",
     "difficulty": 3,
-    "q": "What does this cgroup v2 counter increase indicate?",
+    "q": "The oom_kill counter in memory.events increased during the incident. What does this establish?",
     "answers": [
       "An OOM killer event killed a process in this cgroup",
       "The entire host necessarily ran out of RAM",
       "A process was terminated by an administrator",
       "The swap device was removed"
     ],
-    "explain": "memory.events oom_kill counts processes killed by an OOM killer in the cgroup; a local limit can trigger it without host-wide exhaustion.",
+    "explain": "In cgroup v2, oom_kill counts processes in the cgroup killed by an OOM killer. A nonzero counter is cumulative, not proof of a new kill at this instant; correlate changes with timestamps and memory limits to establish scope.",
     "source": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
-    "code": "$ cat /sys/fs/cgroup/demo/memory.events\nlow 0\nhigh 0\nmax 23\noom 1\noom_kill 1",
+    "code": "Before: oom_kill 0\nAfter:  oom_kill 1\n(cgroup v2 memory.events)",
     "reviewed": true
   },
   {
@@ -499,7 +499,7 @@
       "SSH server's negotiated cipher and key exchange",
       "Filesystem allocation unit and block size"
     ],
-    "explain": "Calendar timers can use local time or explicit time zones; verify scheduling semantics and DST before changing the system clock.",
+    "explain": "The calendar expression has no explicit time zone, so it normally follows local time. If UTC is the requirement, specify UTC and verify with systemd-analyze calendar. DST changes can shift local-time schedules relative to UTC.",
     "source": "https://man7.org/linux/man-pages/man7/systemd.time.7.html",
     "code": "systemd timer: OnCalendar=*-*-* 08:00:00\nExpected schedule is defined in UTC.",
     "reviewed": true
@@ -515,7 +515,7 @@
       "The port rejected the TCP connection",
       "The server completed an HTTP response with status 200"
     ],
-    "explain": "curl verbose output distinguishes a successful TCP connection from later protocol or application failures.",
+    "explain": "The Connected line confirms that a TCP connection was established; the HTTP request has been sent, but there is no completed response. Inspect application/upstream logs and request latency rather than treating this as a DNS or initial TCP failure.",
     "source": "https://curl.se/docs/manpage.html",
     "code": "* Connected to app.example.test (192.0.2.40) port 80\n> GET / HTTP/1.1\n> Host: app.example.test\n[no response before timeout]",
     "reviewed": true
