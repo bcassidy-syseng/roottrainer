@@ -116,10 +116,12 @@ async function home() {
   const inRound = me.open && !(me.daily && me.daily.played && !me.daily.done);
   const topic = c => {
     const best = me.best && me.best[c.id];
-    return '<li' + (c.id === 'mixed' ? ' class="wide"' : '') + '><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (ready(c) ? '' : ' disabled') + '>' +
+    const progress = ready(c) ? prestigeSummary(c.id) : '';
+    return '<li><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (ready(c) ? '' : ' disabled') + '>' +
+      '<span class="topic-icon" aria-hidden="true">' +
       (prestigeCycle(c.id)?.rank ? prestigeEmblem(c.id,prestigeCycle(c.id).rank) : badge(c.id, best ? Math.round(100 * best.score / MAX) : 0)) +
-      '<span class="txt"><b>' + esc(c.name) + '</b><small>' + (!ready(c) ? 'Coming soon' : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
-      (ready(c) ? prestigeSummary(c.id) : '') + '</span></button></li>';
+      '</span><span class="txt"><b class="topic-title">' + esc(c.name) + '</b><small class="topic-status">' + (!ready(c) ? 'Coming soon' : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
+      (progress || '<small class="seen" aria-hidden="true"></small>') + '</span></button></li>';
   };
   show('<h1 class="sr">RootTrainer</h1><div class="strip" aria-label="Your trivia">' +
       '<div class="fire' + (streak ? ' on' : '') + '" title="Daily streak"><span class="e" aria-hidden="true">🔥</span>' + streak + '<span class="sr"> day streak</span></div>' +
