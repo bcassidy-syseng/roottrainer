@@ -109,6 +109,10 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   if (originalViewport) await page.setViewportSize(originalViewport);
   await page.reload();
   await expect(page.locator('[data-topic=linux-cli] .ring')).toBeVisible();
+  // Duels is still accessible from the bottom navigation, but the Home card follows the topics and shortcuts.
+  await expect(page.locator('.duelcard')).toBeVisible();
+  expect(await page.locator('.duelcard').evaluate(el=>Boolean(Array.from(document.querySelectorAll('.topics')).at(-1)?.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(page.locator('.bottomnav a[href="#/duels"]')).toBeVisible();
   // The reference is usable without starting rounds and has copyable commands.
   let referenceStarts = 0;
   page.on('request', r => { if (r.url().endsWith('/api/rounds') && r.method() === 'POST') referenceStarts++; });
@@ -160,6 +164,18 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   await expect.poll(()=>page.evaluate(()=>window.getSelection().toString())).toBe('journalctl -b -u demo.service -n 100 --no-pager');
   await page.getByRole('searchbox').fill('nothing-matches-this');
   await expect(page.locator('#ref-count')).toHaveText('0 of 51 commands');
+  // Two successful copies, one failed: only successes count. Reload promotes the command without duplication.
+  const account = await (await page.request.get('/api/auth/me')).json();
+  const saved = await page.evaluate(id=>JSON.parse(localStorage.getItem('roottrainer:reference-copies:v1:'+id)),account.id);
+  expect(saved['unit-journal']).toBe(2);
+  await page.reload();
+  await expect(page.locator('#ref-most-used')).toHaveText('Most used');
+  await expect(page.locator('#ref-results .ref-row').first()).toHaveAttribute('data-ref-id','unit-journal');
+  await expect(page.locator('#ref-results .ref-row')).toHaveCount(51);
+  await expect(page.locator('[data-ref-id=unit-journal]')).toHaveCount(1);
+  await page.getByLabel('Category',{exact:true}).selectOption('ansible');
+  await expect(page.locator('[data-ref-id=unit-journal]')).toHaveCount(0);
+  await expect(page.locator('#ref-count')).toHaveText('7 of 51 commands');
   expect(referenceStarts).toBe(0);
   await page.getByRole('link',{name:'‹ All topics'}).click();
   await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();

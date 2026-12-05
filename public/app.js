@@ -137,11 +137,11 @@ async function home() {
       '<div title="Answers right"><span class="e" aria-hidden="true">🎯</span>' + pct + '<span class="sr"> right</span></div></div>' +
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
     (canLearn('reference') ? '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
-    (canLearn('daily') ? dailyCard(me) : '') + (canLearn('duels') ? duelCard(me) : '') +
+    (canLearn('daily') ? dailyCard(me) : '') +
     (canLearn('practice') && me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
     (hasTopics ? '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
-    prestigeCollectionLink(me.prestige) + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
+    prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
   app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => topicSheet(b.dataset.topic));
@@ -397,7 +397,7 @@ async function referenceView(hash) {
   show('<h1>Quick Reference</h1><p class="muted" role="status">Loading commands…</p>');
   try {
     if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
-    const {REFERENCE_GROUPS, REFERENCE_ENTRIES, findReferences} = await referenceModule;
+    const {REFERENCE_GROUPS, REFERENCE_ENTRIES, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
     if (ACCOUNT !== account || location.hash !== hash) return;
     show('<a class="lesson-back" href="#/">‹ All topics</a><h1>Quick Reference</h1>'+
       '<p class="muted">Ubuntu 24.04 LTS · Check installed Ansible versions</p>'+
@@ -410,8 +410,13 @@ async function referenceView(hash) {
     const search = app.querySelector('#ref-search'), category = app.querySelector('#ref-category');
     const results = app.querySelector('#ref-results'), count = app.querySelector('#ref-count');
     const status = app.querySelector('#ref-copy-status');
+    // Personal preference only: store bounded command IDs/counts, never command text or clipboard contents.
+    let storage;
+    try { storage = window.localStorage; } catch {} // storage may be blocked
+    let usage = loadReferenceUsage(storage, account.id);
     const render = () => {
       const matches = findReferences(search.value, category.value);
+      const {popular, remaining} = orderReferences(matches, usage, category.value === 'all');
       count.textContent = matches.length+' of '+REFERENCE_ENTRIES.length+' commands';
       const row = entry => {
         const id = esc(entry.id);
@@ -424,9 +429,11 @@ async function referenceView(hash) {
           '<div class="ref-detail" id="ref-detail-'+id+'" hidden><p class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</p><p>'+esc(entry.description)+'</p><p class="ref-note">'+esc(entry.note)+'</p>'+
           '<a href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">Documentation ↗</a></div></li>';
       };
-      // One flat list per category; no repeated category labels or tall cards.
-      results.innerHTML = matches.length ? Object.entries(REFERENCE_GROUPS).map(([id,name])=>{
-        const group = matches.filter(entry=>entry.category===id);
+      // Promote the five most copied matches; remaining entries keep their category headings.
+      // Never duplicate a command, including when search is active.
+      const top = popular.length ? '<section class="ref-group" aria-labelledby="ref-most-used"><h2 id="ref-most-used">Most used</h2><ul class="ref-list">'+popular.map(row).join('')+'</ul></section>' : '';
+      results.innerHTML = matches.length ? top + Object.entries(REFERENCE_GROUPS).map(([id,name])=>{
+        const group = remaining.filter(entry=>entry.category===id);
         return group.length ? '<section class="ref-group" aria-labelledby="ref-group-'+esc(id)+'"><h2 id="ref-group-'+esc(id)+'">'+esc(name)+'</h2><ul class="ref-list">'+group.map(row).join('')+'</ul></section>' : '';
       }).join('') : '<p>No matching commands. Try another term or category.</p>';
     };
@@ -449,6 +456,9 @@ async function referenceView(hash) {
       try {
         if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
         await navigator.clipboard.writeText(entry.command);
+        if (ACCOUNT !== account) return;
+        usage = recordReferenceCopy(storage, account.id, entry.id, usage);
+        // Reorder on the next visit or filter change, not underneath the user's finger.
         if (button.isConnected) {
           status.textContent = 'Copied '+entry.title+' command.';
           button.classList.add('copied');
