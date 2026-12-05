@@ -43,10 +43,10 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
       });
       expect(layout.groups.map(g=>g.length)).toEqual([6,4,2]);
       const tiles=layout.groups.flat();
-      const near = (values) => expect(Math.max(...values)-Math.min(...values)).toBeLessThanOrEqual(1);
-      near(tiles.map(t=>t.w));
-      near(tiles.map(t=>t.h));
-      for (const slot of ['icon','title','status','seen']) near(tiles.map(t=>t[slot].y));
+      const near = (values, metric) => expect(Math.max(...values)-Math.min(...values), label+' at '+width+'px: '+metric+' '+JSON.stringify(values)).toBeLessThanOrEqual(1);
+      near(tiles.map(t=>t.w), 'tile width');
+      near(tiles.map(t=>t.h), 'tile height');
+      for (const slot of ['icon','title','status','seen']) near(tiles.map(t=>t[slot].y), slot+' offset');
       for (const group of layout.groups) for (let i=0;i<group.length;i+=2) {
         expect(Math.abs(group[i].y-group[i+1].y)).toBeLessThanOrEqual(1);
         expect(group[i+1].x).toBeGreaterThan(group[i].x);
@@ -75,6 +75,8 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   await page.reload();
   await expect(page.locator('[data-topic=linux-cli] .prestige-medal')).toBeVisible();
   await expect(page.locator('[data-topic=linux-cli] .seen')).toContainText('P11');
+  await expect(page.locator('[data-topic=linux-cli] .seen')).toContainText('Ready');
+  await expect(page.locator('[data-topic=linux-cli] .seen br')).toHaveCount(1);
   await assertTopicLayout('prestige');
   await page.unroute('**/api/me',mockMe);
   if (originalViewport) await page.setViewportSize(originalViewport);
