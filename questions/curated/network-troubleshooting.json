@@ -1446,12 +1446,12 @@
     "q": "The interface shows UP and NO-CARRIER together. What should you check first on a physical Ethernet link?",
     "code": "eth0: <NO-CARRIER,UP>",
     "answers": [
-      "Cable, switch port, and link negotiation",
-      "SSH authorized_keys permissions",
-      "APT package candidate versions",
-      "The application's HTTP request path"
+      "Cable, switch port and link settings",
+      "The interface's IP address and prefix",
+      "The default route and gateway",
+      "The DNS servers for the link"
     ],
-    "explain": "UP represents administrative state, while NO-CARRIER indicates missing lower-layer carrier. Application checks come later.",
+    "explain": "UP means the interface is administratively enabled; NO-CARRIER means no physical link was detected. Addresses, routes and DNS can't help until a link exists, so check the cable, switch port and speed/duplex first.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

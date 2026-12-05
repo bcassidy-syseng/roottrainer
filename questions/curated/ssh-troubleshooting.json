@@ -1443,15 +1443,15 @@
     "id": "ssh-troubleshooting-0085",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which file typically records host keys already trusted by the SSH client for that user?",
+    "q": "Which command fetches a server's current public host key over the network?",
     "answers": [
-      "~/.ssh/known_hosts",
-      "~/.ssh/authorized_keys",
-      "~/.ssh/config",
-      "~/.ssh/id_ed25519.pub"
+      "ssh-keyscan lab.example.org",
+      "ssh-keygen -F lab.example.org",
+      "ssh-keygen -R lab.example.org",
+      "ssh-add -L"
     ],
-    "explain": "known_hosts stores server identity records; authorized_keys normally lists public keys allowed for user authentication.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "explain": "ssh-keyscan asks the server for its host key. That doesn't make the key trustworthy: compare its fingerprint with one from a trusted channel before adding it to known_hosts.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keyscan.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"

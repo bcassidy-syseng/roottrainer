@@ -1520,10 +1520,10 @@
     "difficulty": 1,
     "q": "An incident lead requests regular status updates while diagnosis continues. What should they distinguish?",
     "answers": [
-      "Confirmed observations from untested hypotheses",
-      "Only old logs from newly collected logs",
-      "All successful requests from every warning",
-      "Only the affected systems from the owners"
+      "Confirmed facts from untested hypotheses",
+      "Old log entries from new log entries",
+      "Successful requests from warnings",
+      "Affected systems from their owners"
     ],
     "explain": "Updates should describe known impact and progress without presenting guesses as established causes. A hypothesis still needs evidence.",
     "source": "https://sre.google/workbook/incident-response/",

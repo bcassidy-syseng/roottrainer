@@ -2144,7 +2144,7 @@
       "tool 2> out.txt",
       "tool < out.txt"
     ],
-    "explain": "2>&1 duplicates the redirected stdout onto stderr; > alone captures stdout only.",
+    "explain": "2>&1 makes standard error a copy of standard output, which already points at out.txt, so both streams land there. > alone captures stdout only.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

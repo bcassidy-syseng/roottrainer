@@ -1389,15 +1389,15 @@
     "id": "networking-dns-0083",
     "category": "networking-dns",
     "difficulty": 1,
-    "q": "Which protocol does a client normally use to discover the Ethernet address of an IPv4 neighbor on the local link?",
+    "q": "How long is an ordinary Ethernet MAC address?",
     "answers": [
-      "ARP",
-      "DNS",
-      "DHCP",
-      "TCP"
+      "48 bits",
+      "32 bits",
+      "64 bits",
+      "128 bits"
     ],
-    "explain": "ARP resolves local protocol addresses to hardware addresses; DNS resolves names rather than link-layer addresses.",
-    "source": "https://www.rfc-editor.org/rfc/rfc826.html",
+    "explain": "Ethernet MAC addresses are 48 bits, usually written as six hex pairs. 32 bits is an IPv4 address and 128 bits an IPv6 address.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9542.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1525,15 +1525,15 @@
     "id": "networking-dns-0091",
     "category": "networking-dns",
     "difficulty": 1,
-    "q": "When a client is given a hostname and a TCP port, which describes the port?",
+    "q": "A client connects to a web server's port 443. What is the client's own source port normally?",
     "answers": [
-      "It identifies a transport endpoint on the host",
-      "It selects the host's IP network prefix",
-      "It determines the hostname's DNS TTL",
-      "It identifies the local Ethernet adapter"
+      "A temporary high-numbered port",
+      "Port 443, the same as the server",
+      "Port 80, the HTTP default",
+      "Port 22, the SSH default"
     ],
-    "explain": "A port identifies a transport-layer endpoint; the IP address selects a network-layer destination.",
-    "source": "https://www.rfc-editor.org/rfc/rfc9293.html",
+    "explain": "The client's operating system picks a temporary (ephemeral) source port from a high range; 443 is the server's listening port, not the client's.",
+    "source": "https://www.rfc-editor.org/rfc/rfc6335.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"

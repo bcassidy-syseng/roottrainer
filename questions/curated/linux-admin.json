@@ -2126,14 +2126,14 @@
     "id": "adm-0127",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "A service file was edited on disk. Which command asks systemd to reload its unit definitions without itself restarting that service?",
+    "q": "You want to override one setting of a packaged unit without editing its original file. Which command creates a drop-in?",
     "answers": [
+      "systemctl edit demo.service",
+      "systemctl cat demo.service",
       "systemctl daemon-reload",
-      "systemctl restart demo.service",
-      "systemctl reload demo.service",
-      "systemctl enable demo.service"
+      "systemctl revert demo.service"
     ],
-    "explain": "daemon-reload rereads manager configuration and units; service reload asks the service to reload its own configuration.",
+    "explain": "systemctl edit opens an override file under /etc/systemd/system/demo.service.d/ and reloads the manager when you save. cat only displays the files, and revert removes overrides.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
