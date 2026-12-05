@@ -24,7 +24,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Local test secret (not production)
         run: printf '%s\n' 'ROOTTRAINER_INVITES={"e2e-a-mobile":"test-invite-a-mobile","e2e-a-desktop":"test-invite-a-desktop","e2e-b-mobile":"test-invite-b-mobile","e2e-b-desktop":"test-invite-b-desktop","e2e-c-mobile":"test-invite-c-mobile","e2e-c-desktop":"test-invite-c-desktop","e2e-d-mobile":"test-invite-d-mobile","e2e-d-desktop":"test-invite-d-desktop"}' 'PASSKEY_RP_ID=localhost' 'PASSKEY_ORIGIN=http://localhost:8787' 'TRIVIA_ADMIN_KEY=roottrainer-e2e-local-only-key-1234567890' > .dev.vars
-      - run: npm run test:browser
+      - run: npm run test:browser -- --update-snapshots=none
+        env:
+          RT_REQUIRE_VISUAL_BASELINES: '1'
       - name: Deploy using environment secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
