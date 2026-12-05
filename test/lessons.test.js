@@ -6,14 +6,14 @@ import {POOL,CATEGORY} from '../src/questions.js';
 const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 test('each lesson category has its intended tiers, valid examples and an independent checkpoint',()=>{
  const ids=new Set(), prompts=new Set(Object.values(POOL.byId).map(q=>q.q.trim().toLowerCase()));
- assert.equal(LESSONS.length,32);
- assert.equal(Object.keys(LESSON_TOPICS).length,6);
+ assert.equal(LESSONS.length,36);
+ assert.equal(Object.keys(LESSON_TOPICS).length,7);
  for(const [cat,name] of Object.entries(LESSON_TOPICS)){
   assert.ok(CATEGORY[cat]);assert.equal(name,CATEGORY[cat].name);
   assert.ok(app.includes("'"+cat+"'"));
   const ls=LESSONS.filter(l=>l.category===cat);
-  assert.deepEqual(ls.map(l=>l.tier),['linux-cli','linux-admin'].includes(cat)?['foundation','foundation','foundation','foundation']:['foundation','applied','advanced','foundation','applied','advanced']);
-  if(!['linux-cli','linux-admin'].includes(cat)) assert.ok(CATEGORY[cat].troubleshooting);
+  assert.deepEqual(ls.map(l=>l.tier),['linux-cli','linux-admin','ansible-core'].includes(cat)?['foundation','foundation','foundation','foundation']:['foundation','applied','advanced','foundation','applied','advanced']);
+  if(!['linux-cli','linux-admin','ansible-core'].includes(cat)) assert.ok(CATEGORY[cat].troubleshooting);
   for(const l of ls){
    assert.ok(!ids.has(l.id));ids.add(l.id);assert.match(l.id,/^[a-z0-9-]+$/);
    assert.equal(l.platform,'Ubuntu Server 24.04 LTS');assert.ok(l.minutes>0);
@@ -23,7 +23,7 @@ test('each lesson category has its intended tiers, valid examples and an indepen
    assert.equal(l.check.options.length,3);assert.ok(Number.isInteger(l.check.correct)&&l.check.correct>=0&&l.check.correct<3);
    assert.equal(new Set(l.check.options.map(o=>o.text.toLowerCase())).size,3);
    assert.ok(l.check.options.every(o=>o.text&&o.feedback.length>15));
-   assert.ok(l.sources.length&&l.sources.every(s=>/^https:\/\/(manpages\.ubuntu\.com|documentation\.ubuntu\.com|netplan\.readthedocs\.io)\//.test(s)));
+   assert.ok(l.sources.length&&l.sources.every(s=>/^https:\/\/(manpages\.ubuntu\.com|documentation\.ubuntu\.com|netplan\.readthedocs\.io)\//.test(s)||cat==='ansible-core'&&/^https:\/\/docs\.ansible\.com\/projects\/ansible-core\/2\.16\//.test(s)));
    assert.ok(POOL.byCategory[cat].some(id=>POOL.byId[id].difficulty===['foundation','applied','advanced'].indexOf(l.tier)+1));
   }
  }
@@ -58,4 +58,15 @@ test('System Administration has four ordered Foundations lessons with narrow exa
   for(const s of l.sections) if(s.code) assert.ok(s.code.split('\n').every(line=>line.length<=35),l.id);
  }
  assert.ok(admin.every(l=>l.tier==='foundation'));
+});
+
+test('Ansible Fundamentals has four ordered Foundations lessons and versioned source references',()=>{
+ const lessons=LESSONS.filter(l=>l.category==='ansible-core');
+ assert.deepEqual(lessons.map(l=>l.id),['ansible-model','ansible-targets','ansible-modules','ansible-safe-run']);
+ for(const l of lessons){
+  assert.equal(l.tier,'foundation');
+  assert.ok(l.minutes>=3&&l.minutes<=6,l.id);
+  assert.ok(l.sources.every(s=>s.startsWith('https://docs.ansible.com/projects/ansible-core/2.16/')),l.id);
+  for(const s of l.sections) if(s.code) assert.ok(s.code.split('\n').every(line=>line.length<=35),l.id);
+ }
 });
