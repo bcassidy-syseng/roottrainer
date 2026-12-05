@@ -891,5 +891,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0053",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should you investigate based on this observed message?",
+    "code": "app: write failed: No space left on device",
+    "answers": [
+      "Available blocks and inodes on the affected filesystem",
+      "The remote DNS server's hostname",
+      "The syntax of an unrelated Ansible inventory",
+      "The age of the user's SSH host key"
+    ],
+    "explain": "The message suggests a storage allocation failure. Check the actual filesystem and both block and inode capacity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0054",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which service reports a failure in this synthetic status listing?",
+    "code": "UNIT           LOAD   ACTIVE SUB\ndemo.service   loaded failed failed\nother.service  loaded active running",
+    "answers": [
+      "demo.service",
+      "other.service",
+      "Both services",
+      "Neither service"
+    ],
+    "explain": "The ACTIVE and SUB columns identify demo.service as failed; the other row reports an active service.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0055",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a useful first check after observing this error?",
+    "code": "bash: reports-tool: command not found",
+    "answers": [
+      "Check shell command resolution and installation",
+      "Reset the system's default route",
+      "Restart the SSH server immediately",
+      "Delete the current working directory"
+    ],
+    "explain": "A shell cannot resolve the named command. Inspect PATH and whether the intended executable is installed.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0056",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which resource deserves investigation in this example?",
+    "code": "Filesystem    Inodes IUsed IFree IUse%\n/dev/vda1      10000 10000     0  100%",
+    "answers": [
+      "Filesystem inodes",
+      "Available physical RAM",
+      "TCP source ports",
+      "CPU scheduling priority"
+    ],
+    "explain": "No free inodes remain in this example. New file creation can fail even if data blocks remain.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0057",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should you check first after this synthetic copy failure?",
+    "code": "cp: cannot stat 'report.txt': No such file or directory",
+    "answers": [
+      "Whether the source path exists from the current directory",
+      "Whether the destination has a valid DNS record",
+      "Whether the SSH service is enabled",
+      "Whether the system uses IPv6"
+    ],
+    "explain": "The message concerns the source pathname. Confirm its spelling and working directory before changing anything.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0058",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which host needs further connection investigation?",
+    "code": "web1 : ok=3 changed=0 unreachable=0 failed=0\nweb2 : ok=0 changed=0 unreachable=1 failed=0",
+    "answers": [
+      "web2",
+      "web1",
+      "Both hosts are unreachable",
+      "Neither host is unreachable"
+    ],
+    "explain": "The recap identifies web2 as unreachable. Investigate connectivity and authentication rather than assuming a task failure.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0059",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which configuration item should you inspect first given this application error?",
+    "code": "demo: cannot read /etc/demo/settings.conf: Permission denied",
+    "answers": [
+      "The service identity and permissions along that path",
+      "The machine's network subnet prefix",
+      "The package candidate version of an unrelated tool",
+      "The hostname of a different server"
+    ],
+    "explain": "The message identifies an access failure on a specific path. Check the identity and access policy before changing permissions.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0060",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is established by this service status alone?",
+    "code": "Active: active (running)\nMain PID: 842 (demo)",
+    "answers": [
+      "Systemd considers the service running",
+      "Every client request is successful",
+      "All service dependencies are correctly configured",
+      "No incident can be occurring"
+    ],
+    "explain": "Runtime state is only one signal. Verify application behavior separately with an authorized health check.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0061",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which time should be recorded as the observed event time in this example?",
+    "code": "2026-12-04T14:03:12Z demo: request failed",
+    "answers": [
+      "14:03:12 UTC",
+      "14:03:12 in every local timezone",
+      "The time the log was copied",
+      "Midnight UTC"
+    ],
+    "explain": "The Z suffix indicates UTC. Preserve the timestamp and relevant clock context for incident correlation.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3339.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0062",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should be removed or redacted before sharing this synthetic incident excerpt?",
+    "code": "demo: login failed\napi_token=EXAMPLE_SECRET_VALUE",
+    "answers": [
+      "The token value",
+      "The fact that a login failed",
+      "Every timestamp regardless of relevance",
+      "The application name in every case"
+    ],
+    "explain": "Sensitive tokens should not be shared in raw incident evidence. Follow the approved response process if a real secret was exposed.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
