@@ -21,7 +21,8 @@ test('each selected practice tier is exact, with no filler or duplicate IDs',asy
  }
 });
 test('short advanced round completes unscored, preserves tier through resume and result',async()=>{
- const hub=setup();const p=await hub.start(A,'A','practice','networking-dns',undefined,'advanced');
+ const hard = POOL.byCategory['networking-dns'].map(id=>POOL.byId[id]).filter(q=>q.difficulty===3).slice(0,5);
+ const hub=setup(makePool([hard]));const p=await hub.start(A,'A','practice','networking-dns',undefined,'advanced');
  assert.ok(p.total<ROUND);assert.equal((await hub.resume(A)).tier,'advanced');
  let q=p.question, res;
  for(let n=0;n<p.total;n++){

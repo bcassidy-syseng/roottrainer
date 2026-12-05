@@ -31,6 +31,23 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   await page.goto('/#/leaderboard');
   await page.locator('[data-tab=week]').click();
   await expect(page.getByText(/Only completed daily challenges count/)).toBeVisible();
+  // The same authenticated player can change practice difficulty without changing ranked Play.
+  await page.goto('/#/');
+  await page.locator('[data-topic=networking-dns]').click();
+  await page.getByLabel('Practice difficulty').selectOption('advanced');
+  await expect(page.locator('#practice-tier-hint')).toContainText('No clock or ranking');
+  const started = page.waitForResponse(r => r.url().endsWith('/api/rounds') && r.request().method() === 'POST');
+  await page.locator('[data-m=practice]').click();
+  const first = await started;
+  if (first.status() === 409) {
+    await page.getByRole('button', {name:'Start new',exact:true}).click();
+  }
+  await expect(page.locator('.qmeta')).toContainText('Advanced');
+  await expect(page.locator('.timer.off')).toBeVisible();
+  const focused = await page.locator('#qtext').textContent();
+  await page.reload();
+  await expect(page.locator('#qtext')).toHaveText(focused);
+  await expect(page.locator('.qmeta')).toContainText('Advanced');
   expect(errors).toEqual([]);
 });
 
