@@ -3,6 +3,7 @@
 RootTrainer is a mobile-first systems engineering learning app. A successful change improves practical skill, not just scores or engagement.
 
 ## Review priorities
+- Language: always use American English `practice` (including the verb) and `practicing` in UI copy, lessons, questions, documentation and code identifiers. Do not introduce British verb spellings.
 - Correctness and security: prevent authorization bypass, accidental data disclosure, unsafe command advice, regressions in state persistence, and broken user flows. Never expose answer keys before submission.
 - Question banks: exactly one defensible best answer; correct answer stored first, shuffled at runtime. Confirm scope, version and distribution assumptions. Preserve existing IDs when retaining the same skill; never recycle IDs. Source technical claims to relevant primary documentation. Distinguish facts from hypotheses.
 - Learning quality: teach why, when, and how to verify; address plausible misconceptions; prioritize least-invasive diagnostics and idempotence. Distractors must be plausible and not reveal the answer by length or wording. Do not penalize foundational recall when it supports a later applied skill.

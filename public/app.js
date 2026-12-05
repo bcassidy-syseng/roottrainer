@@ -443,25 +443,40 @@ async function referenceView(hash) {
   }
 }
 
-/* ---------- Optional Ubuntu lessons ---------- */
+/* ---------- Optional learning lessons ---------- */
 // Only the authored lesson module is public. Ranked question answers remain server-side.
-const LESSON_CATEGORIES = new Set(['ssh-troubleshooting','log-collection','boot-recovery','network-troubleshooting']);
+const LESSON_CATEGORIES = new Set(['linux-cli','ssh-troubleshooting','log-collection','boot-recovery','network-troubleshooting']);
 let lessonModule = null;
 const lessonSessions = new WeakMap(); // Per signed-in account object; no browser-storage or server writes.
 function lessonState(account) {
   if (!lessonSessions.has(account)) lessonSessions.set(account, { choices: new Map(), completed: new Set() });
   return lessonSessions.get(account);
 }
+function loadLessons() {
+  if (!lessonModule) lessonModule = import('./lessons.mjs').catch(e => { lessonModule = null; throw e; });
+  return lessonModule;
+}
 function lessonEntry(id) {
-  return LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practising · 6 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
+  return LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practice<span data-lesson-total></span></small></span><span aria-hidden="true">›</span></a>' : '';
+}
+async function fillLessonCount(sheet, id) {
+  const slot = sheet.querySelector('[data-lesson-total]');
+  if (!slot) return;
+  try {
+    const { LESSONS } = await loadLessons();
+    if (!sheet.isConnected) return;
+    const count = LESSONS.filter(l => l.category === id).length;
+    if (count) slot.textContent = ' · ' + count + ' short lesson' + (count === 1 ? '' : 's');
+  } catch {
+    // Keep the lesson link available. The route can retry loading on navigation.
+  }
 }
 async function lessonRoute(hash) {
   stopClock();
   const account = ACCOUNT;
   show('<p class="muted" role="status">Loading lessons…</p>');
   try {
-    if (!lessonModule) lessonModule = import('./lessons.mjs').catch(e => { lessonModule = null; throw e; });
-    const { LESSONS, LESSON_TOPICS } = await lessonModule;
+    const { LESSONS, LESSON_TOPICS } = await loadLessons();
     if (ACCOUNT !== account || location.hash !== hash) return;
     const state = lessonState(account);
     const slug = hash.split('/')[2];
@@ -487,7 +502,7 @@ async function lessonRoute(hash) {
       '<section class="lesson-check"><h2>Check your understanding</h2><p>'+esc(l.check.prompt)+'</p><div role="group" aria-label="Knowledge check" class="lesson-options">'+
       l.check.options.map((o,i)=>'<button type="button" data-lesson-option="'+i+'" aria-pressed="false">'+esc(o.text)+'</button>').join('')+'</div><div id="lesson-feedback" aria-live="polite" role="status"></div></section>'+
       '<section class="lesson-takeaway"><h2>Remember</h2><p>'+esc(l.takeaway)+'</p></section>'+
-      '<button class="btn wide" id="lesson-practice">Practise '+esc(tierName(l.tier))+'</button><p class="muted lesson-practice-note">Optional topic-wide practice at this level, not just this lesson. No points or timer.</p>'+
+      '<button class="btn wide" id="lesson-practice">Practice '+esc(tierName(l.tier))+'</button><p class="muted lesson-practice-note">Optional topic-wide practice at this level, not just this lesson. No points or timer.</p>'+
       (next?'<a class="btn ghost wide" href="#/lesson/'+esc(next.id)+'">Next lesson</a>':'')+
       '<details class="lesson-references"><summary>Read the documentation</summary><ul>'+l.sources.map((s,i)=>'<li><a href="'+esc(s)+'" target="_blank" rel="noopener noreferrer">Reference '+(i+1)+' · '+esc(new URL(s).hostname)+'</a></li>').join('')+'</ul></details></article>');
     const buttons = [...app.querySelectorAll('[data-lesson-option]')];
@@ -508,13 +523,14 @@ async function lessonRoute(hash) {
   }
 }
 
-/** Tapping a topic: play it for points, or practise it with no clock. */
+/** Tapping a topic: play it for points, or practice it with no clock. */
 function topicSheet(id) {
   const c = CATS[id], best = ME && ME.best && ME.best[id];
   const sheet = openSheet('<h3>' + badge(id, best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
     '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) + lessonEntry(id) +
     '<div class="choices"><button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' + practiceDifficultyHtml(c) +
     '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button></div>', c.name);
+  void fillLessonCount(sheet,id);
   const p=prestigeCycle(id);
   if(p?.rank||p?.ready){
     const choices=sheet.querySelector('.choices');
@@ -768,7 +784,7 @@ function renderDone() {
     (f.achievements && f.achievements.length ? '<div class="unlocked" role="status"><h2>🏅 Unlocked</h2>' + achList(f.achievements) + '</div>' : '') +
     '<div class="row-btns" style="margin-top:22px"><a class="btn ok wide" href="#/">Continue</a></div>' +
     '<div class="row-btns"><a class="btn ghost" href="#/review">Review answers</a>' +
-      (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">Today’s board</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practise again' : 'Play again') + '</button>') + '</div>');
+      (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">Today’s board</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practice again' : 'Play again') + '</button>') + '</div>');
   const again = document.getElementById('again');
   if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; R = null; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
   if ((f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();

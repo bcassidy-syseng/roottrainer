@@ -4,15 +4,16 @@ import {readFileSync} from 'node:fs';
 import {LESSONS,LESSON_TOPICS} from '../public/lessons.mjs';
 import {POOL,CATEGORY} from '../src/questions.js';
 const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-test('each troubleshooting pathway has three distinct skill levels, valid examples and an independent checkpoint',()=>{
+test('each lesson category has its intended tiers, valid examples and an independent checkpoint',()=>{
  const ids=new Set(), prompts=new Set(Object.values(POOL.byId).map(q=>q.q.trim().toLowerCase()));
- assert.equal(LESSONS.length,24);
- assert.equal(Object.keys(LESSON_TOPICS).length,4);
+ assert.equal(LESSONS.length,28);
+ assert.equal(Object.keys(LESSON_TOPICS).length,5);
  for(const [cat,name] of Object.entries(LESSON_TOPICS)){
-  assert.ok(CATEGORY[cat]?.troubleshooting);assert.equal(name,CATEGORY[cat].name);
+  assert.ok(CATEGORY[cat]);assert.equal(name,CATEGORY[cat].name);
   assert.ok(app.includes("'"+cat+"'"));
   const ls=LESSONS.filter(l=>l.category===cat);
-  assert.deepEqual(ls.map(l=>l.tier),['foundation','applied','advanced','foundation','applied','advanced']);
+  assert.deepEqual(ls.map(l=>l.tier),cat==='linux-cli'?['foundation','foundation','foundation','foundation']:['foundation','applied','advanced','foundation','applied','advanced']);
+  if(cat!=='linux-cli') assert.ok(CATEGORY[cat].troubleshooting);
   for(const l of ls){
    assert.ok(!ids.has(l.id));ids.add(l.id);assert.match(l.id,/^[a-z0-9-]+$/);
    assert.equal(l.platform,'Ubuntu Server 24.04 LTS');assert.ok(l.minutes>0);
@@ -34,4 +35,17 @@ test('lesson content is separate from the private scored question bank and lazy 
  assert.doesNotMatch(data,/questions\/curated|src\/questions\.js/);
  assert.ok(app.includes("import('./lessons.mjs')"));
  assert.ok(app.includes("start('practice',e.currentTarget,l.category,undefined,l.tier)"));
+});
+
+test('Linux Essentials pilot follows the four-lesson sequence and fits narrow examples',()=>{
+ const cli=LESSONS.filter(l=>l.category==='linux-cli');
+ assert.deepEqual(cli.map(l=>l.id),['cli-terminal-shell','cli-paths','cli-files','cli-streams']);
+ for(const l of cli){
+  assert.ok(l.minutes>=3&&l.minutes<=6,l.id);
+  for(const s of l.sections) if(s.code) assert.ok(s.code.split('\n').every(line=>line.length<=35),l.id);
+ }
+ assert.match(app,/LESSONS\.filter\(l => l\.category === id\)\.length/);
+ assert.match(app,/void fillLessonCount\(sheet,id\)/);
+ assert.doesNotMatch(app,/\bpractis(?:e|es|ed|ing)\b/i);
+ assert.doesNotMatch(JSON.stringify(LESSONS),/\bpractis(?:e|es|ed|ing)\b/i);
 });

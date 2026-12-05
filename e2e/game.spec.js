@@ -116,6 +116,26 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   expect(starts).toBe(0);
   await page.getByRole('link',{name:'‹ All topics'}).click();
   await page.locator('[data-topic=linux-cli]').click();
+  await expect(page.locator('.lesson-entry')).toContainText('4 short lessons');
+  await page.getByRole('link',{name:/Lessons.*Learn the skill/}).click();
+  await expect(page.getByRole('heading',{name:'Linux Command Line',exact:true})).toBeVisible();
+  await expect(page.locator('.lesson-list li')).toHaveCount(4);
+  await expect(page.locator('.lesson-count')).toContainText('0 of 4');
+  await page.getByRole('link',{name:/Understand the terminal and shell/}).click();
+  await expect(page.getByRole('heading',{name:'Understand the terminal and shell'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Practice Foundations',exact:true})).toBeVisible();
+  await page.locator('[data-lesson-option="0"]').click();
+  await expect(page.locator('#lesson-feedback')).toContainText('Try again');
+  await page.locator('[data-lesson-option="1"]').click();
+  await expect(page.locator('#lesson-feedback')).toContainText('Correct.');
+  await page.getByRole('link',{name:'Next lesson',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Paths and directory navigation'})).toBeVisible();
+  await page.getByRole('link',{name:'‹ Linux Command Line'}).click();
+  await expect(page.locator('.lesson-count')).toContainText('1 of 4');
+  await expect(page.locator('.lesson-done')).toHaveCount(1);
+  expect(starts).toBe(0);
+  await page.getByRole('link',{name:'‹ All topics'}).click();
+  await page.locator('[data-topic=linux-cli]').click();
   await page.locator('[data-m=play]').click();
   await expect(page.locator('#qtext')).toBeVisible();
   const q = await page.locator('#qtext').textContent();
@@ -144,6 +164,23 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   await page.reload();
   await expect(page.locator('#qtext')).toHaveText(focused);
   await expect(page.locator('.qmeta')).toContainText('Advanced');
+  // An explicit lesson practice action uses the existing practice round flow.
+  await page.goto('/#/lesson/cli-streams');
+  await expect(page.getByRole('heading',{name:'Pipes, streams and redirection'})).toBeVisible();
+  const lessonViewport = page.viewportSize();
+  for (const width of [320,390]) {
+    await page.setViewportSize({width,height:844});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  }
+  if (lessonViewport) await page.setViewportSize(lessonViewport);
+  const lessonStart = page.waitForResponse(r => r.url().endsWith('/api/rounds') && r.request().method() === 'POST');
+  await page.getByRole('button',{name:'Practice Foundations',exact:true}).click();
+  const lessonResponse = await lessonStart;
+  expect(lessonResponse.request().postDataJSON()).toMatchObject({category:'practice',from:'linux-cli',tier:'foundation'});
+  if (lessonResponse.status() === 409) await page.getByRole('button',{name:'Start new',exact:true}).click();
+  await expect(page.locator('.qmeta')).toContainText('Foundations');
+  await expect(page.locator('.qmeta')).toContainText('Linux Command Line');
+  await expect(page.locator('.timer.off')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
