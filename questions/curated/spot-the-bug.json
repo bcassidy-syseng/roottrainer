@@ -259,7 +259,7 @@
       "The closing bracket is a comment",
       "The test requires a regular expression"
     ],
-    "explain": "[ is a command whose operator and operands must be separate arguments. Without spaces, \"$mode\"=prod becomes one nonempty string and may test true unexpectedly. Use [ \"$mode\" = prod ] for portable equality.",
+    "explain": "[ is a command, and its operator and operands must be separate arguments. Without spaces, \"$mode\"=prod is one nonempty string, and [ with a single nonempty string always tests true, whatever $mode holds. Write [ \"$mode\" = prod ] for portable equality.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html",
     "code": "if [ \"$mode\"=prod ]; then echo yes; fi",
     "reviewed": true,
@@ -412,7 +412,7 @@
       "when requires an inventory group",
       "The variable name is reserved"
     ],
-    "explain": "'false' in quotes is a string, not YAML Boolean false. Older behavior may treat nonempty strings as truthy; newer Ansible versions can reject non-Boolean conditions. Use actual Boolean inputs or explicit validated conversion.",
+    "explain": "'false' in quotes is a string, not YAML Boolean false. In Jinja any nonempty string counts as true, so older Ansible runs the task anyway; newer ansible-core versions may reject a condition that isn't a real Boolean. Pass a real Boolean (enabled: false) or convert explicitly with enabled | bool.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
     "code": "vars:\n  enabled: 'false'\n# Task condition:\nwhen: enabled",
     "reviewed": true,
@@ -429,7 +429,7 @@
       "dest must be a relative pathname",
       "copy cannot copy files between paths on one host"
     ],
-    "explain": "copy normally reads src on the controller. remote_src: true selects an existing managed-node file; consult the installed module's mode/version requirements. Verify the source exists on the correct host and validate the destination.",
+    "explain": "copy normally reads src from the controller, the machine running Ansible. Add remote_src: true to copy a file that already exists on the managed host. Check which machine actually has the source file before changing the task.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
     "code": "- ansible.builtin.copy:\n    src: /tmp/generated.conf\n    dest: /etc/demo.conf",
     "reviewed": true,

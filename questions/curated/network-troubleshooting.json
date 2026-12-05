@@ -44,7 +44,7 @@
       "ss -lun",
       "hostnamectl status"
     ],
-    "explain": "The stub in resolv.conf is not the upstream server list. systemd-resolved can use link-specific servers and domains.",
+    "explain": "On Ubuntu, /etc/resolv.conf usually points at systemd-resolved's local stub (127.0.0.53), not at the real DNS servers. resolvectl status shows the actual servers and domains for each interface, which can differ per link (for example, a VPN).",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -129,7 +129,7 @@
       "Flush all routes before applying the configuration",
       "Replace resolv.conf and reboot without checking the link"
     ],
-    "explain": "try applies a candidate with confirmation timeout and intended rollback. Limitations exist, so keep console access and verify recovery.",
+    "explain": "netplan try applies the new configuration and rolls it back after 120 seconds unless you confirm it, so a change that cuts off your SSH session undoes itself. It can't roll back every kind of change, so still keep console access and check that you can reconnect.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/netplan-try.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -300,7 +300,7 @@
       "Only ping to the current default gateway",
       "Only systemctl status ssh.service"
     ],
-    "explain": "Compare backend lease-derived settings to active resolver settings and declarative overrides. The stub file does not reveal upstream DNS origins.",
+    "explain": "networkctl status shows what the DHCP lease supplied, resolvectl status shows which DNS servers are actually in use, and the Netplan YAML shows any overrides (such as fixed nameservers or use-dns: false). /etc/resolv.conf only points at the local stub, so it can't tell you where the DNS settings came from.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,

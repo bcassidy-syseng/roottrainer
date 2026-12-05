@@ -226,14 +226,14 @@
     "id": "boot-recovery-0014",
     "category": "boot-recovery",
     "difficulty": 3,
-    "q": "A missing optional data disk delays boot. Which fstab option makes the mount nonessential to ordinary boot targets?",
+    "q": "A missing optional data disk delays boot. Which fstab option lets boot carry on normally when that disk isn't there?",
     "answers": [
       "nofail",
       "ro",
       "noexec",
       "nosuid"
     ],
-    "explain": "nofail changes boot dependencies. Do not apply it blindly to required data mounts: services can write into the underlying mountpoint.",
+    "explain": "nofail tells systemd the mount isn't required for boot to finish. Don't add it blindly to disks that services depend on: if the disk is missing, those services can write into the empty mountpoint on the root filesystem instead.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.mount.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -301,7 +301,7 @@
       "The default desktop login target only",
       "The filesystem format of the EFI partition"
     ],
-    "explain": "The unit reflects network readiness requirements. Verify renderer, required links and dependencies; disabling it may break network-dependent services.",
+    "explain": "systemd-networkd-wait-online waits until the interfaces systemd-networkd manages are configured. If Netplan lists an interface that is unplugged or unused, boot waits until the timeout. Mark that interface optional: true in Netplan rather than disabling the wait, because services that need the network at startup may rely on it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-networkd-wait-online.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,

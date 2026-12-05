@@ -10,7 +10,7 @@
       "journalctl -b 0",
       "journalctl --list-boots"
     ],
-    "explain": "-n limits the tail of the selection. Add unit or time filters to collect evidence relevant to the incident.",
+    "explain": "-n 50 shows only the newest 50 entries of whatever you selected. Add a unit (-u) or time filter (--since) so those 50 lines are about the incident rather than unrelated noise.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -61,7 +61,7 @@
       "journalctl --user -b",
       "systemctl status kernel"
     ],
-    "explain": "-k selects kernel transport messages; -b scopes them to this boot. Use for driver, storage and OOM evidence.",
+    "explain": "-k selects messages from the kernel (the same ones dmesg shows) and -b limits them to the current boot. This is where driver errors, storage I/O errors and out-of-memory kills appear.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -326,14 +326,14 @@
     "id": "log-collection-0020",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which journalctl option suppresses interactive paging for an authorized capture?",
+    "q": "Which journalctl option prints everything straight to the terminal instead of opening a pager such as less?",
     "answers": [
       "--no-pager",
       "--no-tail",
       "--no-hostname",
       "--quiet"
     ],
-    "explain": "--no-pager sends the output directly rather than launching a pager; other options change different behavior.",
+    "explain": "--no-pager writes output directly instead of opening less, which is handy when copying output or running journalctl from a script. journalctl already skips the pager when its output is piped or redirected to a file.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -367,7 +367,7 @@
       "journalctl -b 1234",
       "journalctl -p 1234"
     ],
-    "explain": "Structured field matching selects entries attributed to that PID; add a boot or time boundary because PIDs are reused.",
+    "explain": "Fields starting with an underscore, such as _PID, are added by journald itself, so the logging program can't fake them. Matching _PID=1234 selects that process's entries; add -b or a time window, because PIDs are reused after reboots and over time.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,

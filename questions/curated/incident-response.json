@@ -39,7 +39,7 @@
     "id": "incident-response-0003",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "In the current network namespace, the app should listen on TCP 8080. What does this complete listener listing establish?",
+    "q": "The app should be listening on TCP port 8080. This is the complete list of TCP listeners on the host. What does it show?",
     "answers": [
       "Nothing is listening on TCP 8080",
       "A firewall is blocking port 8080",
@@ -153,7 +153,7 @@
       "Every connection is still in the initial SYN handshake",
       "TCP keepalive always closes these sockets automatically"
     ],
-    "explain": "Persistent CLOSE-WAIT sockets mean peers have closed their sending side while local sockets remain open. A large growing count suggests an application closure leak, but confirm descriptor ownership and trends before concluding the root cause.",
+    "explain": "CLOSE-WAIT means the other side has closed the connection but this app has not closed its end yet. Each of those sockets still holds a file descriptor, so a steadily growing count can use up the process's open-file limit and cause \"Too many open files\". That points to a socket-closing bug in the app; confirm which process owns them (ss -tanp) and that the count keeps rising before concluding.",
     "source": "https://datatracker.ietf.org/doc/html/rfc9293#section-3.3.2",
     "code": "$ ss -tan state close-wait '( sport = :8080 )' | wc -l\n4127",
     "reviewed": true,
@@ -216,7 +216,7 @@
     "id": "incident-response-0013",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "Which diagnostic command provides SSH connection and authentication stage details?",
+    "q": "Which of these gives stage-by-stage details of an SSH connection and its authentication?",
     "answers": [
       "ssh -v output",
       "The remote user's shell history",
@@ -301,14 +301,14 @@
     "id": "incident-response-0018",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "Which output establishes the running service is not normally enabled through its install links?",
+    "q": "Which output shows that the service is not enabled to start at boot on its own?",
     "answers": [
       "systemctl is-enabled reports disabled",
       "systemctl is-active reports active",
       "systemctl show reports MainPID=123",
       "systemctl status shows loaded"
     ],
-    "explain": "disabled describes normal enablement, not runtime state; an active service may have been started manually or by another unit. It could still be activated by dependencies after reboot. Review the intended boot dependencies before enabling it.",
+    "explain": "is-enabled answers \"will this start at boot?\" and is-active answers \"is it running now?\"; they are independent. This service is running (perhaps started by hand or by another unit) but disabled, so it won't start at boot by itself unless another unit pulls it in. Decide what the intended boot behavior is before enabling it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "code": "$ systemctl is-active demo.service\nactive\n$ systemctl is-enabled demo.service\ndisabled",
     "reviewed": true,
@@ -512,7 +512,7 @@
       "A process was terminated by an administrator",
       "The swap device was removed"
     ],
-    "explain": "In cgroup v2, oom_kill counts processes in the cgroup killed by an OOM killer. A nonzero counter is cumulative, not proof of a new kill at this instant; correlate changes with timestamps and memory limits to establish scope.",
+    "explain": "The counter went from 0 to 1 between the two readings, so one process in this cgroup was killed by an OOM killer in that window. Often the cgroup hit its own memory.max limit, which can happen while the host still has free RAM. The counter only ever goes up, so compare two timed readings like this rather than judging a single value.",
     "source": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
     "code": "Before: oom_kill 0\nAfter:  oom_kill 1\n(cgroup v2 memory.events)",
     "reviewed": true,

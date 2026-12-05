@@ -183,7 +183,7 @@
     "id": "adm-0012",
     "category": "linux-admin",
     "difficulty": 2,
-    "q": "For an ordinary installable service configured for a boot target, what does this command do?",
+    "q": "The nginx unit has an [Install] section, as most services do. What does this command do?",
     "code": "systemctl enable nginx",
     "answers": [
       "Sets nginx to start at boot, without starting it now",
@@ -191,7 +191,7 @@
       "Starts nginx now, but not at boot",
       "Allows nginx through the firewall"
     ],
-    "explain": "enable installs the unit's configured enablement links, usually for a boot target, without starting it. start affects the current runtime; enable --now does both. Inspect is-enabled and is-active separately.",
+    "explain": "enable creates the links that make systemd start the unit at boot (usually from multi-user.target), but it does not start it now. start affects only the current run; enable --now does both. Check is-enabled and is-active separately, because they answer different questions.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -307,7 +307,7 @@
       "Copies the directory to the www-data user's home",
       "Makes www-data an administrator of the site"
     ],
-    "explain": "chown -R changes ownership recursively through the selected tree under its symlink handling rules. Scope it narrowly and inspect existing ownership first; unintended changes can break service or security expectations.",
+    "explain": "chown -R changes ownership of the directory and everything below it. By default it does not follow symbolic links into other directories. Scope it narrowly and inspect the current ownership first; an overly broad recursive chown can break services or weaken security.",
     "source": "https://man7.org/linux/man-pages/man1/chown.1.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -358,7 +358,7 @@
       "The mount can never fail because errors are ignored",
       "The device is mounted read-only if it has errors"
     ],
-    "explain": "nofail tells systemd the mount is not required for the boot target to succeed. That helps optional disks, but a service may write into the underlying mountpoint if the disk is absent. Require the mount for services that depend on it.",
+    "explain": "nofail tells systemd this mount is not required for boot to succeed, which suits optional disks. The catch: if the disk is missing, a service can write into the empty /data directory on the root filesystem instead. For services that depend on it, add RequiresMountsFor=/data to their unit.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -385,7 +385,7 @@
     "difficulty": 3,
     "q": "On Ubuntu, what does AppArmor complain mode do for a loaded profile's ordinary violations?",
     "answers": [
-      "Reports violations rather than enforcing ordinary missing permissions",
+      "Logs violations instead of blocking them",
       "Unloads every AppArmor profile from the kernel",
       "Enforces the profile without recording violations",
       "Permanently disables mandatory access control at next boot"
@@ -479,7 +479,7 @@
     "id": "adm-0030",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which file maps filesystem mount points for normal persistent mounting?",
+    "q": "Which file lists the filesystems to mount automatically at boot?",
     "answers": [
       "/etc/fstab",
       "/etc/hosts",
@@ -648,7 +648,7 @@
       "dpkg -L /usr/bin/grep",
       "apt-cache policy /usr/bin/grep"
     ],
-    "explain": "dpkg -S queries installed package file lists for ownership. It does not search all remote repositories or prove the file was never modified. On Debian, use package metadata and integrity checks for deeper investigation.",
+    "explain": "dpkg -S searches the file lists of installed packages to find which one owns a path. It does not search repositories (apt-file does) or prove the file is unmodified; dpkg --verify checks installed files against their package checksums.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -674,7 +674,7 @@
     "id": "adm-0042",
     "category": "linux-admin",
     "difficulty": 3,
-    "q": "Which identity does setuid on a supported executable normally change at execution?",
+    "q": "A program file has the setuid bit set. What changes when someone runs it?",
     "answers": [
       "Effective user ID to the file owner",
       "Real user ID to the file group",
@@ -690,7 +690,7 @@
     "id": "adm-0043",
     "category": "linux-admin",
     "difficulty": 3,
-    "q": "An unprivileged user can read a file but cannot traverse its parent directory. What permission is missing on the directory?",
+    "q": "A file's own permissions allow a user to read it, but the user gets \"Permission denied\" because they can't enter its parent directory. Which permission is missing on that directory?",
     "answers": [
       "Search/execute permission",
       "Write permission on the file",

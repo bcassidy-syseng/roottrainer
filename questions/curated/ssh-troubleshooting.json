@@ -113,7 +113,7 @@
       "ip route show",
       "ssh-add -l"
     ],
-    "explain": "The local socket listing shows bind addresses and ports, not whether external firewalls permit traffic.",
+    "explain": "ss -ltnp lists listening (-l) TCP (-t) sockets with numeric ports (-n) and the owning process (-p, which needs sudo for other users' processes). With socket activation the owner shown is systemd, which still proves the port is open locally. It can't tell you whether a firewall elsewhere lets clients reach it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -164,7 +164,7 @@
       "sudo ufw status numbered",
       "ip route get 192.0.2.10"
     ],
-    "explain": "StrictModes checks relevant ownership and permissions. Inspect the complete path before making narrow fixes rather than granting broad access.",
+    "explain": "sshd's StrictModes check refuses a user's keys if their home directory, ~/.ssh or authorized_keys is owned by someone else or writable by other users. namei -l shows the owner and mode of every directory along the path, so you can fix the one that's wrong instead of loosening permissions broadly.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -249,7 +249,7 @@
       "Only the current SSH agent identities",
       "The resolver cache and hostname configuration"
     ],
-    "explain": "Noble uses a generator for SSH listening settings. Check socket drop-ins and ss output; plan any daemon-reload and socket restart with console access.",
+    "explain": "On Ubuntu 24.04, ssh.socket owns the listening port, not sshd. A systemd generator copies Port and ListenAddress from sshd_config into the socket, but only after systemctl daemon-reload and a restart of ssh.socket. Check ss -ltnp to see what is really listening, and keep a console open in case the change locks you out.",
     "source": "https://documentation.ubuntu.com/release-notes/24.04/",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -266,7 +266,7 @@
       "Replace the server's default IPv6 route",
       "Change the negotiated SSH cipher settings"
     ],
-    "explain": "Invalid user points to account lookup, not proof of a wrong key. Check the identity before changing authorization.",
+    "explain": "sshd logs \"invalid user\" when the account name doesn't exist on the server at all, so no key could have worked. Check the username with getent passwd deploy (which also covers directory accounts such as LDAP) before touching keys or authorized_keys.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
