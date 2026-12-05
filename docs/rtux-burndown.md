@@ -25,7 +25,7 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-01 | [PR #66](https://github.com/bcassidy-syseng/roottrainer/pull/66) (merged) | 168 Node tests, 18 browser tests, dry-run bundle, workflow lint passed on PR head | No recorded Claude review; screenshot review found defects | Not deployed (last successful deploy e9501b8) |
 | RTUX-01B | [PR #67](https://github.com/bcassidy-syseng/roottrainer/pull/67) (merged) | 168 Node tests, 18 browser tests, bundle dry-run passed; corrected artifact reviewed | Claude review not independently verified | Not deployed |
 | RTUX-01C | [PR #68](https://github.com/bcassidy-syseng/roottrainer/pull/68) | 24 original PNGs; 168 Node and 18 browser tests passed with strict snapshots; bundle and lint passed | Open; Claude review required | Not deployed |
-| RTUX-02A | [Navigation race draft](https://github.com/bcassidy-syseng/roottrainer/tree/rtux/02a-navigation-races) | New delayed-response browser tests proposed; CI pending | Stacked draft pending #68 merge/review and Claude review | Not deployed |
+| RTUX-02A | [PR #69](https://github.com/bcassidy-syseng/roottrainer/pull/69) | New delayed-response browser tests proposed; CI pending | Stacked draft pending #68 merge/review and Claude review | Not deployed |
 | RTUX-02–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
