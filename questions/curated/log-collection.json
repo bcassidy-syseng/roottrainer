@@ -27,7 +27,7 @@
       "journalctl -n 50",
       "systemctl list-units demo.service"
     ],
-    "explain": "-f follows new entries; -u selects a unit. Ctrl+C stops following, not the service.",
+    "explain": "-f follows new entries as they arrive and -u selects the unit. Pressing Ctrl+C stops journalctl, not the service.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -44,7 +44,7 @@
       "uname -a",
       "lastlog"
     ],
-    "explain": "Boot IDs and timestamps identify available history. Check before assuming previous-boot logs exist.",
+    "explain": "--list-boots shows each recorded boot with its ID and time range. Check it before assuming logs from an earlier boot exist.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -78,7 +78,7 @@
       "journalctl -o cat",
       "journalctl -n 10"
     ],
-    "explain": "err includes emergency, alert, critical and error. Lower-priority context may still explain what caused the failure.",
+    "explain": "-p err shows error, critical, alert and emergency messages. Lower-priority messages from the same time can still explain what caused the failure.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -88,14 +88,14 @@
     "id": "log-collection-0006",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which tool displays time zone and system clock synchronization state?",
+    "q": "Which command shows the time zone and whether the system clock is synchronized?",
     "answers": [
       "timedatectl status",
       "date +%s",
       "uname -r",
       "hwclock --show"
     ],
-    "explain": "Clock and time zone information help correlate events across systems. A timestamp without its time reference can be misleading.",
+    "explain": "timedatectl status shows the local time, the time zone and whether the clock is synchronized. You need this to line up events across systems, because a timestamp is misleading if you don't know its time zone or whether the clock was right.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/timedatectl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -105,14 +105,14 @@
     "id": "log-collection-0007",
     "category": "log-collection",
     "difficulty": 2,
-    "q": "Which command collects unit logs for a known failure around 14:05 UTC today?",
+    "q": "Which command collects a unit's logs for a failure at about 14:05 UTC today?",
     "answers": [
       "journalctl -u demo --since '14:00 UTC' --until '14:10 UTC'",
       "journalctl -u demo -n 10",
       "journalctl -b -p emerg",
       "systemctl status demo --no-pager"
     ],
-    "explain": "Bound the interval around the incident. Include a full date for historical incidents and preserve messages before and after the error.",
+    "explain": "Limit the logs to a window around the incident. For an older incident include the full date, and keep some messages from before and after the error.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -129,7 +129,7 @@
       "journalctl -o short",
       "journalctl -o short-monotonic"
     ],
-    "explain": "JSON retains fields such as unit, boot ID and timestamps. Scope exports and review sensitive content before sharing.",
+    "explain": "JSON output keeps every field, such as the unit, boot ID and timestamps, so scripts can process it. Limit what you export and check it for sensitive content before sharing it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -139,14 +139,14 @@
     "id": "log-collection-0009",
     "category": "log-collection",
     "difficulty": 2,
-    "q": "After a reboot, journalctl -b -1 finds no previous boot. What is plausible?",
+    "q": "After a reboot, journalctl -b -1 finds no previous boot. What is a likely explanation?",
     "answers": [
       "Previous-boot records were not retained",
       "The previous boot never took place",
       "The machine has no systemd units",
       "The previous boot used an invalid time zone"
     ],
-    "explain": "Volatile storage or retention limits can remove earlier logs. Missing records do not prove an incident never happened.",
+    "explain": "If the journal is kept only in memory, or old logs were removed to save space, earlier boots disappear. Missing logs don't prove that nothing happened.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-journald.service.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -163,7 +163,7 @@
       "df -i /var/log",
       "systemctl show systemd-journald -p MemoryCurrent"
     ],
-    "explain": "Inspect journal usage and retention before approved cleanup. Preserve incident evidence first.",
+    "explain": "--disk-usage shows how much space the journal files use. Check usage and retention settings before any approved cleanup, and keep evidence for open incidents first.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -180,7 +180,7 @@
       "Each process's complete namespace hierarchy",
       "Cryptographic signatures for every log entry"
     ],
-    "explain": "Monotonic timing helps order events during clock corrections. It cannot directly compare different boots or hosts.",
+    "explain": "Monotonic timestamps count time since the boot started, so they stay in order even if the wall clock is corrected. They can't be compared directly across different boots or hosts.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -190,14 +190,14 @@
     "id": "log-collection-0012",
     "category": "log-collection",
     "difficulty": 2,
-    "q": "If systemd-coredump is installed and collected a crash, which command reports its metadata?",
+    "q": "If systemd-coredump is installed and captured a crash, which command shows details about it?",
     "answers": [
       "coredumpctl info",
       "journalctl --vacuum-time=1d",
       "systemctl list-timers",
       "dmesg --clear"
     ],
-    "explain": "coredumpctl reads retained crash metadata. Raw dumps may contain secrets; restrict access and avoid unnecessary sharing.",
+    "explain": "coredumpctl lists and describes crashes that systemd-coredump captured. Core dumps can contain secrets that were in memory, such as passwords, so restrict access and share them only when necessary.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/coredumpctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -214,7 +214,7 @@
       "Only the newest successful health check",
       "Current uptime without service timestamps"
     ],
-    "explain": "Current status confirms recovery, not cause. Preserve original errors, timing and relevant system events.",
+    "explain": "The current status shows that the service recovered, not why it failed. Read the unit's journal from before the failure through the restart.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -231,7 +231,7 @@
       "The SSH server must run inside a container",
       "The kernel stops logging when a user logs in"
     ],
-    "explain": "Journal-backed systems can retain authentication events without traditional files. Query the relevant service or identifier and check local configuration.",
+    "explain": "Without rsyslog, authentication events are still kept in the journal; they just aren't copied into text files such as auth.log. Query the journal for the relevant service instead, for example journalctl -u ssh.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-journald.service.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -248,7 +248,7 @@
       "Storage=auto",
       "Storage=none"
     ],
-    "explain": "Volatile journals do not survive reboot. Persistent retention helps boot investigations but needs capacity and privacy planning.",
+    "explain": "With Storage=volatile, journals are kept in /run, which is cleared at reboot. Persistent storage helps with boot investigations but needs disk space and some thought about privacy.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -265,7 +265,7 @@
       "_UID",
       "SYSLOG_IDENTIFIER"
     ],
-    "explain": "_BOOT_ID distinguishes boots even when wall-clock timestamps overlap. Combine it with unit and time filters.",
+    "explain": "_BOOT_ID identifies which boot an entry came from, even when timestamps from different boots overlap. Combine it with unit and time filters.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -282,7 +282,7 @@
       "Strip all timestamps and unit names from every entry",
       "Clear original logs immediately after exporting them"
     ],
-    "explain": "Logs may contain tokens, names and command arguments. Keep originals securely and share a sanitized copy with enough context for diagnosis.",
+    "explain": "Logs can contain tokens, names and command arguments. Keep the originals secure and share a cleaned-up copy that still has enough context to diagnose the problem.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -292,14 +292,14 @@
     "id": "log-collection-0018",
     "category": "log-collection",
     "difficulty": 3,
-    "q": "A log was rotated by rename. Which tail behavior follows the replacement filename?",
+    "q": "A log is rotated by renaming it. Which tail option keeps following the new file with the original name?",
     "answers": [
       "Uppercase -F: follow by name and retry",
       "Lowercase -f: follow the open descriptor by default",
       "-n 50: select the last fifty lines once",
       "-c 50: select the last fifty bytes once"
     ],
-    "explain": "GNU tail -F combines --follow=name and --retry. Plain -f may remain attached to the renamed file.",
+    "explain": "GNU tail -F follows the file by name and retries if it disappears, so it picks up the new file after rotation. Plain -f keeps following the old, renamed file.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -316,7 +316,7 @@
       "--verify",
       "--reverse"
     ],
-    "explain": "UTC provides a common time reference across hosts without changing their system clocks.",
+    "explain": "--utc shows timestamps in UTC, which gives every host a common reference. It doesn't change the system clock.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -350,7 +350,7 @@
       "-k",
       "-x"
     ],
-    "explain": "-r displays newest entries first; -f follows new entries and -k selects kernel messages.",
+    "explain": "-r shows the newest entries first. -f follows new entries, and -k selects kernel messages.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -384,7 +384,7 @@
       "-o short",
       "-o short-monotonic"
     ],
-    "explain": "Verbose output includes journal fields useful for correlation rather than only a rendered message or abbreviated timestamp.",
+    "explain": "-o verbose shows every field of each entry on its own line, which helps when correlating events. The other formats show only the message and a short timestamp.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -394,14 +394,14 @@
     "id": "log-collection-0024",
     "category": "log-collection",
     "difficulty": 2,
-    "q": "A suspected incident spans midnight. What prevents accidental exclusion of early entries?",
+    "q": "A suspected incident spans midnight. How do you avoid missing the entries from before midnight?",
     "answers": [
       "Explicit dated start and end times",
       "Only the last ten journal entries",
       "A filter for the current calendar day",
       "A filter for the current PID alone"
     ],
-    "explain": "An explicit time window with a known time zone captures both sides of midnight; record the collection scope.",
+    "explain": "Give an explicit start and end time, with dates and a known time zone, so the window covers both sides of midnight. Write down the window you collected.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -418,7 +418,7 @@
       "journalctl -p worker.service",
       "journalctl -n worker.service"
     ],
-    "explain": "Combining boot and unit selectors limits the evidence to the relevant service lifecycle in the current boot.",
+    "explain": "Combining -b (this boot) and -u (this unit) limits the output to that service's activity since the last boot.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -428,14 +428,14 @@
     "id": "log-collection-0026",
     "category": "log-collection",
     "difficulty": 2,
-    "q": "A colleague wants only kernel messages tagged with warning priority or more severe for this boot. Which query fits?",
+    "q": "A colleague wants only kernel messages from this boot with warning priority or higher. Which query fits?",
     "answers": [
       "journalctl -b -k -p warning",
       "journalctl -b -p debug",
       "journalctl -u kernel -p notice",
       "journalctl -k -p info"
     ],
-    "explain": "The kernel and boot filters scope the origin; warning includes priority warning and more severe levels.",
+    "explain": "-k selects kernel messages, -b limits them to this boot, and -p warning includes warnings and anything more severe.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -445,14 +445,14 @@
     "id": "log-collection-0027",
     "category": "log-collection",
     "difficulty": 3,
-    "q": "A service logs under a reused PID in two boots. Which extra constraint avoids combining those processes?",
+    "q": "The same PID was used by different processes in two boots. What extra filter keeps their logs separate?",
     "answers": [
       "A boot ID or specific boot selector",
       "A larger number of output lines",
       "A change to the journal output format",
       "An expanded severity threshold"
     ],
-    "explain": "PID is not globally unique. Combine the PID with a boot identifier and a relevant time range.",
+    "explain": "A PID is only unique within one boot, and even then it can be reused over time. Combine the PID with a boot ID (or -b) and a time range.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -469,7 +469,7 @@
       "journalctl --vacuum-time=1d",
       "journalctl --flush"
     ],
-    "explain": "Verification checks internal consistency; authenticity verification requires appropriate sealing information where configured.",
+    "explain": "--verify checks that journal files are internally consistent. Proving that logs weren't tampered with also needs Forward Secure Sealing to have been set up in advance.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -479,14 +479,14 @@
     "id": "log-collection-0029",
     "category": "log-collection",
     "difficulty": 3,
-    "q": "When correlating two machines' events, why is UTC conversion alone insufficient?",
+    "q": "When comparing events from two machines, why isn't converting both to UTC enough?",
     "answers": [
       "Their clocks may still differ",
       "UTC cannot represent kernel events",
       "UTC removes the original boot ID",
       "UTC changes message severity"
     ],
-    "explain": "A shared time zone removes display ambiguity but does not correct clock offsets. Record synchronization state and uncertainty.",
+    "explain": "Using the same time zone removes confusion about how times are displayed, but it doesn't fix a clock that is wrong. Check each machine's clock synchronization and note any uncertainty.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
@@ -503,7 +503,7 @@
       "That the terminal displays colored logs",
       "That all hosts use one hostname"
     ],
-    "explain": "Missing records can reflect retention, filtering, access or collection gaps rather than absence of events.",
+    "explain": "No records can mean the logs were rotated away, you didn't have access, or the query missed them. Rule those out before concluding that nothing happened.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
