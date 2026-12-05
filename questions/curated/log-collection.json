@@ -508,5 +508,175 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0031",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is a system log?",
+    "answers": [
+      "A record of events and messages",
+      "A list of every installed filesystem",
+      "A backup of all user passwords",
+      "A table of available CPU instructions"
+    ],
+    "explain": "Logs record events useful for understanding system behavior and investigating failures.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-journald.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0032",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which directory conventionally contains system log files on Ubuntu?",
+    "answers": [
+      "/var/log",
+      "/etc",
+      "/boot",
+      "/dev"
+    ],
+    "explain": "The filesystem hierarchy places traditional log files under /var/log, although the journal may also use other storage.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0033",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command reads messages stored in the systemd journal?",
+    "answers": [
+      "journalctl",
+      "systemctl",
+      "timedatectl",
+      "hostnamectl"
+    ],
+    "explain": "journalctl queries journal records; systemctl primarily manages systemd units.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0034",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does a timestamp in a log entry normally indicate?",
+    "answers": [
+      "When the recorded event or message was logged",
+      "The current size of the filesystem",
+      "The process owner's password age",
+      "The maximum network connection rate"
+    ],
+    "explain": "Timestamps establish event order and help correlate records; clock differences and time zones still matter.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0035",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command displays the last lines of a regular text log file?",
+    "answers": [
+      "tail app.log",
+      "head app.log",
+      "sort app.log",
+      "wc app.log"
+    ],
+    "explain": "tail displays the end of a file, normally the last ten lines by default.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0036",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command displays the beginning of a regular log file?",
+    "answers": [
+      "head app.log",
+      "tail app.log",
+      "uniq app.log",
+      "stat app.log"
+    ],
+    "explain": "head displays the first ten lines by default, useful for quickly inspecting the start of a text file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/head.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0037",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command searches a text log for lines containing failed?",
+    "answers": [
+      "grep 'failed' app.log",
+      "wc app.log",
+      "sort app.log",
+      "file app.log"
+    ],
+    "explain": "grep selects matching lines, helping locate messages of interest in a text log.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0038",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does journalctl -u demo.service select?",
+    "answers": [
+      "Journal messages associated with demo.service",
+      "All files installed by the service's package",
+      "Every network port used by the application",
+      "The service's unit file and configuration"
+    ],
+    "explain": "The -u option filters journal records associated with a specified systemd unit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0039",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is log rotation intended to manage?",
+    "answers": [
+      "Growth and retention of log files",
+      "The order in which network interfaces start",
+      "The permissions of all system accounts",
+      "The physical rotation speed of a disk"
+    ],
+    "explain": "Log rotation manages log file size and retention, often renaming, compressing or removing older logs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/logrotate.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0040",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A journal entry is marked warning. What does that label describe?",
+    "answers": [
+      "The reported severity of the message",
+      "The file's Unix permission mode",
+      "The exact cause of every related failure",
+      "The remaining lifetime of the process"
+    ],
+    "explain": "Priority represents the severity assigned to the message, not a confirmed root cause.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
