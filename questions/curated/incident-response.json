@@ -1241,5 +1241,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0073",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A shared application becomes slow after a scheduled deployment. Which comparison is useful first?",
+    "answers": [
+      "Compare measurements and logs before and after the change",
+      "Compare unrelated user account names alphabetically",
+      "Remove the newest package without examining its purpose",
+      "Restart every managed host simultaneously"
+    ],
+    "explain": "Time-correlated observations can help identify a change-related hypothesis without assuming that correlation proves causation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0074",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A disk usage alert identifies /var. Which command checks space on the filesystem actually containing that path?",
+    "answers": [
+      "df -h /var",
+      "free -h",
+      "ls -l /var",
+      "uptime"
+    ],
+    "explain": "df reports filesystem capacity for a path. A directory listing does not show total capacity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0075",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "The service owner asks you to preserve the current state before an approved restart. Which pair of observations is especially useful?",
+    "answers": [
+      "Service status and recent service journal entries",
+      "Current shell aliases and terminal font settings",
+      "Names of installed editors and their help pages",
+      "A list of unrelated DNS TXT records"
+    ],
+    "explain": "Collecting status and recent logs before a restart helps preserve evidence of the failed state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0076",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "An application reports that port 8080 is already in use. Which observational tool can identify listening sockets?",
+    "answers": [
+      "ss -lntp",
+      "df -h",
+      "apt-cache policy",
+      "journalctl --list-boots"
+    ],
+    "explain": "ss displays socket information. Process details may require permissions, and a bound non-listening socket can also occupy a port.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0077",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A log search for ERROR returns nothing. The application may log lowercase error. Which search change is useful?",
+    "answers": [
+      "Use grep -i ERROR app.log",
+      "Use grep -v ERROR app.log",
+      "Use wc -c app.log",
+      "Use sort -r app.log"
+    ],
+    "explain": "Case-insensitive grep includes different capitalizations. An empty result can also reflect log scope or retention.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0078",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A teammate says the service is healthy because systemctl reports enabled. What extra observation should you request?",
+    "answers": [
+      "Current runtime status and a functional health check",
+      "The count of installed text editors",
+      "The ownership of an unrelated home directory",
+      "The date the package repository was created"
+    ],
+    "explain": "Enablement concerns startup configuration. Check runtime state and actual application behavior separately.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0079",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "An Ansible rollout fails on one host with a permission error. Before repeating it everywhere, what should you inspect?",
+    "answers": [
+      "The failed task, target identity and required privileges",
+      "Every other team's inventory passwords",
+      "The oldest kernel installed on the controller",
+      "The number of unrelated package repositories"
+    ],
+    "explain": "Inspect the failing task and authorization context. Avoid expanding an unverified operation to unaffected hosts.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0080",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A support report claims that DNS is broken because a hostname fails to resolve. What is a useful initial comparison?",
+    "answers": [
+      "Test the intended name and inspect the active resolver configuration",
+      "Replace all configured name servers immediately",
+      "Remove all local host mappings without reviewing them",
+      "Restart unrelated application services"
+    ],
+    "explain": "Checking the failed name and active resolver state narrows the problem while preserving evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0081",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "You suspect a file was changed recently. Which read-only command displays its modification timestamp and ownership?",
+    "answers": [
+      "stat settings.conf",
+      "touch settings.conf",
+      "chmod 644 settings.conf",
+      "chown root settings.conf"
+    ],
+    "explain": "stat displays metadata including modification time, ownership and mode. touch would change timestamps.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0082",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A host reports a full filesystem after a log collection. Which action should come before deleting files?",
+    "answers": [
+      "Identify the affected filesystem and determine what can safely be retained or removed",
+      "Delete all logs regardless of retention policy",
+      "Reformat the filesystem to recover its capacity",
+      "Clear every user's home directory"
+    ],
+    "explain": "Investigate usage and retention requirements before removing data. A full filesystem is a symptom, not authorization to delete arbitrary files.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
