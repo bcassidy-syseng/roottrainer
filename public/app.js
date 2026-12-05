@@ -441,7 +441,7 @@ async function referenceView(hash) {
 
 /* ---------- Optional learning lessons ---------- */
 // Only the authored lesson module is public. Ranked question answers remain server-side.
-const LESSON_CATEGORIES = new Set(['linux-cli','linux-admin','ssh-troubleshooting','log-collection','boot-recovery','network-troubleshooting']);
+const LESSON_CATEGORIES = new Set(['linux-cli','linux-admin','ansible-core','ssh-troubleshooting','log-collection','boot-recovery','network-troubleshooting']);
 let lessonModule = null;
 const lessonSessions = new WeakMap(); // Per signed-in account object; no browser-storage or server writes.
 function lessonState(account) {
