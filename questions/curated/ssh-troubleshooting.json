@@ -679,5 +679,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0041",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which directory normally contains a user's OpenSSH client files?",
+    "answers": [
+      "~/.ssh",
+      "/var/log",
+      "/etc/apt",
+      "/boot"
+    ],
+    "explain": "Per-user SSH configuration, known hosts and keys commonly reside in ~/.ssh.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0042",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which file normally stores per-user OpenSSH client settings?",
+    "answers": [
+      "~/.ssh/config",
+      "~/.ssh/authorized_keys",
+      "~/.ssh/known_hosts",
+      "/etc/fstab"
+    ],
+    "explain": "The user's config file supplies client connection options; authorized_keys and known_hosts serve other purposes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0043",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which system-wide file normally holds the OpenSSH server's main configuration?",
+    "answers": [
+      "/etc/ssh/sshd_config",
+      "/etc/ssh/ssh_config",
+      "/etc/hosts",
+      "/etc/resolv.conf"
+    ],
+    "explain": "sshd_config is the server configuration file, while ssh_config configures the client.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0044",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command securely copies a local file named report.txt to the home directory of an authorized remote account?",
+    "answers": [
+      "scp report.txt deploy@host:",
+      "ssh report.txt deploy@host",
+      "cp report.txt deploy@host:",
+      "sftp report.txt deploy@host"
+    ],
+    "explain": "scp supports copying files to a remote destination specified with user, host and path. Confirm the destination first.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/scp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0045",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which OpenSSH program provides an interactive file-transfer client?",
+    "answers": [
+      "sftp",
+      "sshd",
+      "ssh-keygen",
+      "ssh-agent"
+    ],
+    "explain": "sftp provides interactive file transfer over SSH; it is distinct from an ordinary remote shell.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/sftp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0046",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "When an SSH session opens a remote shell, where do ordinary commands entered into that shell execute?",
+    "answers": [
+      "On the remote system",
+      "Always on the local laptop",
+      "On the DNS resolver",
+      "On every inventory host"
+    ],
+    "explain": "The interactive remote shell runs on the remote host. Confirm the hostname before making changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0047",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does the -i option in an OpenSSH client command specify?",
+    "answers": [
+      "An identity file",
+      "The TCP destination port",
+      "The remote hostname alias",
+      "The connection timeout"
+    ],
+    "explain": "The -i option selects an identity file for authentication; -p selects the destination port.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0048",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command requests the username deploy when connecting to host using OpenSSH's -l option?",
+    "answers": [
+      "ssh -l deploy host",
+      "ssh -i deploy host",
+      "ssh -p deploy host",
+      "ssh -F deploy host"
+    ],
+    "explain": "The -l option selects the remote login name. The user@host notation is another common way to specify it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0049",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What should you check when SSH reports Could not resolve hostname?",
+    "answers": [
+      "The hostname spelling and name resolution",
+      "The remote account's authorized key modes",
+      "The contents of a remote shell startup file",
+      "The amount of free space in the remote home directory"
+    ],
+    "explain": "Name resolution must succeed before connecting by that name. Check the configured alias or resolver first.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0050",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "A private key file ends in .pub's matching filename without the .pub suffix in a standard OpenSSH key pair. Which file may you normally share for public-key authentication?",
+    "answers": [
+      "The public key file ending in .pub",
+      "The private key file without that suffix",
+      "The contents of the SSH agent socket",
+      "The password protecting the private key"
+    ],
+    "explain": "OpenSSH key generation normally stores a separate public key with the .pub suffix. Share only the public key.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
