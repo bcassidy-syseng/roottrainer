@@ -21,7 +21,7 @@ const LOOK = {
   'linux-cli': ['⌨️', '#7fb0d8'], 'linux-admin': ['🖥️', '#e0c35a'], 'ansible-core': ['🛰️', '#e08a8a'], 'ansible-playbooks': ['📋', '#8fd46f'],
 };
 const look = id => LOOK[id] || ['✦', '#5fc79a'];
-const LOGO = '<svg viewBox="0 0 128 128" aria-hidden="true"><rect x="6" y="6" width="116" height="116" rx="26" fill="#17231f" stroke="#60dca0" stroke-width="8"/><path d="M32 42l24 22-24 22M66 88h30" fill="none" stroke="#60dca0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LOGO = '<img class="brand-icon" src="/icon-192.png" alt="" aria-hidden="true" width="30" height="30">';
 const MAX = 1500;   // the best possible round (10 × 150)
 
 async function api(path, method, body) {

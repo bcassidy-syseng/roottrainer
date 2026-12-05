@@ -39,3 +39,12 @@ test('manifest retains install identity and separates standard from maskable ico
   assert.ok(html.includes('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">'));
   assert.ok(html.includes('<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">'));
 });
+
+test('login and signed-in headers share the official glossy logo', () => {
+  const app = read('app.js').toString('utf8');
+  assert.ok(app.includes('const LOGO = \'<img class="brand-icon" src="/icon-192.png"'));
+  assert.match(app, /class="brand home"[^\n]+\+ LOGO \+/);
+  assert.match(app, /const BRAND = [^\n]+\+ LOGO \+/);
+  assert.ok(html.includes('.brand .brand-icon{'));
+  assert.ok(html.includes('.login .brand .brand-icon{'));
+});
