@@ -1629,10 +1629,10 @@
     "difficulty": 1,
     "q": "Why can several HTTPS sites use the same IP address and TCP port?",
     "answers": [
-      "Application and TLS names distinguish sites",
-      "Each hostname must use a unique IP address",
-      "DNS creates a separate TCP port per name",
-      "HTTPS always assigns a unique client subnet"
+      "The server understands but refuses it",
+      "The request lacks valid authentication",
+      "The resource moved to another URI",
+      "The server is temporarily overloaded"
     ],
     "explain": "TLS SNI and HTTP authority let a server distinguish requested names; one IP need not belong to only one site.",
     "source": "https://www.rfc-editor.org/rfc/rfc6066.html",
