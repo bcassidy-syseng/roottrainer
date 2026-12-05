@@ -1,0 +1,312 @@
+[
+  {
+    "id": "cli-0026",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints the resolved path of an executable found in PATH?",
+    "answers": [
+      "command -v nginx",
+      "whereis -m nginx",
+      "pwd nginx",
+      "readlink nginx"
+    ],
+    "explain": "command -v reports how the shell resolves a command; for an external executable it normally reports its path.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0027",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which option makes GNU sort compare numbers numerically?",
+    "answers": [
+      "-n",
+      "-r",
+      "-u",
+      "-f"
+    ],
+    "explain": "Numeric sorting treats 10 as greater than 2 instead of sorting their textual representations.",
+    "source": "https://man7.org/linux/man-pages/man1/sort.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0028",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command shows the first five lines of a file?",
+    "answers": [
+      "head -n 5 report.log",
+      "tail -n 5 report.log",
+      "wc -l report.log",
+      "cut -c 1-5 report.log"
+    ],
+    "explain": "head selects the beginning of a file; tail selects its end.",
+    "source": "https://man7.org/linux/man-pages/man1/head.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0029",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does wc -l count?",
+    "answers": [
+      "Newline characters",
+      "Words separated by spaces",
+      "Bytes in the input",
+      "All nonempty records"
+    ],
+    "explain": "wc -l counts newline characters, so an unterminated final line does not add to the count.",
+    "source": "https://man7.org/linux/man-pages/man1/wc.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0030",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "In this cp command, what is the last operand?",
+    "answers": [
+      "The destination directory",
+      "The file to exclude",
+      "The archive format",
+      "The source file"
+    ],
+    "explain": "When cp receives a source and an existing destination directory, it copies the source into that directory.",
+    "source": "https://man7.org/linux/man-pages/man1/cp.1.html",
+    "code": "cp app.conf /etc/app/",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0031",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints the target stored in a symbolic link?",
+    "answers": [
+      "readlink current",
+      "stat -c %s current",
+      "ls -i current",
+      "realpath --relative-to=. current"
+    ],
+    "explain": "readlink without canonicalization prints the link's stored target, which may be relative.",
+    "source": "https://man7.org/linux/man-pages/man1/readlink.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0032",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is printed by this Bash command?",
+    "answers": [
+      "$HOME",
+      "The current home directory",
+      "An empty line",
+      "The current username"
+    ],
+    "explain": "Single quotes prevent parameter expansion; the dollar sign is literal.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Single-Quotes.html",
+    "code": "printf '%s\\n' '$HOME'",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0033",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which tool compares two text files line by line?",
+    "answers": [
+      "diff",
+      "cmp -s",
+      "comm -12",
+      "md5sum"
+    ],
+    "explain": "diff describes line-level differences; cmp compares bytes and comm works on sorted lines.",
+    "source": "https://man7.org/linux/man-pages/man1/diff.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0034",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Which command displays a file's numeric permissions in GNU stat?",
+    "answers": [
+      "stat -c %a config.ini",
+      "stat -c %u config.ini",
+      "stat -c %i config.ini",
+      "stat -c %s config.ini"
+    ],
+    "explain": "The %a format reports permission bits in octal; %u is owner UID, %i inode and %s size.",
+    "source": "https://man7.org/linux/man-pages/man1/stat.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0035",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does GNU timeout return if the command times out, without --preserve-status?",
+    "answers": [
+      "124",
+      "0",
+      "126",
+      "127"
+    ],
+    "explain": "timeout normally reports 124 when its time limit is reached; other statuses describe different execution failures.",
+    "source": "https://man7.org/linux/man-pages/man1/timeout.1.html",
+    "code": "timeout 2 sleep 10",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0036",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Which grep option prints two lines of context before and after each match?",
+    "answers": [
+      "-C 2",
+      "-A 2",
+      "-B 2",
+      "-m 2"
+    ],
+    "explain": "-C supplies context on both sides; -A and -B select one side.",
+    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0037",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does the following command print?",
+    "answers": [
+      "The filename without its last extension",
+      "Only the extension",
+      "The entire path without its leading slash",
+      "The absolute path to the directory"
+    ],
+    "explain": "basename removes directory components, then removes a matching suffix if supplied.",
+    "source": "https://man7.org/linux/man-pages/man1/basename.1.html",
+    "code": "basename /srv/app/config.yml .yml",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0038",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Which command shows only lines present in both sorted input files?",
+    "answers": [
+      "comm -12 a.txt b.txt",
+      "comm -3 a.txt b.txt",
+      "diff -q a.txt b.txt",
+      "sort -u a.txt b.txt"
+    ],
+    "explain": "comm has three columns; suppressing columns 1 and 2 leaves lines common to both.",
+    "source": "https://man7.org/linux/man-pages/man1/comm.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0039",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this Bash expression produce when NAME is unset?",
+    "answers": [
+      "guest",
+      "An empty string",
+      "NAME",
+      "A fatal shell error"
+    ],
+    "explain": "The :- operator substitutes the fallback for an unset or empty variable without assigning it.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
+    "code": "printf '%s\\n' \"${NAME:-guest}\"",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0040",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "What does this command report for each matching file?",
+    "answers": [
+      "Its path and modification time",
+      "Its path and access time",
+      "Its path and inode number",
+      "Its path and owning user"
+    ],
+    "explain": "GNU find's %T@ is modification time in seconds since the epoch, and %p is the pathname.",
+    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+    "code": "find . -type f -printf '%p %T@\\n'",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0041",
+    "category": "linux-cli",
+    "difficulty": 2,
+    "q": "Which command selects the ten largest numeric values from a one-number-per-line file?",
+    "answers": [
+      "sort -nr sizes.txt | head -n 10",
+      "sort -n sizes.txt | head -n 10",
+      "sort -r sizes.txt | head -n 10",
+      "sort -u sizes.txt | tail -n 10"
+    ],
+    "explain": "Numeric reverse order puts the largest numbers first, then head selects ten lines.",
+    "source": "https://man7.org/linux/man-pages/man1/sort.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0042",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "What does the Bash builtin type -a show for a command name?",
+    "answers": [
+      "All matching definitions and executable paths",
+      "Only the first executable in PATH",
+      "The file's MIME type and size",
+      "Only exported shell functions"
+    ],
+    "explain": "type -a lists all locations or definitions, including aliases, builtins and executable matches.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
+    "code": "type -a printf",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0043",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "Why does this redirection leave errors on the terminal?",
+    "answers": [
+      "stderr is duplicated before stdout is redirected",
+      "The shell ignores stderr when a file is named",
+      "The output file receives both streams regardless of order",
+      "The command opens the file only after it exits"
+    ],
+    "explain": "Bash applies redirections left to right; stderr duplicates the original stdout before stdout changes.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+    "code": "tool 2>&1 >out.log",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0044",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "What is printed, assuming Bash and no aliases?",
+    "answers": [
+      "outer",
+      "inner",
+      "An empty line",
+      "Both values on separate lines"
+    ],
+    "explain": "Parentheses execute in a subshell, so the assignment does not persist in the parent.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
+    "code": "x=outer; (x=inner); printf '%s\\n' \"$x\"",
+    "reviewed": false
+  },
+  {
+    "id": "cli-0045",
+    "category": "linux-cli",
+    "difficulty": 3,
+    "q": "What does this Bash expansion print?",
+    "answers": [
+      "config.yml",
+      "/srv/app",
+      "/srv/app/config",
+      "/config.yml"
+    ],
+    "explain": "## removes the longest matching prefix; */ matches through the last slash.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
+    "code": "path=/srv/app/config.yml\nprintf '%s\\n' \"${path##*/}\"",
+    "reviewed": false
+  }
+]

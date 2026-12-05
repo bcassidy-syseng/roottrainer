@@ -1,0 +1,302 @@
+[
+  {
+    "id": "ans-0026",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is the purpose of the -i option in ansible-playbook?",
+    "answers": [
+      "Choose an inventory source",
+      "Choose a role directory",
+      "Set the remote shell",
+      "Ignore unreachable hosts"
+    ],
+    "explain": "-i supplies one or more inventory sources for the execution.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0027",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which option limits a playbook run to a named host or group?",
+    "answers": [
+      "--limit",
+      "--tags",
+      "--forks",
+      "--start-at-task"
+    ],
+    "explain": "--limit intersects the play's host selection with the supplied pattern.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0028",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does inventory_hostname represent?",
+    "answers": [
+      "The current host's inventory name",
+      "The controller's DNS name",
+      "The remote kernel hostname fact",
+      "The username used for SSH"
+    ],
+    "explain": "inventory_hostname is a special variable holding the inventory identifier, even when facts are disabled.",
+    "source": "https://docs.ansible.com/ansible/latest/reference_appendices/special_variables.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0029",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module checks whether a remote file exists and returns metadata?",
+    "answers": [
+      "ansible.builtin.stat",
+      "ansible.builtin.find",
+      "ansible.builtin.copy",
+      "ansible.builtin.fetch"
+    ],
+    "explain": "stat gathers metadata for one path, including whether it exists.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/stat_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0030",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which inventory group implicitly includes all hosts?",
+    "answers": [
+      "all",
+      "ungrouped",
+      "localhost",
+      "managed"
+    ],
+    "explain": "Ansible creates all for every host and ungrouped for hosts without another group.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0031",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module copies a file from a managed host back to the controller?",
+    "answers": [
+      "ansible.builtin.fetch",
+      "ansible.builtin.copy",
+      "ansible.builtin.get_url",
+      "ansible.builtin.template"
+    ],
+    "explain": "fetch retrieves a remote file into the controller filesystem.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/fetch_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0032",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which command displays changed Ansible configuration settings?",
+    "answers": [
+      "ansible-config dump --only-changed",
+      "ansible-inventory --list",
+      "ansible-doc -l",
+      "ansible-galaxy collection list"
+    ],
+    "explain": "ansible-config dump reports effective configuration; --only-changed filters defaults.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-config.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0033",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module is specifically intended to manage mount points and fstab entries?",
+    "answers": [
+      "ansible.posix.mount",
+      "ansible.builtin.file",
+      "ansible.builtin.stat",
+      "ansible.builtin.setup"
+    ],
+    "explain": "The ansible.posix collection's mount module manages active mounts and persistent mount entries.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/posix/mount_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0034",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What does ansible_user specify in SSH inventory variables?",
+    "answers": [
+      "The login account used for the connection",
+      "The owner of every deployed file",
+      "The local account running ansible-playbook",
+      "The user selected after privilege escalation"
+    ],
+    "explain": "ansible_user selects the connection account; become_user selects the escalation target.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0035",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Which module can bootstrap Python on a managed Linux node without using Python itself?",
+    "answers": [
+      "ansible.builtin.raw",
+      "ansible.builtin.command",
+      "ansible.builtin.shell",
+      "ansible.builtin.package"
+    ],
+    "explain": "raw passes a command through the connection without the usual Python module subsystem.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/raw_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0036",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What does state: latest ask the package module to do?",
+    "answers": [
+      "Install or update to the latest available version",
+      "Install the version used in the previous run",
+      "Remove old versions without installing a package",
+      "Only report the currently installed version"
+    ],
+    "explain": "The package module delegates to the host package manager; latest requests its latest available version.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/package_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0037",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "How can you see the resolved inventory variables for host web1?",
+    "answers": [
+      "ansible-inventory --host web1",
+      "ansible-doc web1",
+      "ansible-config view web1",
+      "ansible-playbook --list-tasks web1"
+    ],
+    "explain": "--host emits the inventory information for the given host.",
+    "source": "https://docs.ansible.com/ansible/latest/cli/ansible-inventory.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0038",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What is the effect of ansible_connection: local on an inventory host?",
+    "answers": [
+      "Tasks use the controller's local execution environment",
+      "Tasks open SSH to the inventory hostname",
+      "Tasks run through the host's default container",
+      "Tasks are always delegated to every other host"
+    ],
+    "explain": "The local connection plugin executes on the controller rather than via SSH.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/local_connection.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0039",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Which module downloads an HTTP resource directly to a managed node's filesystem?",
+    "answers": [
+      "ansible.builtin.get_url",
+      "ansible.builtin.fetch",
+      "ansible.builtin.slurp",
+      "ansible.builtin.debug"
+    ],
+    "explain": "get_url downloads to the target host, which therefore needs access to the URL.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/get_url_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0040",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "What does the slurp module normally return for a remote file?",
+    "answers": [
+      "Its base64-encoded contents in a result variable",
+      "A controller-side file path only",
+      "An SSH file descriptor",
+      "Its checksum without the contents"
+    ],
+    "explain": "slurp reads the remote file into a result containing base64 content; it does not create a local file.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/slurp_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0041",
+    "category": "ansible-core",
+    "difficulty": 2,
+    "q": "Which setting instructs Ansible to use a specific Python executable on a Linux managed node?",
+    "answers": [
+      "ansible_python_interpreter",
+      "ansible_shell_executable",
+      "ansible_playbook_python",
+      "ansible_connection"
+    ],
+    "explain": "The interpreter variable overrides automatic Python interpreter discovery for module execution.",
+    "source": "https://docs.ansible.com/ansible/latest/reference_appendices/interpreter_discovery.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0042",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "What does ansible_playbook_python identify?",
+    "answers": [
+      "The Python interpreter running Ansible on the controller",
+      "The Python interpreter discovered on each managed node",
+      "The interpreter used by the remote login shell",
+      "The executable of the current managed service"
+    ],
+    "explain": "This magic variable identifies the controller-side Python executable, not a target interpreter.",
+    "source": "https://docs.ansible.com/ansible/latest/reference_appendices/special_variables.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0043",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "What is the usual effect when a host belongs to a child group and the parent and child both set the same inventory variable?",
+    "answers": [
+      "The child group's value wins",
+      "The parent group's value wins",
+      "Both values are always concatenated",
+      "Ansible rejects the inventory as invalid"
+    ],
+    "explain": "Inventory variables are flattened to hosts; child groups have higher precedence than their parents.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0044",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "What does meta: clear_host_errors allow after an unreachable host has been removed from the active set?",
+    "answers": [
+      "It clears failed host state so subsequent plays may target it",
+      "It retries the exact failed task immediately",
+      "It resets SSH keys and known_hosts",
+      "It rolls back every change on that host"
+    ],
+    "explain": "clear_host_errors clears host failure state for subsequent plays; it does not retry the current task.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/meta_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "ans-0045",
+    "category": "ansible-core",
+    "difficulty": 3,
+    "q": "In an INI inventory, why can web1 with port=8080 on a host line differ from port=8080 under a :vars section?",
+    "answers": [
+      "Host-line values are interpreted as Python literals; :vars values are strings",
+      "Both are always integers regardless of placement",
+      "The :vars value is interpreted as a Python tuple",
+      "Host-line variables are only available in check mode"
+    ],
+    "explain": "INI inventory parses inline host values as literals, whereas group :vars values are interpreted as strings.",
+    "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
+    "reviewed": false
+  }
+]
