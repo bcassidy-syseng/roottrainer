@@ -41,13 +41,13 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
           nav:[...document.querySelectorAll('.bottomnav a')].map(a=>({left:rect(a).left,right:rect(a).right,w:rect(a).width}))
         };
       });
-      expect(layout.groups.map(g=>g.length)).toEqual([6,4,2]);
+      expect(layout.groups.map(g=>g.length)).toEqual([7,4,2]);
       const tiles=layout.groups.flat();
       const near = (values) => expect(Math.max(...values)-Math.min(...values)).toBeLessThanOrEqual(1);
       near(tiles.map(t=>t.w));
       near(tiles.map(t=>t.h));
       for (const slot of ['icon','title','status','seen']) near(tiles.map(t=>t[slot].y));
-      for (const group of layout.groups) for (let i=0;i<group.length;i+=2) {
+      for (const group of layout.groups) for (let i=0;i+1<group.length;i+=2) {
         expect(Math.abs(group[i].y-group[i+1].y)).toBeLessThanOrEqual(1);
         expect(group[i+1].x).toBeGreaterThan(group[i].x);
       }
@@ -58,6 +58,14 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
     }
   }
   await assertTopicLayout('fresh');
+  const topicOrder = await page.locator('.topics').first().locator('[data-topic]').evaluateAll(els=>els.map(el=>el.dataset.topic));
+  expect(topicOrder.slice(0,3)).toEqual(['mixed','linux-cli','itil']);
+  const mixedTile = await page.locator('[data-topic=mixed]').boundingBox();
+  const itilTile = await page.locator('[data-topic=itil]').boundingBox();
+  expect(Math.abs(mixedTile.x-itilTile.x)).toBeLessThanOrEqual(1);
+  expect(itilTile.y).toBeGreaterThan(mixedTile.y);
+  await expect(page.locator('[data-topic=itil]')).toBeDisabled();
+  await expect(page.locator('[data-topic=itil]')).toContainText('Coming soon');
   await expect(page.locator('[data-topic=boot-recovery] .face svg')).toBeVisible();
   await expect(page.locator('[data-topic=ssh-troubleshooting] .seen')).toContainText(/^0\/\d+ seen$/);
   // Exercise a long prestige label and a crest next to ordinary/unplayed tiles.
