@@ -6,7 +6,10 @@ import {SIX} from '../src/achievements.js';
 import {seeded} from './helpers/seeded.js';
 const sections=['ssh-troubleshooting','log-collection','boot-recovery','network-troubleshooting'];
 test('Ubuntu curriculum and troubleshooting sections are fully registered',()=>{
- for(const q of Object.values(POOL.byId)) assert.equal(q.platform,'Ubuntu 24.04 LTS baseline',q.id);
+ for(const q of Object.values(POOL.byId)) {
+  if(q.category==='itil') assert.equal(q.platform,'ITIL 4',q.id);
+  else assert.equal(q.platform,'Ubuntu 24.04 LTS baseline',q.id);
+ }
  for(const id of sections){
   const category=CATEGORIES.find(c=>c.id===id);
   assert.ok(category?.troubleshooting);

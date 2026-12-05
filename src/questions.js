@@ -21,7 +21,7 @@ import network_troubleshooting from '../questions/curated/network-troubleshootin
 import itil from '../questions/curated/itil.json' with { type: 'json' };
 export const CATEGORIES = [
   { id: 'linux-cli', core: true, name: 'Linux Command Line', blurb: 'Shell, pipes, find, grep, sed, awk and the everyday tools' },
-  { id: 'itil', name: 'ITIL', comingSoon: true, blurb: 'Service management, incident and problem management, change enablement and continual improvement' },
+  { id: 'itil', name: 'ITIL', blurb: 'ITIL 4: service value, guiding principles, four dimensions, incidents and problems' },
   { id: 'linux-admin', core: true, name: 'Linux Administration', blurb: 'Permissions, users, systemd, storage, networking and packages' },
   { id: 'ansible-core', core: true, name: 'Ansible Fundamentals', blurb: 'Inventory, modules, ad-hoc commands, facts and configuration' },
   { id: 'ansible-playbooks', core: true, name: 'Ansible Playbooks & Roles', blurb: 'Variables, handlers, loops, templates, roles and Vault' },
