@@ -10,6 +10,10 @@ const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: red
 
 /** Each topic's badge: an emoji and a colour. */
 const LOOK = {
+  'ssh-troubleshooting': ['🔑', '#75b6ed'],
+  'log-collection': ['📑', '#8fd46f'],
+  'boot-recovery': ['⏻', '#e1b86d'],
+  'network-troubleshooting': ['🔌', '#bca1e8'],
   mixed: ['🎲', '#5fc79a'], daily: ['☀️', '#dcb462'], practice: ['🎯', '#5fc79a'],
   'networking-dns': ['🌐','#75b6ed'], 'incident-response': ['🚨','#e1b86d'], 'spot-the-bug': ['🐛','#bca1e8'],
   'linux-cli': ['⌨️', '#7fb0d8'], 'linux-admin': ['🖥️', '#e0c35a'], 'ansible-core': ['🛰️', '#e08a8a'], 'ansible-playbooks': ['📋', '#8fd46f'],
@@ -124,7 +128,7 @@ async function home() {
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
     dailyCard(me) + duelCard(me) +
     (me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
-    '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' + prestigeReadyHtml() +
+    '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     prestigeCollectionLink(me.prestige) + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
@@ -160,6 +164,10 @@ const prestigeName = rank => rank > 10 ? 'Hall of Fame' : PRESTIGE_NAMES[rank] |
 // metal climbs in order (bronze, silver, gold, enamelled gold, platinum-gold), so a higher rank never looks cheaper.
 // Ranks above 11 share the Hall of Fame crest and keep their own number on the badge.
 const PRESTIGE_MOTIFS = {
+  "ssh-troubleshooting": {"color":"#75b6ed","label":"SSH Troubleshooting","art":"<circle cx=\"39\" cy=\"39\" r=\"11\"/><path d=\"M47 47 70 70M60 60l8-8M66 66l7-7\"/>"},
+  "log-collection": {"color":"#8fd46f","label":"Log Collection & Analysis","art":"<rect x=\"30\" y=\"25\" width=\"40\" height=\"49\" rx=\"4\"/><path d=\"M38 36H62M38 46H62M38 56H62M38 66H55\"/>"},
+  "boot-recovery": {"color":"#e1b86d","label":"Boot & Recovery","art":"<path d=\"M50 25V46M37 31A21 21 0 1 0 63 31\"/>"},
+  "network-troubleshooting": {"color":"#bca1e8","label":"Network Troubleshooting","art":"<rect x=\"39\" y=\"25\" width=\"22\" height=\"16\" rx=\"2\"/><rect x=\"24\" y=\"58\" width=\"22\" height=\"16\" rx=\"2\"/><rect x=\"54\" y=\"58\" width=\"22\" height=\"16\" rx=\"2\"/><path d=\"M50 41V50M35 58V50H65V58\"/>"},
   "linux-cli": { "color": "#a8cce1", "label": "Linux Command Line",
     "art": "<rect x=\"25\" y=\"30\" width=\"50\" height=\"38\" rx=\"4\"/><path d=\"M33 42 41 49 33 56M45 57H57\"/>" },
   "linux-admin": { "color": "#e4cb87", "label": "Linux Administration",

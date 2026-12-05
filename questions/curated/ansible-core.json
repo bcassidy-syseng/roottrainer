@@ -12,7 +12,8 @@
     ],
     "explain": "Ansible normally connects to Linux through SSH and executes modules using a remote Python interpreter; it does not require a persistent Ansible agent. The raw module can bootstrap Python on minimal hosts. Verify the connection and interpreter separately.",
     "source": "https://docs.ansible.com/ansible/latest/getting_started/index.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0002",
@@ -27,7 +28,8 @@
     ],
     "explain": "The default inventory path is /etc/ansible/hosts unless configuration or command-line options override it. Prefer a project-specific inventory and inspect ansible-inventory --graph before targeting hosts.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0003",
@@ -43,7 +45,8 @@
     ],
     "explain": "ansible.builtin.ping attempts the configured connection and executes a Python module returning pong. It is not an ICMP test. A host can respond to network ping but fail Ansible ping because of authentication or Python problems.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/ping_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0004",
@@ -58,7 +61,8 @@
     ],
     "explain": "ansible-doc reads documentation for the installed module version, including options and examples. Use the fully qualified name to avoid collection ambiguity; local docs are useful when online examples target a newer version.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-doc.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0005",
@@ -73,7 +77,8 @@
     ],
     "explain": "Idempotence means repeating an operation converges on the same desired state without unnecessary changes. Prefer state-aware modules and check the second run: changed tasks need investigation, rather than merely hiding their status.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/glossary.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0006",
@@ -88,7 +93,8 @@
     ],
     "explain": "-b enables privilege escalation with the configured become plugin (sudo is the usual default). -K asks for a become password but does not enable escalation by itself. Distinguish the SSH login account from the escalated account.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0007",
@@ -103,23 +109,25 @@
     ],
     "explain": "Group variables belong in group_vars/webservers.yml (or a directory named webservers), loaded from supported inventory/playbook locations. host_vars is for per-host overrides. Inspect the resolved inventory when values conflict.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#organizing-host-and-group-variables",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0008",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "Assuming default sudo escalation and a working httpd service, what does this command do?",
-    "code": "ansible webservers -m ansible.builtin.service -a \"name=httpd state=restarted\" -b",
+    "q": "On Ubuntu, assuming default sudo escalation and a working apache2 service, what does this command do?",
+    "code": "ansible webservers -m ansible.builtin.service -a \"name=apache2 state=restarted\" -b",
     "answers": [
-      "Restarts httpd, with sudo, on every host in the webservers group",
-      "Installs httpd on the webservers group",
-      "Shows whether httpd is running, without changing anything",
-      "Restarts httpd on the control node only"
+      "Restarts apache2, with sudo, on every host in the webservers group",
+      "Installs apache2 on the webservers group",
+      "Shows whether apache2 is running, without changing anything",
+      "Restarts apache2 on the control node only"
     ],
     "explain": "The host pattern selects webservers, -m chooses the module, -a supplies arguments and -b enables escalation. state=restarted restarts every selected service, even if already running; use a change-triggered handler for configuration rollouts.",
     "source": "https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0009",
@@ -134,7 +142,8 @@
     ],
     "explain": "file with state: absent removes the specified file, symbolic link or directory tree; an already absent path is normally unchanged. Validate the target variable and test with --check before deleting managed content.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0010",
@@ -149,7 +158,8 @@
     ],
     "explain": "command runs an executable directly, without interpreting shell pipelines or redirections. shell invokes a shell for those operators. Prefer command with argv when possible; ansible-core 2.16+ can expand argument variables itself, which is not shell parsing.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0011",
@@ -165,7 +175,8 @@
     ],
     "explain": ":children lists child groups, so prod contains the hosts in webservers and dbservers. A host can belong to multiple groups. Inspect --graph and resolved variables before running a task against a parent group.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0012",
@@ -180,7 +191,8 @@
     ],
     "explain": "setup gathers facts about the managed host, typically automatically at the start of a play. gather_facts: false skips that automatic step. Explicitly gather only needed facts when the cost of probing large inventories matters.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/setup_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0013",
@@ -195,7 +207,8 @@
     ],
     "explain": "Ansible selects the first eligible configuration file, rather than merging files: ANSIBLE_CONFIG, current directory, home directory, then /etc/ansible. A world-writable current directory is excluded. Check ansible --version for the active config path.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/config.html#the-configuration-file",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0014",
@@ -210,7 +223,8 @@
     ],
     "explain": "--graph displays group membership and hierarchy. --host web1 shows that inventory host's variables; --list-hosts previews a command's selected targets. Use these checks before any broad change.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0015",
@@ -226,7 +240,8 @@
     ],
     "explain": "The exclamation point excludes staging members from webservers. & intersects groups and : or comma combines them. Quote patterns in the shell so metacharacters are passed to Ansible rather than interpreted first.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_patterns.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0016",
@@ -241,7 +256,8 @@
     ],
     "explain": "--check requests a simulation for modules supporting it; unsupported tasks may be skipped and explicit check_mode: false can still execute changes. Treat it as a useful preview, not a guarantee. Use a test inventory before production.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0017",
@@ -256,7 +272,8 @@
     ],
     "explain": "--diff reports before/after information for modules that implement it. Pair with --check when previewing configuration changes. Disable diff for secret-bearing tasks because diffs can reveal sensitive contents.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html#using-diff-mode",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0018",
@@ -271,7 +288,8 @@
     ],
     "explain": "ansible.builtin is the collection containing copy; the full name is namespace.collection.module. Using it makes dependencies explicit and reduces ambiguity when several collections provide similarly named modules.",
     "source": "https://docs.ansible.com/ansible/latest/collections_guide/collections_using_playbooks.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0019",
@@ -286,7 +304,8 @@
     ],
     "explain": "ansible-galaxy collection install community.general installs a collection into configured collection paths. Record the required version in requirements.yml for repeatable installs; ansible-core alone does not include every community module.",
     "source": "https://docs.ansible.com/ansible/latest/collections_guide/collections_installing.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0020",
@@ -302,7 +321,8 @@
     ],
     "explain": "inventory_hostname is the logical name web1, while ansible_host supplies the connection destination. Keep stable inventory identities even if addresses change; check both when diagnosing connection failures.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#connecting-to-hosts-behavioral-inventory-parameters",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0021",
@@ -317,7 +337,8 @@
     ],
     "explain": "The default forks setting is five workers, adjustable with -f or configuration. More forks can increase concurrency and load; serial and throttle may impose lower limits. Measure controller and target capacity before raising it.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0022",
@@ -333,7 +354,8 @@
     ],
     "explain": "creates checks whether the marker path already exists and skips the command if it does. The script must create the marker only after successful work; a stale marker can hide a partial install. Prefer a state-aware module when available.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0023",
@@ -348,7 +370,8 @@
     ],
     "explain": "template renders Jinja expressions on the controller before transferring the result; ordinary copy transfers file content unchanged. Both can manage owner and mode. Use template validation for generated configuration.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0024",
@@ -363,7 +386,8 @@
     ],
     "explain": "Ansible avoids automatically loading ansible.cfg from a world-writable current directory because another user could supply malicious configuration. Fix directory permissions rather than blindly forcing a file with ANSIBLE_CONFIG.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/config.html#avoiding-security-risks-with-ansible-cfg-in-the-current-directory",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0025",
@@ -378,7 +402,8 @@
     ],
     "explain": "The & operator selects hosts present in both groups. In contrast, webservers:staging is their union. Pass a quoted pattern and use --list-hosts to verify the intersection before executing changes.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_patterns.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0026",
@@ -393,7 +418,8 @@
     ],
     "explain": "-i selects the inventory source for a run, not the playbook or a role. Use an explicit environment inventory for reproducibility; inspect it before running a deployment.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0027",
@@ -408,7 +434,8 @@
     ],
     "explain": "--limit narrows the host pattern already selected by the play; it does not add hosts outside that pattern. Combine it with --list-hosts when starting a rollout with a canary host.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0028",
@@ -423,7 +450,8 @@
     ],
     "explain": "inventory_hostname is the inventory identifier, available even without gathered facts. It may differ from ansible_host and the operating system hostname. Use it for stable host-specific keys in automation.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/special_variables.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0029",
@@ -438,7 +466,8 @@
     ],
     "explain": "stat returns metadata such as stat.exists, mode and owner for a remote path without modifying it. Register the result and test stat.exists before reading fields that may not be present for missing files.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/stat_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0030",
@@ -453,7 +482,8 @@
     ],
     "explain": "all implicitly includes every inventory host; ungrouped contains hosts with no other group besides all. Use a narrower group or --limit when testing tasks that should not touch the whole inventory.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0031",
@@ -468,7 +498,8 @@
     ],
     "explain": "fetch transfers a remote file back to the controller. Its default destination layout keeps per-host paths separate, preventing collisions; copy normally transfers in the opposite direction. Avoid collecting secret-bearing files unnecessarily.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/fetch_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0032",
@@ -483,7 +514,8 @@
     ],
     "explain": "ansible-config dump --only-changed shows effective settings differing from defaults. It helps diagnose unexpected inventory paths or forks, but does not replace inspecting per-host variables with ansible-inventory.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-config.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0033",
@@ -498,7 +530,8 @@
     ],
     "explain": "ansible.posix.mount manages mount state and fstab entries; it is a collection module, not part of ansible-core. Choose the desired state carefully: present records configuration while mounted also mounts it. Verify source devices first.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0034",
@@ -513,7 +546,8 @@
     ],
     "explain": "ansible_user selects the connection login identity. become_user selects the account after escalation, and become must be enabled. Check which credential failed before changing SSH or sudo configuration.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0035",
@@ -528,7 +562,8 @@
     ],
     "explain": "raw sends a command through the connection without requiring the normal Python module subsystem. It can bootstrap Python before ordinary modules run. Disable automatic fact gathering for a bootstrap play and avoid needless raw commands afterward.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/raw_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0036",
@@ -543,7 +578,8 @@
     ],
     "explain": "state: latest asks the package manager to install or upgrade to its latest available package version. It can change behavior between runs; pin versions when repeatability matters and review updates before rolling them out.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/package_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0037",
@@ -558,7 +594,8 @@
     ],
     "explain": "ansible-inventory --host web1 shows resolved inventory variables for that name. It does not include every runtime variable introduced later by roles, facts or tasks; use it to narrow inventory precedence problems.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0038",
@@ -573,7 +610,8 @@
     ],
     "explain": "The local connection runs tasks in the controller environment, not over SSH. A local host entry does not automatically turn a play into a single execution. Verify the target before running filesystem changes.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/local_connection.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0039",
@@ -588,7 +626,8 @@
     ],
     "explain": "get_url downloads a resource from the managed node's network environment. Check DNS, proxy, TLS trust and reachability from that host; use a checksum when the expected artifact is known.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/get_url_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0040",
@@ -603,7 +642,8 @@
     ],
     "explain": "slurp returns file contents as base64 in a result; decode with b64decode if needed. It holds the data in memory and can be expensive for large files. fetch is often a better choice for copying a large file.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/slurp_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0041",
@@ -618,7 +658,8 @@
     ],
     "explain": "ansible_python_interpreter specifies the managed host's interpreter, overriding automatic discovery. Confirm the path exists on that host; the controller's Python version is a separate concern.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/interpreter_discovery.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0042",
@@ -633,7 +674,8 @@
     ],
     "explain": "ansible_playbook_python identifies the interpreter running Ansible on the controller. It is useful for local delegated Python tasks; ansible_python_interpreter instead selects a managed node's module interpreter.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/special_variables.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0043",
@@ -648,7 +690,8 @@
     ],
     "explain": "For inventory group variables, child groups override their parents before values are flattened to hosts. Other higher-precedence sources can still override both. Inspect the resolved host inventory rather than relying on group membership alone.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0044",
@@ -663,7 +706,8 @@
     ],
     "explain": "meta: clear_host_errors clears failure state so affected hosts may be targeted in subsequent plays. It does not rerun the failed task or repair connectivity. Diagnose the original error before attempting another play.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/meta_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ans-0045",
@@ -678,6 +722,7 @@
     ],
     "explain": "INI host-line assignments can be parsed as Python literals, while :vars values are strings. Explicitly convert values before numeric comparisons, or prefer YAML inventory with clear types to avoid subtle condition failures.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

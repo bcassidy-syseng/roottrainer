@@ -13,7 +13,8 @@
     "explain": "Verbose output separates DNS, TCP, host-key negotiation and authentication. Locate the failing stage before changing settings.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0002",
@@ -29,7 +30,8 @@
     "explain": "The client initiates connections; openssh-server supplies sshd and systemd units. Check installed packages before reinstalling.",
     "source": "https://ubuntu.com/server/docs/openssh-server/",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0003",
@@ -45,7 +47,8 @@
     "explain": "The socket can start the daemon on demand. An inactive service alone does not establish an outage; inspect the socket and listener.",
     "source": "https://documentation.ubuntu.com/release-notes/24.04/",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0004",
@@ -62,7 +65,8 @@
     "source": "https://ubuntu.com/server/docs/openssh-server/",
     "code": "ops@192.0.2.10: Permission denied (publickey).",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0005",
@@ -78,7 +82,8 @@
     "explain": "sshd -t checks configuration and host key sanity. Keep a working session or console and test a new login before closing it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0006",
@@ -94,7 +99,8 @@
     "explain": "known_hosts authenticates servers; authorized_keys on the server authenticates users. Verify unexpected key changes through a trusted channel.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0007",
@@ -110,7 +116,8 @@
     "explain": "The local socket listing shows bind addresses and ports, not whether external firewalls permit traffic.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0008",
@@ -126,7 +133,8 @@
     "explain": "A legitimate rebuild and interception can produce the same warning. Compare trusted fingerprints before updating the specific entry.",
     "source": "https://ubuntu.com/server/docs/openssh-server/",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0009",
@@ -142,7 +150,8 @@
     "explain": "IdentitiesOnly restricts offered identities to configured ones, including the selected key. This helps when agent keys exhaust authentication attempts.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0010",
@@ -158,7 +167,8 @@
     "explain": "StrictModes checks relevant ownership and permissions. Inspect the complete path before making narrow fixes rather than granting broad access.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0011",
@@ -174,7 +184,8 @@
     "explain": "ssh -G evaluates Host and Match configuration; inspect hostname, port, user and identityfile to catch unexpected overrides.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0012",
@@ -190,7 +201,8 @@
     "explain": "Unit and boot filters scope server-side evidence. Inspect ssh.socket too when investigating activation failures.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0013",
@@ -206,7 +218,8 @@
     "explain": "The working subnet proves some end-to-end reachability. Compare source-specific routing and filtering; timeout alone does not identify the failing device.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0014",
@@ -222,7 +235,8 @@
     "explain": "-T reports effective server configuration; -C supplies connection parameters for Match. Syntax validity alone does not establish which policy applies.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0015",
@@ -238,7 +252,8 @@
     "explain": "Noble uses a generator for SSH listening settings. Check socket drop-ins and ss output; plan any daemon-reload and socket restart with console access.",
     "source": "https://documentation.ubuntu.com/release-notes/24.04/",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0016",
@@ -254,7 +269,8 @@
     "explain": "Invalid user points to account lookup, not proof of a wrong key. Check the identity before changing authorization.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0017",
@@ -270,7 +286,8 @@
     "explain": "Agent keys may consume attempts before the intended key. Constrain the client before weakening authentication policy.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "ssh-troubleshooting-0018",
@@ -286,6 +303,7 @@
     "explain": "BatchMode disables interactive password and host-key confirmation prompts. Provision verified host trust and a suitable identity separately.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

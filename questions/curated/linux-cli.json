@@ -12,7 +12,8 @@
     ],
     "explain": "pwd shows the current working directory; relative paths are resolved from there. Before copying or deleting files, use pwd to verify you are in the intended location. In Bash, pwd -P resolves symbolic links.",
     "source": "https://man7.org/linux/man-pages/man1/pwd.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0002",
@@ -28,7 +29,8 @@
     ],
     "explain": "2>&1 duplicates descriptor 1 onto descriptor 2 after the pipeline connects stdout to tee. Both streams reach the terminal and log. The order matters: compare tool >out 2>&1 with tool 2>&1 >out.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Redirections",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0003",
@@ -44,7 +46,8 @@
     ],
     "explain": ">> opens the file for append, creating it when absent; > truncates an existing file. Use append for a running history, replacement for a fresh report, and remember neither operator adds a newline on its own.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Appending-Redirected-Output",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0004",
@@ -58,8 +61,9 @@
       "-c"
     ],
     "explain": "grep -v inverts selection: it prints nonmatching lines. For example, grep -v '^#' config removes comment lines from the displayed output without modifying the file. -c counts selected lines rather than printing them.",
-    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0005",
@@ -74,7 +78,8 @@
     ],
     "explain": "ls -a includes names starting with a dot, including the special entries '.' and '..'. Use ls -A for hidden entries without those two names. This is useful when checking configuration files such as .bashrc.",
     "source": "https://man7.org/linux/man-pages/man1/ls.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0006",
@@ -89,8 +94,9 @@
       "Fixes broken line endings in the file"
     ],
     "explain": "tail -f follows an open file and prints appended lines; Ctrl+C stops it. For logs that are rotated by renaming and recreating the file, GNU tail -F follows the name and retries opening it.",
-    "source": "https://man7.org/linux/man-pages/man1/tail.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0007",
@@ -105,7 +111,8 @@
     ],
     "explain": "$? is the most recent foreground pipeline's status. Zero conventionally indicates success, but a nonzero status can be a legitimate result (grep returns 1 for no match). Save it immediately before running another command.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0008",
@@ -121,7 +128,8 @@
     ],
     "explain": "&& evaluates the right side only if the left succeeds. That prevents cd from running after mkdir fails. Use || for a fallback on nonzero status; a semicolon runs the next command regardless.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Lists",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0009",
@@ -136,7 +144,8 @@
     ],
     "explain": "du -sh summarizes allocated space for each expanded argument; * normally excludes hidden names. df -h instead measures space for whole filesystems, so open deleted files and filesystem overhead can explain differences.",
     "source": "https://man7.org/linux/man-pages/man1/du.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0010",
@@ -151,8 +160,9 @@
       ".log paths created at least seven days ago"
     ],
     "explain": "GNU find rounds modification age down to whole 24-hour periods; -mtime +7 therefore means at least eight full days. Preview matching paths first if using the result for cleanup. -atime measures access time.",
-    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/find.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0011",
@@ -168,7 +178,8 @@
     ],
     "explain": "sed s/foo/bar/g replaces every matching occurrence on each line; -i writes the result back. Preview without -i before editing a configuration file, or use GNU sed -i.bak to retain a backup.",
     "source": "https://www.gnu.org/software/sed/manual/sed.html#The-_0022s_0022-Command",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0012",
@@ -184,7 +195,8 @@
     ],
     "explain": "sed processes each input line separately. Without g, substitution changes only its first match on that line, not just the first match in the entire file. Test on a short sample before editing in place.",
     "source": "https://www.gnu.org/software/sed/manual/sed.html#The-_0022s_0022-Command",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0013",
@@ -200,7 +212,8 @@
     ],
     "explain": "awk -F: splits records at colons and $1 refers to the first field. This is why the command displays local passwd-file usernames; getent passwd is better when accounts may come from other identity sources.",
     "source": "https://www.gnu.org/software/gawk/manual/gawk.html#Field-Separators",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0014",
@@ -216,7 +229,8 @@
     ],
     "explain": "cut -d, -f2 selects the second delimiter-separated field. It does not implement CSV quoting, so a comma inside a quoted field still splits it. Use a CSV-aware parser for real CSV files.",
     "source": "https://man7.org/linux/man-pages/man1/cut.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0015",
@@ -232,7 +246,8 @@
     ],
     "explain": "uniq only combines adjacent identical lines; sort puts matching values together first. sort access.log | uniq -c counts exact duplicate lines; extract the field you want before sorting if you need counts per IP or status.",
     "source": "https://man7.org/linux/man-pages/man1/uniq.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0016",
@@ -248,7 +263,8 @@
     ],
     "explain": "tar -c creates, -z compresses with gzip, and -f names the archive. Use tar -tzf backup.tar.gz to inspect contents before restoring. Absolute input paths are normally stored without the leading slash by GNU tar.",
     "source": "https://www.gnu.org/software/tar/manual/tar.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0017",
@@ -263,7 +279,8 @@
     ],
     "explain": "ln -s TARGET LINK_NAME creates a symbolic reference, not a copy. A relative target is resolved from the link's containing directory, which matters when moving deployment links. Without -s, ln creates a hard link.",
     "source": "https://man7.org/linux/man-pages/man1/ln.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0018",
@@ -277,8 +294,9 @@
       "-h"
     ],
     "explain": "grep -o emits only the matched portion, making it useful before counting or sorting extracted values. -w restricts matches to whole words; -x requires the whole line to match.",
-    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0019",
@@ -293,8 +311,9 @@
       "Files under src/ that don't contain TODO"
     ],
     "explain": "-r searches directories recursively and -l stops output at the filename level. This is useful for finding which configuration files mention a setting before inspecting their contents; -L instead lists files without a match.",
-    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0020",
@@ -309,7 +328,8 @@
     ],
     "explain": "With Bash history expansion enabled, !! substitutes the previous command text before execution. Review what will run, especially before adding sudo; history expansion is normally disabled in noninteractive scripts.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Event-Designators",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0021",
@@ -325,7 +345,8 @@
     ],
     "explain": "pipefail returns the rightmost nonzero pipeline status, or zero if every command succeeds. This prevents a successful downstream command from masking an upstream failure; use explicit status handling and note that set -e has exceptions.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0022",
@@ -341,7 +362,8 @@
     ],
     "explain": "Null delimiters preserve filenames containing spaces, tabs, newlines or quotes. Preview the paths before removing anything, and prefer find -exec ... {} + when it fits; GNU xargs -r avoids running a command on empty input.",
     "source": "https://man7.org/linux/man-pages/man1/xargs.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0023",
@@ -356,7 +378,8 @@
     ],
     "explain": "Quoted \"$@\" expands each positional argument as its own word, preserving embedded spaces and empty arguments. Quoted \"$*\" joins them into one word. Use \"$@\" when forwarding arguments to another command.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0024",
@@ -371,8 +394,9 @@
       "They're the same; + is just newer syntax"
     ],
     "explain": "With -exec ... {} +, find batches paths into as few invocations as practical; with \\; it invokes the command once for each match. Batching helps expensive process startup but does not imply parallel execution.",
-    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/find.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0025",
@@ -387,7 +411,8 @@
     ],
     "explain": "IFS= prevents whitespace trimming, and read -r preserves backslashes. Redirect the file into the loop to avoid pipeline subshell surprises. To also process a final unterminated line, use read -r line || [ -n \"$line\" ].",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Bash-Builtins",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0026",
@@ -402,7 +427,8 @@
     ],
     "explain": "command -v tells you how the current shell resolves a name, including aliases and builtins. For an external executable found through PATH, it reports its pathname. Use type -a to investigate shadowed commands.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0027",
@@ -416,8 +442,9 @@
       "-f"
     ],
     "explain": "sort -n compares numeric values instead of strings: 2 precedes 10 numerically. Add -r for descending order; -h handles human-readable suffixes such as K and M in GNU sort.",
-    "source": "https://man7.org/linux/man-pages/man1/sort.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/sort.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0028",
@@ -431,8 +458,9 @@
       "cut -c 1-5 report.log"
     ],
     "explain": "head -n 5 selects the first five lines; tail -n 5 selects the last five. Inspect a sample of a large file before choosing a delimiter or building a pipeline.",
-    "source": "https://man7.org/linux/man-pages/man1/head.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/head.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0029",
@@ -446,8 +474,9 @@
       "All nonempty records"
     ],
     "explain": "wc -l counts newline characters, not logical records; a final line without a newline is not counted. When counting application records, check whether the input format guarantees a newline terminator.",
-    "source": "https://man7.org/linux/man-pages/man1/wc.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0030",
@@ -461,9 +490,10 @@
       "The source file"
     ],
     "explain": "With an existing destination directory, cp copies app.conf into that directory under its original name. Check destination existence and permissions first; an ordinary destination filename may be replaced.",
-    "source": "https://man7.org/linux/man-pages/man1/cp.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
     "code": "cp app.conf /etc/app/",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0031",
@@ -477,8 +507,9 @@
       "realpath --relative-to=. current"
     ],
     "explain": "readlink prints the target string stored in a symbolic link, which may be relative. readlink -f on GNU systems resolves the canonical path. Choose based on whether you need the link itself or its resolved destination.",
-    "source": "https://man7.org/linux/man-pages/man1/readlink.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/readlink.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0032",
@@ -494,7 +525,8 @@
     "explain": "Single quotes preserve literal characters, including $. Double quotes permit parameter expansion while protecting the result from word splitting. Use printf '%s\\n' \"$HOME\" when you actually want the variable's value.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Single-Quotes.html",
     "code": "printf '%s\\n' '$HOME'",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0033",
@@ -509,7 +541,8 @@
     ],
     "explain": "diff compares text lines and reports insertions, deletions and changes. Use diff -u for context useful in reviewing configuration changes; exit status 1 means differences, not an execution error.",
     "source": "https://man7.org/linux/man-pages/man1/diff.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0034",
@@ -523,8 +556,9 @@
       "stat -c %s config.ini"
     ],
     "explain": "GNU stat -c %a gives the octal permission bits; %u shows the owner UID, %i the inode, %s the size. Inspect actual metadata rather than inferring access from a filename or owner alone.",
-    "source": "https://man7.org/linux/man-pages/man1/stat.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0035",
@@ -538,9 +572,10 @@
       "127"
     ],
     "explain": "GNU timeout normally returns 124 when the time limit expires without --preserve-status; it can return 137 if KILL is involved. Distinguish a deadline from an application failure before deciding whether to retry.",
-    "source": "https://man7.org/linux/man-pages/man1/timeout.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/timeout.1.html",
     "code": "timeout 2 sleep 10",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0036",
@@ -554,8 +589,9 @@
       "-m 2"
     ],
     "explain": "grep -C 2 prints two lines of context on each side of matching lines. -B selects preceding lines and -A following lines. Context is useful when a stack trace spans multiple log records.",
-    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0037",
@@ -569,9 +605,10 @@
       "yml"
     ],
     "explain": "basename removes directory components, then removes the specified matching suffix: here config. It does not automatically remove arbitrary extensions. dirname is the complementary operation for the directory part.",
-    "source": "https://man7.org/linux/man-pages/man1/basename.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/basename.1.html",
     "code": "basename /srv/app/config.yml .yml",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0038",
@@ -585,8 +622,9 @@
       "sort -u a.txt b.txt"
     ],
     "explain": "comm compares sorted inputs using three columns: only first, only second, and both. -12 suppresses the first two. Sort both files using the same locale before comparison so the result is reliable.",
-    "source": "https://man7.org/linux/man-pages/man1/comm.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/comm.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0039",
@@ -602,7 +640,8 @@
     "explain": "${NAME:-guest} substitutes guest if NAME is unset or empty, without assigning it. ${NAME-guest} defaults only when unset; ${NAME:=guest} also assigns. Choose the behavior deliberately for configuration variables.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
     "code": "printf '%s\\n' \"${NAME:-guest}\"",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0040",
@@ -616,9 +655,10 @@
       "Its path and owning user"
     ],
     "explain": "GNU find -printf uses %p for the path and %T@ for modification time as seconds since the epoch. This is a read-only way to inspect freshness. Quote patterns so the shell does not expand them first.",
-    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/find.1.html",
     "code": "find . -type f -printf '%p %T@\\n'",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0041",
@@ -632,8 +672,9 @@
       "sort -u sizes.txt | tail -n 10"
     ],
     "explain": "sort -nr orders numbers from largest to smallest, then head limits the output to ten lines. If ranking human-readable disk sizes, GNU sort -h rather than -n understands unit suffixes.",
-    "source": "https://man7.org/linux/man-pages/man1/sort.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/sort.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0042",
@@ -649,7 +690,8 @@
     "explain": "type -a reports all shell definitions and executable matches, rather than just the one that wins. This helps when an alias, builtin or earlier PATH directory shadows the command you intended to run.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
     "code": "type -a printf",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0043",
@@ -665,7 +707,8 @@
     "explain": "Redirections apply left to right: stderr first duplicates the terminal-bound stdout, then stdout is redirected to out.log. Reverse the redirections to tool >out.log 2>&1 to send both streams to the file.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
     "code": "tool 2>&1 >out.log",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0044",
@@ -681,7 +724,8 @@
     "explain": "Parentheses execute in a subshell; changes to its shell variables cannot alter the parent. The final printf therefore prints outer. Use braces when you need grouping in the current shell.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
     "code": "x=outer; (x=inner); printf '%s\\n' \"$x\"",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "cli-0045",
@@ -697,6 +741,7 @@
     "explain": "${path##*/} removes the longest prefix matching */; it leaves config.yml. A single # removes the shortest match instead. This is useful for extracting the last path component without spawning a separate command.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
     "code": "path=/srv/app/config.yml\nprintf '%s\\n' \"${path##*/}\"",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

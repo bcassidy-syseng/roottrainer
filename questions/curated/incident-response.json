@@ -14,7 +14,8 @@
     "source": "https://man7.org/linux/man-pages/man1/df.1.html",
     "code": "$ df -h /var\nSize Used Avail Use%\n100G 31G 69G 31%\n$ df -i /var\nInodes IUsed IFree IUse%\n655360 655360 0 100%",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0002",
@@ -28,10 +29,11 @@
       "ss -lntp"
     ],
     "explain": "Start with journalctl -u demo.service, optionally adding -b or --since for the incident window. The exit status tells you that a process failed, not why. Preserve logs and status evidence before restarting or editing anything.",
-    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "code": "$ systemctl status demo.service\nActive: failed (Result: exit-code)",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0003",
@@ -45,10 +47,11 @@
       "ss hides listeners unless -a is given"
     ],
     "explain": "ss -lnt lists listening TCP sockets in the current network namespace. No :8080 listener appears, so investigate the service's startup or bind configuration there. This listing alone cannot establish remote firewall behavior.",
-    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
     "code": "$ ss -lnt\nState   Local Address:Port\nLISTEN  127.0.0.1:5432\nLISTEN  0.0.0.0:22",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0004",
@@ -65,7 +68,8 @@
     "source": "https://man7.org/linux/man-pages/man8/mke2fs.8.html",
     "code": "$ df -hT /srv\nFilesystem Type Size Used Avail Use% Mounted on\n/dev/sdb1 ext4 200G 190G 0 100% /srv",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0005",
@@ -79,10 +83,11 @@
       "Its listen backlog of 128 is full"
     ],
     "explain": "127.0.0.1 is loopback, so the listener accepts local traffic rather than direct remote connections. Decide whether local-only access is intentional (for example, behind a reverse proxy) before widening its bind address or firewall exposure.",
-    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
     "code": "$ ss -lnt\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:*",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0006",
@@ -99,7 +104,8 @@
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "host-a | FAILED! => rc=1\nhost-b | CHANGED",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0007",
@@ -113,9 +119,10 @@
       "systemctl list-units"
     ],
     "explain": "daemon-reload makes the systemd manager reread unit definitions. It does not restart the running process. Validate the changed definition, reload the manager, then decide whether an authorized service restart is needed.",
-    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0008",
@@ -132,7 +139,8 @@
     "source": "https://www.kernel.org/doc/html/latest/admin-guide/mm/concepts.html#oom-killer",
     "reviewed": true,
     "code": "$ systemctl status demo.service\n   Main PID: 4121 (code=killed, signal=KILL)\n$ journalctl -k -b | grep -i 'killed process'\nOut of memory: Killed process 4121 (demo) total-vm:8123456kB, anon-rss:3950112kB",
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0009",
@@ -149,7 +157,8 @@
     "source": "https://datatracker.ietf.org/doc/html/rfc9293#section-3.3.2",
     "code": "$ ss -tan state close-wait '( sport = :8080 )' | wc -l\n4127",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0010",
@@ -165,7 +174,8 @@
     "explain": "By default a later failure can prevent already-notified handlers from running on that host, leaving changed files unapplied. force_handlers can alter that behavior but is not automatically safe; validate config and design a recovery path.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0011",
@@ -182,7 +192,8 @@
     "source": "https://man7.org/linux/man-pages/man2/connect.2.html",
     "reviewed": true,
     "code": "[error] 2211#2211: *981 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.4.17, server: app.example.test, request: \"GET / HTTP/1.1\", upstream: \"http://127.0.0.1:8080/\"",
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0012",
@@ -198,7 +209,8 @@
     "explain": "A successful rescue lets Ansible continue after an ordinary block failure; the recap records a rescued event. That does not guarantee rollback or correct final state: verify the recovery tasks and resulting service health explicitly.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0013",
@@ -214,7 +226,8 @@
     "explain": "The timeout occurred during TCP connection establishment, before authentication. ssh -v helps locate the stage; check the destination address, route, port and listener. Authentication changes will not fix a connection that never establishes.",
     "source": "https://man.openbsd.org/ssh",
     "code": "$ ssh app.example.test\nssh: connect to host app.example.test port 22: Connection timed out",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0014",
@@ -228,9 +241,10 @@
       "The disk is using a different sector size"
     ],
     "explain": "The ro mount option and EROFS error indicate a read-only mount, not simply a mode-bit problem. Inspect kernel filesystem messages and mount policy; do not force a read-write remount until you know why it became read-only.",
-    "source": "https://man7.org/linux/man-pages/man8/mount.8.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
     "code": "$ findmnt -no OPTIONS /data\nro,relatime\n$ touch /data/probe\ntouch: cannot touch '/data/probe': Read-only file system",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0015",
@@ -244,9 +258,10 @@
       "ip route show"
     ],
     "explain": "systemctl list-timers --all shows timer scheduling and last/next activation. If the timer fired, inspect journalctl -u demo.service for the triggered job; timer activation does not prove that the job completed successfully.",
-    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "code": "Expected: demo.timer triggers hourly\nObserved: no new hourly output",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0016",
@@ -262,7 +277,8 @@
     "explain": "The configured resolver reported NXDOMAIN for this query. That does not prove every authoritative server agrees or the cache is fresh. Compare the intended resolver and authoritative response before modifying DNS or restarting the application.",
     "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.1",
     "code": "$ dig app.example.test\n;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 42",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0017",
@@ -276,9 +292,10 @@
       "rm /srv/app/config.ini"
     ],
     "explain": "namei -l shows ownership and permissions of each path component. Check search permission on directories, then file access, ACLs and security policy. Avoid recursively granting broad permissions just to make one error disappear.",
-    "source": "https://man7.org/linux/man-pages/man1/namei.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/namei.1.html",
     "code": "$ sudo -u app test -r /srv/app/config.ini\n$ echo $?\n1",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0018",
@@ -292,9 +309,10 @@
       "systemctl status shows loaded"
     ],
     "explain": "disabled describes normal enablement, not runtime state; an active service may have been started manually or by another unit. It could still be activated by dependencies after reboot. Review the intended boot dependencies before enabling it.",
-    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "code": "$ systemctl is-active demo.service\nactive\n$ systemctl is-enabled demo.service\ndisabled",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0019",
@@ -310,7 +328,8 @@
     "explain": "EADDRINUSE indicates an address binding conflict; inspect local listeners with ss -lntp and check overlapping wildcard or IPv6 bindings. Identify the owner and purpose before stopping anything.",
     "source": "https://man7.org/linux/man-pages/man2/bind.2.html",
     "code": "app: bind 0.0.0.0:8443: Address already in use",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0020",
@@ -319,14 +338,15 @@
     "q": "Which local command shows the recent kernel messages relevant to these storage errors?",
     "answers": [
       "journalctl -k -b",
-      "journalctl -u sshd",
+      "journalctl -u ssh.service",
       "systemctl list-jobs",
       "df -i /data"
     ],
     "explain": "journalctl -k -b shows current-boot kernel evidence for I/O errors. Correlate the affected block device with its mount and storage health; preserve data and investigate before running repair tools or making write-heavy changes.",
-    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "code": "kernel: blk_update_request: I/O error, dev sdb, sector 2048",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0021",
@@ -342,7 +362,8 @@
     "explain": "lsof +L1 shows open files with fewer than one link, including the deleted log. Its blocks persist until open references close. Coordinate a safe log reopen or restart and verify df afterward, rather than deleting more files blindly.",
     "source": "https://man7.org/linux/man-pages/man2/unlink.2.html",
     "code": "$ lsof +L1\nCOMMAND PID NAME\ndemo 123 /var/log/demo.log (deleted)",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0022",
@@ -358,7 +379,8 @@
     "explain": "The certificate issuer could not be linked to a trusted root. Check the presented chain, intermediates, hostname, clock and trusted CA configuration. Disabling verification would hide the evidence and undermine server identity checks.",
     "source": "https://curl.se/docs/sslcerts.html",
     "code": "curl: (60) SSL certificate problem: unable to get local issuer certificate",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0023",
@@ -374,7 +396,8 @@
     "explain": "Network is unreachable indicates the connection could not find a usable network path (or received an unreachable error). Check ip route get, interface state and relevant routing policy before investigating HTTP credentials.",
     "source": "https://man7.org/linux/man-pages/man2/connect.2.html",
     "code": "$ curl http://192.0.2.25:8080/\ncurl: (7) Failed to connect: Network is unreachable",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0024",
@@ -388,9 +411,10 @@
       "Main PID: 0 alone"
     ],
     "explain": "start-limit-hit means systemd stopped further starts after repeated attempts exceeded its configured rate limit. Inspect earlier journal entries for the original failure; reset-failed clears the limit but does not fix the service.",
-    "source": "https://man7.org/linux/man-pages/man5/systemd.unit.5.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
     "code": "Active: failed (Result: start-limit-hit)",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0025",
@@ -404,9 +428,10 @@
       "The default route is missing"
     ],
     "explain": "UP is the administrative setting; NO-CARRIER means the lower layer is not operational. Inspect the physical link, virtual interface parent, or switch connection as appropriate. IP configuration alone does not restore carrier.",
-    "source": "https://man7.org/linux/man-pages/man8/ip-link.8.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
     "code": "2: eth0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 state DOWN",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0026",
@@ -420,9 +445,10 @@
       "lsblk -d and systemctl list-units"
     ],
     "explain": "findmnt -T /var/log identifies which filesystem contains the directory, and df -h /var/log reports that filesystem's capacity. If it differs from /var, large logs may not explain the original alert. Check both mounts before cleanup.",
-    "source": "https://man7.org/linux/man-pages/man8/findmnt.8.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
     "code": "Alert: /var filesystem at 98%; /var/log is a separate mount on some hosts.",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0027",
@@ -436,9 +462,10 @@
       "A successful restart proves the failure was a network fault"
     ],
     "explain": "A restart restored service but did not explain the failure. Correlate pre-failure logs, metrics and recent changes, then verify whether the underlying condition is still present. Separate restoration from root-cause analysis.",
-    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "code": "12:01 demo exited status=1\n12:03 demo started successfully",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0028",
@@ -452,9 +479,10 @@
       "A running process actively consuming CPU"
     ],
     "explain": "D is uninterruptible sleep, often associated with waiting for kernel I/O. It does not establish a storage fault by itself. Inspect the process wait channel and kernel messages before assuming a stuck CPU or trying repeated signals.",
-    "source": "https://man7.org/linux/man-pages/man1/ps.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
     "code": "$ ps -o pid,stat,comm -p 987\nPID STAT COMMAND\n987 D demo",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0029",
@@ -468,9 +496,10 @@
       "Environment variables can only come from the SSH login session"
     ],
     "explain": "The existing process normally retains the environment supplied at startup. Editing EnvironmentFile does not change its live environment. Validate new settings and plan a controlled restart if the service requires them.",
-    "source": "https://man7.org/linux/man-pages/man5/systemd.exec.5.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.exec.5.html",
     "code": "EnvironmentFile=/etc/demo.env\nMain PID has not changed since the edit.",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0030",
@@ -486,7 +515,8 @@
     "explain": "In cgroup v2, oom_kill counts processes in the cgroup killed by an OOM killer. A nonzero counter is cumulative, not proof of a new kill at this instant; correlate changes with timestamps and memory limits to establish scope.",
     "source": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
     "code": "Before: oom_kill 0\nAfter:  oom_kill 1\n(cgroup v2 memory.events)",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0031",
@@ -500,9 +530,10 @@
       "Filesystem allocation unit and block size"
     ],
     "explain": "The calendar expression has no explicit time zone, so it normally follows local time. If UTC is the requirement, specify UTC and verify with systemd-analyze calendar. DST changes can shift local-time schedules relative to UTC.",
-    "source": "https://man7.org/linux/man-pages/man7/systemd.time.7.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.time.7.html",
     "code": "systemd timer: OnCalendar=*-*-* 08:00:00\nExpected schedule is defined in UTC.",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "incident-response-0032",
@@ -518,6 +549,7 @@
     "explain": "The Connected line confirms that a TCP connection was established; the HTTP request has been sent, but there is no completed response. Inspect application/upstream logs and request latency rather than treating this as a DNS or initial TCP failure.",
     "source": "https://curl.se/docs/manpage.html",
     "code": "* Connected to app.example.test (192.0.2.40) port 80\n> GET / HTTP/1.1\n> Host: app.example.test\n[no response before timeout]",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

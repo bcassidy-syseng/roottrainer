@@ -11,9 +11,10 @@
       "Bootloader → systemd → firmware → kernel"
     ],
     "explain": "Find the last successful stage. A firmware boot-entry failure needs different evidence than a failed userspace service.",
-    "source": "https://help.ubuntu.com/community/Grub2",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/bootup.7.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0002",
@@ -29,7 +30,8 @@
     "explain": "A login establishes that major boot stages completed. Inspect the affected unit and logs before changing bootloader or disk configuration.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0003",
@@ -45,7 +47,8 @@
     "explain": "Failed units may explain incomplete boot or missing services. Inspect status and logs rather than restarting everything.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0004",
@@ -61,7 +64,8 @@
     "explain": "fstab entries generate mount units; incorrect identifiers or options can block boot. Compare entries with lsblk -f.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0005",
@@ -77,7 +81,8 @@
     "explain": "Installed kernels and the running kernel are different evidence. Verify which kernel is active after a failed upgrade.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/uname.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0006",
@@ -93,7 +98,8 @@
     "explain": "Emergency mode minimizes dependencies and may leave filesystems read-only. Inspect why it was reached before changing anything.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.special.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0007",
@@ -110,7 +116,8 @@
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
     "code": "Timed out waiting for device /dev/disk/by-uuid/1111-2222",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0008",
@@ -126,7 +133,8 @@
     "explain": "-1 selects the preceding boot. Check --list-boots; crashes can leave incomplete records.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0009",
@@ -142,7 +150,8 @@
     "explain": "Booting a known-good installed kernel can restore access without altering partitions. Record the failing version and diagnose before removing packages.",
     "source": "https://help.ubuntu.com/community/Grub2",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0010",
@@ -158,7 +167,8 @@
     "explain": "Timing summarizes boot phases but does not identify the sole cause of delay. Use critical-chain and logs for deeper analysis.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0011",
@@ -174,7 +184,8 @@
     "explain": "Identify the containing filesystem and capacity. Keep a working kernel and use package-managed cleanup rather than deleting files manually.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0012",
@@ -191,7 +202,8 @@
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/initramfs-tools.8.html",
     "code": "ALERT! UUID=1111-2222 does not exist.\nDropping to a shell!",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0013",
@@ -207,7 +219,8 @@
     "explain": "Critical-chain highlights ordering paths and activation times. Parallel work and socket activation complicate interpretation; compare logs.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0014",
@@ -223,7 +236,8 @@
     "explain": "nofail changes boot dependencies. Do not apply it blindly to required data mounts: services can write into the underlying mountpoint.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.mount.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0015",
@@ -239,7 +253,8 @@
     "explain": "Repairing a mounted active filesystem can corrupt data. Use an authorized recovery environment and verify device identity and backups.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/e2fsck.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0016",
@@ -255,7 +270,8 @@
     "explain": "Verbose output shows firmware entries and order. EFI files and GRUB configuration are different layers; avoid deleting entries during diagnosis.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/efibootmgr.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0017",
@@ -271,7 +287,8 @@
     "explain": "verify checks syntax and dependencies. It cannot guarantee runtime success; inspect logs and test behavior afterward.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "boot-recovery-0018",
@@ -287,6 +304,7 @@
     "explain": "The unit reflects network readiness requirements. Verify renderer, required links and dependencies; disabling it may break network-dependent services.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-networkd-wait-online.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

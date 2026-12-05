@@ -14,6 +14,10 @@ import ansiblePlaybooks from '../questions/curated/ansible-playbooks.json' with 
 import networking_dns from '../questions/curated/networking-dns.json' with { type: 'json' };
 import incident_response from '../questions/curated/incident-response.json' with { type: 'json' };
 import spot_the_bug from '../questions/curated/spot-the-bug.json' with { type: 'json' };
+import ssh_troubleshooting from '../questions/curated/ssh-troubleshooting.json' with { type: 'json' };
+import log_collection from '../questions/curated/log-collection.json' with { type: 'json' };
+import boot_recovery from '../questions/curated/boot-recovery.json' with { type: 'json' };
+import network_troubleshooting from '../questions/curated/network-troubleshooting.json' with { type: 'json' };
 export const CATEGORIES = [
   { id: 'linux-cli', core: true, name: 'Linux Command Line', blurb: 'Shell, pipes, find, grep, sed, awk and the everyday tools' },
   { id: 'linux-admin', core: true, name: 'Linux Administration', blurb: 'Permissions, users, systemd, storage, networking and packages' },
@@ -21,7 +25,11 @@ export const CATEGORIES = [
   { id: 'ansible-playbooks', core: true, name: 'Ansible Playbooks & Roles', blurb: 'Variables, handlers, loops, templates, roles and Vault' },
   { id: 'networking-dns', name: 'Networking & DNS', blurb: 'Protocols, addressing, TCP and DNS' },
   { id: 'incident-response', name: 'Incident Response', blurb: 'Diagnose synthetic infrastructure incidents' },
-  { id: 'spot-the-bug', name: 'Spot the Bug', blurb: 'Find errors in commands and playbooks' }
+  { id: 'spot-the-bug', name: 'Spot the Bug', blurb: 'Find errors in commands and playbooks' },
+  { id: 'ssh-troubleshooting', name: 'SSH Troubleshooting', blurb: 'Connection, host identity, authentication and socket activation', troubleshooting: true },
+  { id: 'log-collection', name: 'Log Collection & Analysis', blurb: 'Journald, filtering, boot history and incident evidence', troubleshooting: true },
+  { id: 'boot-recovery', name: 'Boot & Recovery', blurb: 'Firmware, GRUB, initramfs, mounts and systemd startup', troubleshooting: true },
+  { id: 'network-troubleshooting', name: 'Network Troubleshooting', blurb: 'Links, addressing, routes, Netplan, DNS and firewalls', troubleshooting: true }
 ];
 export const CATEGORY = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
@@ -51,7 +59,7 @@ export function makePool(lists) {
   return { byId, byCategory };
 }
 
-export const POOL = makePool([linuxCli, linuxAdmin, ansibleCore, ansiblePlaybooks, networking_dns, incident_response, spot_the_bug]);
+export const POOL = makePool([linuxCli, linuxAdmin, ansibleCore, ansiblePlaybooks, networking_dns, incident_response, spot_the_bug, ssh_troubleshooting, log_collection, boot_recovery, network_troubleshooting]);
 
 /** A short fingerprint of the question bank (ids and right answers), stamped on each round and daily for the record. */
 export function bankStamp(pool) {

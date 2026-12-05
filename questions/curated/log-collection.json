@@ -13,7 +13,8 @@
     "explain": "-n limits the tail of the selection. Add unit or time filters to collect evidence relevant to the incident.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0002",
@@ -29,7 +30,8 @@
     "explain": "-f follows new entries; -u selects a unit. Ctrl+C stops following, not the service.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0003",
@@ -45,7 +47,8 @@
     "explain": "Boot IDs and timestamps identify available history. Check before assuming previous-boot logs exist.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0004",
@@ -61,7 +64,8 @@
     "explain": "-k selects kernel transport messages; -b scopes them to this boot. Use for driver, storage and OOM evidence.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0005",
@@ -77,7 +81,8 @@
     "explain": "err includes emergency, alert, critical and error. Lower-priority context may still explain what caused the failure.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0006",
@@ -93,7 +98,8 @@
     "explain": "Clock and time zone information help correlate events across systems. A timestamp without its time reference can be misleading.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/timedatectl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0007",
@@ -109,7 +115,8 @@
     "explain": "Bound the interval around the incident. Include a full date for historical incidents and preserve messages before and after the error.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0008",
@@ -125,7 +132,8 @@
     "explain": "JSON retains fields such as unit, boot ID and timestamps. Scope exports and review sensitive content before sharing.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0009",
@@ -141,7 +149,8 @@
     "explain": "Volatile storage or retention limits can remove earlier logs. Missing records do not prove an incident never happened.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-journald.service.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0010",
@@ -157,7 +166,8 @@
     "explain": "Inspect journal usage and retention before approved cleanup. Preserve incident evidence first.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0011",
@@ -173,7 +183,8 @@
     "explain": "Monotonic timing helps order events during clock corrections. It cannot directly compare different boots or hosts.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0012",
@@ -189,7 +200,8 @@
     "explain": "coredumpctl reads retained crash metadata. Raw dumps may contain secrets; restrict access and avoid unnecessary sharing.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/coredumpctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0013",
@@ -205,7 +217,8 @@
     "explain": "Current status confirms recovery, not cause. Preserve original errors, timing and relevant system events.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0014",
@@ -221,7 +234,8 @@
     "explain": "Journal-backed systems can retain authentication events without traditional files. Query the relevant service or identifier and check local configuration.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-journald.service.8.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0015",
@@ -237,7 +251,8 @@
     "explain": "Volatile journals do not survive reboot. Persistent retention helps boot investigations but needs capacity and privacy planning.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0016",
@@ -253,7 +268,8 @@
     "explain": "_BOOT_ID distinguishes boots even when wall-clock timestamps overlap. Combine it with unit and time filters.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0017",
@@ -269,7 +285,8 @@
     "explain": "Logs may contain tokens, names and command arguments. Keep originals securely and share a sanitized copy with enough context for diagnosis.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "log-collection-0018",
@@ -285,6 +302,7 @@
     "explain": "GNU tail -F combines --follow=name and --retry. Plain -f may remain attached to the renamed file.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

@@ -12,7 +12,8 @@
     ],
     "explain": "ansible-vault encrypt protects an existing file at rest; create starts a new encrypted file. Vault does not prevent a decrypted value from appearing in logs or templates, so use no_log and appropriate secret handling too.",
     "source": "https://docs.ansible.com/ansible/latest/vault_guide/vault_encrypting_content.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0002",
@@ -28,7 +29,8 @@
     ],
     "explain": "loop sets item to the current element by default. A task can use loop_control.loop_var to choose a descriptive name, especially in nested includes where reusing item can cause collisions.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_loops.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0003",
@@ -44,7 +46,8 @@
     ],
     "explain": "register saves the module result for the current host, including fields such as stdout, rc and changed when applicable. Inspect documented return fields; a loop creates a results list rather than one stdout value.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_variables.html#registering-variables",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0004",
@@ -59,7 +62,8 @@
     ],
     "explain": "--tags config selects matching tasks (plus applicable always-tagged tasks). --skip-tags excludes tasks, while --limit selects hosts. Dynamic includes may only expose their child tasks when executed.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_tags.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0005",
@@ -74,7 +78,8 @@
     ],
     "explain": "tasks/main.yml is the role's normal task entry point. Put defaults in defaults/main.yml, handlers in handlers/main.yml and dependencies in meta/main.yml. Consistent structure makes roles easier to reuse and review.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0006",
@@ -89,7 +94,8 @@
     ],
     "explain": "ignore_errors lets a host continue after an ordinary task failure; it does not handle unreachable hosts or all parsing/undefined-variable failures. Prefer failed_when for a known acceptable nonzero result instead of suppressing unexpected failures.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0007",
@@ -105,7 +111,8 @@
     ],
     "explain": "The default filter substitutes 8080 for an undefined port. A defined 0 or false is not replaced unless the second argument is true. Validate required inputs instead of silently defaulting critical settings.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html#providing-default-values",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0008",
@@ -120,7 +127,8 @@
     ],
     "explain": "ansible-galaxy role init creates the usual role scaffold. Keep reusable settings in defaults and implementation tasks in tasks; remove unused scaffolding rather than filling it with boilerplate.",
     "source": "https://docs.ansible.com/ansible/latest/galaxy/dev_guide.html#creating-roles-for-galaxy",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0009",
@@ -135,7 +143,8 @@
     ],
     "explain": "A changed task notifies a handler, and repeated notifications before the same flush are deduplicated per host. This avoids multiple restarts after several config changes; an explicit later flush can allow another execution.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0010",
@@ -150,7 +159,8 @@
     ],
     "explain": "when already evaluates an expression, so use the variable directly rather than surrounding the expression with {{ }}. Keep the expression Boolean and test fact availability when it may be absent.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0011",
@@ -165,7 +175,8 @@
     ],
     "explain": "Extra vars supplied with -e take precedence over other variable sources. This is useful for deliberate overrides but can defeat safe role defaults. Record overrides and avoid exposing sensitive values in command histories.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_variables.html#understanding-variable-precedence",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0012",
@@ -180,7 +191,8 @@
     ],
     "explain": "Role defaults have low precedence, making them suitable for documented, user-overridable settings. Role vars are higher precedence. Keep configurable values in defaults and validate them with assertions.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0013",
@@ -195,7 +207,8 @@
     ],
     "explain": "rescue runs after a task in the block reports failed, allowing a recovery path; always provides cleanup. Unreachable hosts and invalid task definitions do not trigger rescue. Recovery must leave the system in a known state.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0014",
@@ -211,7 +224,8 @@
     ],
     "explain": "git rev-parse reads information; changed_when: false accurately describes that task and prevents misleading change reports or notifications. It does not suppress command failures or make a mutating command idempotent.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html#defining-changed",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0015",
@@ -227,7 +241,8 @@
     ],
     "explain": "serial: 2 runs the play in batches of up to two hosts. This supports rolling updates; include health checks and failure controls before advancing to the next batch rather than assuming all remaining hosts are healthy.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html#setting-the-batch-size-with-serial",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0016",
@@ -243,7 +258,8 @@
     "explain": "delegate_to: localhost executes on the controller for each applicable original host. Connection and many delegated execution variables come from the delegated host; inventory_hostname still identifies the original host. Use hostvars explicitly when needed.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_delegation.html",
     "reviewed": true,
-    "code": "delegate_to: localhost"
+    "code": "delegate_to: localhost",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0017",
@@ -258,7 +274,8 @@
     ],
     "explain": "Inside a role, template normally resolves a relative source in templates/ and copy in files/. Organize resources there to make roles portable rather than using absolute controller paths.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0018",
@@ -273,7 +290,8 @@
     ],
     "explain": "--list-tasks previews statically known tasks without executing them, but cannot expand all dynamic includes. Use --list-hosts and --check as complementary checks, with the limitations of check mode in mind.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0019",
@@ -288,7 +306,8 @@
     ],
     "explain": "no_log suppresses normal task argument and result display, helping protect secrets. It is not encryption and cannot prevent leaks through explicit debug output, external logs or unsafe callbacks. Avoid logging secrets elsewhere.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/faq.html#how-do-i-keep-secret-data-in-my-playbook",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0020",
@@ -304,7 +323,8 @@
     ],
     "explain": "lineinfile replaces the last matching line or inserts the new one when there is no match. It does not remove earlier duplicates. Anchor the expression carefully and validate the resulting configuration before reloading the service.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/lineinfile_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0021",
@@ -319,7 +339,8 @@
     ],
     "explain": "import_tasks is statically expanded during parsing; include_tasks is evaluated when reached and can loop or use runtime variables. Static imports are easier to preview; dynamic includes are useful for runtime-dependent workflows.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0022",
@@ -334,7 +355,8 @@
     ],
     "explain": "meta: flush_handlers runs handlers notified so far at that point. Use it when later tasks require the changed configuration to be active; validate before flushing because this may restart services earlier than the normal boundary.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html#controlling-when-handlers-run",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0023",
@@ -350,7 +372,8 @@
     ],
     "explain": "listen subscribes handlers to a common notification topic. One notification can trigger both services, in handler definition order. Use descriptive topics for related changes and avoid duplicate names that shadow handlers.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html#naming-handlers",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0024",
@@ -365,7 +388,8 @@
     ],
     "explain": "Nested loops can collide when both use item. Give the outer or inner loop a distinct loop_var, such as account or package_name, so each task can access the intended value unambiguously.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_loops.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0025",
@@ -380,7 +404,8 @@
     ],
     "explain": "Tasks tagged always are normally selected even with --tags config. --skip-tags always excludes them; skipping another matching tag may also exclude a particular task. Other execution conditions can still skip tasks.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_tags.html#special-tags",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0026",
@@ -395,7 +420,8 @@
     ],
     "explain": "gather_facts: false skips automatic fact gathering. Explicit setup tasks can still collect facts. Do not assume ansible_facts exists afterward unless facts were cached or gathered elsewhere.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_vars_facts.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0027",
@@ -410,7 +436,8 @@
     ],
     "explain": "set_fact assigns host-associated variables available to later tasks in the run. It is not a persistent configuration file, and fact caching requires explicit configuration. Prefer descriptive names and account for variable precedence.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/set_fact_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0028",
@@ -425,7 +452,8 @@
     ],
     "explain": "assert evaluates required conditions and fails if they are false. Use it before modifying systems to validate inputs, minimum versions or deployment assumptions; supply a useful fail_msg for troubleshooting.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/assert_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0029",
@@ -440,7 +468,8 @@
     ],
     "explain": "meta/main.yml can declare role dependencies so supporting roles run before the dependent role. Keep dependencies explicit and avoid hidden side effects that make a play hard to reason about.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0030",
@@ -455,7 +484,8 @@
     ],
     "explain": "A block groups tasks under shared directives such as become and when, with optional rescue and always sections. Conditions apply to enclosed tasks rather than a one-time evaluation of the whole block.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0031",
@@ -470,7 +500,8 @@
     ],
     "explain": "file manages ownership, mode and state of paths, including directories. Use state: directory for an existing or missing directory, and avoid recurse unless changing the whole subtree is actually intended.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0032",
@@ -485,7 +516,8 @@
     ],
     "explain": "from_json parses JSON text into mappings, lists and scalar values. After parsing, access keys rather than scraping text with regular expressions; validate expected fields before using them to drive changes.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/from_json_filter.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0033",
@@ -500,7 +532,8 @@
     ],
     "explain": "become_user selects the privilege-escalation target, not the initial SSH account. Set become: true to request escalation, and use the least privileged account that can perform the task.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0034",
@@ -516,7 +549,8 @@
     "explain": "0 is defined, so default(3) leaves it unchanged. default(3, true) would also replace false-like values. This matters when 0 intentionally disables retries; distinguish absent settings from explicit choices.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html",
     "code": "{{ retries | default(3) }}",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0035",
@@ -531,7 +565,8 @@
     ],
     "explain": "always performs cleanup after an ordinary block execution, whether block or rescue succeeds or fails. Unreachable hosts and invalid task definitions are exceptions. Use it for cleanup that is safe to repeat.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0036",
@@ -547,7 +582,8 @@
     "explain": "A loop registered as out produces out.results with one result per iteration. Inspect each entry's item, rc or stdout as appropriate; a single out.stdout is not the per-item output.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_loops.html",
     "code": "- ansible.builtin.command: \"echo {{ item }}\"\n  loop: [one, two]\n  register: out",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0037",
@@ -562,7 +598,8 @@
     ],
     "explain": "The skipped test checks whether a registered task result was skipped. A skipped task can still register a result but may lack stdout or rc, so branch on the status before accessing those fields.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0038",
@@ -578,7 +615,8 @@
     "explain": "With strategy: free, each host advances as it finishes tasks instead of waiting at a task boundary for all hosts. That can improve throughput but invalidates assumptions about synchronization; coordinate shared resources explicitly.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html",
     "code": "strategy: free",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0039",
@@ -593,7 +631,8 @@
     ],
     "explain": "throttle: 1 restricts simultaneous executions of a task, subject to the forks and serial limits. It can protect a shared service or delegated file but does not make operations across separate playbook runs atomic.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0040",
@@ -608,7 +647,8 @@
     ],
     "explain": "validate runs a command against a temporary rendered file identified by %s before replacement. Choose a parser or service-specific checker; validation failure keeps the old destination. The command is passed securely without shell expansion.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0041",
@@ -623,7 +663,8 @@
     ],
     "explain": "Lookup plugins run on the controller and return values for templating, unlike ordinary modules on managed hosts. A file lookup reads a controller file, not a remote path; use slurp or fetch for remote content.",
     "source": "https://docs.ansible.com/ansible/latest/plugins/lookup.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0042",
@@ -638,7 +679,8 @@
     ],
     "explain": "With six hosts and serial: 2, normal linear-strategy run_once executes once per batch, three times. Use an explicit condition on a designated inventory host when an operation must run once for the entire play.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0043",
@@ -653,7 +695,8 @@
     ],
     "explain": "delegate_facts: true stores facts under the delegated host rather than the original inventory host. This is useful when collecting facts from another group and later reading them via hostvars.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_delegation.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0044",
@@ -669,7 +712,8 @@
     "explain": "check_mode: true forces simulation for this task even in a normal playbook run, when supported by the module. A preview does not install the file, so later tasks must not assume it exists.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html",
     "code": "- ansible.builtin.copy:\n    src: config.ini\n    dest: /etc/demo/config.ini\n  check_mode: true",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "pb-0045",
@@ -684,6 +728,7 @@
     ],
     "explain": "Delegation does not serialize forks: several original hosts can write the same controller file concurrently. Aggregate data into one controlled write or serialize the task; avoid assuming atomicity across independent runs.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_delegation.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
