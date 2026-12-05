@@ -1330,15 +1330,15 @@
     "id": "pb-0081",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which inventory group does this play target?",
+    "q": "If lab includes two hosts, how many can this play target before any additional limits?",
     "code": "- name: Demo\n  hosts: lab\n  tasks: []",
     "answers": [
-      "lab",
-      "Demo",
-      "tasks",
-      "all"
+      "Both lab hosts",
+      "Only the first lab host",
+      "All inventory hosts",
+      "Only the control node"
     ],
-    "explain": "hosts supplies the target pattern. The play name is a human-readable description.",
+    "explain": "hosts selects the lab group; tasks being empty does not change the target selection.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1348,15 +1348,15 @@
     "id": "pb-0082",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "How many items are in this YAML list?",
+    "q": "Why can packages be used directly as a loop list?",
     "code": "packages:\n  - curl\n  - tree\n  - jq",
     "answers": [
-      "3",
-      "1",
-      "2",
-      "4"
+      "It is a YAML sequence",
+      "It is a YAML scalar string",
+      "It is a single numeric value",
+      "It is a YAML comment"
     ],
-    "explain": "Each indented dash marks one sequence item; packages names the containing mapping key.",
+    "explain": "Each dash defines an item in a sequence, which can supply a loop. A scalar string is not the same structure.",
     "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1366,15 +1366,15 @@
     "id": "pb-0083",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which value is stored in app_port here?",
+    "q": "How could a later template insert this port?",
     "code": "vars:\n  app_port: 8080",
     "answers": [
-      "8080",
-      "app_port",
-      "vars",
-      "0"
+      "{{ app_port }}",
+      "{{ vars: app_port }}",
+      "{{ 8080: app_port }}",
+      "{{ hosts.app_port }}"
     ],
-    "explain": "The vars mapping associates app_port with the integer 8080.",
+    "explain": "Jinja resolves the variable name inside expression delimiters; vars is the playbook section, not part of this variable's name.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1384,15 +1384,15 @@
     "id": "pb-0084",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which message does this debug task display?",
+    "q": "Does this task write Setup complete into a file?",
     "code": "- ansible.builtin.debug:\n    msg: 'Setup complete'",
     "answers": [
-      "Setup complete",
-      "ansible.builtin.debug",
-      "msg",
-      "Nothing; debug only writes files"
+      "No; debug reports a message",
+      "Yes; msg names the destination",
+      "Yes; debug creates a log file",
+      "No; debug only sets variables"
     ],
-    "explain": "The msg parameter specifies the message that debug reports.",
+    "explain": "debug displays messages in Ansible output; copy or template can write managed files.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/debug_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1402,15 +1402,15 @@
     "id": "pb-0085",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which value is passed to the debug module on the first loop iteration?",
+    "q": "Why will this task produce two messages?",
     "code": "- ansible.builtin.debug:\n    msg: '{{ item }}'\n  loop:\n    - apple\n    - pear",
     "answers": [
-      "apple",
-      "pear",
-      "item",
-      "loop"
+      "The loop executes once per item",
+      "The debug module always runs twice",
+      "Jinja duplicates each string value",
+      "The play automatically targets two hosts"
     ],
-    "explain": "The first iteration binds item to the first element, apple. The following iteration uses pear.",
+    "explain": "loop supplies apple and pear on successive iterations per host; two values do not imply two hosts.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1420,15 +1420,15 @@
     "id": "pb-0086",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "What happens to this task when maintenance is false?",
+    "q": "What happens when maintenance is Boolean false?",
     "code": "- ansible.builtin.debug:\n    msg: 'Maintenance'\n  when: maintenance",
     "answers": [
-      "It is skipped",
-      "It is always executed",
-      "It restarts the host",
-      "It changes maintenance to true"
+      "The task is skipped",
+      "The task reports a failure",
+      "The task sets maintenance true",
+      "The task always prints the message"
     ],
-    "explain": "A when condition controls whether a task is run. A Boolean false condition skips it.",
+    "explain": "A false when condition skips the task, rather than marking it failed.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1438,16 +1438,16 @@
     "id": "pb-0087",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which variable will contain the result of this task?",
-    "code": "- ansible.builtin.command: /usr/bin/true\n  register: check_result",
+    "q": "How can a later task test whether this command succeeded?",
+    "code": "- ansible.builtin.command:\n    cmd: /usr/bin/true\n  register: check_result",
     "answers": [
-      "check_result",
-      "command",
-      "true",
-      "register"
+      "Check check_result.rc == 0",
+      "Check check_result.rc == 1",
+      "Check register == 0",
+      "Check the task name for true"
     ],
-    "explain": "register stores the returned task result in the named variable for later use.",
-    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "explain": "The command module returns rc and register stores it; rc zero conventionally indicates success.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1456,15 +1456,15 @@
     "id": "pb-0088",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which handler name is notified if this task reports a change?",
+    "q": "When is Reload demo notified by this task?",
     "code": "- ansible.builtin.copy:\n    src: app.conf\n    dest: /tmp/app.conf\n  notify: Reload demo",
     "answers": [
-      "Reload demo",
-      "app.conf",
-      "copy",
-      "/tmp/app.conf"
+      "When copy reports a change",
+      "Every time the task is skipped",
+      "Whenever copy reports ok unchanged",
+      "Before copy attempts to run"
     ],
-    "explain": "notify names the handler or notification topic; handlers run according to Ansible's scheduling rules.",
+    "explain": "notify is triggered by a changed task; an unchanged successful copy does not trigger the handler.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1474,15 +1474,15 @@
     "id": "pb-0089",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "How many failed tasks are reported for lab1 in this recap?",
-    "code": "lab1 : ok=4 changed=1 unreachable=0 failed=0 skipped=2",
+    "q": "What does this recap establish about the run?",
+    "code": "PLAY RECAP\nlab1 : ok=4 changed=1\n  unreachable=0 failed=0\n  skipped=2",
     "answers": [
-      "0",
-      "1",
-      "2",
-      "4"
+      "No failures; one change reported",
+      "Four tasks failed during the play",
+      "One host was unreachable",
+      "Two tasks changed the host"
     ],
-    "explain": "The failed count is zero. changed is a separate count of tasks that reported changes.",
+    "explain": "failed and unreachable are zero, while changed is one. Skipped tasks were not executed; they are not failures.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1492,15 +1492,15 @@
     "id": "pb-0090",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which inventory file is selected by this command?",
-    "code": "ansible-playbook -i lab.ini site.yml",
+    "q": "Which file should you edit to change the target host definitions rather than task logic?",
+    "code": "ansible-playbook \\\n  -i lab.ini site.yml",
     "answers": [
       "lab.ini",
       "site.yml",
-      "/etc/hosts",
-      "ansible.cfg"
+      "ansible.cfg",
+      "A registered result file"
     ],
-    "explain": "The -i option specifies the inventory source; site.yml is the playbook argument.",
+    "explain": "-i selects inventory, where hosts are defined. site.yml contains the playbook logic.",
     "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1510,14 +1510,14 @@
     "id": "pb-0091",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "What is a variable in a playbook?",
+    "q": "What is a playbook variable?",
     "answers": [
-      "A named value used by automation",
-      "A new process started by every task",
-      "An inventory group with no members",
-      "A module installed on the remote host"
+      "A named value available to automation",
+      "A task result field only after failure",
+      "A role's directory of static files",
+      "A label used only to select tasks"
     ],
-    "explain": "Variables hold values such as paths, ports and package names, allowing tasks to be reused with different inputs.",
+    "explain": "Variables hold reusable values; tags label tasks for selection rather than providing arbitrary data.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1530,11 +1530,11 @@
     "q": "What is a YAML mapping?",
     "answers": [
       "A collection of key-value pairs",
-      "A sequence of shell command outputs",
-      "A list containing only numeric values",
-      "A string that must be interpreted as code"
+      "An ordered sequence of list items",
+      "A single quoted or numeric value",
+      "A document containing only comments"
     ],
-    "explain": "Mappings associate keys with values, for example port: 8080. A mapping value can itself be a list or another mapping.",
+    "explain": "Mappings associate keys with values; sequences are ordered collections, not necessarily keyed.",
     "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1547,11 +1547,11 @@
     "q": "What is a YAML sequence?",
     "answers": [
       "An ordered collection of items",
-      "A single name-value pair only",
-      "A comment ignored by the parser",
-      "A required header for all files"
+      "A collection of key-value pairs",
+      "A single string or numeric value",
+      "A document separator marker"
     ],
-    "explain": "A YAML sequence represents an ordered list, commonly written with a dash before each item in block style.",
+    "explain": "A sequence is a list; a mapping associates keys with values.",
     "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1563,12 +1563,12 @@
     "difficulty": 1,
     "q": "What is a YAML scalar?",
     "answers": [
-      "A single value such as a string or number",
-      "A collection of nested mappings",
-      "A complete list of every inventory host",
-      "A file containing only Ansible roles"
+      "A single string, number or Boolean",
+      "An ordered list of scalar values",
+      "A mapping of keys to values",
+      "A collection of nested sequences"
     ],
-    "explain": "A scalar represents a single value. Strings, numbers and Booleans are common examples, unlike lists and mappings.",
+    "explain": "A scalar is one value. A list of values is a sequence even if it contains only one item.",
     "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1578,14 +1578,14 @@
     "id": "pb-0095",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "What is a Jinja template used for in Ansible?",
+    "q": "What is a Jinja template used for?",
     "answers": [
-      "Generate text using variables and expressions",
-      "Install packages without a package manager",
-      "Create an SSH connection to every host",
-      "Store task results in the inventory itself"
+      "Render text from variables and expressions",
+      "Copy static bytes without rendering them",
+      "Parse inventory without running tasks",
+      "Select hosts using inventory patterns"
     ],
-    "explain": "A Jinja template combines fixed text with expressions or control structures, often to generate configuration files.",
+    "explain": "A template evaluates expressions to render output; copy normally transfers static content without Jinja rendering the file.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/template_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1598,11 +1598,11 @@
     "q": "What is a Boolean condition?",
     "answers": [
       "An expression evaluated as true or false",
-      "A list containing every available package",
-      "A variable holding only a filesystem path",
-      "An integer identifying the remote process"
+      "A numeric counter of completed tasks",
+      "A string containing a task's display name",
+      "A list of values used for loop items"
     ],
-    "explain": "Conditions determine whether tasks should run. Use actual Boolean values and appropriate conversions rather than assuming any string means true or false.",
+    "explain": "A Boolean condition selects whether a task runs; a loop list supplies repeated items rather than a truth test.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1614,12 +1614,12 @@
     "difficulty": 1,
     "q": "What is a task result?",
     "answers": [
-      "Data reported after a task runs",
-      "A list of hosts declared before a play",
-      "A template that has not been rendered",
-      "The filename of the Ansible executable"
+      "Data returned by a task invocation",
+      "Input arguments supplied to a module",
+      "Variables defined before a play starts",
+      "Tags used to select a task"
     ],
-    "explain": "Task results may contain changed, failed, stdout or other module-specific fields and can be registered for later use.",
+    "explain": "Results are returned after execution or task processing; module arguments are inputs.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1631,12 +1631,12 @@
     "difficulty": 1,
     "q": "What are role defaults intended to provide?",
     "answers": [
-      "Overridable starting values for role variables",
-      "Mandatory usernames for all managed hosts",
-      "A list of commands that must always fail",
-      "The final results of the last execution"
+      "Low-precedence overridable role values",
+      "High-precedence fixed role values",
+      "Registered output from completed tasks",
+      "Inventory hosts selected for a role"
     ],
-    "explain": "Role defaults provide low-precedence values that users can override through other variable sources.",
+    "explain": "Role defaults are intentionally low precedence, unlike role vars which have higher precedence.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1648,12 +1648,12 @@
     "difficulty": 1,
     "q": "What is a playbook syntax error?",
     "answers": [
-      "An error in the structure or accepted syntax",
-      "Proof that every target host is offline",
-      "A successful task that changed a file",
-      "A report that a package was already installed"
+      "A problem with accepted playbook structure",
+      "A remote command returning nonzero status",
+      "An SSH connection failing to authenticate",
+      "A module reporting changed successfully"
     ],
-    "explain": "Syntax errors prevent valid parsing or interpretation. Syntax checking catches some issues before task execution, not all runtime errors.",
+    "explain": "Syntax problems concern the playbook itself; remote execution failures can occur even when syntax is valid.",
     "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1663,14 +1663,14 @@
     "id": "pb-0100",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "What is the main purpose of a playbook's check mode?",
+    "q": "What is the main purpose of check mode?",
     "answers": [
-      "Predict supported changes without normally applying them",
-      "Guarantee every task can run successfully",
-      "Force all handlers to run immediately",
-      "Ignore errors from unreachable hosts"
+      "Preview changes without making them",
+      "Guarantee that no task changes state",
+      "Skip all tasks that gather facts",
+      "Validate only YAML document syntax"
     ],
-    "explain": "Check mode supports simulation where modules implement it. Tasks and plugins can have exceptions, so it is not a universal no-side-effects guarantee.",
+    "explain": "Check mode reports what supporting modules would change without changing it. It is no guarantee: a task can opt out with check_mode: false. --syntax-check is the structure check.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
