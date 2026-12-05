@@ -247,6 +247,29 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   await expect(page.locator('.sheet h3')).toHaveText('Invite one person · ' + target);
   await expect(page.locator('.sheet')).toContainText('Joins ' + target + ' only.');
   expect(requests.filter(r => r.method === 'POST')).toEqual([{ method: 'POST', team: target }]);
+  await page.locator('#qr-done').click();
+  const managedId = 'rt-' + '1'.repeat(24);
+  let created = false;
+  const teamRows = () => [{ id: ownTeam, name: ownTeam, managed: false, active: true }, ...(created ? [{ id: managedId, name: 'Friends', managed: true, active: true }] : [])];
+  await page.unroute('**/api/invites/teams');
+  await page.route('**/api/invites/teams', route => route.fulfill({ json: { ok: true, teams: [ownTeam, target, ...(created ? [managedId] : [])], labels: created ? { [managedId]: 'Friends' } : {} } }));
+  await page.route('**/api/teams', route => route.fulfill({ json: { ok: true, teams: teamRows() } }));
+  await page.route('**/api/teams/create', route => {
+    expect(route.request().postDataJSON()).toEqual({ name: 'Friends' });
+    created = true;
+    return route.fulfill({ json: { ok: true, team: teamRows()[1] } });
+  });
+  await page.getByText('Manage teams', { exact: true }).click();
+  await expect(page.getByText('Configured team — managed through the deployment secret.')).toBeVisible();
+  await page.getByLabel('New team name').fill('Friends');
+  await page.getByRole('button', { name: 'Create team', exact: true }).click();
+  await expect(select).toHaveValue(managedId);
+  await expect(page.locator('#team-status')).toHaveText('Team created. Choose an invitation above.');
+  await expect(page.getByRole('button', { name: 'Save name' })).toBeVisible();
+  await page.getByRole('button', { name: 'Invite one person' }).click();
+  await expect(page.locator('.sheet h3')).toHaveText('Invite one person · Friends');
+  expect(requests.filter(r => r.method === 'POST').at(-1)).toEqual({ method: 'POST', team: managedId });
+  await expect(guest.locator('#manage-teams')).toHaveCount(0);
 });
 
 test('link a device, recovery code, rotation and account deletion', async ({ page, browser }, info) => {
