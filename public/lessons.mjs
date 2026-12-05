@@ -569,5 +569,566 @@ export const LESSONS = [
       "https://netplan.readthedocs.io/en/0.106/netplan-generate/",
       "https://netplan.readthedocs.io/en/0.106/netplan-try/"
     ]
+  },
+  {
+    "category": "ssh-troubleshooting",
+    "id": "ssh-alias-resolution",
+    "tier": "foundation",
+    "title": "Understand SSH aliases",
+    "objective": "Predict how client aliases select a destination and login identity.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "A Host pattern groups settings. HostName selects the destination, User the remote account and Port the TCP port."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Inspect the evaluated client configuration before attempting a connection. OpenSSH generally keeps the first obtained value for each parameter, so specific rules belong before broad defaults."
+      },
+      {
+        "heading": "Worked example",
+        "body": "The alias lab maps to a documentation-only IP and a nonstandard port. Inspect the effective values rather than guessing from the alias name.",
+        "code": "Host lab\n  HostName 192.0.2.15\n  User deploy\n  Port 2222\n\n# Inspect, without connecting:\nssh -G lab"
+      }
+    ],
+    "check": {
+      "prompt": "A lab alias resolves to an unexpected account. Which evidence best distinguishes a client rule from a server-side login policy?",
+      "options": [
+        {
+          "text": "The User value in the evaluated client configuration",
+          "feedback": "Correct. This shows which account the client intends to request."
+        },
+        {
+          "text": "The contents of the server's known_hosts file",
+          "feedback": "That file concerns remote host identity, not client alias selection."
+        },
+        {
+          "text": "The number of failed services on the destination",
+          "feedback": "Service failures do not establish which account the client selected."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Inspect effective configuration, not just a single config file.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html"
+    ]
+  },
+  {
+    "category": "ssh-troubleshooting",
+    "id": "ssh-agent-selection",
+    "tier": "applied",
+    "title": "Identify the key your client offers",
+    "objective": "Separate a loaded agent identity from the intended login identity.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "An agent makes private-key operations available to clients without handing each client the raw private key. Several identities may be loaded."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "List agent fingerprints and compare the intended public key fingerprint. A specific identity and IdentitiesOnly can limit unintended offers; check effective configuration."
+      },
+      {
+        "heading": "Worked example",
+        "body": "The commands below display fingerprints and configuration. They do not remove keys or disclose a private key.",
+        "code": "ssh-add -l\nssh-keygen -lf ~/.ssh/id_ed25519.pub\nssh -G lab"
+      }
+    ],
+    "check": {
+      "prompt": "Your expected public key fingerprint is absent from the agent. What is justified?",
+      "options": [
+        {
+          "text": "Delete all public keys from the remote account.",
+          "feedback": "This would disrupt authorized access without establishing what the client offered."
+        },
+        {
+          "text": "Disable host key verification.",
+          "feedback": "Server identity verification is a separate security check."
+        },
+        {
+          "text": "Check whether the intended key is available by file or another configured identity mechanism.",
+          "feedback": "Correct. Absence from the agent does not prove that the client cannot use the key."
+        }
+      ],
+      "correct": 2
+    },
+    "takeaway": "Compare public fingerprints and intended identity without sharing private keys.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/ssh-add.1.html"
+    ]
+  },
+  {
+    "category": "ssh-troubleshooting",
+    "id": "ssh-policy-layers",
+    "tier": "advanced",
+    "title": "Distinguish login and forwarding policy",
+    "objective": "Recognize that successful authentication does not authorize every SSH feature.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "SSH authentication grants an authenticated connection. Server policy can separately limit shell access, commands and forwarding."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "With authorized console access, inspect effective server policy using a representative connection context. Match blocks can alter restrictions by user or address. Keep existing access and do not weaken policy just to test a guess."
+      },
+      {
+        "heading": "Worked example",
+        "body": "This illustrative server-side check displays effective settings for a synthetic user and client context. It does not start or reload sshd.",
+        "code": "sudo sshd -T -C user=deploy,host=client.example,addr=192.0.2.20\n# Inspect relevant policy in the output."
+      }
+    ],
+    "check": {
+      "prompt": "A user can run a remote command but a requested TCP forward is rejected. Which approach is appropriate?",
+      "options": [
+        {
+          "text": "Replace the server's host key.",
+          "feedback": "Host identity does not govern permission to forward connections."
+        },
+        {
+          "text": "Check forwarding restrictions for that user and connection.",
+          "feedback": "Correct. Authentication success does not override forwarding policy."
+        },
+        {
+          "text": "Rotate every authorized key immediately.",
+          "feedback": "There is no evidence of key compromise or failed authentication."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Diagnose permissions at the feature that actually failed.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+      "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html"
+    ]
+  },
+  {
+    "category": "log-collection",
+    "id": "journal-query-scope",
+    "tier": "foundation",
+    "title": "Scope a log query",
+    "objective": "Collect the relevant boot, unit and time range without flooding an incident report.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "The journal stores records across services and, if retained, across boots. Unrestricted output can obscure the event of interest."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Select the service and boot, then constrain the time window. Record the time zone. A filter that is too narrow can omit related evidence."
+      },
+      {
+        "heading": "Worked example",
+        "body": "This example selects a synthetic service over a dated UTC time window and avoids a pager.",
+        "code": "journalctl -b -u demo.service --utc \\\n  --since '2026-12-04 14:00:00 UTC' \\\n  --until '2026-12-04 14:10:00 UTC' --no-pager"
+      }
+    ],
+    "check": {
+      "prompt": "A teammate provides a precise failure time but no service name. What is a useful initial query scope?",
+      "options": [
+        {
+          "text": "The relevant boot and a bounded time window, without assuming a unit.",
+          "feedback": "Correct. Narrow by known facts first and identify the source from the records."
+        },
+        {
+          "text": "The most recent line from an arbitrary service.",
+          "feedback": "That may exclude the failure and assumes a service without evidence."
+        },
+        {
+          "text": "Every log from every machine since installation.",
+          "feedback": "That is unnecessarily broad and may expose unrelated data."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Filter using known facts, then refine as evidence improves.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html"
+    ]
+  },
+  {
+    "category": "log-collection",
+    "id": "journal-structured-fields",
+    "tier": "applied",
+    "title": "Read journal metadata",
+    "objective": "Use metadata to distinguish message text from the process and boot that produced it.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "A journal entry has fields beyond MESSAGE. Trusted fields such as _PID and _BOOT_ID can help correlate events."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Use verbose output for inspection and JSON output for authorized machine processing. Scope process IDs by boot and time because they are reused."
+      },
+      {
+        "heading": "Worked example",
+        "body": "The example shows metadata for a synthetic PID during the current boot. The same PID could have belonged to multiple processes over time.",
+        "code": "journalctl -b _PID=1234 -o verbose --no-pager"
+      }
+    ],
+    "check": {
+      "prompt": "Two entries contain identical message text. Which information helps determine whether they came from the same process lifetime?",
+      "options": [
+        {
+          "text": "The message text by itself.",
+          "feedback": "Different services can emit identical text."
+        },
+        {
+          "text": "The number of characters in the message.",
+          "feedback": "Length says nothing about process identity."
+        },
+        {
+          "text": "Boot identifier, process metadata and timestamps together.",
+          "feedback": "Correct. Multiple fields establish context better than matching message text alone."
+        }
+      ],
+      "correct": 2
+    },
+    "takeaway": "Treat log text as one field, not the complete evidence.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html"
+    ]
+  },
+  {
+    "category": "log-collection",
+    "id": "journal-evidence-gaps",
+    "tier": "advanced",
+    "title": "Evaluate missing or inconsistent evidence",
+    "objective": "Avoid interpreting an empty result as proof that an event did not occur.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "Logging can be volatile, access restricted or records rotated. Clock offsets can also complicate comparisons across hosts."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Check available boots, access level, selected fields and time window. Internal journal verification can help investigate corruption but does not prove a complete record of all events."
+      },
+      {
+        "heading": "Worked example",
+        "body": "These read-only commands inspect retained boots, disk usage and journal consistency. Run with appropriate authorization and note any inaccessible files.",
+        "code": "journalctl --list-boots\njournalctl --disk-usage\njournalctl --verify"
+      }
+    ],
+    "check": {
+      "prompt": "A previous-boot incident has no retained journal records. What should the handoff say?",
+      "options": [
+        {
+          "text": "The journal must have been deliberately tampered with.",
+          "feedback": "Retention or access limits are ordinary alternative explanations."
+        },
+        {
+          "text": "The available journal cannot establish what happened during that boot.",
+          "feedback": "Correct. State the evidence gap and seek authorized alternative records."
+        },
+        {
+          "text": "The system definitely had no errors during that boot.",
+          "feedback": "Absence of retained records cannot prove that."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Report uncertainty explicitly rather than inventing a cause.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html"
+    ]
+  },
+  {
+    "category": "boot-recovery",
+    "id": "boot-mount-observation",
+    "tier": "foundation",
+    "title": "Distinguish intended and active mounts",
+    "objective": "Recognize the difference between a configured mount and a mounted filesystem.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "fstab describes intended mounts. A plain directory can exist even when the filesystem intended for it is absent."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Inspect the exact mountpoint and the filesystem containing a path. The commands answer different questions; check both when a service writes to a data directory."
+      },
+      {
+        "heading": "Worked example",
+        "body": "If no exact mount is reported but the target query reports root, the directory is currently on the root filesystem.",
+        "code": "findmnt --mountpoint /srv/data\nfindmnt --target /srv/data"
+      }
+    ],
+    "check": {
+      "prompt": "A configured data volume is absent, but its mount directory exists. What does that directory prove?",
+      "options": [
+        {
+          "text": "Only that the directory exists, not that the intended volume is mounted.",
+          "feedback": "Correct. Inspect the live mount table to establish the active filesystem."
+        },
+        {
+          "text": "The data volume is mounted correctly.",
+          "feedback": "A directory alone is not evidence of a live mount."
+        },
+        {
+          "text": "The data volume is permanently corrupted.",
+          "feedback": "An absent mount has many possible causes."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Observe the mounted filesystem before changing or writing data.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+      "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html"
+    ]
+  },
+  {
+    "category": "boot-recovery",
+    "id": "boot-unit-config",
+    "tier": "applied",
+    "title": "Compare loaded unit state and files",
+    "objective": "Understand why a service definition on disk may differ from the manager's current view.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "systemd maintains loaded unit definitions and runtime state. Unit files and drop-ins on disk can change independently."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Inspect unit text and loaded properties before deciding whether manager reload, service reload or an approved restart is needed. Do not conflate these operations."
+      },
+      {
+        "heading": "Worked example",
+        "body": "The example reads source files and the manager's current properties for a synthetic unit.",
+        "code": "systemctl cat demo.service\nsystemctl show demo.service -p FragmentPath -p DropInPaths -p NeedDaemonReload"
+      }
+    ],
+    "check": {
+      "prompt": "A drop-in was edited, but the manager reports that a daemon reload is needed. What does this tell you?",
+      "options": [
+        {
+          "text": "The service necessarily has a failed process.",
+          "feedback": "Configuration staleness and process failure are distinct."
+        },
+        {
+          "text": "Every service on the host must immediately be restarted.",
+          "feedback": "A manager reload is not a blanket restart."
+        },
+        {
+          "text": "The manager may still use its previously loaded unit configuration.",
+          "feedback": "Correct. Plan a manager reload and any separate service action under normal change control."
+        }
+      ],
+      "correct": 2
+    },
+    "takeaway": "Distinguish on-disk configuration, loaded configuration and running processes.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html"
+    ]
+  },
+  {
+    "category": "boot-recovery",
+    "id": "boot-mount-safe-recovery",
+    "tier": "advanced",
+    "title": "Investigate an unexpected root-volume write",
+    "objective": "Preserve data when an application writes below an absent mount.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "A service can write into an ordinary directory while the expected data volume is missing. A later mount hides those underlying files rather than deleting them."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Establish the filesystem, intended mount configuration, application writes and backup requirements. Coordinate any stop or mount operation with the owner."
+      },
+      {
+        "heading": "Worked example",
+        "body": "These commands gather the active filesystem, intended fstab entry and unit status without mounting over files.",
+        "code": "findmnt --target /srv/data\nfindmnt --fstab --mountpoint /srv/data\nsystemctl status srv-data.mount"
+      }
+    ],
+    "check": {
+      "prompt": "An application created important files in a mount directory while the data disk was absent. What must happen before restoring the mount?",
+      "options": [
+        {
+          "text": "Force every filesystem in fstab to mount immediately.",
+          "feedback": "This can change unrelated mount state before the data has been assessed."
+        },
+        {
+          "text": "Plan how to preserve and reconcile those files and coordinate application writes.",
+          "feedback": "Correct. Mounting over them may hide evidence and create two divergent data locations."
+        },
+        {
+          "text": "Delete all files in the directory to make the mount clean.",
+          "feedback": "That risks irreversible loss of application data."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Recovery is a data-preservation task, not merely a successful mount command.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+      "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+      "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html"
+    ]
+  },
+  {
+    "category": "network-troubleshooting",
+    "id": "net-config-vs-runtime",
+    "tier": "foundation",
+    "title": "Compare configured and active networking",
+    "objective": "Recognize when network intent differs from runtime state.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "Netplan describes intended network configuration. Its renderer applies that intent; running kernel and resolver state are separate evidence."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Read merged configuration, then compare link addresses and current resolver settings. Do not assume an on-disk change was successfully applied."
+      },
+      {
+        "heading": "Worked example",
+        "body": "These commands inspect configured YAML, active addresses and active DNS state. Use authorized access and redact internal details before sharing.",
+        "code": "netplan get\nip -br address\nresolvectl status"
+      }
+    ],
+    "check": {
+      "prompt": "A static address is in the merged YAML but not shown on the interface. What should you conclude?",
+      "options": [
+        {
+          "text": "The intended address is not currently observed on that interface; investigate backend state.",
+          "feedback": "Correct. The discrepancy narrows the problem without claiming its cause."
+        },
+        {
+          "text": "The configured address must already be active.",
+          "feedback": "Configuration alone does not establish runtime behavior."
+        },
+        {
+          "text": "The DNS cache must be corrupt.",
+          "feedback": "The evidence concerns interface configuration, not a name lookup."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Compare desired state with actual state before applying changes.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html"
+    ]
+  },
+  {
+    "category": "network-troubleshooting",
+    "id": "net-split-dns",
+    "tier": "applied",
+    "title": "Trace split DNS selection",
+    "objective": "Understand why different names can use different DNS links.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "systemd-resolved can route DNS queries using per-link routing domains. A more specific matching suffix takes precedence over a broader one."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Inspect current resolver status and test a representative internal name. Do not infer DNS server choice solely from the contents of a stub resolv.conf."
+      },
+      {
+        "heading": "Worked example",
+        "body": "Suppose an authorized lab VPN owns ~dev.example.org while another link owns ~example.org. The more specific suffix wins for names within dev.example.org.",
+        "code": "resolvectl status\nresolvectl query api.dev.example.org"
+      }
+    ],
+    "check": {
+      "prompt": "A VPN owns ~dev.example.org and the LAN owns ~example.org. Which link is preferred for build.dev.example.org?",
+      "options": [
+        {
+          "text": "The LAN link because its suffix is shorter.",
+          "feedback": "A broader match does not override the more specific one."
+        },
+        {
+          "text": "Both links always receive every DNS query.",
+          "feedback": "Resolved selects links according to routing rules; it does not always query all links."
+        },
+        {
+          "text": "The VPN link with the more specific matching domain.",
+          "feedback": "Correct. The longest matching routing domain guides selection."
+        }
+      ],
+      "correct": 2
+    },
+    "takeaway": "Investigate the resolver's domain-routing rules, not only the configured server address.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html"
+    ]
+  },
+  {
+    "category": "network-troubleshooting",
+    "id": "net-dhcp-routes",
+    "tier": "advanced",
+    "title": "Diagnose competing DHCP routes",
+    "objective": "Interpret DHCP route preference and avoid accidental remote lockout.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Understand the mechanism",
+        "body": "Two interfaces may receive default routes from DHCP. Routes in the same table with comparable prefixes can be distinguished by metrics; policy rules may select another table entirely."
+      },
+      {
+        "heading": "Gather evidence",
+        "body": "Inspect route tables and rules as well as the merged Netplan YAML. Check which renderer is in use. A DHCP route-metric override changes route preference, not the DHCP address assignment itself."
+      },
+      {
+        "heading": "Worked example",
+        "body": "These commands gather routing intent and runtime route selection for a synthetic destination without sending test packets or changing networking.",
+        "code": "netplan get\nip rule show\nip route show table all\nip route get 192.0.2.50"
+      }
+    ],
+    "check": {
+      "prompt": "A second DHCP link receives a lower-metric default route in the same table. What should be checked before changing its metric?",
+      "options": [
+        {
+          "text": "Whether the journal uses UTC timestamps.",
+          "feedback": "Time presentation does not select a network route."
+        },
+        {
+          "text": "Actual destination route selection and any policy routing rules.",
+          "feedback": "Correct. Metrics are not the only determinant of route selection."
+        },
+        {
+          "text": "Whether the SSH host key has changed.",
+          "feedback": "Host identity does not explain kernel route choice."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Validate routing decisions and rollback access before changing remote network configuration.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man5/netplan.5.html",
+      "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html"
+    ]
   }
 ];

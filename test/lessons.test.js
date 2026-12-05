@@ -6,13 +6,13 @@ import {POOL,CATEGORY} from '../src/questions.js';
 const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 test('each troubleshooting pathway has three distinct skill levels, valid examples and an independent checkpoint',()=>{
  const ids=new Set(), prompts=new Set(Object.values(POOL.byId).map(q=>q.q.trim().toLowerCase()));
- assert.equal(LESSONS.length,12);
+ assert.equal(LESSONS.length,24);
  assert.equal(Object.keys(LESSON_TOPICS).length,4);
  for(const [cat,name] of Object.entries(LESSON_TOPICS)){
   assert.ok(CATEGORY[cat]?.troubleshooting);assert.equal(name,CATEGORY[cat].name);
   assert.ok(app.includes("'"+cat+"'"));
   const ls=LESSONS.filter(l=>l.category===cat);
-  assert.deepEqual(ls.map(l=>l.tier),['foundation','applied','advanced']);
+  assert.deepEqual(ls.map(l=>l.tier),['foundation','applied','advanced','foundation','applied','advanced']);
   for(const l of ls){
    assert.ok(!ids.has(l.id));ids.add(l.id);assert.match(l.id,/^[a-z0-9-]+$/);
    assert.equal(l.platform,'Ubuntu Server 24.04 LTS');assert.ok(l.minutes>0);

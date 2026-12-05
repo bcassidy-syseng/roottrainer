@@ -7,3 +7,6 @@ Entry: existing topic sheet → optional Lessons link → choose any lesson. Nat
 Review: source-grounded on selected Noble manpages, 24.04 release notes (SSH generator) and Netplan documentation. Not every statement exercised on a real Ubuntu host. Add new lessons by following this schema, registering a topic entry if appropriate, and testing the associated practice tier. Next: persistent account-scoped lesson progress, subskill tagging and transfer questions, then new package/storage/service/performance lessons. Keep lessons optional.
 
 Verification: authored data structural checks and unit/browser tests included. Actual CI must be inspected before merge. No deployment.
+
+## Wave 2 (candidate)
+Twelve additional authored lessons, three per troubleshooting topic. Each pathway now has six lessons (two per difficulty), 24 total. Existing IDs and checks unchanged. Lessons remain optional, session-only, unscored, lazy-loaded, and separate from private ranked questions. New material focuses on effective SSH configuration, evidence gaps, live vs intended mounts, data preservation, split DNS and DHCP routing. No new service or dependency. Claude must independently check technical claims, sources, and knowledge-check ambiguity, run npm test and browser verification; no actual Ubuntu execution or deployment here.

@@ -33,7 +33,7 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   await page.locator('[data-lesson-option="1"]').click();
   await expect(page.locator('#lesson-feedback')).toContainText('Correct.');
   await page.getByRole('link',{name:'‹ SSH Troubleshooting'}).click();
-  await expect(page.locator('.lesson-count')).toContainText('1 of 3');
+  await expect(page.locator('.lesson-count')).toContainText('1 of 6');
   expect(starts).toBe(0);
   await page.getByRole('link',{name:'‹ All topics'}).click();
   await page.locator('[data-topic=linux-cli]').click();
