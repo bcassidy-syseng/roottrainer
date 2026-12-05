@@ -11,7 +11,10 @@ const all = files.flatMap(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))
 
 test('one bank per category, each big enough for a round', () => {
   assert.deepEqual(files.map(f => f.replace(/\.json$/, '')).sort(), CATEGORIES.map(c => c.id).sort());
-  for (const c of CATEGORIES) assert.ok(POOL.byCategory[c.id].length >= ROUND, c.id + ' has ' + POOL.byCategory[c.id].length);
+  for (const c of CATEGORIES) {
+    if (c.comingSoon) { assert.equal(c.id, 'itil'); assert.equal(POOL.byCategory[c.id].length, 0); }
+    else assert.ok(POOL.byCategory[c.id].length >= ROUND, c.id + ' has ' + POOL.byCategory[c.id].length);
+  }
 });
 
 test('every question is valid, served, in its own file’s category, with a unique id', () => {
@@ -33,7 +36,7 @@ test('every question has a difficulty, an explanation and an https source', () =
 });
 
 test('each category has easy, medium and hard questions, so the daily mix can be met', () => {
-  for (const c of CATEGORIES) {
+  for (const c of CATEGORIES.filter(c => !c.comingSoon)) {
     const qs = all.filter(q => q.category === c.id);
     for (const d of [1, 2, 3]) assert.ok(qs.filter(q => q.difficulty === d).length >= 3, c.id + ' difficulty ' + d);
   }
@@ -46,7 +49,7 @@ test('no Magic: The Gathering left in the banks', () => {
 
 test('the right answer isn’t given away by being the only long one', () => {
   // A light check: the right answer is the single longest in at most 60% of a category's questions.
-  for (const c of CATEGORIES) {
+  for (const c of CATEGORIES.filter(c => !c.comingSoon)) {
     const qs = all.filter(q => q.category === c.id);
     const longest = qs.filter(q => q.answers[0].length > Math.max(...q.answers.slice(1).map(a => a.length))).length;
     assert.ok(longest / qs.length <= 0.6, `${c.id}: the right answer is the longest in ${longest} of ${qs.length}`);
