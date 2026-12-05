@@ -2189,5 +2189,177 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0131",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does sudo -l show for the invoking user when authorization permits the query?",
+    "answers": [
+      "Commands allowed by sudo policy",
+      "All commands available in PATH",
+      "Every account with UID zero",
+      "All active root-owned processes"
+    ],
+    "explain": "sudo -l lists allowed and forbidden commands under policy; PATH lookup does not establish sudo permission.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sudo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0132",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command safely opens sudoers for editing with built-in syntax checking?",
+    "answers": [
+      "sudo visudo",
+      "sudo nano /etc/sudoers",
+      "sudoedit /etc/sudoers",
+      "sudo passwd root"
+    ],
+    "explain": "visudo coordinates editing and checks syntax; a generic editor does not provide the same validation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/visudo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0133",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command reports the filesystem's available inode count for /data?",
+    "answers": [
+      "df -i /data",
+      "df -h /data",
+      "du -sh /data",
+      "ls -lh /data"
+    ],
+    "explain": "df -i reports inode capacity; df -h reports data-block capacity in readable units.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0134",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Why might a deleted log file still consume disk space?",
+    "answers": [
+      "A running process still holds it open",
+      "Its former filename remains in PATH",
+      "The filesystem automatically makes backups",
+      "Its former owner is still logged in"
+    ],
+    "explain": "An unlinked file's storage can remain allocated while an open descriptor references it; removing the name alone is insufficient.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/unlink.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0135",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists systemd timers and their next scheduled activation?",
+    "answers": [
+      "systemctl list-timers",
+      "systemctl list-jobs",
+      "systemctl list-unit-files",
+      "systemctl list-dependencies"
+    ],
+    "explain": "list-timers shows timer scheduling information; list-jobs shows currently queued unit operations.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0136",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays the current user's installed crontab without editing it?",
+    "answers": [
+      "crontab -l",
+      "crontab -e",
+      "crontab -r",
+      "crontab -u root -e"
+    ],
+    "explain": "-l lists the crontab; -e edits it and -r removes it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/crontab.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0137",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which field of free output is most useful for estimating memory available for new applications without swapping?",
+    "code": "       total free available\nMem:    8Gi  1Gi       5Gi",
+    "answers": [
+      "available",
+      "free",
+      "shared",
+      "total"
+    ],
+    "explain": "available estimates usable memory including reclaimable memory; free alone omits reclaimable caches.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/free.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0138",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "A service exited successfully but is now inactive. Which conclusion is supported?",
+    "code": "Active: inactive (dead)\nstatus=0/SUCCESS",
+    "answers": [
+      "No running service is indicated",
+      "The unit must be disabled at boot",
+      "The service must have crashed",
+      "Its package must be uninstalled"
+    ],
+    "explain": "Inactive describes runtime state. A successful one-shot service can be inactive without a failure or removal.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0139",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command reports detailed information about a named local account's password aging settings, with appropriate privileges?",
+    "answers": [
+      "chage -l sam",
+      "passwd sam",
+      "id sam",
+      "getent group sam"
+    ],
+    "explain": "chage -l lists aging information; passwd sam normally requests a password change.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chage.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0140",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "An administrator wants a safe preview of APT's proposed install operations without applying them. Which command is intended for that?",
+    "answers": [
+      "apt-get -s install tree",
+      "apt-get install tree",
+      "apt-get update",
+      "apt-get --download-only install tree"
+    ],
+    "explain": "-s simulates operations. Download-only can still fetch packages, while an ordinary install changes installed state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
