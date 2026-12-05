@@ -239,6 +239,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   }
   if (p === '/api/rounds' && request.method === 'POST') {
     const body = await readJson(request);
+    if (typeof body.category !== 'string') return json({ error: 'Pick a category.' }, 400);
     const feature = body.category === 'practice' ? 'practice' : body.category === 'daily' ? 'daily' : body.category === 'duel' ? 'duels' : 'quiz';
     if (!can(feature)) return denied();
     const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace, tier: body.tier });
