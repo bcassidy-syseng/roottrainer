@@ -1933,5 +1933,261 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0116",
+    "category": "A running process identifier",
+    "difficulty": 1,
+    "q": "What does the number in a UID represent?",
+    "answers": [
+      "A numeric user identity",
+      "A numeric group identity",
+      "A running process identifier",
+      "A file's permission mode"
+    ],
+    "explain": "A UID identifies a user for access-control purposes; a GID identifies a group.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/credentials.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0117",
+    "category": "Yes; directory ownership is advisory",
+    "difficulty": 1,
+    "q": "A directory has mode drwx------ and belongs to alex. Under these mode bits alone, can an unrelated ordinary user enter it?",
+    "code": "drwx------ alex ops private",
+    "answers": [
+      "No; others lack search permission",
+      "Yes; directory read is unrestricted",
+      "Yes; directory ownership is advisory",
+      "No; the owner also lacks execute"
+    ],
+    "explain": "Directory execute means search or traversal; the others bits are --- while the owner has rwx.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0118",
+    "category": "600",
+    "difficulty": 1,
+    "q": "Which mode gives the owner read/write and group and others read-only access to an ordinary file?",
+    "answers": [
+      "644",
+      "640",
+      "600",
+      "664"
+    ],
+    "explain": "644 gives owner rw-, group r-- and others r--; 664 additionally gives the group write.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0119",
+    "category": "chown",
+    "difficulty": 1,
+    "q": "Which command displays the current shell's file creation mask without setting a new one?",
+    "answers": [
+      "umask",
+      "chmod",
+      "chown",
+      "getfacl"
+    ],
+    "explain": "umask without an operand reports the mask used in creation; chmod changes permissions on existing files.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0120",
+    "category": "It becomes a separate copy",
+    "difficulty": 1,
+    "q": "Two directory entries refer to the same inode through hard links. If one name is removed, what happens to the other?",
+    "answers": [
+      "It still refers to the same file",
+      "It becomes a dangling symbolic link",
+      "It becomes a separate copy",
+      "It loses its inode immediately"
+    ],
+    "explain": "A hard link is another name for the inode; unlike a symlink, it does not depend on the removed pathname.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/link.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0121",
+    "category": "apt show /usr/bin/ls",
+    "difficulty": 1,
+    "q": "Which tool shows which installed package owns a recorded path such as /usr/bin/ls?",
+    "answers": [
+      "dpkg -S /usr/bin/ls",
+      "dpkg -L /usr/bin/ls",
+      "apt show /usr/bin/ls",
+      "apt search /usr/bin/ls"
+    ],
+    "explain": "dpkg -S searches package-owned paths; -L lists paths belonging to a named package.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0122",
+    "category": "apt show ./demo.deb",
+    "difficulty": 1,
+    "q": "A package is installed from a downloaded .deb file. Which APT command explicitly treats the local pathname as the install target?",
+    "answers": [
+      "sudo apt install ./demo.deb",
+      "sudo apt update ./demo.deb",
+      "apt show ./demo.deb",
+      "sudo apt remove ./demo.deb"
+    ],
+    "explain": "apt install with a local path requests installation of the archive and dependency resolution; update refreshes indexes. Verify provenance before installing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0123",
+    "category": "dpkg -S curl",
+    "difficulty": 1,
+    "q": "Which dpkg command displays a list of packages and their recorded status in the local database?",
+    "answers": [
+      "dpkg -l",
+      "dpkg -L curl",
+      "dpkg -S curl",
+      "dpkg --audit"
+    ],
+    "explain": "dpkg -l lists package status; -L lists files for an individual package.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0124",
+    "category": "nohup",
+    "difficulty": 1,
+    "q": "You want to inspect the previous command's execution time and resource statistics using Bash's timing keyword. Which prefix does that?",
+    "answers": [
+      "time",
+      "nice",
+      "nohup",
+      "exec"
+    ],
+    "explain": "time reports elapsed and CPU time for a command or pipeline; nice changes scheduling niceness.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0125",
+    "category": "kill",
+    "difficulty": 1,
+    "q": "A process needs to be started with lower scheduling priority than the default, without changing another process. Which command is intended for this?",
+    "answers": [
+      "nice",
+      "renice",
+      "kill",
+      "wait"
+    ],
+    "explain": "nice runs a command with adjusted niceness; renice changes niceness of existing processes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/nice.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0126",
+    "category": "id",
+    "difficulty": 1,
+    "q": "Which command shows who is currently logged in according to login records?",
+    "answers": [
+      "who",
+      "whoami",
+      "id",
+      "groups"
+    ],
+    "explain": "who reports recorded login sessions; whoami reports only the current effective user.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/who.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0127",
+    "category": "systemctl reload demo.service",
+    "difficulty": 1,
+    "q": "A service file was edited on disk. Which command asks systemd to reload its unit definitions without itself restarting that service?",
+    "answers": [
+      "systemctl daemon-reload",
+      "systemctl restart demo.service",
+      "systemctl reload demo.service",
+      "systemctl enable demo.service"
+    ],
+    "explain": "daemon-reload rereads manager configuration and units; service reload asks the service to reload its own configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0128",
+    "category": "Inspecting its saved logs",
+    "difficulty": 1,
+    "q": "What does a masked systemd service normally prevent?",
+    "answers": [
+      "Activation through systemd",
+      "Reading its unit status",
+      "Inspecting its saved logs",
+      "Listing its installed package"
+    ],
+    "explain": "Masking links the unit to /dev/null, preventing activation; disabling only removes enablement links.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0129",
+    "category": "/etc",
+    "difficulty": 1,
+    "q": "Which directory normally exposes kernel and process information through a virtual filesystem?",
+    "answers": [
+      "/proc",
+      "/var",
+      "/etc",
+      "/home"
+    ],
+    "explain": "/proc presents kernel and process information; /var contains variable system data such as logs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/proc.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0130",
+    "category": "du -sh /srv/data",
+    "difficulty": 1,
+    "q": "Which command lists the filesystem type and mount options for the mount containing a known path?",
+    "answers": [
+      "findmnt --target /srv/data",
+      "ls -ld /srv/data",
+      "du -sh /srv/data",
+      "stat /srv/data"
+    ],
+    "explain": "findmnt queries the mount table; ls -ld describes the directory entry, not the containing mount's options.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
