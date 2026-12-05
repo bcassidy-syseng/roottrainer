@@ -233,6 +233,9 @@ h2 { font: 22px/1.2 var(--cb-serif); font-weight: 400; margin: 28px 0 12px; }
 .tile { border-radius: 16px; border: 2px solid var(--c, var(--cb-gold)); overflow: hidden; text-align: center; background: var(--cb-frame-2); }
 .tile .h { background: var(--c, var(--cb-gold)); color: #101619; font-size: 12px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; text-transform: uppercase; padding: 4px 2px; }
 .tile .v { padding: 12px 2px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.team-progress-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.team-progress-tiles .tile { min-width: 0; display: flex; flex-direction: column; }
+.team-progress-tiles .tile .h { flex: 1; display: grid; place-items: center; white-space: normal; overflow-wrap: anywhere; text-transform: none; letter-spacing: 0; line-height: 1.25; min-height: 2.5em; padding: 6px 4px; }
 .pill { display: inline-block; margin: 4px 4px 0; padding: 6px 14px; border-radius: 20px; background: var(--cb-gold); color: var(--cb-on-gold); font-weight: 700; font-size: 14px; }
 .pill.v { background: var(--accent); color: var(--on-accent); }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
@@ -367,6 +370,7 @@ main{padding-bottom:100px}.bottomnav{position:fixed;bottom:0;left:0;right:0;disp
 .tabs{overflow-x:auto;scrollbar-width:thin}.tabs button{flex-shrink:0} .bottomnav a:focus-visible{outline-offset:-2px}
 /* Leaderboard tabs: fixed icon/label rows keep all five aligned on narrow phones. */
 .tabs.board-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;overflow:visible}
+.tabs.board-tabs.friendly-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .board-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:54px;padding:5px 0;font-size:clamp(11px,3.4vw,14px);line-height:1.15}
 .board-tab-icon{display:block;font-size:18px;line-height:22px}
 .board-tab-label{display:block;white-space:nowrap}
@@ -462,5 +466,3 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 <script src="app.js"></script>
 </body>
 </html>
-
-.tabs.board-tabs.friendly-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}

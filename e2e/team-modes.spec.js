@@ -14,6 +14,11 @@ async function layout(page, width) {
     const r = a.getBoundingClientRect();
     return { left: r.left, right: r.right, width: r.width, height: r.height };
   }));
+  // Text accidentally appended outside <style> is rendered directly in body,
+  // even when every app selector and document-width assertion passes.
+  const strayText = await page.locator('body').evaluate(body => [...body.childNodes]
+    .filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent.trim()).filter(Boolean));
+  expect(strayText, 'No visible text outside the application root').toEqual([]);
   expect(nav.length).toBeGreaterThan(0);
   expect(nav.every(r => r.left >= -1 && r.right <= width + 1 && r.width >= 44 && r.height >= 44)).toBe(true);
 }
@@ -81,6 +86,28 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     if (mode !== 'competitive') await expect(page.locator('main')).not.toContainText(otherPlayer);
     for (const width of widthsFor(info)) {
       await layout(page, width);
+      if (collaborative) {
+        const labels = await page.locator('.team-progress-tiles .tile .h').evaluateAll(els => els.map(el => ({
+          label: el.textContent,
+          clipped: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+          height: el.getBoundingClientRect().height
+        })));
+        expect(labels.map(l => l.label)).toEqual(['Questions answered', 'Rounds completed', 'Topics explored']);
+        expect(labels.every(l => !l.clipped)).toBe(true);
+        expect(Math.max(...labels.map(l => l.height)) - Math.min(...labels.map(l => l.height))).toBeLessThanOrEqual(1);
+      } else {
+        const tabs = await page.locator('.board-tabs').evaluate(el => {
+          const cs = getComputedStyle(el);
+          const buttons = [...el.querySelectorAll('[role=tab]')].map(b => b.getBoundingClientRect());
+          const box = el.getBoundingClientRect();
+          return { columns: cs.gridTemplateColumns.split(' ').length,
+            unusedRight: box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) - buttons.at(-1).right,
+            widths: buttons.map(b => b.width) };
+        });
+        expect(tabs.columns).toBe(mode === 'friendly' ? 2 : 5);
+        expect(Math.abs(tabs.unusedRight)).toBeLessThanOrEqual(2);
+        expect(Math.max(...tabs.widths) - Math.min(...tabs.widths)).toBeLessThanOrEqual(1);
+      }
       if (captureWidths.has(width)) await visual(page, info, mode + '-team-' + width);
     }
     expect(unexpected).toEqual([]);
