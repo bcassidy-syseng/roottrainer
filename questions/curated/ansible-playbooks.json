@@ -1933,7 +1933,7 @@
   },
   {
     "id": "pb-0116",
-    "category": "ansible.builtin.include_vars",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "A role has several task files, and you want to include one dynamically at runtime. Which task action is designed for this?",
     "answers": [
@@ -1950,7 +1950,7 @@
   },
   {
     "id": "pb-0117",
-    "category": "ansible.builtin.import_tasks",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "Which task action loads variable definitions from a YAML file during execution?",
     "answers": [
@@ -1967,17 +1967,17 @@
   },
   {
     "id": "pb-0118",
-    "category": "Both paths at once",
+    "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "What will this loop pass to the copy module's dest argument on the second iteration?",
-    "code": "loop:\n  - /tmp/a\n  - /tmp/b\n# dest: '{{ item }}'",
+    "q": "What will the debug module display on the second loop iteration?",
+    "code": "- ansible.builtin.debug:\n    msg: '{{ item }}'\n  loop:\n    - /tmp/a\n    - /tmp/b",
     "answers": [
       "/tmp/b",
       "/tmp/a",
       "Both paths at once",
       "The literal string {{ item }}"
     ],
-    "explain": "The second iteration sets item to /tmp/b; Jinja expands item for that iteration, not the entire list.",
+    "explain": "The second iteration binds item to /tmp/b; Jinja evaluates that item rather than the entire list.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1985,7 +1985,7 @@
   },
   {
     "id": "pb-0119",
-    "category": "It makes the value a Boolean",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "Why is port written in quotes in this task when the application expects a text value?",
     "code": "vars:\n  port: '8080'",
@@ -2003,7 +2003,7 @@
   },
   {
     "id": "pb-0120",
-    "category": "changed_when: false",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "A task should execute even when the run uses check mode. Which task setting explicitly requests normal execution?",
     "answers": [
@@ -2020,7 +2020,7 @@
   },
   {
     "id": "pb-0121",
-    "category": "Prevent the task from executing",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "What does no_log: true primarily do for an Ansible task?",
     "answers": [
@@ -2037,7 +2037,7 @@
   },
   {
     "id": "pb-0122",
-    "category": "The handler never runs for that host",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "Two tasks use the same handler name and both report changes before the normal handler run. What normally happens?",
     "answers": [
@@ -2054,7 +2054,7 @@
   },
   {
     "id": "pb-0123",
-    "category": "Run only after all successful tasks",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "A task fails and a block defines rescue tasks. What is their intended purpose?",
     "answers": [
@@ -2071,7 +2071,7 @@
   },
   {
     "id": "pb-0124",
-    "category": "string",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "Which filter converts a value to a Boolean for use in a condition when it is an accepted Boolean string such as 'yes'?",
     "answers": [
@@ -2088,7 +2088,7 @@
   },
   {
     "id": "pb-0125",
-    "category": "Run the play only on the controller",
+    "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "What does serial: 1 normally request in a play targeting several hosts?",
     "code": "- hosts: lab\n  serial: 1",
