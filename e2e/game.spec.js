@@ -132,6 +132,8 @@ test('passkey: saved right after joining, then signs back in; Account lists and 
   await page.locator('#join [name=invite]').fill(code('d', info));
   await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
   await page.getByRole('button', { name: 'Save a passkey' }).click();
+  await expect(page.locator('[data-topic=linux-cli], #login-error:not([hidden])').first()).toBeVisible();
+  expect(await page.locator('#login-error:not([hidden])').count() ? await page.locator('#login-error').textContent() : 'saved').toBe('saved');
   await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
   await page.goto('/#/account');
   await expect(page.locator('#passkeys li')).toHaveCount(1);
