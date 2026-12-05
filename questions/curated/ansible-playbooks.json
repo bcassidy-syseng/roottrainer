@@ -1493,7 +1493,7 @@
     "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "Which file should you edit to change the target host definitions rather than task logic?",
-    "code": "ansible-playbook -i lab.ini site.yml",
+    "code": "ansible-playbook \\\n  -i lab.ini site.yml",
     "answers": [
       "lab.ini",
       "site.yml",
