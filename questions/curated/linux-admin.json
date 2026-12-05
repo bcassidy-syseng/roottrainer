@@ -1333,15 +1333,15 @@
     "id": "adm-0081",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which account is the effective user in this output?",
+    "q": "Without sudo, which user's permissions apply to the next command you run?",
     "code": "$ whoami\nsam",
     "answers": [
       "sam",
       "root",
-      "admin",
-      "nobody"
+      "The owner of /bin/bash",
+      "Every logged-in user"
     ],
-    "explain": "whoami prints the name corresponding to the effective user ID.",
+    "explain": "whoami prints the effective user, sam. Ordinary commands run with that identity; owning the shell program does not lend its owner's permissions to you.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/whoami.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1351,15 +1351,15 @@
     "id": "adm-0082",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which number is the user ID in this output?",
-    "code": "uid=1001(sam) gid=1001(sam) groups=1001(sam),27(sudo)",
+    "q": "What does the sudo group entry prove?",
+    "code": "uid=1001(sam) gid=1001(sam)\ngroups=1001(sam),27(sudo)",
     "answers": [
-      "1001",
-      "27",
-      "0",
-      "1000"
+      "sam belongs to the sudo group",
+      "sam is currently running as root",
+      "sam has UID 27",
+      "sam's primary group is sudo"
     ],
-    "explain": "uid identifies the user, while gid and groups describe group identities.",
+    "explain": "The groups list includes sudo; UID 1001 is not root and group membership alone does not prove a specific sudo authorization.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/id.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1369,15 +1369,15 @@
     "id": "adm-0083",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "How much space is available on the mounted filesystem shown?",
-    "code": "Filesystem  Size Used Avail Use% Mounted on\n/dev/vda1    40G  30G    8G  79% /",
+    "q": "What can you conclude about writing a new 12G file to /?",
+    "code": "$ df -h --output=avail,target /\nAvail Mounted on\n 8G   /",
     "answers": [
-      "8G",
-      "30G",
-      "40G",
-      "79G"
+      "Available space is insufficient",
+      "The file will fit because 8G is used",
+      "The file will fit using free RAM",
+      "The filesystem is already full"
     ],
-    "explain": "The Avail column reports available filesystem space. Size minus Used need not exactly equal Avail.",
+    "explain": "Avail reports 8G, less than 12G; it is free space, not used space or RAM.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1387,15 +1387,15 @@
     "id": "adm-0084",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which filesystem is shown as mounted at /data?",
-    "code": "NAME  FSTYPE MOUNTPOINTS\nvda1  ext4   /\nvdb1  xfs    /data",
+    "q": "Which device is mounted at /data?",
+    "code": "NAME FSTYPE MOUNTPOINTS\nvda1 ext4   /\nvdb1 xfs    /data",
     "answers": [
       "vdb1",
       "vda1",
-      "ext4",
-      "/"
+      "xfs",
+      "/data"
     ],
-    "explain": "The vdb1 row contains /data in the mountpoints column and xfs as its filesystem type.",
+    "explain": "vdb1 is the device name; xfs is its filesystem type and /data is the mountpoint.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1405,15 +1405,15 @@
     "id": "adm-0085",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What does the Active line tell you about this service?",
+    "q": "What does this status prove, and what remains untested?",
     "code": "● demo.service\n   Active: active (running)",
     "answers": [
-      "It is currently running",
-      "It is installed but stopped",
-      "It is masked",
-      "It has failed to start"
+      "Systemd sees it running; test service behavior",
+      "It is enabled; test the installed package",
+      "It is healthy; no further checks are needed",
+      "It has failed; inspect its exit status"
     ],
-    "explain": "The runtime state active (running) reports that systemd considers the service running, not that every request succeeds.",
+    "explain": "Active (running) is runtime state, not a guarantee that client requests succeed.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1423,15 +1423,15 @@
     "id": "adm-0086",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What does this output establish about startup configuration?",
+    "q": "Can this service still be running?",
     "code": "$ systemctl is-enabled demo.service\ndisabled",
     "answers": [
-      "The service is not enabled through its install links",
-      "The service is definitely not running",
-      "The service package is absent",
-      "The service is permanently masked"
+      "Yes; enablement is separate from runtime",
+      "No; disabled always means stopped",
+      "No; disabled means uninstalled",
+      "Yes; disabled means currently active"
     ],
-    "explain": "Disabled describes enablement, not current runtime status.",
+    "explain": "is-enabled reports activation configuration; is-active checks runtime state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1441,15 +1441,15 @@
     "id": "adm-0087",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which process ID belongs to nginx in this example?",
-    "code": "PID  COMMAND\n101  systemd\n502  nginx\n911  bash",
+    "q": "Which command would inspect the nginx process specifically?",
+    "code": "PID COMMAND\n101 systemd\n502 nginx\n911 bash",
     "answers": [
-      "502",
-      "101",
-      "911",
-      "0"
+      "ps -p 502",
+      "ps -p 101",
+      "ps -p 911",
+      "ps -u 502"
     ],
-    "explain": "Read the PID from the same row as the process name. Multiple processes can share a name.",
+    "explain": "ps -p selects a PID; -u selects an effective user rather than a process ID.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1459,16 +1459,16 @@
     "id": "adm-0088",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Who owns the file shown in this long listing?",
-    "code": "-rw-r----- 1 alex ops 120 Dec 1 10:00 report.txt",
+    "q": "Can a member of ops who is not alex write this file under these mode bits alone?",
+    "code": "$ stat -c '%A %U %G %n' r\n-rw-r----- alex ops r",
     "answers": [
-      "alex",
-      "ops",
-      "root",
-      "report.txt"
+      "No; group has read only",
+      "Yes; group has read and write",
+      "Yes; ownership grants group write",
+      "No; group has no access"
     ],
-    "explain": "The owner column follows the link count; the next column shows the owning group.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "explain": "The group bits are r--; owner rw- does not grant write to group members.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1477,15 +1477,15 @@
     "id": "adm-0089",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is the installed package version in this example?",
+    "q": "What does this output suggest about available upgrades?",
     "code": "$ apt-cache policy demo\n  Installed: 1.2\n  Candidate: 1.3",
     "answers": [
-      "1.2",
-      "1.3",
-      "Both 1.2 and 1.3",
-      "Neither version"
+      "A newer candidate is available",
+      "Version 1.3 is already installed",
+      "No candidate exists",
+      "Version 1.2 has been removed"
     ],
-    "explain": "Installed describes the locally installed version; Candidate is the version APT would normally select.",
+    "explain": "Installed shows 1.2 and Candidate shows 1.3; candidate availability is not installation.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt-cache.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1495,15 +1495,15 @@
     "id": "adm-0090",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which directory is the mount target in this entry?",
-    "code": "UUID=1234abcd /data ext4 defaults 0 2",
+    "q": "Does this fstab entry prove /data is mounted now?",
+    "code": "UUID=abcd /data ext4 defaults 0 2",
     "answers": [
-      "/data",
-      "UUID=1234abcd",
-      "ext4",
-      "defaults"
+      "No; verify the live mount table",
+      "Yes; every fstab entry is active",
+      "Yes; defaults means mounted",
+      "No; ext4 cannot be mounted at boot"
     ],
-    "explain": "The second fstab field is the mountpoint. The first identifies the filesystem source.",
+    "explain": "fstab records configuration intent; findmnt can check the live mount state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1513,14 +1513,14 @@
     "id": "adm-0091",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is a software package on Ubuntu?",
+    "q": "What is an Ubuntu software package?",
     "answers": [
-      "An installable unit of software and metadata",
-      "A running instance of an application",
-      "A physical partition on a disk",
-      "A list of logged-in system users"
+      "An installable bundle of files and metadata",
+      "A package index listing available versions",
+      "A process executing an installed program",
+      "A repository distributing installable bundles"
     ],
-    "explain": "A Debian package contains files and package metadata used by tools such as dpkg and APT.",
+    "explain": "A .deb is an installable unit; a repository distributes packages rather than being one.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/deb.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1532,12 +1532,12 @@
     "difficulty": 1,
     "q": "What is a package repository?",
     "answers": [
-      "A source of packages and package metadata",
-      "A directory of active process IDs",
-      "A log of currently open network connections",
-      "A table of local user account passwords"
+      "A source of packages and package indexes",
+      "A local list of installed package status",
+      "A cache of downloaded package archives",
+      "A record of completed package transactions"
     ],
-    "explain": "APT obtains packages and indexes from configured repositories, which may be remote or local.",
+    "explain": "Repositories publish packages and metadata; dpkg's local database describes installed state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/sources.list.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1550,11 +1550,11 @@
     "q": "What is a package dependency?",
     "answers": [
       "Another package needed by a package",
-      "A running process that owns a TCP port",
-      "A backup copy of the same executable",
-      "An optional hostname in a DNS zone"
+      "A package that conflicts with a package",
+      "A package merely suggested for convenience",
+      "A package that replaces another package"
     ],
-    "explain": "Dependency metadata describes other packages required for correct installation or operation. Package managers resolve these relationships.",
+    "explain": "Depends expresses a required relationship; Suggests does not express the same requirement.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/deb-control.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1564,14 +1564,14 @@
     "id": "adm-0094",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is a daemon in Linux terminology?",
+    "q": "What is a daemon?",
     "answers": [
       "A process providing a background service",
-      "A command that must run interactively",
-      "A partition containing only kernel images",
-      "A file that stores login passwords"
+      "A command awaiting interactive input",
+      "A unit file describing service startup",
+      "A process that has already terminated"
     ],
-    "explain": "A daemon commonly provides a service without requiring an interactive terminal. Systemd can supervise many such processes.",
+    "explain": "A daemon is an executing background service; a unit file describes how systemd manages one.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/daemon.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1583,12 +1583,12 @@
     "difficulty": 1,
     "q": "What is a filesystem?",
     "answers": [
-      "A structure for organizing stored files and directories",
-      "A list of all running systemd services",
-      "An account used to install packages",
-      "A protocol for resolving hostnames"
+      "A structure organizing files and metadata",
+      "A partition table dividing a storage device",
+      "A device node identifying a storage device",
+      "A mount table listing attached filesystems"
     ],
-    "explain": "A filesystem organizes data and metadata so an operating system can access files and directories. Different types have different capabilities.",
+    "explain": "A filesystem organizes files; a partition is a region that may contain a filesystem.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/filesystems.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1601,11 +1601,11 @@
     "q": "What is a disk partition?",
     "answers": [
       "A defined region of a storage device",
-      "A backup of every user account",
-      "A running process's memory allocation",
-      "A network address assigned by DHCP"
+      "A filesystem attached at a directory",
+      "A logical directory inside a filesystem",
+      "An individual file's allocated data blocks"
     ],
-    "explain": "A partition table describes regions of a disk. A partition can contain a filesystem or be used for other purposes.",
+    "explain": "A partition is a region defined by a partition table; a filesystem is the structure that may occupy it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/fdisk.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1618,11 +1618,11 @@
     "q": "What is a mountpoint?",
     "answers": [
       "A path where a filesystem is attached",
-      "A process ID used by the bootloader",
-      "A package's installed version number",
-      "An interface used for remote logins"
+      "A device node supplying storage blocks",
+      "A UUID identifying a filesystem",
+      "A configuration file listing mount entries"
     ],
-    "explain": "A mountpoint joins a filesystem to the directory hierarchy, making its contents accessible at that path.",
+    "explain": "The mountpoint is the attachment path, not the source device or identifier.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1634,12 +1634,12 @@
     "difficulty": 1,
     "q": "What is a file owner?",
     "answers": [
-      "The user identity associated with a file",
-      "The most recent user to open a file",
-      "The process that currently reads a file",
-      "The package manager storing a file"
+      "The user recorded in ownership metadata",
+      "The group recorded in ownership metadata",
+      "The user who last modified the file",
+      "The process that currently holds it open"
     ],
-    "explain": "File ownership is metadata used in access-control decisions. It need not match the most recent reader or writer.",
+    "explain": "The owner UID is recorded metadata; group ownership is separate and opening a file does not change its owner.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/inode.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1652,11 +1652,11 @@
     "q": "What is a Linux signal?",
     "answers": [
       "A notification delivered to a process",
-      "A packet carrying a DNS lookup",
-      "A record in the package repository",
-      "A file's permission mode in octal"
+      "An exit status returned by a process",
+      "A byte written to a process's stdout",
+      "An argument passed when starting a process"
     ],
-    "explain": "Signals notify processes of events or requests, such as termination. The process may handle some signals or use their default behavior.",
+    "explain": "Signals notify processes of events; exit status is reported when a process terminates.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/signal.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1666,15 +1666,698 @@
     "id": "adm-0100",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is an inode in a typical Linux filesystem?",
+    "q": "What is an inode?",
     "answers": [
-      "A structure describing a filesystem object",
-      "The visible filename itself",
-      "The mountpoint of the root filesystem",
-      "The number of running system services"
+      "A structure holding file metadata",
+      "A directory entry holding a filename",
+      "A mountpoint joining two filesystems",
+      "A partition table describing disk regions"
     ],
-    "explain": "Inodes hold metadata such as ownership, permissions and file size. Directory entries associate names with inode numbers.",
+    "explain": "Inodes contain object metadata; directory entries associate filenames with inode numbers.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/inode.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0101",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command changes only the owner of report.txt to alex while retaining its group?",
+    "answers": [
+      "chown alex report.txt",
+      "chgrp alex report.txt",
+      "chmod alex report.txt",
+      "chown alex:alex report.txt"
+    ],
+    "explain": "With an owner and no colon or group operand, chown requests an owner change while retaining group ownership. Appropriate privileges are required.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chown.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0102",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You want to grant the owning group read permission on a regular file without changing other mode bits. Which command requests that?",
+    "answers": [
+      "chmod g+r report.txt",
+      "chmod u+r report.txt",
+      "chmod o+r report.txt",
+      "chmod g-r report.txt"
+    ],
+    "explain": "Symbolic mode g+r adds group read permission. u refers to the owner and o to others.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0103",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which numeric mode gives an ordinary file owner read and write permissions and everyone else no permission?",
+    "answers": [
+      "600",
+      "644",
+      "755",
+      "400"
+    ],
+    "explain": "In octal permission modes, 4 means read, 2 write and 1 execute. Mode 600 grants the owner read and write only.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0104",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command removes group write permission from a file without changing its other mode bits?",
+    "answers": [
+      "chmod g-w report.txt",
+      "chmod u-w report.txt",
+      "chmod o-w report.txt",
+      "chmod g+w report.txt"
+    ],
+    "explain": "g-w subtracts write permission from the owning group's mode bits.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0105",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command checks whether an account named trainee exists in the configured user database?",
+    "answers": [
+      "getent passwd trainee",
+      "passwd trainee",
+      "useradd trainee",
+      "userdel trainee"
+    ],
+    "explain": "getent queries the configured account database. The other examples request account-related changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/getent.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0106",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which Ubuntu command lists installed and available package names matching nginx?",
+    "answers": [
+      "apt search nginx",
+      "apt install nginx",
+      "apt remove nginx",
+      "apt purge nginx"
+    ],
+    "explain": "apt search searches package metadata. It does not install or remove packages.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0107",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command requests removal of an installed package while normally retaining its package-managed configuration files?",
+    "answers": [
+      "sudo apt remove tree",
+      "sudo apt purge tree",
+      "sudo apt install tree",
+      "apt show tree"
+    ],
+    "explain": "APT remove normally retains package configuration files; purge also requests their removal. Review dependency changes and obtain authorization.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0108",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists the available upgrades using the current APT indexes?",
+    "answers": [
+      "apt list --upgradable",
+      "apt upgrade",
+      "apt update",
+      "apt autoremove"
+    ],
+    "explain": "Listing upgradable packages is observational. The versions shown depend on how fresh the local indexes are; apt also accepts the spelling --upgradeable.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0109",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command checks the installed status of the package curl in dpkg's database?",
+    "answers": [
+      "dpkg -s curl",
+      "dpkg -L curl",
+      "apt install curl",
+      "apt search curl"
+    ],
+    "explain": "dpkg -s displays the package's local status and metadata. It does not request installation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0110",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command requests that a supported service start automatically at boot without also requesting immediate startup?",
+    "answers": [
+      "systemctl enable demo.service",
+      "systemctl start demo.service",
+      "systemctl enable --now demo.service",
+      "systemctl restart demo.service"
+    ],
+    "explain": "enable configures activation links. Adding --now would also request startup, so enable alone meets the narrower objective.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0111",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You have investigated a failed unit. Which command clears its recorded failed state?",
+    "answers": [
+      "systemctl reset-failed demo.service",
+      "systemctl daemon-reload",
+      "systemctl --failed",
+      "systemctl disable demo.service"
+    ],
+    "explain": "reset-failed clears the unit's failed state and restart counter. It fixes and starts nothing, so investigate first; --failed only lists failed units and daemon-reload rereads unit files.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0112",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays the installed unit file and its drop-ins for demo.service?",
+    "answers": [
+      "systemctl cat demo.service",
+      "systemctl stop demo.service",
+      "systemctl disable demo.service",
+      "systemctl reset-failed demo.service"
+    ],
+    "explain": "systemctl cat displays the backing files. Their on-disk contents may differ from the manager's loaded configuration after an edit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0113",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You want to find the available space on the filesystem containing /home. Which command checks that path?",
+    "answers": [
+      "df -h /home",
+      "du -h /home",
+      "ls -lh /home",
+      "free -h"
+    ],
+    "explain": "df reports filesystem space for the supplied path; du estimates space occupied by files under a path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0114",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You need to determine the total disk usage of one directory rather than list each subdirectory. Which command summarizes it?",
+    "answers": [
+      "du -sh reports/",
+      "df -h reports/",
+      "ls -lh reports/",
+      "free -h"
+    ],
+    "explain": "du -s summarizes allocated usage and -h formats it readably. It may be incomplete when entries are inaccessible.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/du.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0115",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows the processes belonging to the account sam in a standard procps ps implementation?",
+    "answers": [
+      "ps -u sam",
+      "id sam",
+      "whoami",
+      "groups sam"
+    ],
+    "explain": "ps -u selects processes by effective user. Other account commands report identity or group membership rather than processes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0116",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the number in a UID represent?",
+    "answers": [
+      "A numeric user identity",
+      "A numeric group identity",
+      "A running process identifier",
+      "A file's permission mode"
+    ],
+    "explain": "A UID identifies a user for access-control purposes; a GID identifies a group.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/credentials.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0117",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "A directory has mode drwx------ and belongs to alex. Under these mode bits alone, can an unrelated ordinary user enter it?",
+    "code": "drwx------ alex ops private",
+    "answers": [
+      "No; others lack search permission",
+      "Yes; directory read is unrestricted",
+      "Yes; directory ownership is advisory",
+      "No; the owner also lacks execute"
+    ],
+    "explain": "Directory execute means search or traversal; the others bits are --- while the owner has rwx.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0118",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which mode gives the owner read/write and group and others read-only access to an ordinary file?",
+    "answers": [
+      "644",
+      "640",
+      "600",
+      "664"
+    ],
+    "explain": "644 gives owner rw-, group r-- and others r--; 664 additionally gives the group write.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0119",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays the current shell's file creation mask without setting a new one?",
+    "answers": [
+      "umask",
+      "chmod",
+      "chown",
+      "getfacl"
+    ],
+    "explain": "umask without an operand reports the mask used in creation; chmod changes permissions on existing files.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0120",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Two directory entries refer to the same inode through hard links. If one name is removed, what happens to the other?",
+    "answers": [
+      "It still refers to the same file",
+      "It becomes a dangling symbolic link",
+      "It becomes a separate copy",
+      "It loses its inode immediately"
+    ],
+    "explain": "A hard link is another name for the inode; unlike a symlink, it does not depend on the removed pathname.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/link.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0121",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which tool shows which installed package owns a recorded path such as /usr/bin/ls?",
+    "answers": [
+      "dpkg -S /usr/bin/ls",
+      "dpkg -L /usr/bin/ls",
+      "apt show /usr/bin/ls",
+      "apt search /usr/bin/ls"
+    ],
+    "explain": "dpkg -S searches package-owned paths; -L lists paths belonging to a named package.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0122",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "A package is installed from a downloaded .deb file. Which APT command explicitly treats the local pathname as the install target?",
+    "answers": [
+      "sudo apt install ./demo.deb",
+      "sudo apt update ./demo.deb",
+      "apt show ./demo.deb",
+      "sudo apt remove ./demo.deb"
+    ],
+    "explain": "apt install with a local path requests installation of the archive and dependency resolution; update refreshes indexes. Verify provenance before installing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0123",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which dpkg command displays a list of packages and their recorded status in the local database?",
+    "answers": [
+      "dpkg -l",
+      "dpkg -L curl",
+      "dpkg -S curl",
+      "dpkg --audit"
+    ],
+    "explain": "dpkg -l lists package status; -L lists files for an individual package.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0124",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which Bash keyword reports elapsed and CPU time for a command or pipeline?",
+    "answers": [
+      "time",
+      "nice",
+      "nohup",
+      "exec"
+    ],
+    "explain": "time reports elapsed and CPU time for a command or pipeline; nice changes scheduling niceness.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0125",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "A process needs to be started with lower scheduling priority than the default, without changing another process. Which command is intended for this?",
+    "answers": [
+      "nice",
+      "renice",
+      "kill",
+      "wait"
+    ],
+    "explain": "nice runs a command with adjusted niceness; renice changes niceness of existing processes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/nice.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0126",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows who is currently logged in according to login records?",
+    "answers": [
+      "who",
+      "whoami",
+      "id",
+      "groups"
+    ],
+    "explain": "who reports recorded login sessions; whoami reports only the current effective user.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/who.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0127",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You want to override one setting of a packaged unit without editing its original file. Which command creates a drop-in?",
+    "answers": [
+      "systemctl edit demo.service",
+      "systemctl cat demo.service",
+      "systemctl daemon-reload",
+      "systemctl revert demo.service"
+    ],
+    "explain": "systemctl edit opens an override file under /etc/systemd/system/demo.service.d/ and reloads the manager when you save. cat only displays the files, and revert removes overrides.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0128",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does a masked systemd service normally prevent?",
+    "answers": [
+      "Activation through systemd",
+      "Reading its unit status",
+      "Inspecting its saved logs",
+      "Listing its installed package"
+    ],
+    "explain": "Masking links the unit to /dev/null, preventing activation; disabling only removes enablement links.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0129",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which directory normally exposes kernel and process information through a virtual filesystem?",
+    "answers": [
+      "/proc",
+      "/var",
+      "/etc",
+      "/home"
+    ],
+    "explain": "/proc presents kernel and process information; /var contains variable system data such as logs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/proc.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0130",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists the filesystem type and mount options for the mount containing a known path?",
+    "answers": [
+      "findmnt --target /srv/data",
+      "ls -ld /srv/data",
+      "du -sh /srv/data",
+      "stat /srv/data"
+    ],
+    "explain": "findmnt queries the mount table; ls -ld describes the directory entry, not the containing mount's options.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0131",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does sudo -l show for the invoking user when authorization permits the query?",
+    "answers": [
+      "Commands allowed by sudo policy",
+      "All commands available in PATH",
+      "Every account with UID zero",
+      "All active root-owned processes"
+    ],
+    "explain": "sudo -l lists allowed and forbidden commands under policy; PATH lookup does not establish sudo permission.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sudo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0132",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command safely opens sudoers for editing with built-in syntax checking?",
+    "answers": [
+      "sudo visudo",
+      "sudo nano /etc/sudoers",
+      "sudoedit /etc/sudoers",
+      "sudo passwd root"
+    ],
+    "explain": "visudo coordinates editing and checks syntax; a generic editor does not provide the same validation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/visudo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0133",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command reports the filesystem's available inode count for /data?",
+    "answers": [
+      "df -i /data",
+      "df -h /data",
+      "du -sh /data",
+      "ls -lh /data"
+    ],
+    "explain": "df -i reports inode capacity; df -h reports data-block capacity in readable units.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0134",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Why might a deleted log file still consume disk space?",
+    "answers": [
+      "A running process still holds it open",
+      "Its former filename remains in PATH",
+      "The filesystem automatically makes backups",
+      "Its former owner is still logged in"
+    ],
+    "explain": "An unlinked file's storage can remain allocated while an open descriptor references it; removing the name alone is insufficient.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/unlink.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0135",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists systemd timers and their next scheduled activation?",
+    "answers": [
+      "systemctl list-timers",
+      "systemctl list-jobs",
+      "systemctl list-unit-files",
+      "systemctl list-dependencies"
+    ],
+    "explain": "list-timers shows timer scheduling information; list-jobs shows currently queued unit operations.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0136",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays the current user's installed crontab without editing it?",
+    "answers": [
+      "crontab -l",
+      "crontab -e",
+      "crontab -r",
+      "crontab -u root -e"
+    ],
+    "explain": "-l lists the crontab; -e edits it and -r removes it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/crontab.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0137",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which field of free output is most useful for estimating memory available for new applications without swapping?",
+    "code": "       total free available\nMem:    8Gi  1Gi       5Gi",
+    "answers": [
+      "available",
+      "free",
+      "shared",
+      "total"
+    ],
+    "explain": "available estimates usable memory including reclaimable memory; free alone omits reclaimable caches.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/free.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0138",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "A service exited successfully but is now inactive. Which conclusion is supported?",
+    "code": "Active: inactive (dead)\nstatus=0/SUCCESS",
+    "answers": [
+      "No running service is indicated",
+      "The unit must be disabled at boot",
+      "The service must have crashed",
+      "Its package must be uninstalled"
+    ],
+    "explain": "Inactive describes runtime state. A successful one-shot service can be inactive without a failure or removal.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0139",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command reports detailed information about a named local account's password aging settings, with appropriate privileges?",
+    "answers": [
+      "chage -l sam",
+      "passwd sam",
+      "id sam",
+      "getent group sam"
+    ],
+    "explain": "chage -l lists aging information; passwd sam normally requests a password change.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chage.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0140",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "An administrator wants a safe preview of APT's proposed install operations without applying them. Which command is intended for that?",
+    "answers": [
+      "apt-get -s install tree",
+      "apt-get install tree",
+      "apt-get update",
+      "apt-get --download-only install tree"
+    ],
+    "explain": "-s simulates operations. Download-only can still fetch packages, while an ordinary install changes installed state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"

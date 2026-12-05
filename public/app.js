@@ -105,10 +105,13 @@ const badge = (id, pct) => { const [e, c] = look(id); const face = id === 'boot-
 let CATS = null, ME = null;
 async function home() {
   stopClock();
+  // A slow /categories or /me must not draw Home over a page the player has since opened.
+  const account = ACCOUNT, hash = location.hash;
   show('<h1>RootTrainer</h1><div class="sk" style="margin-top:16px"></div><ul class="topics" style="margin-top:20px">' + Array.from({ length: 4 }, () => '<li class="sk" aria-hidden="true"></li>').join('') + '</ul>');
   let cats, me;
   try { [cats, me] = await Promise.all([api('/categories'), api('/me')]); }
   catch (e) { if (!ACCOUNT) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
+  if (ACCOUNT !== account || location.hash !== hash) return;
   CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
   const ready = c => c.count >= 10;
   const pct = me.answered ? Math.round(100 * me.right / me.answered) + '%' : '—';
@@ -304,7 +307,8 @@ function prestigeVault(){
 }
 function prestigeSummary(id) {
   const p=prestigeCycle(id), c=cov(id);
-  if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+' this cycle · P'+p.rank+(p.ready?' · Ready':'')+'</small>';
+  // Keep this to two lines in a 320px tile with wide fonts (3-digit banks wrapped "this cycle" onto a third line).
+  if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+'<span class="sr"> this cycle</span> · P'+p.rank+(p.ready?' · Ready':'')+'</small>';
   const total = c?.of ?? CATS?.[id]?.count;
   return Number.isFinite(total) ? '<small class="seen">'+(c?.seen ?? 0)+'/'+total+' seen</small>' : '';
 }

@@ -855,15 +855,15 @@
     "id": "boot-recovery-0051",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which kernel release is running in this example?",
+    "q": "A newer kernel package was installed yesterday. What does this output establish?",
     "code": "$ uname -r\n6.8.0-52-generic",
     "answers": [
-      "6.8.0-52-generic",
-      "24.04 LTS",
-      "6.8.0-1",
-      "generic alone"
+      "The running kernel is 6.8.0-52-generic",
+      "The newest installed kernel is 6.8.0-52-generic",
+      "Every installed kernel has this release",
+      "The next boot will use a different kernel"
     ],
-    "explain": "uname -r reports the release of the currently running kernel, not every installed kernel.",
+    "explain": "uname -r reports the running release. It does not list installed kernels or guarantee which kernel the next boot selects.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/uname.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -873,7 +873,7 @@
     "id": "boot-recovery-0052",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which filesystem is mounted at the root of the directory tree?",
+    "q": "A colleague thinks / lives on the second disk. Which device does this output show mounted at /?",
     "code": "SOURCE    TARGET FSTYPE\n/dev/vda1 /      ext4\n/dev/vdb1 /data  xfs",
     "answers": [
       "/dev/vda1",
@@ -881,7 +881,7 @@
       "/data",
       "xfs"
     ],
-    "explain": "The target / identifies the root filesystem; /data is a separate mount.",
+    "explain": "The row with TARGET / has SOURCE /dev/vda1. /dev/vdb1 supplies the separate /data mount, and xfs is a filesystem type, not a device.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -891,15 +891,15 @@
     "id": "boot-recovery-0053",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which filesystem type is requested by this fstab entry?",
-    "code": "UUID=abcd-1234 /data xfs defaults 0 0",
+    "q": "Before checking this volume for errors, which kind of checking tool do you need?",
+    "code": "UUID=abcd /data xfs defaults 0 0",
     "answers": [
-      "xfs",
-      "ext4",
-      "defaults",
-      "UUID"
+      "One built for XFS",
+      "One built for ext4",
+      "A swap setup tool",
+      "One built for FAT"
     ],
-    "explain": "The third fstab field gives the filesystem type; defaults is a mount-options value.",
+    "explain": "The third field says xfs, and repair tools are filesystem-specific: an ext4 checker cannot check XFS. Confirm the live device and that it is safely unmounted first.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -909,15 +909,15 @@
     "id": "boot-recovery-0054",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which mountpoint is shown as read-only?",
+    "q": "Why might ordinary writes through /data fail even with free disk space?",
     "code": "TARGET OPTIONS\n/      rw,relatime\n/data  ro,relatime",
     "answers": [
-      "/data",
-      "/",
-      "Both mountpoints",
-      "Neither mountpoint"
+      "/data is mounted read-only",
+      "/data is mounted read-write",
+      "relatime disables every write",
+      "The root mount is read-only"
     ],
-    "explain": "The ro option indicates a read-only mount; rw indicates a read-write mount.",
+    "explain": "ro prohibits ordinary writes through that mount; rw indicates read-write. relatime concerns access timestamps.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -927,15 +927,15 @@
     "id": "boot-recovery-0055",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which target is configured as the default here?",
+    "q": "Does this default target prove that the machine reached that target successfully?",
     "code": "$ systemctl get-default\nmulti-user.target",
     "answers": [
-      "multi-user.target",
-      "graphical.target",
-      "emergency.target",
-      "rescue.target"
+      "No; inspect actual unit state",
+      "Yes; it shows the current target",
+      "Yes; all services are running",
+      "No; it proves boot failed"
     ],
-    "explain": "get-default reports the configured default boot target; it does not prove all units started.",
+    "explain": "get-default reports the configured default; runtime status must be checked separately.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -945,15 +945,15 @@
     "id": "boot-recovery-0056",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which item is the failed mount unit?",
-    "code": "UNIT          ACTIVE SUB\ndata.mount    failed failed\nhome.mount    active mounted",
+    "q": "Which next step gathers details about the failed mount without changing it?",
+    "code": "UNIT       ACTIVE SUB\ndata.mount failed failed\nhome.mount active mounted",
     "answers": [
-      "data.mount",
-      "home.mount",
-      "Both mount units",
-      "Neither mount unit"
+      "systemctl status data.mount",
+      "systemctl status home.mount",
+      "systemctl restart data.mount",
+      "systemctl reset-failed data.mount"
     ],
-    "explain": "The data.mount row reports a failed state. Inspect its status and expected source.",
+    "explain": "data.mount reports failed. status can show its current condition, whereas restart or reset-failed changes state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -963,15 +963,15 @@
     "id": "boot-recovery-0057",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which partition is mounted at /boot in this synthetic output?",
+    "q": "Where should you check free space before installing a new kernel image under /boot?",
     "code": "NAME FSTYPE MOUNTPOINTS\nvda1 ext4   /boot\nvda2 ext4   /",
     "answers": [
-      "vda1",
-      "vda2",
-      "Both partitions",
-      "Neither partition"
+      "The filesystem mounted at /boot",
+      "The root filesystem on vda2",
+      "The filesystem mounted at /home",
+      "The swap device"
     ],
-    "explain": "The /boot mountpoint appears on the vda1 row.",
+    "explain": "/boot is a separate mount on vda1, so its available space may differ from root. Use df -h /boot.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -981,15 +981,15 @@
     "id": "boot-recovery-0058",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "What does the shown boot timing indicate about the userspace portion?",
-    "code": "Startup finished in 3.0s (kernel) + 7.0s (userspace) = 10.0s",
+    "q": "Which part accounts for most of the time shown in this boot summary?",
+    "code": "Startup finished in 3s (kernel) +\n7s (userspace) = 10s",
     "answers": [
-      "7.0 seconds",
-      "3.0 seconds",
-      "10.0 seconds",
-      "0 seconds"
+      "Userspace initialization",
+      "Kernel initialization",
+      "Both parts took equal time",
+      "Firmware initialization"
     ],
-    "explain": "The userspace portion is explicitly labeled. The total shown combines kernel and userspace time.",
+    "explain": "The userspace stage took seven seconds versus three for the kernel; this excerpt does not measure firmware.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -999,15 +999,15 @@
     "id": "boot-recovery-0059",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which command is observational rather than a reboot request?",
-    "code": "systemctl reboot\nsystemctl list-jobs\nsystemctl poweroff",
+    "q": "What does this queued job indicate during startup?",
+    "code": "$ systemctl list-jobs\nJOB UNIT       TYPE  STATE\n42  data.mount start running",
     "answers": [
-      "systemctl list-jobs",
-      "systemctl reboot",
-      "systemctl poweroff",
-      "All three commands request reboot"
+      "A mount start job is still in progress",
+      "The data mount completed successfully",
+      "The data mount has been permanently disabled",
+      "The system has already powered off"
     ],
-    "explain": "list-jobs shows queued unit jobs. The other commands request system-wide availability changes.",
+    "explain": "list-jobs shows pending or running jobs, not completed mount state. Check mount status and its journal for the reason it has not finished.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1017,15 +1017,15 @@
     "id": "boot-recovery-0060",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "What is the immediate condition suggested by this synthetic startup message?",
-    "code": "Timed out waiting for device /dev/disk/by-uuid/abcd-1234.",
+    "q": "What is the best first check after this boot warning?",
+    "code": "Timed out waiting for device\n/dev/disk/by-uuid/abcd-1234.",
     "answers": [
-      "An expected device did not appear within the allowed time",
-      "The user's shell password is necessarily wrong",
-      "The DNS resolver has deleted its records",
-      "Every filesystem on the machine is corrupted"
+      "Compare expected UUID with lsblk -f",
+      "Reformat the first available disk",
+      "Clear the failed unit state only",
+      "Replace the bootloader immediately"
     ],
-    "explain": "A device wait timed out. Compare the expected identifier and available devices before attempting repair.",
+    "explain": "A device wait timed out. Compare the configured identifier with detected devices; formatting could destroy unrelated data.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.device.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1037,12 +1037,12 @@
     "difficulty": 1,
     "q": "What is a bootloader?",
     "answers": [
-      "Software that helps load an operating system",
-      "A service that stores all system logs",
-      "A program used to create Linux accounts",
-      "A database of DNS record types"
+      "Software that loads an operating system",
+      "Software that provides device drivers",
+      "Firmware that initializes hardware",
+      "A manager that starts services"
     ],
-    "explain": "A bootloader helps select and load an operating system or another boot stage. GRUB is a common Linux bootloader.",
+    "explain": "A bootloader such as GRUB loads the kernel or another boot stage. Firmware initializes hardware before it, and systemd starts services after the kernel is running.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/bootup.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1055,11 +1055,11 @@
     "q": "What is userspace in Linux?",
     "answers": [
       "The environment where ordinary programs run",
-      "The privileged code of the kernel itself",
-      "The physical sectors of a boot partition",
-      "The firmware settings stored by a motherboard"
+      "The privileged code executing in the kernel",
+      "The firmware's hardware initialization stage",
+      "The bootloader's environment before the kernel"
     ],
-    "explain": "Userspace programs use kernel interfaces to access system resources. The kernel itself runs with different privileges.",
+    "explain": "Userspace programs request kernel services via interfaces such as system calls; they are distinct from kernel code.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man2/intro.2.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1071,12 +1071,12 @@
     "difficulty": 1,
     "q": "What is a device driver?",
     "answers": [
-      "Software enabling the system to use hardware",
-      "A user's home directory on a mounted disk",
-      "A task that installs Ansible collections",
-      "A network hostname in the DNS hierarchy"
+      "Kernel code that operates a device",
+      "A device node identifying a disk",
+      "Firmware selecting an installed kernel",
+      "A mount unit attaching a filesystem"
     ],
-    "explain": "Drivers provide software support for hardware or device interfaces. Kernel modules can supply some drivers.",
+    "explain": "A driver is kernel code that knows how to operate a kind of device; a device node such as /dev/vda is the file through which programs reach it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/modprobe.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1086,14 +1086,14 @@
     "id": "boot-recovery-0064",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "What is a kernel module?",
+    "q": "What is a loadable kernel module?",
     "answers": [
-      "A component that can extend kernel functionality",
-      "A mandatory service configuration in YAML",
-      "A normal text file storing shell history",
-      "A package repository's index record"
+      "Code that can extend kernel functionality",
+      "An ordinary userspace shared library",
+      "A systemd service unit configuration",
+      "A firmware entry selecting a boot device"
     ],
-    "explain": "Loadable kernel modules can provide functionality such as drivers or filesystem support without rebuilding the entire kernel.",
+    "explain": "A loadable module adds kernel functionality, such as drivers; shared libraries are normally loaded by userspace programs.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/modprobe.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1105,12 +1105,12 @@
     "difficulty": 1,
     "q": "What is a systemd target?",
     "answers": [
-      "A unit used to group or coordinate other units",
-      "A hardware disk address used by firmware",
-      "An IP address selected by the DNS resolver",
-      "A shell command's standard output file"
+      "A unit that groups or coordinates units",
+      "A unit that supervises a service process",
+      "A unit that describes a mounted filesystem",
+      "A unit that schedules activation by time"
     ],
-    "explain": "Targets provide grouping and synchronization points for systemd units. Boot targets help describe desired system states.",
+    "explain": "A target groups units and provides synchronization points; service units supervise processes and timer units schedule activation.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.target.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1120,14 +1120,14 @@
     "id": "boot-recovery-0066",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "What is a service dependency during startup?",
+    "q": "What is a service dependency?",
     "answers": [
-      "Another unit or resource related to service activation",
-      "The name of the user viewing service logs",
-      "The version of a text editor installed locally",
-      "The location of the service's package repository"
+      "A defined relationship to another unit",
+      "A running instance of the same service",
+      "The service's command-line arguments",
+      "A record of the service's exit status"
     ],
-    "explain": "Dependencies describe relationships between units. Requirement relationships and ordering relationships are distinct.",
+    "explain": "Dependencies describe unit relationships; the service command itself describes execution. Requirement and ordering relationships differ.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1139,13 +1139,13 @@
     "difficulty": 1,
     "q": "What is a device node such as /dev/vda?",
     "answers": [
-      "A filesystem entry representing a device interface",
-      "A directory holding every user's account files",
-      "A service unit that controls DNS resolution",
-      "A text file containing the entire disk contents"
+      "A special file representing a device",
+      "A regular file containing a disk image",
+      "A directory holding mounted disk files",
+      "A symbolic link to a mount unit"
     ],
-    "explain": "Device nodes allow programs to interact with device interfaces through the operating system. They are not ordinary copies of stored data.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man7/special.7.html",
+    "explain": "Device special files identify devices using major and minor numbers; a regular disk image instead stores data as an ordinary file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/mknod.2.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1154,14 +1154,14 @@
     "id": "boot-recovery-0068",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "What is a filesystem consistency check intended to inspect?",
+    "q": "What does a filesystem consistency check inspect?",
     "answers": [
-      "Whether filesystem structures are consistent",
-      "Whether every remote host responds to ping",
-      "Whether every package is the newest version",
-      "Whether all user passwords are still valid"
+      "The integrity of filesystem structures",
+      "The physical health of every disk sector",
+      "The completeness of all application backups",
+      "The current mount's available free space"
     ],
-    "explain": "Filesystem checks inspect on-disk structures. Appropriate tools and safe mount conditions depend on the filesystem type.",
+    "explain": "Filesystem checks examine filesystem structures; checking hardware health or backup completeness requires different evidence.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/fsck.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1171,14 +1171,14 @@
     "id": "boot-recovery-0069",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "What is a rescue target in systemd?",
+    "q": "What is the systemd rescue target?",
     "answers": [
-      "A limited system state for recovery tasks",
-      "A guarantee that every damaged disk is repaired",
-      "The ordinary graphical desktop login state",
-      "A remote backup of every mounted filesystem"
+      "A limited environment for recovery tasks",
+      "The usual graphical desktop startup target",
+      "A target that automatically repairs every disk",
+      "A target that always enables every service"
     ],
-    "explain": "Rescue mode provides a limited recovery environment. It does not automatically repair the underlying fault.",
+    "explain": "Rescue mode provides a limited recovery environment, not automatic repair. The normal graphical target starts a broader set of units.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.special.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1188,15 +1188,529 @@
     "id": "boot-recovery-0070",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "What is a boot entry in a bootloader menu?",
+    "q": "What is a boot menu entry?",
     "answers": [
-      "A selectable configuration for starting a system",
-      "A record of every SSH authentication failure",
-      "A package dependency that cannot be removed",
-      "A list of installed users and their groups"
+      "A selectable configuration for startup",
+      "A device driver's loaded kernel code",
+      "A systemd service dependency list",
+      "A filesystem's persistent mount record"
     ],
-    "explain": "Boot entries identify possible startup configurations, such as different installed kernels or operating systems.",
+    "explain": "An entry selects a boot configuration, such as a kernel; fstab mount records describe filesystem configuration instead.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/grub-mkconfig.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0071",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "After a maintenance reboot, you want to know whether the host booted the expected kernel. Which command checks the running release?",
+    "answers": [
+      "uname -r",
+      "ls /boot",
+      "cat /etc/os-release",
+      "uname -m"
+    ],
+    "explain": "uname -r prints the running kernel release. ls /boot shows installed kernels, not the one in use; /etc/os-release gives the Ubuntu release and uname -m the CPU architecture.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0072",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A server has started but one application is unavailable. Which command summarizes whether the whole system came up cleanly?",
+    "answers": [
+      "systemctl is-system-running",
+      "systemctl get-default",
+      "systemctl list-timers",
+      "systemctl is-enabled demo.service"
+    ],
+    "explain": "is-system-running reports the manager's overall state; degraded means at least one unit failed. get-default only shows the configured boot target, and is-enabled concerns one unit's startup links.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0073",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You want the server to boot to multi-user.target from now on. Which command changes the default?",
+    "answers": [
+      "systemctl set-default multi-user.target",
+      "systemctl isolate multi-user.target",
+      "systemctl get-default",
+      "systemctl enable multi-user.target"
+    ],
+    "explain": "set-default changes the default target for future boots. isolate switches the running system now without changing the default, and get-default only reads it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0074",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need to check whether /srv/data is itself a mountpoint, rather than merely a directory on another filesystem. Which command checks that exact mountpoint?",
+    "answers": [
+      "findmnt --mountpoint /srv/data",
+      "findmnt --target /srv/data",
+      "ls -ld /srv/data",
+      "df -h /srv/data"
+    ],
+    "explain": "--mountpoint selects the exact mountpoint. --target instead identifies the filesystem containing a path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0075",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "An operator edited fstab and wants a preliminary check before making mount changes. Which command verifies the table?",
+    "answers": [
+      "findmnt --verify",
+      "mount -a",
+      "systemctl reboot",
+      "umount -a"
+    ],
+    "explain": "findmnt --verify checks mount table usability without attempting to mount every entry.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0076",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command reports the free filesystem space available at /boot?",
+    "answers": [
+      "df -h /boot",
+      "ls -lh /boot",
+      "free -h",
+      "uname -r"
+    ],
+    "explain": "df reports the capacity of the filesystem containing /boot, whether or not /boot is a separate mount.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0077",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need to inspect the currently retained kernel messages after a boot failure that required a restart. Which journal query selects the previous boot's kernel messages?",
+    "answers": [
+      "journalctl -b -1 -k",
+      "journalctl -b -k",
+      "journalctl -u ssh.service",
+      "journalctl --disk-usage"
+    ],
+    "explain": "The -b -1 selector refers to the previous boot and -k selects kernel messages, if those records are retained.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0078",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command shows, as a tree, the units that multi-user.target pulls in?",
+    "answers": [
+      "systemctl list-dependencies multi-user.target",
+      "systemctl list-jobs",
+      "systemctl list-unit-files",
+      "systemctl get-default"
+    ],
+    "explain": "list-dependencies shows the units a unit requires or wants, recursively for targets. list-jobs shows only queued work, and list-unit-files lists installed unit files.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0079",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A colleague wants a quick summary of measured system startup stages. Which command provides one?",
+    "answers": [
+      "systemd-analyze time",
+      "systemd-analyze blame",
+      "systemctl list-jobs",
+      "journalctl --list-boots"
+    ],
+    "explain": "systemd-analyze time summarizes time spent in each startup stage. blame lists individual units by start-up time instead, and list-jobs shows only queued work.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0080",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A recovery plan involves repairing a filesystem. Which facts must you establish before choosing a repair command?",
+    "answers": [
+      "Its type, mount state and backup status",
+      "Its size, usage and inode count",
+      "Its UUID, label and fstab entry",
+      "Its kernel, driver and boot order"
+    ],
+    "explain": "Repair tools are type-specific (e2fsck vs xfs_repair), most need the filesystem unmounted, and repairs can alter data, so know the type, mount state and backups. Size and identifiers don't decide the safe procedure.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/fsck.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0081",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "In a systemd system, what does PID 1 normally identify?",
+    "answers": [
+      "The system and service manager process",
+      "The first interactive user's shell",
+      "The bootloader's menu process",
+      "The most recently started service"
+    ],
+    "explain": "systemd normally runs as PID 1 on such a host; the bootloader has already handed control onward.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0082",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command reads the kernel command line used for the running boot?",
+    "answers": [
+      "cat /proc/cmdline",
+      "cat /etc/fstab",
+      "cat /etc/hostname",
+      "cat /etc/default/grub"
+    ],
+    "explain": "/proc/cmdline exposes actual boot parameters; /etc/default/grub contains configuration input for generating future GRUB settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/proc_cmdline.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0083",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A kernel module is suspected to be loaded. Which command lists currently loaded kernel modules?",
+    "answers": [
+      "lsmod",
+      "modprobe",
+      "modinfo",
+      "lsblk"
+    ],
+    "explain": "lsmod displays loaded modules; modinfo describes module information and modprobe can request changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsmod.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0084",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need information about a kernel module's description and parameters without loading it. Which tool is intended for this?",
+    "answers": [
+      "modinfo",
+      "modprobe",
+      "insmod",
+      "rmmod"
+    ],
+    "explain": "modinfo displays module metadata; modprobe and insmod can load modules.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/modinfo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0085",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which systemd target normally corresponds to a multi-user system without requiring a graphical login manager?",
+    "answers": [
+      "multi-user.target",
+      "graphical.target",
+      "rescue.target",
+      "emergency.target"
+    ],
+    "explain": "multi-user.target represents a non-graphical multi-user system; graphical.target adds graphical login services.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.special.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0086",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "An entry in fstab contains noauto. What does that normally mean for mount -a?",
+    "answers": [
+      "That entry is skipped by mount -a",
+      "That entry is always mounted first",
+      "That entry is mounted read-only",
+      "That entry is automatically reformatted"
+    ],
+    "explain": "noauto excludes the entry from automatic mount -a processing; ro is the read-only option.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0087",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does the swap entry in fstab describe when its filesystem type is swap?",
+    "answers": [
+      "An area configured for swap use",
+      "A normal ext4 mount for user files",
+      "An EFI boot partition by default",
+      "A directory for archived journal logs"
+    ],
+    "explain": "A swap entry describes paging storage rather than a normal mounted filesystem tree.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0088",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does a systemd unit's LoadState of not-found indicate?",
+    "code": "LoadState=not-found",
+    "answers": [
+      "No unit definition was found",
+      "A loaded service is necessarily running",
+      "A loaded service has exited successfully",
+      "A unit is enabled but not yet started"
+    ],
+    "explain": "not-found describes inability to locate the unit definition; runtime state is reported separately.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0089",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need to see unit files installed on disk, including those not currently loaded. Which command is intended for this?",
+    "answers": [
+      "systemctl list-unit-files",
+      "systemctl list-units",
+      "systemctl list-jobs",
+      "systemctl --failed"
+    ],
+    "explain": "list-unit-files reports installed unit files and enablement states; list-units reports units loaded by the manager.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0090",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does systemctl --failed show that systemctl list-jobs does not directly show?",
+    "answers": [
+      "Units currently in a failed state",
+      "Jobs waiting to start or stop a unit",
+      "Filesystems listed in fstab",
+      "All kernel modules loaded at startup"
+    ],
+    "explain": "--failed lists failed units; list-jobs lists pending manager operations, not the complete failed-unit state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0091",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is the usual role of an EFI System Partition on a UEFI Linux installation?",
+    "answers": [
+      "Store EFI boot applications and related files",
+      "Store ordinary users' complete home directories",
+      "Hold the active kernel's allocated RAM pages",
+      "Record all systemd service startup messages"
+    ],
+    "explain": "UEFI loads boot applications from an EFI System Partition; user data and runtime logs are different storage purposes.",
+    "source": "https://uefi.org/specs/UEFI/2.10/13_Protocols_Media_Access.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0092",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command can list persistent filesystem identifiers including labels, with sufficient privileges?",
+    "answers": [
+      "blkid",
+      "lsmod",
+      "modinfo",
+      "uname -r"
+    ],
+    "explain": "blkid reads block-device signature information such as UUID and LABEL; lsmod lists loaded kernel modules.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/blkid.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0093",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does LABEL=data in an fstab source field identify?",
+    "code": "LABEL=data /data ext4 defaults 0 2",
+    "answers": [
+      "A filesystem by its stored label",
+      "A directory named data by its basename",
+      "A systemd service called data",
+      "A disk by its current kernel device name"
+    ],
+    "explain": "LABEL refers to a filesystem label; the second fstab field instead names the mountpoint.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0094",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which fstab field controls the order of filesystem checks at boot?",
+    "answers": [
+      "The final pass number field",
+      "The filesystem type field",
+      "The mount options field",
+      "The mount target field"
+    ],
+    "explain": "The sixth fstab field, fs_passno, controls check ordering; zero means no check through this field.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0095",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does a mount option of rw request?",
+    "answers": [
+      "Read-write access through the mount",
+      "Read-only access through the mount",
+      "Automatic repair of the filesystem",
+      "Automatic encryption of the filesystem"
+    ],
+    "explain": "rw requests a writable mount; ro requests read-only access. Other conditions may still prevent writes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0096",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does this unit setting require before systemd starts the unit, assuming no other conditions?",
+    "code": "ConditionPathExists=/opt/demo",
+    "answers": [
+      "The named path must exist",
+      "The named path must be a directory",
+      "The named path must be writable",
+      "The named path must contain text"
+    ],
+    "explain": "ConditionPathExists checks existence, not directory type, writability or contents.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0097",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does After=network.target express in a unit definition?",
+    "code": "[Unit]\nAfter=network.target",
+    "answers": [
+      "Ordering relative to network.target",
+      "An automatic requirement for Internet access",
+      "An instruction to start the network itself",
+      "A DNS health check before every request"
+    ],
+    "explain": "After expresses ordering if both units are started. It does not by itself pull in another unit or guarantee Internet access.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0098",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does Restart=on-failure normally request for an eligible systemd service?",
+    "answers": [
+      "Restart after failures covered by the policy",
+      "Restart after every successful normal exit",
+      "Prevent any restart after a crash",
+      "Restart the entire operating system"
+    ],
+    "explain": "on-failure restarts on covered failure conditions; always also covers ordinary successful exits. Restart limits and exceptions apply.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.service.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0099",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command shows systemd's recorded MainPID property for demo.service?",
+    "answers": [
+      "systemctl show -p MainPID demo.service",
+      "systemctl cat demo.service",
+      "systemctl list-unit-files",
+      "systemctl is-enabled demo.service"
+    ],
+    "explain": "show reports manager properties such as MainPID; cat displays unit source files instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0100",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Why is a reboot not automatically the best response to a single failed service?",
+    "answers": [
+      "It affects other workloads and can lose evidence",
+      "It repairs all service configuration errors",
+      "It verifies the root cause of every failure",
+      "It guarantees all dependent services return"
+    ],
+    "explain": "A reboot changes system-wide availability and runtime state; inspect the service condition first rather than assuming restart fixes its cause.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
