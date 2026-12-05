@@ -1,0 +1,322 @@
+[
+  {
+    "id": "spot-the-bug-0013",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "This Bash script must print the literal text *.log. What is wrong?",
+    "answers": [
+      "The unquoted glob can expand to matching filenames",
+      "printf always removes asterisks",
+      "The newline escape disables wildcard expansion",
+      "The shell treats .log as a variable"
+    ],
+    "explain": "Unquoted pathname patterns expand before printf runs; quote the argument to preserve the text.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Filename-Expansion.html",
+    "code": "printf '%s\\n' *.log",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0014",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The destination must be a single pathname even when it contains spaces. What is the fix?",
+    "answers": [
+      "Quote \"$dest\"",
+      "Replace cp with mv",
+      "Add cp -r",
+      "Remove the dollar sign"
+    ],
+    "explain": "Double quoting prevents word splitting and pathname expansion of the variable's value.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Word-Splitting.html",
+    "code": "dest='/tmp/new config.ini'\ncp config.ini $dest",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0015",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to test equality in a POSIX shell's [ command. What is wrong?",
+    "answers": [
+      "Spaces are missing around =",
+      "The variable needs arithmetic expansion",
+      "The closing bracket is a comment",
+      "The test requires a regular expression"
+    ],
+    "explain": "[ is a command and requires separate arguments; use [ \"$mode\" = prod ].",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html",
+    "code": "if [ \"$mode\"=prod ]; then echo yes; fi",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0016",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "This should select lines containing ERROR without matching lowercase error. Which option contradicts that intent?",
+    "answers": [
+      "-i",
+      "-n",
+      "-E",
+      "-H"
+    ],
+    "explain": "-i ignores case distinctions; remove it for case-sensitive matching.",
+    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "code": "grep -in 'ERROR' app.log",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0017",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intent is to check the command's exit status immediately. What is wrong?",
+    "answers": [
+      "The intervening echo replaces $?",
+      "The exit status is always zero in Bash",
+      "The command must run with sudo",
+      "The variable must be written as ${exit}"
+    ],
+    "explain": "$? describes the most recent pipeline's status, so save it before running another command.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Special-Parameters.html",
+    "code": "some_check\necho 'finished'\nrc=$?",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0018",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The play should execute on the database group, not on all inventory hosts. What needs changing?",
+    "answers": [
+      "hosts: database",
+      "name: database",
+      "become: database",
+      "connection: database"
+    ],
+    "explain": "The hosts keyword selects the play's inventory pattern; name only labels it.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html",
+    "code": "- name: database\n  hosts: all\n  tasks: []",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0019",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "This task should remove a directory if it exists. Which state is wrong?",
+    "answers": [
+      "state: directory",
+      "path: /tmp/demo",
+      "The file module name",
+      "The task indentation"
+    ],
+    "explain": "state: directory ensures the directory exists; absent removes a path when present.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
+    "code": "- ansible.builtin.file:\n    path: /tmp/demo\n    state: directory",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0020",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The operator wants to view, not alter, the current firewall configuration. Which command matches that intent for nftables?",
+    "answers": [
+      "nft list ruleset",
+      "nft flush ruleset",
+      "nft delete table inet filter",
+      "nft reset counters"
+    ],
+    "explain": "list ruleset displays the current rules; the other commands modify state.",
+    "source": "https://netfilter.org/projects/nftables/manpage.html",
+    "code": "$ nft flush ruleset",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0021",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "This script expects the environment variable to be visible to an external child process. What is missing?",
+    "answers": [
+      "export DEMO_MODE",
+      "set -o pipefail",
+      "readonly DEMO_MODE",
+      "unset DEMO_MODE"
+    ],
+    "explain": "Shell variables are not inherited by external child processes unless exported or supplied as command environment assignments.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Environment.html",
+    "code": "DEMO_MODE=testing\n/usr/local/bin/demo",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0022",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The expected output is a literal backslash followed by n. Why does this printf command produce a newline?",
+    "answers": [
+      "The argument is used as the format string",
+      "Single quotes are removed by printf after expansion",
+      "The shell converts all backslashes into newlines",
+      "The command runs in a subshell"
+    ],
+    "explain": "printf interprets escapes in its format string; use printf '%s' '\\n' to print the argument literally.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
+    "code": "printf '\\n'",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0023",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The command should run with two separate arguments, including a path containing spaces. Which form avoids shell-like argument parsing?",
+    "answers": [
+      "Use command with argv: [tool, '/tmp/my file']",
+      "Use command with cmd: tool /tmp/my file",
+      "Use shell with cmd: tool /tmp/my file",
+      "Use raw: tool /tmp/my file"
+    ],
+    "explain": "The argv parameter supplies the argument vector explicitly, preventing unintended splitting of a path containing spaces.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
+    "code": "- ansible.builtin.command: tool /tmp/my file",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0024",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "Why is the following when condition unreliable when enabled is a string containing false?",
+    "answers": [
+      "A nonempty string is not the same as a Boolean false",
+      "Ansible always converts strings to integers",
+      "when requires an inventory group",
+      "The variable name is reserved"
+    ],
+    "explain": "Normalize or validate the variable type; a string is not a Boolean and newer Ansible versions enforce Boolean conditions.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
+    "code": "vars:\n  enabled: 'false'\n# Task condition:\nwhen: enabled",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0025",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The intention is to copy the file already on each managed host. Why does this fail if only the target has the source file?",
+    "answers": [
+      "copy assumes a controller-side source unless remote_src is true",
+      "copy always requires a URL",
+      "dest must be a relative pathname",
+      "copy cannot copy files between paths on one host"
+    ],
+    "explain": "remote_src tells copy to read the source from the managed node rather than from the controller.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "code": "- ansible.builtin.copy:\n    src: /tmp/generated.conf\n    dest: /etc/demo.conf",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0026",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The intention is to wait until TCP port 5432 is accepting connections on the database host. Which module is a better fit than pause?",
+    "answers": [
+      "ansible.builtin.wait_for",
+      "ansible.builtin.debug",
+      "ansible.builtin.set_fact",
+      "ansible.builtin.stat"
+    ],
+    "explain": "wait_for can test port availability rather than blindly sleeping for a fixed time.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/wait_for_module.html",
+    "code": "- ansible.builtin.pause:\n    seconds: 10",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0027",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "The playbook should notify a restart only when a template actually changes. Why is this condition counterproductive?",
+    "answers": [
+      "changed_when: true marks every successful run as changed",
+      "notify only works with the command module",
+      "The template module never reports changes",
+      "Handlers require run_once by default"
+    ],
+    "explain": "The template module already reports meaningful changes; overriding changed_when to true causes unnecessary notifications.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "code": "- ansible.builtin.template:\n    src: demo.j2\n    dest: /etc/demo.conf\n  changed_when: true\n  notify: Restart demo",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0028",
+    "category": "spot-the-bug",
+    "difficulty": 2,
+    "q": "A command normally returns rc=1 for a valid negative search result. How should this task accept 0 and 1 but reject other codes?",
+    "answers": [
+      "failed_when: search.rc not in [0, 1]",
+      "changed_when: search.rc == 0",
+      "ignore_errors: true",
+      "failed_when: search.rc == 1"
+    ],
+    "explain": "Explicit failure criteria preserve actual errors while allowing the documented negative-result status.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "code": "- ansible.builtin.command: grep -q ready status.txt\n  register: search",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0029",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "This Bash script expects count to retain its new value after the pipeline. Why can it remain zero under Bash defaults?",
+    "answers": [
+      "The while loop runs in a pipeline subshell",
+      "read always resets arithmetic variables",
+      "The while condition is evaluated only once",
+      "The pipe passes variable assignments as strings"
+    ],
+    "explain": "With default Bash pipeline semantics the loop runs in a subshell; feed the loop with input redirection to retain assignments.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html",
+    "code": "count=0\nprintf 'a\\nb\\n' | while read -r line; do ((count++)); done\nprintf '%s\\n' \"$count\"",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0030",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "The script must fail if a required variable is unset. Which option catches this mistake before invoking the command?",
+    "answers": [
+      "set -u",
+      "set -x",
+      "set -C",
+      "set -f"
+    ],
+    "explain": "The nounset option treats expansion of most unset variables as an error, rather than silently expanding to an empty value.",
+    "source": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
+    "code": "#!/bin/bash\nprintf '%s\\n' \"$REQUIRED_ENV\"",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0031",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "The task should fail if a required variable is missing, rather than silently substituting a placeholder. Which part defeats that requirement?",
+    "answers": [
+      "The default('placeholder') filter",
+      "The debug module name",
+      "The double quotes around the expression",
+      "The msg argument name"
+    ],
+    "explain": "default supplies a value when the variable is undefined; explicitly assert that the required variable exists instead.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html",
+    "code": "- ansible.builtin.debug:\n    msg: \"{{ required_value | default('placeholder') }}\"",
+    "reviewed": false
+  },
+  {
+    "id": "spot-the-bug-0032",
+    "category": "spot-the-bug",
+    "difficulty": 3,
+    "q": "This handler should only run after a validated configuration. Why is placing validation after flushing handlers risky?",
+    "answers": [
+      "The restart can happen before validation detects invalid syntax",
+      "flush_handlers skips all notified handlers",
+      "Validation automatically rolls back prior restarts",
+      "The handler always runs only at play end"
+    ],
+    "explain": "flush_handlers executes pending handlers at that point; validate before installation or before triggering the restart.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "code": "- ansible.builtin.meta: flush_handlers\n- ansible.builtin.command: /usr/local/bin/check-config",
+    "reviewed": false
+  }
+]

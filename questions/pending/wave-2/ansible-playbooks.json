@@ -1,0 +1,306 @@
+[
+  {
+    "id": "pb-0026",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which play keyword disables automatic fact gathering at the beginning of a play?",
+    "answers": [
+      "gather_facts: false",
+      "facts: absent",
+      "setup: false",
+      "check_mode: true"
+    ],
+    "explain": "gather_facts controls the automatic setup step; tasks can still explicitly gather facts.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_vars_facts.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0027",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which module adds a variable to the current host during a play?",
+    "answers": [
+      "ansible.builtin.set_fact",
+      "ansible.builtin.debug",
+      "ansible.builtin.assert",
+      "ansible.builtin.setup"
+    ],
+    "explain": "set_fact defines host-associated variables that later tasks can use.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/set_fact_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0028",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which module verifies conditions and fails when an assertion is false?",
+    "answers": [
+      "ansible.builtin.assert",
+      "ansible.builtin.stat",
+      "ansible.builtin.pause",
+      "ansible.builtin.wait_for"
+    ],
+    "explain": "assert evaluates its that expressions and reports failure when an assertion is false.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/assert_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0029",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Where does a role usually declare dependencies on other roles?",
+    "answers": [
+      "meta/main.yml",
+      "handlers/main.yml",
+      "defaults/main.yml",
+      "files/main.yml"
+    ],
+    "explain": "The role metadata file can contain a dependencies list.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0030",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which keyword groups tasks and applies common directives to them?",
+    "answers": [
+      "block",
+      "register",
+      "include_vars",
+      "loop_control"
+    ],
+    "explain": "A block groups tasks and can apply directives such as become and when to its enclosed tasks.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0031",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which module manages the permissions and ownership of an existing directory?",
+    "answers": [
+      "ansible.builtin.file",
+      "ansible.builtin.stat",
+      "ansible.builtin.slurp",
+      "ansible.builtin.debug"
+    ],
+    "explain": "The file module manages filesystem attributes and can ensure that a directory exists.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0032",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which filter converts a JSON string into an Ansible data structure?",
+    "answers": [
+      "from_json",
+      "to_json",
+      "to_yaml",
+      "quote"
+    ],
+    "explain": "from_json parses JSON text into structured data that tasks can access.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/from_json_filter.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0033",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does the become_user keyword choose?",
+    "answers": [
+      "The account used after privilege escalation",
+      "The SSH authentication account",
+      "The owner of the controller process",
+      "The owner of every created file"
+    ],
+    "explain": "become_user selects the target account; become must also be enabled to perform escalation.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0034",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "What does this expression return if retries is explicitly set to 0?",
+    "answers": [
+      "0",
+      "3",
+      "False",
+      "An undefined-variable error"
+    ],
+    "explain": "The default filter without a true second argument replaces undefined values, not defined false-like values.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html",
+    "code": "{{ retries | default(3) }}",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0035",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "What does the always section of an Ansible block do after an ordinary task failure?",
+    "answers": [
+      "Runs whether the block succeeds or fails",
+      "Runs only when rescue fails",
+      "Runs before every task in the block",
+      "Runs once globally across every host"
+    ],
+    "explain": "always is the cleanup section after block and rescue; unreachable hosts and invalid task definitions are exceptions.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0036",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "After this loop, where are the individual command results stored?",
+    "answers": [
+      "out.results",
+      "out.stdout",
+      "out.items",
+      "out.stdout_lines"
+    ],
+    "explain": "Registering a loop creates a results list containing each iteration's result.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_loops.html",
+    "code": "- ansible.builtin.command: \"echo {{ item }}\"\n  loop: [one, two]\n  register: out",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0037",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "Which condition runs a task only when a previous registered result was skipped?",
+    "answers": [
+      "when: probe is skipped",
+      "when: probe.rc == 1",
+      "when: probe is undefined",
+      "when: probe.changed"
+    ],
+    "explain": "Registered results include skipped state, which the skipped test checks.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0038",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "How does this play strategy differ from the default linear strategy?",
+    "answers": [
+      "Hosts can proceed independently to later tasks",
+      "All hosts must finish each task before any proceed",
+      "Only one host runs at a time",
+      "Tasks are executed in reverse order"
+    ],
+    "explain": "The free strategy lets each host advance without waiting for slower hosts at each task barrier.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html",
+    "code": "strategy: free",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0039",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "What does throttle: 1 on a task constrain?",
+    "answers": [
+      "Concurrent workers executing that task",
+      "The number of tasks in the entire play",
+      "The number of retries for each host",
+      "The maximum execution time in seconds"
+    ],
+    "explain": "throttle restricts simultaneous task execution, within the existing forks and serial limits.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0040",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "How can the template module check generated syntax before replacing a destination file?",
+    "answers": [
+      "Use validate with a command containing %s",
+      "Use force: false",
+      "Use backup: true",
+      "Set trim_blocks: false"
+    ],
+    "explain": "validate runs against a temporary rendered file represented by %s and rejects invalid output before installation.",
+    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0041",
+    "category": "ansible-playbooks",
+    "difficulty": 2,
+    "q": "What does a lookup plugin normally execute on?",
+    "answers": [
+      "The Ansible controller",
+      "Every remote host directly",
+      "Only the first inventory host",
+      "The remote become_user account"
+    ],
+    "explain": "Lookups evaluate on the controller, even when their output is used in a remote task.",
+    "source": "https://docs.ansible.com/ansible/latest/plugins/lookup.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0042",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "A play runs with serial: 2 and has six eligible hosts. How often does a run_once task normally execute?",
+    "answers": [
+      "Three times, once per batch",
+      "Once for the entire play",
+      "Six times, once per host",
+      "Twice, once per fork"
+    ],
+    "explain": "run_once executes on the first available host of each serial batch, not just the first batch.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0043",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "What does delegate_facts: true change when gathering facts on a delegated host?",
+    "answers": [
+      "Facts are assigned to the delegated host",
+      "Facts are copied to all inventory hosts",
+      "Facts are stored only in the controller cache",
+      "Facts are discarded when the task ends"
+    ],
+    "explain": "Normally delegated facts belong to the original inventory host; delegate_facts assigns them to the actual delegated host.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_delegation.html",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0044",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "What does this task do in an otherwise normal execution?",
+    "answers": [
+      "Forces check mode for this task alone",
+      "Disables check mode for the entire play",
+      "Runs only when the CLI has --check",
+      "Runs the task twice to compare results"
+    ],
+    "explain": "check_mode: true requests simulation for an individual task when its module supports check mode.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html",
+    "code": "- ansible.builtin.copy:\n    src: config.ini\n    dest: /etc/demo/config.ini\n  check_mode: true",
+    "reviewed": false
+  },
+  {
+    "id": "pb-0045",
+    "category": "ansible-playbooks",
+    "difficulty": 3,
+    "q": "What risk exists if two parallel tasks delegated from different hosts modify the same controller file?",
+    "answers": [
+      "Concurrent writes can overwrite each other's changes",
+      "Delegation automatically serializes all writes",
+      "The controller always merges file edits",
+      "Ansible guarantees an atomic transaction across hosts"
+    ],
+    "explain": "Delegation does not remove concurrency; use a single task or suitable serialization for shared files.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_delegation.html",
+    "reviewed": false
+  }
+]

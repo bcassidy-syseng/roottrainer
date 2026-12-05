@@ -1,0 +1,322 @@
+[
+  {
+    "id": "incident-response-0013",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which read-only diagnostic helps distinguish network connection failure from SSH authentication failure?",
+    "answers": [
+      "ssh -v output",
+      "The remote user's shell history",
+      "The local user's crontab",
+      "The remote filesystem UUID"
+    ],
+    "explain": "Verbose SSH output shows connection establishment and authentication phases without changing server configuration.",
+    "source": "https://man.openbsd.org/ssh",
+    "code": "$ ssh app.example.test\nssh: connect to host app.example.test port 22: Connection timed out",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0014",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is the likely immediate reason this write failed?",
+    "answers": [
+      "The filesystem is mounted read-only",
+      "The file has an expired access timestamp",
+      "The user's password has expired",
+      "The disk is using a different sector size"
+    ],
+    "explain": "The ro mount option means normal writes are prohibited; investigate why it was mounted read-only.",
+    "source": "https://man7.org/linux/man-pages/man8/mount.8.html",
+    "code": "$ findmnt -no OPTIONS /data\nro,relatime\n$ touch /data/probe\ntouch: cannot touch '/data/probe': Read-only file system",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0015",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should you inspect to determine why this timer did not run at the expected time?",
+    "answers": [
+      "systemctl list-timers --all",
+      "systemctl list-sockets",
+      "lsblk -f",
+      "ip route show"
+    ],
+    "explain": "list-timers shows next and last trigger times and associated timer units.",
+    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "code": "Expected: demo.timer triggers hourly\nObserved: no new hourly output",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0016",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What does this result establish about name resolution through the configured resolver?",
+    "answers": [
+      "The resolver returned NXDOMAIN",
+      "The HTTP service accepted a connection but did not respond",
+      "The domain has no registered mail exchanger records",
+      "The client successfully reached the application server"
+    ],
+    "explain": "NXDOMAIN is a DNS result indicating the queried name does not exist according to the response.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.1",
+    "code": "$ dig app.example.test\n;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 42",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0017",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is the best next read-only check for the indicated permission failure?",
+    "answers": [
+      "namei -l /srv/app/config.ini",
+      "chmod -R 777 /srv/app",
+      "systemctl reboot",
+      "rm /srv/app/config.ini"
+    ],
+    "explain": "namei -l shows ownership and modes of path components, helping identify a traversal or access issue.",
+    "source": "https://man7.org/linux/man-pages/man1/namei.1.html",
+    "code": "$ sudo -u app cat /srv/app/config.ini\ncat: /srv/app/config.ini: Permission denied",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0018",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "The service is running, but a reboot would not automatically start it through normal enablement. Which observation supports that?",
+    "answers": [
+      "systemctl is-enabled reports disabled",
+      "systemctl is-active reports active",
+      "systemctl show reports MainPID=123",
+      "systemctl status shows loaded"
+    ],
+    "explain": "Active and enabled are separate states; disabled indicates no normal enablement links are configured.",
+    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "code": "$ systemctl is-active demo.service\nactive\n$ systemctl is-enabled demo.service\ndisabled",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0019",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should be checked first when this command reports an address collision?",
+    "answers": [
+      "Other local listeners on TCP 8443",
+      "The configured DNS TTL",
+      "The available swap partition",
+      "The system's default shell"
+    ],
+    "explain": "EADDRINUSE indicates an address/port is already in use; inspect listeners and bindings before restarting services.",
+    "source": "https://man7.org/linux/man-pages/man2/bind.2.html",
+    "code": "app: bind 0.0.0.0:8443: Address already in use",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0020",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which local command shows the recent kernel messages relevant to these storage errors?",
+    "answers": [
+      "journalctl -k -b",
+      "journalctl -u sshd",
+      "systemctl list-jobs",
+      "df -i /data"
+    ],
+    "explain": "Kernel journal messages contain block-device and filesystem diagnostics; inspect evidence before attempting repair.",
+    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "code": "kernel: blk_update_request: I/O error, dev sdb, sector 2048",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0021",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "What explains why deleting the large logfile did not immediately free space?",
+    "answers": [
+      "An unlinked file is still open",
+      "df excludes log directories from filesystem usage",
+      "The file was automatically archived elsewhere on disk",
+      "The filesystem always retains deleted files until reboot"
+    ],
+    "explain": "An unlinked inode persists while open file references remain; safely coordinate closure or rotation with the service owner.",
+    "source": "https://man7.org/linux/man-pages/man2/unlink.2.html",
+    "code": "$ lsof +L1\nCOMMAND PID NAME\ndemo 123 /var/log/demo.log (deleted)",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0022",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "What is the safest immediate interpretation of this TLS verification error?",
+    "answers": [
+      "Investigate the certificate trust chain",
+      "The service is using UDP rather than TCP",
+      "Disable certificate verification permanently on clients",
+      "The server's certificate has definitely expired"
+    ],
+    "explain": "An untrusted issuer can reflect missing intermediates, wrong trust roots or interception; do not bypass verification as a fix.",
+    "source": "https://curl.se/docs/sslcerts.html",
+    "code": "curl: (60) SSL certificate problem: unable to get local issuer certificate",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0023",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "Which explanation best fits this failure?",
+    "answers": [
+      "The route to the destination cannot be resolved locally",
+      "The remote application rejected valid credentials",
+      "The DNS server returned NXDOMAIN",
+      "The HTTP server returned 403"
+    ],
+    "explain": "ENETUNREACH indicates that a usable route could not be found; inspect routing and interfaces.",
+    "source": "https://man7.org/linux/man-pages/man2/connect.2.html",
+    "code": "$ curl http://192.0.2.25:8080/\ncurl: (7) Failed to connect: Network is unreachable",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0024",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "A service is failing to start repeatedly. Which status field directly identifies systemd's start-rate limit?",
+    "answers": [
+      "Result: start-limit-hit",
+      "Active: active (running)",
+      "Loaded: loaded",
+      "Main PID: 0 alone"
+    ],
+    "explain": "start-limit-hit indicates the manager has limited repeated starts; investigate the underlying failure before resetting the limit.",
+    "source": "https://man7.org/linux/man-pages/man5/systemd.unit.5.html",
+    "code": "Active: failed (Result: start-limit-hit)",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0025",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "What does the output establish about the interface's carrier?",
+    "answers": [
+      "The interface is administratively up but has no carrier",
+      "The interface is administratively down",
+      "IPv6 has been disabled globally",
+      "The default route is missing"
+    ],
+    "explain": "UP is the administrative flag; NO-CARRIER means the lower layer is not operational.",
+    "source": "https://man7.org/linux/man-pages/man8/ip-link.8.html",
+    "code": "2: eth0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 state DOWN",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0026",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "Which diagnostic best distinguishes a full /var filesystem from a large directory on another mount?",
+    "answers": [
+      "findmnt -T /var/log and df -h /var/log",
+      "du -sh / only",
+      "free -m",
+      "systemctl list-timers"
+    ],
+    "explain": "Resolve the containing mount and inspect its capacity; a directory's size alone does not identify the filesystem.",
+    "source": "https://man7.org/linux/man-pages/man8/findmnt.8.html",
+    "code": "Alert: /var filesystem at 98%; /var/log is a separate mount on some hosts.",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0027",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "Why does a systemd service with a nonzero exit status need investigation even if a restart succeeds?",
+    "answers": [
+      "A restart does not establish root cause",
+      "The restarted process always retains the original PID",
+      "systemd discards the journal whenever a process restarts",
+      "A successful restart proves the failure was a network fault"
+    ],
+    "explain": "Use the service journal and timestamps to diagnose the prior failure instead of treating a restart as a root-cause fix.",
+    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "code": "12:01 demo exited status=1\n12:03 demo started successfully",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0028",
+    "category": "incident-response",
+    "difficulty": 2,
+    "q": "What does this process state indicate?",
+    "answers": [
+      "Uninterruptible sleep, often waiting on kernel I/O",
+      "A zombie waiting to be reaped",
+      "A stopped process awaiting SIGCONT",
+      "A running process actively consuming CPU"
+    ],
+    "explain": "D indicates uninterruptible sleep; investigate the wait source, often storage or another kernel operation.",
+    "source": "https://man7.org/linux/man-pages/man1/ps.1.html",
+    "code": "$ ps -o pid,stat,comm -p 987\nPID STAT COMMAND\n987 D demo",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0029",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "Why is this systemd service still using an old value even after editing its environment file?",
+    "answers": [
+      "The running process retains its startup environment",
+      "systemd does not support reading environment files",
+      "Editing the file automatically updates all running processes",
+      "Environment variables can only come from the SSH login session"
+    ],
+    "explain": "EnvironmentFile settings are read for process execution; an existing process does not automatically receive changes.",
+    "source": "https://man7.org/linux/man-pages/man5/systemd.exec.5.html",
+    "code": "EnvironmentFile=/etc/demo.env\nMain PID has not changed since the edit.",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0030",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "What does this cgroup v2 counter increase indicate?",
+    "answers": [
+      "An OOM killer event killed a process in this cgroup",
+      "The entire host necessarily ran out of RAM",
+      "A process was terminated by an administrator",
+      "The swap device was removed"
+    ],
+    "explain": "memory.events oom_kill counts processes killed by an OOM killer in the cgroup; a local limit can trigger it without host-wide exhaustion.",
+    "source": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+    "code": "$ cat /sys/fs/cgroup/demo/memory.events\nlow 0\nhigh 0\nmax 23\noom 1\noom_kill 1",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0031",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "The system clock is synchronized, but a scheduled job fires an hour later than expected after a DST change. Which configuration should be examined first?",
+    "answers": [
+      "Timer time zone and calendar expression",
+      "CPU clock frequency and scheduling priority",
+      "SSH server's negotiated cipher and key exchange",
+      "Filesystem allocation unit and block size"
+    ],
+    "explain": "Calendar timers can use local time or explicit time zones; verify scheduling semantics and DST before changing the system clock.",
+    "source": "https://man7.org/linux/man-pages/man7/systemd.time.7.html",
+    "code": "systemd timer: OnCalendar=*-*-* 08:00:00\nExpected schedule is defined in UTC.",
+    "reviewed": false
+  },
+  {
+    "id": "incident-response-0032",
+    "category": "incident-response",
+    "difficulty": 3,
+    "q": "What does this result establish about the server at the TCP layer?",
+    "answers": [
+      "A TCP connection was established; HTTP processing has not yet completed",
+      "DNS resolution failed before a connection was attempted",
+      "The port rejected the TCP connection",
+      "The server completed an HTTP response with status 200"
+    ],
+    "explain": "curl verbose output distinguishes a successful TCP connection from later protocol or application failures.",
+    "source": "https://curl.se/docs/manpage.html",
+    "code": "* Connected to app.example.test (192.0.2.40) port 80\n> GET / HTTP/1.1\n> Host: app.example.test\n[no response before timeout]",
+    "reviewed": false
+  }
+]
