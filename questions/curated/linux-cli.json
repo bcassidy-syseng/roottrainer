@@ -1343,15 +1343,15 @@
     "id": "cli-0081",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which directory is the shell currently in?",
+    "q": "If you run cat notes.txt now, where does Bash look for it?",
     "code": "$ pwd\n/home/sam/projects",
     "answers": [
-      "/home/sam/projects",
-      "/home/sam",
-      "/projects",
-      "/home"
+      "/home/sam/projects/notes.txt",
+      "/home/sam/notes.txt",
+      "/notes.txt",
+      "/projects/notes.txt"
     ],
-    "explain": "pwd prints the current working directory as a pathname.",
+    "explain": "A relative path starts in the current working directory, not the home directory unless those happen to coincide.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/pwd.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1361,15 +1361,15 @@
     "id": "cli-0082",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What is printed by this command?",
+    "q": "Why does this command print a dollar sign rather than a username?",
     "code": "$ echo 'Hello $USER'",
     "answers": [
-      "Hello $USER",
-      "Hello followed by the current username",
-      "Only the username",
-      "Only Hello"
+      "Single quotes suppress expansion",
+      "Double quotes suppress expansion",
+      "USER must be a shell function",
+      "echo does not accept variables"
     ],
-    "explain": "Single quotes preserve the literal text inside them, including the dollar sign.",
+    "explain": "Single quotes preserve literal text; double quotes would normally allow USER to expand.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1379,15 +1379,15 @@
     "id": "cli-0083",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What is the output of this pipeline?",
-    "code": "printf 'red\\nblue\\nred\\n' | grep blue",
+    "q": "Why does the pipeline produce only blue?",
+    "code": "printf 'red\\nblue\\nred\\n' |\n  grep blue",
     "answers": [
-      "blue",
-      "red",
-      "red and blue",
-      "3"
+      "grep keeps matching lines",
+      "grep keeps the last line",
+      "printf removes duplicate lines",
+      "grep sorts the input lines"
     ],
-    "explain": "printf supplies three lines; grep selects the line containing blue.",
+    "explain": "grep selects lines matching blue; it is not a duplicate-removal or sorting tool.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1397,15 +1397,15 @@
     "id": "cli-0084",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "How many words does this command report?",
+    "q": "What is being counted here?",
     "code": "printf 'one two three\\n' | wc -w",
     "answers": [
-      "3",
-      "1",
-      "2",
-      "14"
+      "Three words on one line",
+      "Three newline characters",
+      "Three bytes of text",
+      "Three separate input files"
     ],
-    "explain": "wc -w counts whitespace-separated words, not lines or bytes.",
+    "explain": "wc -w counts words, whereas wc -l counts newline characters.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1415,15 +1415,15 @@
     "id": "cli-0085",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What does this command print first, using the C locale?",
-    "code": "printf 'pear\\napple\\nbanana\\n' | LC_ALL=C sort",
+    "q": "What happens to the order of the input?",
+    "code": "printf 'pear\\napple\\nbanana\\n' |\n  LC_ALL=C sort",
     "answers": [
-      "apple",
-      "pear",
-      "banana",
-      "3"
+      "Lines are sorted alphabetically",
+      "Lines remain in input order",
+      "Lines are sorted by length",
+      "Repeated lines are removed"
     ],
-    "explain": "sort orders the input lines; in the C locale these lowercase words sort alphabetically.",
+    "explain": "In the C locale sort orders these lines lexically; removing duplicates requires a separate option or tool.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/sort.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1433,15 +1433,15 @@
     "id": "cli-0086",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which text is printed by this command?",
-    "code": "printf 'alpha\\nbeta\\ngamma\\n' | tail -n 1",
+    "q": "Why is gamma the only output?",
+    "code": "printf 'alpha\\nbeta\\ngamma\\n' |\n  tail -n 1",
     "answers": [
-      "gamma",
-      "alpha",
-      "beta",
-      "1"
+      "tail selects the final line",
+      "tail selects the first line",
+      "tail selects the longest line",
+      "tail selects lines with one word"
     ],
-    "explain": "tail -n 1 selects the final line of the input.",
+    "explain": "tail -n 1 takes the last line; head -n 1 would take the first.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1451,15 +1451,15 @@
     "id": "cli-0087",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What does this ls output indicate about the entry?",
-    "code": "drwxr-xr-x 2 sam sam 4096 Dec  1 09:00 reports",
+    "q": "What can you do with this entry that you cannot do with a regular file?",
+    "code": "$ ls -ld r\ndrwxr-xr-x 2 s s 4096 Dec 1 09:00 r",
     "answers": [
-      "It is a directory",
-      "It is a symbolic link",
-      "It is a regular executable file",
-      "It is a Unix socket"
+      "Use cd to enter it",
+      "Use cat to print its text",
+      "Execute it as a shell script",
+      "Read it as a symbolic link"
     ],
-    "explain": "The leading d indicates directory type; the remaining letters show permission bits.",
+    "explain": "The leading d marks a directory; execute permission on a directory permits traversal rather than executing it as a script.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1469,15 +1469,15 @@
     "id": "cli-0088",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which command in this example runs only after mkdir succeeds?",
+    "q": "What happens if mkdir fails?",
     "code": "mkdir reports && cd reports",
     "answers": [
-      "cd reports",
-      "mkdir reports",
+      "cd is not attempted",
+      "cd runs regardless of status",
       "Both commands run in parallel",
-      "Neither command runs"
+      "cd creates the missing directory"
     ],
-    "explain": "The && operator evaluates its right-hand command only if the left-hand command succeeds.",
+    "explain": "&& runs its right side only on success; a semicolon would run the next command regardless.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1487,15 +1487,15 @@
     "id": "cli-0089",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Assuming the file does not exist, what does this command create?",
+    "q": "What happens if greeting.txt already contains text?",
     "code": "echo hello > greeting.txt",
     "answers": [
-      "A file containing hello and a newline",
-      "An empty directory named greeting.txt",
-      "A file named hello containing greeting.txt",
-      "A symbolic link to hello"
+      "Its contents are replaced",
+      "New text is appended",
+      "The file is left unchanged",
+      "The file is renamed to hello"
     ],
-    "explain": "The shell redirects standard output into the named file. An existing file would normally be truncated.",
+    "explain": "With normal Bash redirection > truncates the file before writing; >> is the append operator.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1505,15 +1505,15 @@
     "id": "cli-0090",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What does the second command's output mean?",
+    "q": "What can a script infer from this status?",
     "code": "$ true\n$ echo $?\n0",
     "answers": [
-      "The preceding command succeeded",
-      "The preceding command was not found",
-      "The preceding command was interrupted",
-      "The preceding command is still running"
+      "The previous command succeeded",
+      "The previous command failed",
+      "The command is still running",
+      "No command has been executed"
     ],
-    "explain": "In Bash, $? expands to the previous command's exit status; zero conventionally indicates success.",
+    "explain": "Zero conventionally reports success; a nonzero status may signal failure or another documented condition.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1526,11 +1526,11 @@
     "q": "What is a shell in Linux?",
     "answers": [
       "A program that interprets commands",
-      "A filesystem used to store files",
-      "A kernel module for network access",
-      "A window that displays only logs"
+      "A terminal that renders input and output",
+      "A kernel that schedules processes",
+      "A service that supervises processes"
     ],
-    "explain": "A shell such as Bash interprets commands and starts programs. A terminal provides the interface through which you interact with it.",
+    "explain": "Bash interprets commands; a terminal supplies an interface but is not itself the command interpreter.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1542,12 +1542,12 @@
     "difficulty": 1,
     "q": "What is a command-line argument?",
     "answers": [
-      "A value supplied to a command",
-      "The program's installed version",
-      "The directory where the kernel lives",
-      "The result of a previous command"
+      "A value passed to a command",
+      "A value returned by a command",
+      "A variable inherited by a process",
+      "A signal delivered to a process"
     ],
-    "explain": "Arguments are values passed to a program, such as a filename or an option. Programs interpret them according to their own syntax.",
+    "explain": "Arguments supply input such as filenames or options; an exit status is returned after execution.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1557,14 +1557,14 @@
     "id": "cli-0093",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What is the usual purpose of a command-line option such as --help?",
+    "q": "What does a command-line option normally do?",
     "answers": [
-      "Modify or select command behavior",
-      "Rename the executable on disk",
-      "Change the shell's working directory",
-      "Set the operating system's boot target"
+      "Selects how the command behaves",
+      "Names the program to execute",
+      "Specifies the command's exit status",
+      "Defines the current working directory"
     ],
-    "explain": "Options tell a program how to behave. Many GNU tools recognize --help to show usage, but conventions differ between tools.",
+    "explain": "An option alters behavior, while the command name selects the program; a filename operand may specify the target.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1574,14 +1574,14 @@
     "id": "cli-0094",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What does standard input mean for a program?",
+    "q": "What is standard input?",
     "answers": [
-      "Its conventional input stream",
-      "Its current working directory",
-      "Its executable file on disk",
-      "Its saved configuration database"
+      "The conventional stream for incoming data",
+      "The conventional stream for normal output",
+      "The conventional stream for diagnostics",
+      "The stream holding the exit status"
     ],
-    "explain": "Standard input is file descriptor 0. It can receive terminal input, file contents or data from another program through a pipe.",
+    "explain": "Standard input is descriptor 0; standard output is descriptor 1 and carries outgoing data.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man3/stdin.3.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1593,12 +1593,12 @@
     "difficulty": 1,
     "q": "What is standard output normally used for?",
     "answers": [
-      "A program's ordinary output",
-      "Only a program's error messages",
-      "The user's saved environment variables",
-      "The program's process identifier"
+      "A program's ordinary outgoing data",
+      "A program's incoming data stream",
+      "A program's separate diagnostic stream",
+      "A program's numeric exit status"
     ],
-    "explain": "Standard output is file descriptor 1. Shell redirection can send it to a file or pipe instead of the terminal.",
+    "explain": "Standard output is descriptor 1; standard error is descriptor 2, intended for diagnostics.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man3/stdout.3.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1608,14 +1608,14 @@
     "id": "cli-0096",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Why is standard error a separate stream from standard output?",
+    "q": "Why separate standard error from standard output?",
     "answers": [
-      "Diagnostics can be handled separately",
-      "It always bypasses all shell redirection",
-      "It contains only numeric exit statuses",
-      "It automatically repairs failed commands"
+      "To redirect diagnostics separately",
+      "To prevent all error redirection",
+      "To turn diagnostics into exit codes",
+      "To duplicate all ordinary output"
     ],
-    "explain": "Standard error is file descriptor 2; programs can write diagnostics there while ordinary data goes to standard output.",
+    "explain": "Descriptor 2 can be redirected independently of descriptor 1; it does not bypass redirection.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man3/stderr.3.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1627,12 +1627,12 @@
     "difficulty": 1,
     "q": "What is an environment variable?",
     "answers": [
-      "A named value in a process environment",
-      "A file stored in every home directory",
-      "An alias for a physical disk partition",
-      "A mandatory setting in every shell script"
+      "A named string in a process environment",
+      "A shell-local variable not exported",
+      "A positional argument to a program",
+      "A numeric status returned by a program"
     ],
-    "explain": "Environment variables carry named string values to processes, such as HOME or LANG. Exported shell variables can be inherited by child processes.",
+    "explain": "The environment is inherited by child processes; an ordinary unexported shell variable is not automatically inherited.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/environ.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1642,14 +1642,14 @@
     "id": "cli-0098",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What is the purpose of the PATH environment variable?",
+    "q": "What does PATH specify?",
     "answers": [
-      "Specify directories searched for command names",
-      "Specify where every document must be saved",
-      "Specify the address of a DNS server",
-      "Specify the name of the current user"
+      "Directories searched for executable names",
+      "Directories searched for shared libraries",
+      "The process's current working directory",
+      "The directory containing user configuration"
     ],
-    "explain": "For commands without a slash, the shell searches PATH directories when resolving external executables.",
+    "explain": "PATH guides command lookup; library lookup has its own mechanisms and variables.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1659,14 +1659,14 @@
     "id": "cli-0099",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What is a symbolic link in a Linux filesystem?",
+    "q": "What does a symbolic link store?",
     "answers": [
-      "An entry referring to another pathname",
-      "A full independent copy of a file",
-      "An archive containing multiple files",
-      "A directory that cannot be renamed"
+      "A pathname referring to another entry",
+      "Another name for the same inode",
+      "A separate copy of the file's contents",
+      "A snapshot of the target directory"
     ],
-    "explain": "A symbolic link contains a target pathname. It can refer to a file or directory and can become dangling if its target disappears.",
+    "explain": "A symlink stores a pathname; a hard link instead refers to the same inode.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/symlink.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1676,14 +1676,701 @@
     "id": "cli-0100",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What does a shell script normally contain?",
+    "q": "What is a shell script?",
     "answers": [
-      "Commands and shell-language instructions",
-      "Compiled Linux kernel machine code",
-      "Only a list of package repository addresses",
-      "Only a table of filesystem identifiers"
+      "Text interpreted as shell instructions",
+      "Compiled machine code run directly",
+      "A terminal recording of past output",
+      "A file containing only environment data"
     ],
-    "explain": "A shell script is a text file interpreted by a shell. It can combine commands with variables, conditions and loops.",
+    "explain": "A shell script contains commands and shell constructs; compiled executables are a different representation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0101",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to list files in a directory whose name contains a space. Which command treats it as one pathname?",
+    "answers": [
+      "ls 'Project Files'",
+      "ls Project Files",
+      "ls Project,Files",
+      "ls Project+Files"
+    ],
+    "explain": "Quotes preserve the space within a single shell argument. Without quotes, the two words are separate arguments.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0102",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to return to the previous working directory in Bash. Which command does that?",
+    "answers": [
+      "cd -",
+      "cd ..",
+      "cd /",
+      "cd ~"
+    ],
+    "explain": "cd - changes to the directory saved in OLDPWD, whereas cd .. moves to the parent directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0103",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command lists the contents of /etc with human-readable file sizes?",
+    "answers": [
+      "ls -lh /etc",
+      "ls -a /etc",
+      "ls -t /etc",
+      "ls -R /etc"
+    ],
+    "explain": "The -l option requests a detailed listing and -h formats sizes in human-readable units.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0104",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to find files named settings.conf somewhere below your home directory. Which command searches by name?",
+    "answers": [
+      "find \"$HOME\" -name settings.conf",
+      "grep settings.conf \"$HOME\"",
+      "ls settings.conf \"$HOME\"",
+      "cat \"$HOME/settings.conf\""
+    ],
+    "explain": "find recursively examines the specified directory tree; -name matches the basename.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/find.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0105",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to copy notes.txt into an existing directory called backup without renaming it. Which command does that?",
+    "answers": [
+      "cp notes.txt backup/",
+      "cp backup/ notes.txt",
+      "mv notes.txt backup/",
+      "touch backup/notes.txt"
+    ],
+    "explain": "When the destination is an existing directory, cp places a copy inside it using the source basename.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0106",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which cp option asks before overwriting an existing destination file?",
+    "answers": [
+      "-i",
+      "-r",
+      "-v",
+      "-p"
+    ],
+    "explain": "Interactive mode prompts before overwriting. Verify the destination and do not rely on the prompt as your only protection.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0107",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command moves two files into an existing directory called archive?",
+    "answers": [
+      "mv a.txt b.txt archive/",
+      "mv archive/ a.txt b.txt",
+      "cp a.txt b.txt archive/",
+      "mkdir a.txt b.txt archive/"
+    ],
+    "explain": "mv accepts multiple sources followed by a destination directory. It moves rather than duplicates the entries.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/mv.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0108",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to display only the filename and its line count. Which command should you use?",
+    "answers": [
+      "wc -l notes.txt",
+      "wc -w notes.txt",
+      "wc -c notes.txt",
+      "cat -n notes.txt"
+    ],
+    "explain": "wc -l counts newline characters and shows the filename for a file operand.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0109",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command lists files ordered by modification time, newest first?",
+    "answers": [
+      "ls -lt",
+      "ls -la",
+      "ls -lh",
+      "ls -lr"
+    ],
+    "explain": "ls -t sorts by modification time by default. Adding -l shows the detailed listing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0110",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to compare two small text files without editing them. Which command produces line-by-line differences?",
+    "answers": [
+      "diff old.txt new.txt",
+      "sort old.txt new.txt",
+      "cat old.txt new.txt",
+      "wc old.txt new.txt"
+    ],
+    "explain": "diff reports differences between the two files. It does not normally modify them.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/diff.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0111",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints a date and time without changing the system clock?",
+    "answers": [
+      "date",
+      "date -s '12:00'",
+      "touch notes.txt",
+      "timedatectl set-time '12:00'"
+    ],
+    "explain": "With no setting option or operand, date displays the current date and time. Setting a clock requires separate options and authorization.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/date.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0112",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command creates a new compressed tar archive from a directory named reports?",
+    "answers": [
+      "tar -czf reports.tar.gz reports/",
+      "tar -tzf reports.tar.gz",
+      "tar -xzf reports.tar.gz",
+      "gzip -d reports.tar.gz"
+    ],
+    "explain": "tar -c creates an archive, -z uses gzip and -f names the archive. Confirm the destination does not overwrite valuable data.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tar.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0113",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Before extracting a downloaded gzip-compressed tar archive, which command lists its entries without extracting?",
+    "answers": [
+      "tar -tzf backup.tar.gz",
+      "tar -xzf backup.tar.gz",
+      "tar -czf backup.tar.gz backup/",
+      "gzip -d backup.tar.gz"
+    ],
+    "explain": "tar -t lists archive contents. Inspect paths and provenance before extracting untrusted archives.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tar.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0114",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to display the first line of a text file only. Which command selects it?",
+    "answers": [
+      "head -n 1 notes.txt",
+      "tail -n 1 notes.txt",
+      "wc -l notes.txt",
+      "cat -n notes.txt"
+    ],
+    "explain": "head -n 1 prints the first line, if present; tail selects the end.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/head.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0115",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to save the output of a command to a file while also seeing it on the terminal. Which utility can do both?",
+    "answers": [
+      "tee",
+      "grep",
+      "sort",
+      "cut"
+    ],
+    "explain": "tee copies standard input to standard output and to specified files. Use -a when you intend to append instead of replace.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tee.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0116",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A script needs only the filename part of /srv/demo/report.txt. Which tool removes the leading directories?",
+    "answers": [
+      "basename",
+      "dirname",
+      "realpath",
+      "readlink"
+    ],
+    "explain": "basename returns the final path component; dirname returns its containing path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/basename.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0117",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need the parent path of /srv/demo/report.txt without examining the file. Which tool returns it?",
+    "answers": [
+      "dirname",
+      "basename",
+      "realpath",
+      "stat"
+    ],
+    "explain": "dirname removes the last path component; basename returns that component instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dirname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0118",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command reports the canonical absolute path of an existing file, resolving symbolic links?",
+    "answers": [
+      "realpath report.txt",
+      "basename report.txt",
+      "dirname report.txt",
+      "file report.txt"
+    ],
+    "explain": "realpath resolves the full path; basename only returns the final name.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/realpath.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0119",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A colon-separated line contains sam:1001:ops. How can you select only the middle field?",
+    "answers": [
+      "cut -d: -f2",
+      "cut -d: -f1",
+      "cut -d: -f3",
+      "cut -c 2"
+    ],
+    "explain": "cut uses : as the field delimiter and selects field two; -c 2 selects a character, not a field.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cut.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0120",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Two text files contain one column each. Which tool combines corresponding lines side by side?",
+    "answers": [
+      "paste",
+      "cat",
+      "sort",
+      "uniq"
+    ],
+    "explain": "paste merges corresponding lines; cat normally concatenates the files sequentially.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/paste.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0121",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A stream contains uppercase letters. Which tool can translate those characters to lowercase using character classes?",
+    "answers": [
+      "tr",
+      "cut",
+      "paste",
+      "uniq"
+    ],
+    "explain": "tr translates characters from one set to another; cut selects fields or character positions.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tr.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0122",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why might uniq leave repeated lines in an unsorted file?",
+    "answers": [
+      "It compares adjacent lines",
+      "It compares only the first column",
+      "It ignores all repeated text",
+      "It compares lines by filename"
+    ],
+    "explain": "uniq collapses adjacent identical lines; separated repeats generally need grouping or sorting first.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uniq.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0123",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which Bash command displays the names and definitions of existing aliases?",
+    "answers": [
+      "alias",
+      "history",
+      "export",
+      "jobs"
+    ],
+    "explain": "alias without arguments lists shell aliases; history lists remembered commands.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0124",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You start sleep 30 & in an interactive Bash session. How do you list its job in that shell?",
+    "code": "sleep 30 &",
+    "answers": [
+      "jobs",
+      "history",
+      "alias",
+      "type"
+    ],
+    "explain": "jobs reports jobs known to that shell; history records commands, not their job states.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0125",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command waits for the current shell's background jobs to finish when called without operands?",
+    "answers": [
+      "wait",
+      "sleep",
+      "jobs",
+      "fg"
+    ],
+    "explain": "wait without operands waits for active background jobs; jobs merely reports them.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0126",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is the difference between a semicolon and && in this example?",
+    "code": "false; echo done",
+    "answers": [
+      "A semicolon runs the next command regardless of status",
+      "A semicolon runs it only after success",
+      "A semicolon runs it only after failure",
+      "A semicolon starts both commands concurrently"
+    ],
+    "explain": "A semicolon separates sequential commands without testing the first status; && requires success.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0127",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command saves both normal output and diagnostics from a simple command into one file?",
+    "answers": [
+      "tool > out.txt 2>&1",
+      "tool > out.txt",
+      "tool 2> out.txt",
+      "tool < out.txt"
+    ],
+    "explain": "2>&1 makes standard error a copy of standard output, which already points at out.txt, so both streams land there. > alone captures stdout only.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0128",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A local filename literally starts with a dash. Which operand spelling prevents ordinary GNU rm from treating it as an option?",
+    "answers": [
+      "./-draft",
+      "-draft",
+      "'-draft'",
+      "\"-draft\""
+    ],
+    "explain": "The ./ prefix makes it a pathname that does not start with a dash; quoting alone does not stop option parsing. Verify the target before deletion.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/rm.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0129",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command makes a gzip-compressed copy of data.txt on standard output while retaining the original file?",
+    "answers": [
+      "gzip -c data.txt",
+      "gzip data.txt",
+      "gunzip data.txt",
+      "gzip -l data.txt"
+    ],
+    "explain": "gzip -c writes compressed data to stdout and keeps the input; ordinary gzip may replace the input.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/gzip.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0130",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to search for the literal text a.b rather than treat the dot as a regular-expression wildcard. Which grep option selects fixed strings?",
+    "answers": [
+      "-F",
+      "-E",
+      "-i",
+      "-v"
+    ],
+    "explain": "-F treats the pattern as literal text; -E uses extended regular expressions.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0131",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints the path of the executable found in PATH, without running that executable?",
+    "answers": [
+      "type -P tool",
+      "type -t tool",
+      "type -a tool",
+      "tool --version"
+    ],
+    "explain": "Bash type -P searches PATH for an executable path; type -t instead reports the kind of command.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0132",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why does this test succeed when /tmp/demo is an existing directory?",
+    "code": "test -d /tmp/demo",
+    "answers": [
+      "It tests for a directory",
+      "It tests for a regular file",
+      "It tests for a symbolic link",
+      "It tests for a nonempty file"
+    ],
+    "explain": "The -d test checks directory type; -f checks for a regular file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0133",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which expression checks whether a shell string is empty?",
+    "answers": [
+      "test -z \"$name\"",
+      "test -n \"$name\"",
+      "test -f \"$name\"",
+      "test -d \"$name\""
+    ],
+    "explain": "-z tests zero string length; -n tests nonzero length.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0134",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why does the fallback message run here?",
+    "code": "false || echo fallback",
+    "answers": [
+      "The first command returns nonzero",
+      "The first command returns zero",
+      "Both commands run concurrently",
+      "The pipe sends output to echo"
+    ],
+    "explain": "The || operator runs its right side if the left side fails; && runs it after success.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0135",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A script contains the following assignment. What does today hold after it runs successfully?",
+    "code": "today=$(date +%F)",
+    "answers": [
+      "The date command's output",
+      "The literal string $(date +%F)",
+      "The numeric exit status of date",
+      "The pathname of the date program"
+    ],
+    "explain": "Command substitution captures stdout with trailing newlines removed; $? reports the exit status instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0136",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why does the shell expand the wildcard before ls reads its arguments?",
+    "code": "ls *.log",
+    "answers": [
+      "The wildcard is unquoted",
+      "ls performs all shell expansions",
+      "The wildcard is a shell variable",
+      "The filename starts with a slash"
+    ],
+    "explain": "Bash performs pathname expansion for an unquoted glob; quoting the pattern passes it literally to ls.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0137",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command compares two files byte by byte rather than producing a line-oriented diff?",
+    "answers": [
+      "cmp a.bin b.bin",
+      "diff -u a.bin b.bin",
+      "wc -c a.bin b.bin",
+      "file a.bin b.bin"
+    ],
+    "explain": "cmp compares bytes and reports a difference; wc -c can show equal lengths even when contents differ.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0138",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You have a trusted SHA-256 checksum list for a download. Which command checks the listed file against its expected digest?",
+    "answers": [
+      "sha256sum -c checksums.txt",
+      "sha256sum checksums.txt",
+      "wc -c checksums.txt",
+      "file checksums.txt"
+    ],
+    "explain": "-c checks files named in the checksum list. Hashing the list itself does not verify the download.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/sha256sum.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0139",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which Bash command reads a line of standard input into a variable named answer?",
+    "answers": [
+      "read -r answer",
+      "echo -n answer",
+      "printf '%s' answer",
+      "export answer"
+    ],
+    "explain": "read assigns input to shell variables; echo prints output. -r avoids interpreting backslashes as escapes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0140",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does $1 represent inside a Bash script invoked as shown?",
+    "code": "bash demo.sh report daily",
+    "answers": [
+      "The first script argument, report",
+      "The script name, demo.sh",
+      "The second argument, daily",
+      "The total number of arguments"
+    ],
+    "explain": "$1 names the first positional argument; $0 identifies the script and $# gives the argument count.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
