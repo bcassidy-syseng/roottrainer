@@ -1,0 +1,11 @@
+# RootTrainer automated reviewer pilot
+
+Status: repository workflow and review instructions proposed; external GitHub Apps are not installed by this PR.
+
+1. Greptile: https://github.com/marketplace/greptile-apps . Select Starter (one active developer, 50 monthly credits at time of setup). Authorize ONLY bcassidy-syseng/roottrainer, confirm $0, no paid trial/overage or upgrade. Complete setup on the provider dashboard. Use repository AGENTS.md as review context (verify import and add custom rules manually if needed). Prefer manual reviews or limited automatic triggers to conserve credits; do not approve billing.
+2. SonarQube Cloud: https://github.com/apps/sonarqube-cloud-us . Choose free plan, private visibility, selected repository only. Import roottrainer as a project and enable automatic analysis if supported. Do not create a paid subscription, share secrets, or use a public project for private code. Check private LOC quota before importing more repositories (50k total under current free plan). Automatic analysis requires no CI token; do not add scanner secrets until a separate approved need exists.
+3. Reviewdog: this PR adds actionlint diagnostics for GitHub Actions changes and manual runs. Pinned checkout and Reviewdog action revisions; container digest pinned by upstream action metadata. Uses built-in GitHub token with limited permissions; no external app or API key. Advisory at first, no required merge check. Normal unit and browser tests are unchanged. Reviewdog is a workflow linter, not an independent AI code reviewer. GitHub Actions consumes existing included minutes; do not purchase extra minutes.
+
+After merge (by owner/Claude), manually dispatch Reviewdog once on main, review results and verify it can report diagnostics. Check Greptile/Sonar dashboards and a sample PR before expanding access. Do not turn on auto-merge or enforce new checks until they are proven useful. Monitor free quotas. If any plan is no longer free, stop rather than upgrade.
+
+Verified source metadata before proposing workflow: reviewdog/action-actionlint v1.85.0, commit 21b0d2b49e827194ccb5d015624c00b5a84c093b, reporter/filter/fail_level inputs, actions/checkout v4 commit 11d5960a326750d5838078e36cf38b85af677262. Workflow execution not yet verified. No external installations or deployment performed.
