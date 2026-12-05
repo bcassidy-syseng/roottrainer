@@ -301,13 +301,14 @@ test('passkey: saved right after joining, then signs back in; Account lists and 
 
 // Separate from the home-grid assertions so curriculum behavior is checked even
 // if an unrelated layout assertion fails. Uses its own disposable local team.
-test('Foundations lesson catalogs, checkpoints and administration practice', async ({page},info)=>{
+test('Foundations lesson catalogs, checkpoints and category practice', async ({page},info)=>{
   await organizer(page,'e',info);
   let starts=0;
   page.on('request',r=>{if(r.url().endsWith('/api/rounds')&&r.method()==='POST')starts++;});
-  for(const [category,heading,first,next] of [
-    ['linux-cli','Linux Command Line','Understand the terminal and shell','Paths and directory navigation'],
-    ['linux-admin','Linux Administration','Users, groups and permissions','Processes and service states']
+  for(const [category,heading,first,next,wrong,correct] of [
+    ['linux-cli','Linux Command Line','Understand the terminal and shell','Paths and directory navigation',0,1],
+    ['linux-admin','Linux Administration','Users, groups and permissions','Processes and service states',0,1],
+    ['ansible-core','Ansible Fundamentals','Controller, managed hosts and inventory','Host selection and connection identity',1,0]
   ]){
     await page.locator('[data-topic='+category+']').click();
     await expect(page.locator('.lesson-entry')).toContainText('4 short lessons');
@@ -317,9 +318,9 @@ test('Foundations lesson catalogs, checkpoints and administration practice', asy
     await expect(page.locator('.lesson-count')).toContainText('0 of 4');
     await page.getByRole('link',{name:new RegExp(first)}).click();
     await expect(page.getByRole('heading',{name:first,exact:true})).toBeVisible();
-    await page.locator('[data-lesson-option="0"]').click();
+    await page.locator('[data-lesson-option="'+wrong+'"]').click();
     await expect(page.locator('#lesson-feedback')).toContainText('Try again');
-    await page.locator('[data-lesson-option="1"]').click();
+    await page.locator('[data-lesson-option="'+correct+'"]').click();
     await expect(page.locator('#lesson-feedback')).toContainText('Correct.');
     await page.getByRole('link',{name:'Next lesson',exact:true}).click();
     await expect(page.getByRole('heading',{name:next,exact:true})).toBeVisible();
@@ -346,4 +347,23 @@ test('Foundations lesson catalogs, checkpoints and administration practice', asy
   await expect(page.locator('.qmeta')).toContainText('Linux Administration');
   await expect(page.locator('.timer.off')).toBeVisible();
   expect(starts).toBe(1);
+  await page.goto('/#/lesson/ansible-safe-run');
+  await expect(page.getByRole('heading',{name:'Preview, scope and verify automation',exact:true})).toBeVisible();
+  for(const width of [320,360,390,412,768]){
+    await page.setViewportSize({width,height:844});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  }
+  if(viewport) await page.setViewportSize(viewport);
+  const nextPractice=page.waitForResponse(r=>r.url().endsWith('/api/rounds')&&r.request().method()==='POST');
+  await page.getByRole('button',{name:'Practice Foundations',exact:true}).click();
+  const nextResponse=await nextPractice;
+  expect(nextResponse.request().postDataJSON()).toMatchObject({category:'practice',from:'ansible-core',tier:'foundation'});
+  if(nextResponse.status()===409){
+    await page.getByRole('button',{name:'Start new',exact:true}).click();
+  }else{
+    expect(nextResponse.ok()).toBe(true);
+  }
+  await expect(page.locator('.qmeta')).toContainText('Foundations');
+  await expect(page.locator('.qmeta')).toContainText('Ansible Fundamentals');
+  await expect(page.locator('.timer.off')).toBeVisible();
 });
