@@ -1499,8 +1499,8 @@ export const LESSONS = [
       },
       {
         "heading": "Check inode capacity too",
-        "body": "On ext4, files and directories require inodes for metadata. Free blocks do not guarantee that a new file can be created. df -i reports inode usage. A full filesystem is not authorization to delete arbitrary files: establish the affected mount, retention needs and approved cleanup options.",
-        "code": "$ df -i \\\n>   --output=iavail,target /data\nIFree Mounted on\n    0 /data"
+        "body": "On ext4, files and directories require inodes for metadata. Free blocks do not guarantee that a new file can be created. df -i reports inode usage. Alternatively, --output=iavail,target displays just available inodes and the mountpoint; do not combine -i with --output. A full filesystem is not authorization to delete arbitrary files: establish the affected mount, retention needs and approved cleanup options.",
+        "code": "$ df --output=iavail,target /data\nIFree Mounted on\n    0 /data"
       }
     ],
     "check": {
