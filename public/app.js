@@ -41,7 +41,7 @@ const NAV = [['#/','Play','<path d="M5 7l5 5-5 5M12 17h7"/>'],['#/leaderboard','
 function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
-  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><span class="acct" aria-label="Player">' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</span></header><main>' + inner + '</main>' +
+  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
     '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</a>').join('') + '</nav>';
 }
 function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
@@ -1079,8 +1079,8 @@ async function learningRoute(feature, render) {
 function route() {
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
   if (!ACCOUNT) return loginView();
-  if(location.hash==='#/account') return accountView();
   window.scrollTo(0, 0);
+  if(location.hash==='#/account') return accountView();
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
   if (location.hash === '#/reference') return learningRoute('reference', referenceView);
   if (location.hash === '#/play') return play();

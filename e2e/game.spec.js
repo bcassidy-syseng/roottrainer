@@ -19,6 +19,25 @@ async function organizer(page, slot, info, name = 'Organizer ' + slot) {
 test('join, quiz, resume and rankings', async ({ page }, info) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await organizer(page, 'a', info);
+  const accountShortcut = page.getByRole('banner').getByRole('link', { name: 'Account', exact: true });
+  await expect(accountShortcut).toBeVisible();
+  await expect(accountShortcut).toHaveAttribute('href', '#/account');
+  const target = await accountShortcut.boundingBox();
+  expect(target.width).toBeGreaterThanOrEqual(44);
+  expect(target.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await accountShortcut.click();
+  await expect(page).toHaveURL(/#\/account$/);
+  await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await expect(accountShortcut).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByRole('link', { name: 'RootTrainer home' }).click();
+  await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  await accountShortcut.focus();
+  await accountShortcut.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'RootTrainer home' }).click();
+  await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
   // Check the entire screen, not just dimensions within individual rows.
   const originalViewport = page.viewportSize();
   async function assertTopicLayout(label) {

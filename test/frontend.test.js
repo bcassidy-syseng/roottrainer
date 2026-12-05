@@ -20,3 +20,10 @@ test('no Nexus, Discord, Magic or Work Trivia wording reaches players', () => {
   const visible = [app, html.replace(/\/\*[\s\S]*?\*\//g, ''), ...DEFS.map(d => d.name + ' ' + d.description)].join('\n');
   for (const word of [/nexus/i, /discord/i, /work trivia/i, /grimoire/i, /\bmagic\b/i, /professional role/i]) assert.doesNotMatch(visible, word);
 });
+
+
+test('the header initials link directly to Account with an accessible name', () => {
+  assert.ok(app.includes('<a class="acct" href="#/account" aria-label="Account"'));
+  assert.ok(html.includes('.appbar .acct:focus-visible'));
+  assert.ok(html.includes('.appbar .acct { width: 44px; height: 44px;'));
+});
