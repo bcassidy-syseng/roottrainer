@@ -1178,10 +1178,8 @@ function loginView() {
     (PASSKEYS ? '<form id="pk"><button class="btn wide" type="submit">Sign in with a passkey</button></form>' : '') +
     '<details><summary>Other ways to sign in</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. Or use your recovery code:</p>' +
     '<form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details>' +
-    '<details><summary>Setting up a new team?</summary><p class="muted">The team code from your setup makes you the team’s organizer. After that, people join only by your invites.</p>' +
-    '<form id="join">' + NAME_FIELD + '<label>Team code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form></details>' + FOOT + '</main>';
+    FOOT + '</main>';
   wireForm('pk', () => passkeySignIn().catch(e => { throw new Error(passkeyError(e)); }));
-  wireForm('join', f => authPost('join', f));
   wireForm('recover', f => authPost('recover', f));
 }
 /** Shows a recovery code once, grouped for reading, with a copy button. */
@@ -1315,13 +1313,11 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
 }
 
 function accountView() {
-  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.developer ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
-    (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' :
-      '<details id="developer-activation"><summary>Developer activation</summary><p class="muted small">For the site owner only. Activate invitation management for your signed-in account using the production admin key. Your gameplay team stays the same.</p>' +
-      '<form id="developer-form" autocomplete="off"><label>Admin key<input id="developer-key" type="password" required maxlength="4096" autocomplete="off" spellcheck="false" autocapitalize="off"></label><button id="developer-submit" class="btn" type="submit">Activate Developer access</button><p class="muted small" id="developer-status" role="status" aria-live="polite"></p></form></details>') + '</details>' +
+    (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' : '') + '</details>' +
     (ACCOUNT.developer ? '<section class="acct-sec developer-teams" id="developer-teams"><h2>Create a team</h2><p class="muted">Create a new private group. Your own team and progress stay the same.</p><form id="team-create"><label>New team name<input id="team-name" required maxlength="40" autocomplete="off" placeholder="e.g. Friends"></label><button type="submit" class="btn wide">Create team</button></form><p id="team-status" class="muted small" role="status" aria-live="polite"></p><details id="manage-teams"><summary>Manage existing teams</summary><div id="team-list"></div></details></section>' : '') +
-    (ACCOUNT.owner || ACCOUNT.developer ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Each invite is a QR code and a link; nobody types a code.</p>' +
+    (ACCOUNT.developer ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Each invite is a QR code and a link; nobody types a code.</p>' +
       (ACCOUNT.developer ? '<label>Destination team<select id="invite-team" disabled><option value="">Loading teams…</option></select></label><p class="muted small">Invitations join the selected team only. Your own team does not change.</p>' : '') +
       '<div class="row-btns"><button id="inv-one" class="btn"' + (ACCOUNT.developer ? ' disabled' : '') + '>Invite one person</button><button id="inv-room" class="btn ghost"' + (ACCOUNT.developer ? ' disabled' : '') + '>Room invite</button></div>' +
       '<div class="room-opts"><label>Seats <input id="room-uses" type="number" min="2" max="100" value="25"></label><label>Open for <select id="room-min"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>' +
@@ -1340,36 +1336,6 @@ function accountView() {
     try { await navigator.clipboard.writeText(idInput.value); toast('Player ID copied.'); }
     catch { idInput.focus(); idInput.select(); toast('Player ID selected. Copy it manually.'); }
   };
-  const activation = document.getElementById('developer-form');
-  if (activation) {
-    const account = ACCOUNT, field = document.getElementById('developer-key'), submit = document.getElementById('developer-submit'), status = document.getElementById('developer-status');
-    const active = () => activation.isConnected && ACCOUNT === account;
-    let busy = false;
-    activation.onsubmit = async event => {
-      event.preventDefault();
-      if (busy || !active()) return;
-      const key = field.value;
-      if (!key) return;
-      field.value = ''; // never retain it in the UI, account object, URL or browser storage
-      busy = true; field.disabled = submit.disabled = true; status.textContent = 'Checking admin key…';
-      try {
-        await api('/auth/developer/activate', 'POST', { key });
-        if (!active()) return;
-        status.textContent = 'Developer access activated. Updating account…';
-        const me = await api('/auth/me');
-        if (!active()) return;
-        if (!me.developer || me.id !== account.id) {
-          status.textContent = 'Activation could not be confirmed. Refresh Account to check.';
-          return;
-        }
-        ACCOUNT = me;
-        accountView();
-        toast('Developer access activated.');
-        document.getElementById('invite-team')?.focus();
-      } catch (e) { if (active()) status.textContent = e.message; }
-      finally { busy = false; if (active()) { field.disabled = submit.disabled = false; } }
-    };
-  }
   if (PASSKEYS) {
     const list = document.getElementById('passkeys');
     const draw = keys => {
@@ -1383,7 +1349,7 @@ function accountView() {
     try { const r = await api('/auth/link', 'POST', {}); qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
     catch (e) { toast(e.message); }
   };
-  if (ACCOUNT.owner || ACCOUNT.developer) {
+  if (ACCOUNT.developer) {
     const account = ACCOUNT, one = document.getElementById('inv-one'), many = document.getElementById('inv-room');
     const selector = document.getElementById('invite-team'), box = document.getElementById('invites');
     let busy = false;
