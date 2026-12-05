@@ -509,5 +509,175 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0031",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does SSH stand for?",
+    "answers": [
+      "Secure Shell",
+      "System Shared Host",
+      "Server Storage Handler",
+      "Standard Socket Header"
+    ],
+    "explain": "Secure Shell provides protected remote access over an insecure network.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4251.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0032",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a common use of an SSH client?",
+    "answers": [
+      "Open a terminal session on a remote system",
+      "Reformat a locally mounted filesystem",
+      "Install a Linux kernel on every host",
+      "Read all DNS records from a local cache"
+    ],
+    "explain": "SSH commonly provides authenticated, encrypted remote shell access.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0033",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "In ssh deploy@server, what does deploy identify?",
+    "answers": [
+      "The requested remote login account",
+      "The local network interface name",
+      "The server's configured DNS record type",
+      "The TCP port number on the server"
+    ],
+    "explain": "The user before @ selects the requested remote login identity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0034",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which SSH key should you keep private?",
+    "answers": [
+      "The private key",
+      "The public key installed on the server",
+      "The server's published host fingerprint",
+      "The username in the login command"
+    ],
+    "explain": "A private key must be protected. Its corresponding public key is designed to be shared.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0035",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a server host key help an SSH client verify?",
+    "answers": [
+      "The identity of the SSH server",
+      "The amount of free space on the server",
+      "The remote account's group memberships",
+      "The server's installed package versions"
+    ],
+    "explain": "Host keys allow clients to authenticate server identity, separate from user authentication.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4251.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0036",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which program creates an OpenSSH key pair?",
+    "answers": [
+      "ssh-keygen",
+      "ssh-agent",
+      "sshd",
+      "ssh-add"
+    ],
+    "explain": "ssh-keygen creates and manages SSH authentication keys. Choose an appropriate protected location.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0037",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does the program sshd do on an OpenSSH server?",
+    "answers": [
+      "Accept and handle incoming SSH connections",
+      "Translate DNS names into IP addresses",
+      "Schedule Linux package updates",
+      "Manage mounted storage volumes"
+    ],
+    "explain": "sshd is the OpenSSH server daemon; ssh is its usual client.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0038",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command normally ends an interactive remote shell session?",
+    "answers": [
+      "exit",
+      "clear",
+      "pwd",
+      "history"
+    ],
+    "explain": "exit terminates the current shell, normally ending an interactive SSH session using that shell.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0039",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH client asks whether to trust a new host fingerprint. What should you do before accepting?",
+    "answers": [
+      "Compare it with a trusted independent fingerprint",
+      "Accept any fingerprint to avoid connection errors",
+      "Delete the server's authorized user keys",
+      "Change the remote account's home directory"
+    ],
+    "explain": "Verifying the fingerprint through an independent trusted channel reduces the risk of connecting to an impersonator.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0040",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a passphrase on an SSH private key used for?",
+    "answers": [
+      "Protect access to the stored private key",
+      "Choose the remote server's TCP port",
+      "Set the name of the SSH server daemon",
+      "Specify a default route for the connection"
+    ],
+    "explain": "A private-key passphrase protects the stored key and is distinct from a remote account password.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
