@@ -189,7 +189,36 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   await page.locator('#check').click();
   await expect(page.locator('#next')).toBeVisible();
   await page.goto('/#/leaderboard');
-  await page.locator('[data-tab=week]').click();
+  const weeklyTab = page.getByRole('tab', { name: 'Week', exact: true });
+  await expect(weeklyTab.locator('.board-tab-icon')).toHaveText('📅');
+  await expect(weeklyTab.locator('.board-tab-label')).toHaveText('Week');
+  const leaderboardViewport = page.viewportSize();
+  for (const width of [320, 360, 390, 412, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    const layout = await page.locator('.board-tabs').evaluate(el => {
+      const rect = node => node.getBoundingClientRect();
+      return {
+        overflow: el.scrollWidth > el.clientWidth + 1,
+        documentOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+        tabs: [...el.querySelectorAll('[role=tab]')].map(tab => ({
+          w: rect(tab).width, h: rect(tab).height,
+          iconY: rect(tab.querySelector('.board-tab-icon')).y,
+          labelY: rect(tab.querySelector('.board-tab-label')).y,
+          clipped: tab.scrollWidth > tab.clientWidth + 1
+        }))
+      };
+    });
+    expect(layout.tabs).toHaveLength(5);
+    expect(layout.overflow || layout.documentOverflow).toBe(false);
+    expect(layout.tabs.every(t => t.w >= 44 && t.h >= 44 && !t.clipped)).toBe(true);
+    for (const key of ['iconY','labelY','h']) {
+      const values = layout.tabs.map(t => t[key]);
+      expect(Math.max(...values) - Math.min(...values)).toBeLessThanOrEqual(1);
+    }
+  }
+  if (leaderboardViewport) await page.setViewportSize(leaderboardViewport);
+  await weeklyTab.click();
+  await expect(weeklyTab).toHaveAttribute('aria-selected','true');
   await expect(page.getByText(/Only completed daily challenges count/)).toBeVisible();
   // The same authenticated player can change practice difficulty without changing ranked Play.
   await page.goto('/#/');
