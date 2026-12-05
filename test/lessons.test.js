@@ -6,14 +6,14 @@ import {POOL,CATEGORY} from '../src/questions.js';
 const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 test('each lesson category has its intended tiers, valid examples and an independent checkpoint',()=>{
  const ids=new Set(), prompts=new Set(Object.values(POOL.byId).map(q=>q.q.trim().toLowerCase()));
- assert.equal(LESSONS.length,28);
- assert.equal(Object.keys(LESSON_TOPICS).length,5);
+ assert.equal(LESSONS.length,32);
+ assert.equal(Object.keys(LESSON_TOPICS).length,6);
  for(const [cat,name] of Object.entries(LESSON_TOPICS)){
   assert.ok(CATEGORY[cat]);assert.equal(name,CATEGORY[cat].name);
   assert.ok(app.includes("'"+cat+"'"));
   const ls=LESSONS.filter(l=>l.category===cat);
-  assert.deepEqual(ls.map(l=>l.tier),cat==='linux-cli'?['foundation','foundation','foundation','foundation']:['foundation','applied','advanced','foundation','applied','advanced']);
-  if(cat!=='linux-cli') assert.ok(CATEGORY[cat].troubleshooting);
+  assert.deepEqual(ls.map(l=>l.tier),['linux-cli','linux-admin'].includes(cat)?['foundation','foundation','foundation','foundation']:['foundation','applied','advanced','foundation','applied','advanced']);
+  if(!['linux-cli','linux-admin'].includes(cat)) assert.ok(CATEGORY[cat].troubleshooting);
   for(const l of ls){
    assert.ok(!ids.has(l.id));ids.add(l.id);assert.match(l.id,/^[a-z0-9-]+$/);
    assert.equal(l.platform,'Ubuntu Server 24.04 LTS');assert.ok(l.minutes>0);
@@ -48,4 +48,14 @@ test('Linux Essentials pilot follows the four-lesson sequence and fits narrow ex
  assert.match(app,/void fillLessonCount\(sheet,id\)/);
  assert.doesNotMatch(app,/\bpractis(?:e|es|ed|ing)\b/i);
  assert.doesNotMatch(JSON.stringify(LESSONS),/\bpractis(?:e|es|ed|ing)\b/i);
+});
+
+test('System Administration has four ordered Foundations lessons with narrow examples',()=>{
+ const admin=LESSONS.filter(l=>l.category==='linux-admin');
+ assert.deepEqual(admin.map(l=>l.id),['admin-identity','admin-processes','admin-packages','admin-storage']);
+ for(const l of admin){
+  assert.ok(l.minutes>=3&&l.minutes<=6,l.id);
+  for(const s of l.sections) if(s.code) assert.ok(s.code.split('\n').every(line=>line.length<=35),l.id);
+ }
+ assert.ok(admin.every(l=>l.tier==='foundation'));
 });
