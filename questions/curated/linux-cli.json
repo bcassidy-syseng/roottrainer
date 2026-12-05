@@ -1083,5 +1083,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0066",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You are in /home/alex/projects. Which path names a file called todo.txt in that directory?",
+    "answers": [
+      "./todo.txt",
+      "/todo.txt",
+      "../todo.txt",
+      "/home/todo.txt"
+    ],
+    "explain": "A leading ./ explicitly refers to the current directory; a leading slash starts at the filesystem root.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0067",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which Bash command returns to your home directory from another location?",
+    "answers": [
+      "cd",
+      "pwd",
+      "ls -a",
+      "clear"
+    ],
+    "explain": "With no arguments, cd uses the HOME environment variable as its destination.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0068",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command creates both missing directories in the path projects/demo?",
+    "answers": [
+      "mkdir -p projects/demo",
+      "mkdir projects/demo",
+      "touch projects/demo",
+      "rmdir projects/demo"
+    ],
+    "explain": "mkdir -p creates missing parent directories as needed; it also accepts an already existing directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/mkdir.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0069",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command copies a directory named docs and its contents to a new backup directory?",
+    "answers": [
+      "cp -r docs backup",
+      "cp docs backup",
+      "mv docs backup",
+      "touch docs backup"
+    ],
+    "explain": "Recursive copying with -r includes directory contents. Verify that backup is the intended destination.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0070",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command displays filenames in /etc without changing your working directory?",
+    "answers": [
+      "ls /etc",
+      "cd /etc",
+      "mkdir /etc",
+      "touch /etc"
+    ],
+    "explain": "ls accepts a directory pathname and lists its entries without changing the shell's working directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0071",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command asks what kind of data a file contains?",
+    "answers": [
+      "file archive.bin",
+      "pwd archive.bin",
+      "mkdir archive.bin",
+      "whoami archive.bin"
+    ],
+    "explain": "file examines file content and metadata to classify it; the filename extension alone may be misleading.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/file.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0072",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does the Bash wildcard *.txt normally match in the current directory?",
+    "answers": [
+      "Non-hidden names ending in .txt",
+      "Only a file literally named *.txt",
+      "Every file regardless of its name",
+      "Names beginning with .txt"
+    ],
+    "explain": "Bash normally expands an unquoted glob to matching pathnames, excluding leading-dot names unless configured otherwise.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0073",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does the command clear do in a terminal?",
+    "answers": [
+      "Clears the terminal display",
+      "Deletes files in the working directory",
+      "Erases every stored shell command",
+      "Stops all background programs"
+    ],
+    "explain": "clear clears the terminal screen; it is not a file deletion or secure history removal operation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/clear.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0074",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which key normally completes a partially typed command or filename in interactive Bash?",
+    "answers": [
+      "Tab",
+      "Escape",
+      "Backspace",
+      "Enter"
+    ],
+    "explain": "With normal Readline configuration, Tab invokes completion, which may show possible matches or complete a unique one.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0075",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which Bash command displays the shell's current command history list?",
+    "answers": [
+      "history",
+      "jobs",
+      "env",
+      "alias"
+    ],
+    "explain": "history displays commands retained by Bash's history facility. Its contents depend on shell settings and history handling.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0076",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does echo \"$HOME\" normally display in Bash?",
+    "answers": [
+      "The value of the HOME variable",
+      "The literal characters $HOME",
+      "All files in the home directory",
+      "The name of the current executable"
+    ],
+    "explain": "Double quotes allow parameter expansion while preserving the expanded value as one argument.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0077",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command displays environment variables passed to an ordinary child process?",
+    "answers": [
+      "printenv",
+      "pwd",
+      "ls",
+      "stat"
+    ],
+    "explain": "printenv displays environment variables; shell-local variables need not be included. Avoid sharing output containing secrets.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/printenv.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0078",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command counts bytes in a text file?",
+    "answers": [
+      "wc -c notes.txt",
+      "wc -w notes.txt",
+      "wc -l notes.txt",
+      "sort notes.txt"
+    ],
+    "explain": "wc -c counts bytes. The -w option counts words and -l counts newline characters.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0079",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command sorts lines of names.txt without modifying the input file by default?",
+    "answers": [
+      "sort names.txt",
+      "uniq names.txt",
+      "grep names.txt",
+      "touch names.txt"
+    ],
+    "explain": "sort writes sorted output to standard output unless an output file is explicitly requested.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/sort.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0080",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command shows the number of lines that match ERROR in app.log?",
+    "answers": [
+      "grep -c ERROR app.log",
+      "grep -n ERROR app.log",
+      "grep -v ERROR app.log",
+      "grep -i ERROR app.log"
+    ],
+    "explain": "grep -c prints the count of matching lines, not the number of individual occurrences.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
