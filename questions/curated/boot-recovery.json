@@ -850,5 +850,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0051",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which kernel release is running in this example?",
+    "code": "$ uname -r\n6.8.0-52-generic",
+    "answers": [
+      "6.8.0-52-generic",
+      "24.04 LTS",
+      "6.8.0-1",
+      "generic alone"
+    ],
+    "explain": "uname -r reports the release of the currently running kernel, not every installed kernel.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0052",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which filesystem is mounted at the root of the directory tree?",
+    "code": "SOURCE    TARGET FSTYPE\n/dev/vda1 /      ext4\n/dev/vdb1 /data  xfs",
+    "answers": [
+      "/dev/vda1",
+      "/dev/vdb1",
+      "/data",
+      "xfs"
+    ],
+    "explain": "The target / identifies the root filesystem; /data is a separate mount.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0053",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which filesystem type is requested by this fstab entry?",
+    "code": "UUID=abcd-1234 /data xfs defaults 0 0",
+    "answers": [
+      "xfs",
+      "ext4",
+      "defaults",
+      "UUID"
+    ],
+    "explain": "The third fstab field gives the filesystem type; defaults is a mount-options value.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0054",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which mountpoint is shown as read-only?",
+    "code": "TARGET OPTIONS\n/      rw,relatime\n/data  ro,relatime",
+    "answers": [
+      "/data",
+      "/",
+      "Both mountpoints",
+      "Neither mountpoint"
+    ],
+    "explain": "The ro option indicates a read-only mount; rw indicates a read-write mount.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0055",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which target is configured as the default here?",
+    "code": "$ systemctl get-default\nmulti-user.target",
+    "answers": [
+      "multi-user.target",
+      "graphical.target",
+      "emergency.target",
+      "rescue.target"
+    ],
+    "explain": "get-default reports the configured default boot target; it does not prove all units started.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0056",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which item is the failed mount unit?",
+    "code": "UNIT          ACTIVE SUB\ndata.mount    failed failed\nhome.mount    active mounted",
+    "answers": [
+      "data.mount",
+      "home.mount",
+      "Both mount units",
+      "Neither mount unit"
+    ],
+    "explain": "The data.mount row reports a failed state. Inspect its status and expected source.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0057",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which partition is mounted at /boot in this synthetic output?",
+    "code": "NAME FSTYPE MOUNTPOINTS\nvda1 ext4   /boot\nvda2 ext4   /",
+    "answers": [
+      "vda1",
+      "vda2",
+      "Both partitions",
+      "Neither partition"
+    ],
+    "explain": "The /boot mountpoint appears on the vda1 row.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0058",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does the shown boot timing indicate about the userspace portion?",
+    "code": "Startup finished in 3.0s (kernel) + 7.0s (userspace) = 10.0s",
+    "answers": [
+      "7.0 seconds",
+      "3.0 seconds",
+      "10.0 seconds",
+      "0 seconds"
+    ],
+    "explain": "The userspace portion is explicitly labeled. The total shown combines kernel and userspace time.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0059",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command is observational rather than a reboot request?",
+    "code": "systemctl reboot\nsystemctl list-jobs\nsystemctl poweroff",
+    "answers": [
+      "systemctl list-jobs",
+      "systemctl reboot",
+      "systemctl poweroff",
+      "All three commands request reboot"
+    ],
+    "explain": "list-jobs shows queued unit jobs. The other commands request system-wide availability changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0060",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is the immediate condition suggested by this synthetic startup message?",
+    "code": "Timed out waiting for device /dev/disk/by-uuid/abcd-1234.",
+    "answers": [
+      "An expected device did not appear within the allowed time",
+      "The user's shell password is necessarily wrong",
+      "The DNS resolver has deleted its records",
+      "Every filesystem on the machine is corrupted"
+    ],
+    "explain": "A device wait timed out. Compare the expected identifier and available devices before attempting repair.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.device.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
