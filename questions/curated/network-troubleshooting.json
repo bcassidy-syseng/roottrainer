@@ -1199,5 +1199,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0071",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A new lab VM cannot reach other systems. Which command provides a compact overview of assigned IP addresses?",
+    "answers": [
+      "ip -br address",
+      "ip route get 192.0.2.10",
+      "ss -lnt",
+      "df -h"
+    ],
+    "explain": "The brief address listing shows interfaces and assigned addresses. Follow up with route and link checks.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0072",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "You want to check the route Linux would select for an authorized test destination without sending a ping. Which command is suitable?",
+    "answers": [
+      "ip route get 192.0.2.50",
+      "ip link show",
+      "ping -c 4 192.0.2.50",
+      "ip address show"
+    ],
+    "explain": "ip route get queries the kernel's routing decision without transmitting an ordinary test packet to that destination.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0073",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A DNS issue appears to affect only an application that uses the host's normal name service configuration. Which tool can query addresses through those configured services?",
+    "answers": [
+      "getent ahosts example.org",
+      "ip route show",
+      "ss -lnt",
+      "hostnamectl status"
+    ],
+    "explain": "getent ahosts uses configured name services through getaddrinfo, which may differ from direct DNS query tools.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/getent.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0074",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command asks a DNS resolver specifically for an AAAA record when dig is installed?",
+    "answers": [
+      "dig example.org AAAA",
+      "dig example.org MX",
+      "dig example.org TXT",
+      "dig example.org NS"
+    ],
+    "explain": "An AAAA query requests IPv6 address records. The other record types request different DNS data.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dig.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0075",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "You need to inspect UDP listening or unconnected sockets using numeric endpoints. Which ss command selects them?",
+    "answers": [
+      "ss -lnu",
+      "ss -lnt",
+      "ss -nt",
+      "ip route show"
+    ],
+    "explain": "-l selects listening or unconnected server sockets, -n keeps numeric endpoints and -u selects UDP.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0076",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command checks an authorized web endpoint and displays only response headers for a normal HEAD request?",
+    "answers": [
+      "curl -I https://example.org",
+      "curl -o report.txt https://example.org",
+      "curl -d 'x=1' https://example.org",
+      "ping -c 1 example.org"
+    ],
+    "explain": "curl -I requests HTTP headers using HEAD for HTTP(S). It does not verify the response body or every application operation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/curl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0077",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "You need to inspect all established TCP connections without changing them. Which command filters TCP sockets to the established state?",
+    "answers": [
+      "ss -tn state established",
+      "ss -lnt",
+      "ip link show",
+      "ip route show"
+    ],
+    "explain": "The ss state filter selects established TCP sockets. Listening sockets are a different state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0078",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command displays the current link-layer neighbor cache without deliberately modifying it?",
+    "answers": [
+      "ip neigh show",
+      "ip neigh flush all",
+      "ip link set eth0 down",
+      "ip route flush table main"
+    ],
+    "explain": "ip neigh show lists neighbor entries. Flush and set operations change live networking state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-neighbour.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0079",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A lab host uses UFW. Which command displays firewall status and configured rules without requesting a rule change?",
+    "answers": [
+      "sudo ufw status verbose",
+      "sudo ufw disable",
+      "sudo ufw reset",
+      "sudo ufw default allow incoming"
+    ],
+    "explain": "ufw status verbose displays firewall state and additional policy information. The other commands change firewall policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0080",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "You want to compare IPv4 and IPv6 connectivity to an authorized web endpoint. Which curl options explicitly select the two address families?",
+    "answers": [
+      "-4 and -6",
+      "-I and -L",
+      "-s and -v",
+      "-o and -O"
+    ],
+    "explain": "curl -4 restricts resolution to IPv4 and -6 to IPv6. Compare results without weakening TLS verification.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/curl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
