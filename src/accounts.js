@@ -49,6 +49,11 @@ const hash = async s => hex(new Uint8Array(await crypto.subtle.digest('SHA-256',
 const TOKEN = /^[a-f0-9]{64}$/;
 const TEAM = /^[a-z0-9-]{1,40}$/;
 const PLAYER = /^\d{20}$/;
+const MANAGED_TEAM = /^rt-[a-f0-9]{24}$/;
+const MANAGED_LIMIT = 50;
+const REGISTRY = 'managed:teams';
+const cleanTeamName = v => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
+const validTeamName = v => v.length >= 1 && v.length <= 40 && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(v);
 
 /** Constant-time comparison of two secrets (compares their hashes, so lengths don't leak). */
 export async function sameKey(a, b) {
@@ -93,6 +98,10 @@ export class Accounts {
       case '/auth/admin/developer': return this.setDeveloper(b.team, b.id, b.action);
       case '/auth/developer/activate': return this.activateDeveloper(b);
       case '/auth/invites/teams': return this.inviteTeams(b.token);
+      case '/auth/teams': return this.manageTeams(b.token);
+      case '/auth/teams/create': return this.changeTeam(b.token, 'create', b);
+      case '/auth/teams/update': return this.changeTeam(b.token, 'update', b);
+      case '/auth/teams/members': return this.managedMembers(b.token, b.team);
       case '/auth/invites': return this.listInvites(b.token, b.team);
       case '/auth/invites/create': return this.createInvite(b.token, b);
       case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''), b.team);
@@ -106,6 +115,87 @@ export class Accounts {
       case '/auth/passkey/login': return this.passkeyLogin(b);
       default: return bad('Not found', 404);
     }
+  }
+
+  /* ---------- team registry ---------- */
+
+  // Existing secret-backed slugs stay authoritative and are never migrated or
+  // re-created by the browser. Managed IDs are opaque, immutable and invite-only.
+  async registry(storage = this.storage) {
+    const rows = await storage.get(REGISTRY);
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  async teamState(team, storage = this.storage, configured = readInvites(this.env)) {
+    if (typeof team !== 'string' || !TEAM.test(team) || !configured || !Object.keys(configured).length) return null;
+    if (MANAGED_TEAM.test(team)) {
+      const row = (await this.registry(storage)).find(r => r.id === team);
+      // Fail closed on a future secret/registry collision, even for existing sessions.
+      if (row) return !Object.hasOwn(configured, team) && row.active === true ? row : null;
+    }
+    return Object.hasOwn(configured, team) ? { id: team, name: team, active: true, managed: false } : null;
+  }
+
+  async teamRows(storage = this.storage) {
+    const configured = readInvites(this.env);
+    if (!configured || !Object.keys(configured).length) return [];
+    const managed = await this.registry(storage);
+    return [
+      ...Object.keys(configured).filter(id => !managed.some(r => r.id === id)).map(id => ({ id, name: id, active: true, managed: false })),
+      ...managed.map(r => ({ id: r.id, name: r.name, active: r.active === true && !Object.hasOwn(configured, r.id), managed: true }))
+    ].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
+
+  async manageTeams(token) {
+    const me = await this.session(token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    if (!me.developer) return bad('Not allowed.', 403);
+    return { ok: true, teams: await this.teamRows() };
+  }
+
+  async changeTeam(token, action, b) {
+    const me = await this.session(token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    if (!me.developer) return bad('Not allowed.', 403);
+    const name = b.name === undefined ? undefined : cleanTeamName(b.name);
+    if ((action === 'create' || name !== undefined) && !validTeamName(name || '')) return bad('Enter a team name of 1–40 characters.', 400);
+    if (action === 'update' && (typeof b.team !== 'string' || !MANAGED_TEAM.test(b.team) || (b.active !== undefined && typeof b.active !== 'boolean') || (name === undefined && b.active === undefined))) return bad('Select a managed team and a valid change.', 400);
+    const id = action === 'create' ? 'rt-' + hex(crypto.getRandomValues(new Uint8Array(12))) : b.team;
+    const sessionKey = 'session:' + await hash(token);
+    return this.txn(async tx => {
+      const session = await tx.get(sessionKey);
+      const acct = await tx.get('acct:' + me.id);
+      if (!session || session.id !== me.id || session.expires <= this.now() || !acct || acct.team !== me.team || !await this.teamState(me.team, tx)) return bad('Sign in to RootTrainer.', 401);
+      if (await tx.get('developer:invites') !== me.id) return bad('Not allowed.', 403);
+      const configured = readInvites(this.env);
+      const rows = await this.registry(tx);
+      if (Object.hasOwn(configured, id)) return bad('Team ID is reserved by configuration.', 409);
+      const duplicate = name !== undefined && (Object.keys(configured).some(k => k.toLowerCase() === name.toLowerCase()) || rows.some(r => r.id !== id && r.name.toLowerCase() === name.toLowerCase()));
+      if (duplicate) return bad('A team with that name already exists.', 409);
+      if (action === 'create') {
+        if (rows.length >= MANAGED_LIMIT) return bad('Managed team limit reached (50).', 409);
+        if (rows.some(r => r.id === id) || await tx.get('team:' + id) || await tx.get('owner:' + id) || await tx.get('invites:' + id)) return bad('Team ID collision. Try again.', 409);
+        const row = { id, name, active: true, managed: true };
+        await tx.put(REGISTRY, [...rows, row]);
+        await tx.put('owner:' + id, 'vacant');
+        return { ok: true, team: row };
+      }
+      const existing = rows.find(r => r.id === id);
+      if (!existing) return bad('Team not found.', 404);
+      if (b.active === false && id === me.team) return bad('You cannot disable your own team.', 409);
+      const row = { ...existing, ...(name !== undefined ? { name } : {}), ...(b.active !== undefined ? { active: b.active } : {}) };
+      await tx.put(REGISTRY, rows.map(r => r.id === id ? row : r));
+      return { ok: true, team: row };
+    });
+  }
+
+  async managedMembers(token, team) {
+    const me = await this.session(token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    if (!me.developer) return bad('Not allowed.', 403);
+    if (typeof team !== 'string' || !(await this.teamRows()).some(r => r.id === team)) return bad('Team not found.', 404);
+    const result = await this.members(team);
+    return { ok: true, members: result.members.map(m => ({ id: m.id, name: m.name })) };
   }
 
   /* ---------- rate limits ---------- */
@@ -155,11 +245,11 @@ export class Accounts {
     // An owner-made invite (QR code or link) first; anything else may be a team code.
     const invKey = SHORT.test(code) ? 'invite:' + await hash(code) : null, inv = invKey && await this.storage.get(invKey);
     if (inv) {
-      if (inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !invites[inv.team]) return bad('That invite has expired or been used. Ask for a new one.');
+      if (inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team)) return bad('That invite has expired or been used. Ask for a new one.');
       team = inv.team; consume = invKey;
     } else {
       // A team code: only until the team has an owner.
-      for (const [k, v] of Object.entries(invites)) if (await sameKey(code, v)) team = k;
+      for (const [k, v] of Object.entries(invites)) if (await sameKey(code, v) && await this.teamState(k)) team = k;
       if (!team) return bad(invKey ? 'That invite has expired or been used. Ask for a new one.' : 'Invalid invite.');
       if (await this.ownerOf(team)) { await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1); return bad('This team joins by invitation now. Ask the organizer for a QR code or link.'); }
     }
@@ -174,7 +264,7 @@ export class Accounts {
       // Use a seat atomically: two people scanning the last seat at once can't both get it.
       const ok = await this.txn(async tx => {
         const inv = await tx.get(consume);
-        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max) return false;
+        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team, tx)) return false;
         inv.used++; inv.joined = [...(inv.joined || []), { id, name, at: this.now() }];
         await tx.put(consume, inv); return true;
       });
@@ -224,9 +314,8 @@ export class Accounts {
       });
       return removed ? { ok: true } : bad('That account is not the developer.', 404);
     }
-    const invites = readInvites(this.env);
     const acct = await this.storage.get('acct:' + id);
-    if (!invites || !Object.hasOwn(invites, team) || !acct || acct.team !== team) return bad('That player is not in an active team.', 404);
+    if (!await this.teamState(team) || !acct || acct.team !== team) return bad('That player is not in an active team.', 404);
     await this.storage.put('developer:invites', id);
     return { ok: true, id, team };
   }
@@ -252,9 +341,8 @@ export class Accounts {
       // Recheck the session/account after async verification, including concurrent deletion/logout.
       const session = await tx.get(sessionKey);
       const acct = await tx.get('acct:' + me.id);
-      const teams = readInvites(this.env);
       if (!session || session.id !== me.id || session.expires <= this.now() || !acct || acct.team !== me.team ||
-          !teams || !Object.hasOwn(teams, acct.team)) return bad('Sign in to RootTrainer.', 401);
+          !await this.teamState(acct.team, tx)) return bad('Sign in to RootTrainer.', 401);
       const current = await tx.get('developer:invites');
       if (current && current !== me.id) return bad('Developer access is already assigned. Use the owner-only admin tools to transfer it.', 409);
       if (!current) await tx.put('developer:invites', me.id);
@@ -266,7 +354,8 @@ export class Accounts {
     const me = await this.session(token);
     if (!me.ok) return bad('Sign in to RootTrainer.', 401);
     if (!me.developer) return bad('Not allowed.', 403);
-    return { ok: true, teams: Object.keys(readInvites(this.env) || {}).sort() };
+    const rows = (await this.teamRows()).filter(r => r.active);
+    return { ok: true, teams: rows.map(r => r.id).sort(), labels: Object.fromEntries(rows.filter(r => r.managed).map(r => [r.id, r.name])) };
   }
 
   async inviteScope(token, requestedTeam) {
@@ -275,8 +364,7 @@ export class Accounts {
     const team = requestedTeam === undefined ? me.team : requestedTeam;
     // Do not reveal whether another team exists to a normal organizer.
     if (!me.developer && (!me.owner || team !== me.team)) return { error: bad('Not allowed.', 403) };
-    const invites = readInvites(this.env);
-    if (typeof team !== 'string' || !TEAM.test(team) || !invites || !Object.hasOwn(invites, team)) return { error: bad('Team not available.', 404) };
+    if (!await this.teamState(team)) return { error: bad('Team not available.', 404) };
     return { acct: { id: me.id, team }, developer: !!me.developer };
   }
 
@@ -354,8 +442,7 @@ export class Accounts {
     const rec = await this.txn(async tx => { const r = await tx.get(key); if (r) await tx.delete(key); return r; });   // single use
     if (!rec || rec.expires <= this.now()) return bad('That sign-in code has expired. Make a new one on your other device.');
     const acct = await this.storage.get('acct:' + rec.id);
-    const invites = readInvites(this.env);
-    if (!acct || !invites || !invites[acct.team]) return bad('That sign-in code has expired. Make a new one on your other device.');
+    if (!acct || !await this.teamState(acct.team)) return bad('That sign-in code has expired. Make a new one on your other device.');
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
     if (acct.link === key.slice(5)) delete acct.link;
     return this.issue(acct);
@@ -370,8 +457,7 @@ export class Accounts {
     if (!TOKEN.test(code)) return bad('Invalid recovery code.');
     const acct = await this.account(await this.storage.get('recovery:' + await hash(code)));
     if (!acct) return bad('Invalid recovery code.');
-    const invites = readInvites(this.env);
-    if (!invites || !invites[acct.team]) return bad('Your team is no longer active.');
+    if (!await this.teamState(acct.team)) return bad('Your team is no longer active.');
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
     return this.issue(acct);
   }
@@ -402,13 +488,13 @@ export class Accounts {
     if (typeof token !== 'string' || !TOKEN.test(token)) return { ok: false };
     const key = 'session:' + await hash(token), s = await this.storage.get(key);
     if (!s || s.expires <= this.now()) { if (s) await this.storage.delete(key); return { ok: false }; }
-    const invites = readInvites(this.env);
-    if (!invites || !invites[s.team]) return { ok: false };
+    const state = await this.teamState(s.team);
+    if (!state) return { ok: false };
     let renewed = false;
     if (s.expires - this.now() < RENEW_AFTER) { s.expires = this.now() + TTL; await this.storage.put(key, s); renewed = true; }
     const owner = (await this.ownerOf(s.team)) === s.id;
     const developer = (await this.storage.get('developer:invites')) === s.id;
-    return { ok: true, id: s.id, name: s.name, team: s.team, ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
+    return { ok: true, id: s.id, name: s.name, team: s.team, ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }
 
   async logout(token) {
@@ -560,8 +646,7 @@ export class Accounts {
     // A counter that goes backwards means a cloned authenticator (synced passkeys report 0 and are exempt).
     if (pk.signCount > 0 && result.signCount <= pk.signCount) return bad('This passkey looks copied. Remove it in Account and add it again.', 403);
     const acct = await this.storage.get('acct:' + pk.id);
-    const invites = readInvites(this.env);
-    if (!acct || !invites || !invites[acct.team]) return nope;
+    if (!acct || !await this.teamState(acct.team)) return nope;
     await this.storage.put('pk:' + cr.id, { ...pk, signCount: result.signCount });
     const p = (acct.passkeys || []).find(x => x.cred === cr.id); if (p) p.used = this.now();
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
