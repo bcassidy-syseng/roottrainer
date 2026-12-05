@@ -2,6 +2,7 @@
 export const LESSON_TOPICS = {
   "linux-cli": "Linux Command Line",
   "linux-admin": "Linux Administration",
+  "ansible-core": "Ansible Fundamentals",
   "ssh-troubleshooting": "SSH Troubleshooting",
   "log-collection": "Log Collection & Analysis",
   "boot-recovery": "Boot & Recovery",
@@ -1525,6 +1526,203 @@ export const LESSONS = [
     "sources": [
       "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
       "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html"
+    ]
+  },
+  {
+    "category": "ansible-core",
+    "id": "ansible-model",
+    "tier": "foundation",
+    "title": "Controller, managed hosts and inventory",
+    "objective": "Identify where Ansible runs and what an inventory defines.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Think about the two sides",
+        "body": "The control node runs Ansible commands. Managed hosts are the systems you intend to manage. With typical Ubuntu SSH automation, no permanent Ansible agent is required on those hosts, but access and module prerequisites still matter. These lessons use ansible-core 2.16 documentation as a baseline; check your installed version with ansible --version and use its supported documentation."
+      },
+      {
+        "heading": "Describe your lab",
+        "body": "An inventory lists targets and can organize them into groups. This example is a static INI inventory saved as lab.ini. The lab group contains two host aliases; each alias has an address. The addresses below are reserved examples, not real hosts to connect to.",
+        "code": "[lab]\nnode1 ansible_host=192.0.2.11\nnode2 ansible_host=192.0.2.12"
+      },
+      {
+        "heading": "Separate a target list from an action",
+        "body": "A single ad hoc command uses the ansible CLI. The pattern lab chooses the group, -i selects the inventory file, and --list-hosts previews the matched names without running a module on them. With a trusted static inventory and no additional configuration, this excerpt shows both names. Listing hosts does not test their connectivity.",
+        "code": "$ ansible lab -i lab.ini \\\n>   --list-hosts\n  hosts (2):\n    node1\n    node2"
+      }
+    ],
+    "check": {
+      "prompt": "You have the two-node lab inventory on your control node. Before testing SSH or running a module, what establishes which hosts the lab pattern selects?",
+      "options": [
+        {
+          "text": "List the matched hosts from lab.ini",
+          "feedback": "The inventory and pattern determine the selected names; listing them does not run a remote module."
+        },
+        {
+          "text": "Install Ansible on both managed hosts",
+          "feedback": "Normal controller-driven automation does not require a permanent Ansible installation on each target, and installing it does not show pattern membership."
+        },
+        {
+          "text": "Check the controller's IP address",
+          "feedback": "The controller's address does not identify the hosts in the inventory group."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Know where the command runs and which targets it selects before performing any remote action.",
+    "sources": [
+      "https://docs.ansible.com/projects/ansible-core/2.16/getting_started/basic_concepts.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/inventory_guide/intro_inventory.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/cli/ansible.html"
+    ]
+  },
+  {
+    "category": "ansible-core",
+    "id": "ansible-targets",
+    "tier": "foundation",
+    "title": "Host selection and connection identity",
+    "objective": "Explain the difference between the inventory alias, connection address, login account and elevated identity.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Select by inventory name",
+        "body": "A host pattern can select a single inventory alias or a group. In this YAML inventory excerpt, sandbox is a group under all and web1 is a host in it. ansible_host gives the connection address; ansible_user gives the login account. Example values are fictional.",
+        "code": "all:\n  children:\n    sandbox:\n      hosts:\n        web1:\n          ansible_host: 192.0.2.10\n          ansible_user: deploy"
+      },
+      {
+        "heading": "Test the selected connection",
+        "body": "Assume the preceding inventory was saved as lab.yml and the lab has authorized SSH access and usable Python. The following ad hoc command selects only web1, rather than all inventory hosts. A successful default ping module response indicates Ansible was able to connect and execute that module. It is not an ICMP echo test, and it does not prove all other tasks will succeed.",
+        "code": "$ ansible web1 -i lab.yml \\\n>   -m ansible.builtin.ping\nweb1 | SUCCESS => {\n    \"changed\": false,\n    \"ping\": \"pong\"\n}"
+      },
+      {
+        "heading": "Login and escalation are separate",
+        "body": "The connection user deploy authenticates to the remote host. Ansible's become mechanism can request execution as another user through an existing privilege escalation system such as sudo. It does not grant new rights by itself. Check account authorization and use escalation only for tasks that need it. Keep host-key verification enabled and protect credentials."
+      }
+    ],
+    "check": {
+      "prompt": "The approved lab inventory uses deploy as the connection account. One later task needs an authorized privileged identity. What should you review?",
+      "options": [
+        {
+          "text": "Rename web1 to root in inventory",
+          "feedback": "The alias selects an inventory entry; renaming it does not grant permissions."
+        },
+        {
+          "text": "Use the permitted become settings for that task",
+          "feedback": "Privilege escalation is separate from login identity and depends on existing remote authorization."
+        },
+        {
+          "text": "Replace ansible_host with root",
+          "feedback": "ansible_host identifies the connection destination, not a privileged account."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Select the intended host, authenticate as the intended account, and request only authorized escalation.",
+    "sources": [
+      "https://docs.ansible.com/projects/ansible-core/2.16/inventory_guide/intro_inventory.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/inventory_guide/intro_patterns.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/collections/ansible/builtin/ping_module.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/playbook_guide/playbooks_privilege_escalation.html"
+    ]
+  },
+  {
+    "category": "ansible-core",
+    "id": "ansible-modules",
+    "tier": "foundation",
+    "title": "Modules and desired state",
+    "objective": "Predict why a state-aware task can avoid repeating an unnecessary change.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Ask for an outcome",
+        "body": "An Ansible module is a unit of work that takes inputs and returns a result. Modules such as ansible.builtin.file can manage a requested condition instead of blindly repeating a shell command. For a task intended to ensure a directory exists, state: directory describes the target condition."
+      },
+      {
+        "heading": "Read a small task",
+        "body": "This is a YAML task excerpt for an already authorized lab play. It uses the built-in file module to ensure a directory at /tmp/roottrainer-demo with a specified mode. The mode is quoted to preserve its intended representation. This task can create a directory or alter permissions, so review the location and privileges before a real run.",
+        "code": "- name: Ensure lab directory\n  ansible.builtin.file:\n    path: /tmp/roottrainer-demo\n    state: directory\n    mode: '0750'"
+      },
+      {
+        "heading": "Interpret reported changes",
+        "body": "If the directory is missing, the module can create it and report a change. If it already meets the requested state and permissions, the same task normally reports no change. In this illustrative recap excerpt, changed is zero on a successful run. This is idempotence for the requested condition, not a promise that every Ansible module or playbook is idempotent.",
+        "code": "PLAY RECAP\n# node1 (selected fields)\nok=1 changed=0 failed=0"
+      }
+    ],
+    "check": {
+      "prompt": "A directory already meets the path, type and mode requested by the file task. Assuming no other changes and normal successful execution, what is the expected outcome?",
+      "options": [
+        {
+          "text": "Delete and recreate it on every run",
+          "feedback": "The requested directory state is already satisfied. Recreating it is unnecessary and is not the module's normal behavior."
+        },
+        {
+          "text": "Report failure because it already exists",
+          "feedback": "An existing compliant directory satisfies the requested condition instead of causing failure."
+        },
+        {
+          "text": "Keep the directory and report no change",
+          "feedback": "A state-aware module can leave an already compliant resource unchanged."
+        }
+      ],
+      "correct": 2
+    },
+    "takeaway": "Describe the desired state, inspect what the module reports, and verify the actual result.",
+    "sources": [
+      "https://docs.ansible.com/projects/ansible-core/2.16/getting_started/basic_concepts.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/collections/ansible/builtin/file_module.html"
+    ]
+  },
+  {
+    "category": "ansible-core",
+    "id": "ansible-safe-run",
+    "tier": "foundation",
+    "title": "Preview, scope and verify automation",
+    "objective": "Choose a safe validation sequence before applying an approved change.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Inspect scope and structure first",
+        "body": "Use a trusted static inventory, read the entire playbook and confirm the target set. A syntax check checks playbook structure without executing its tasks; --list-hosts shows selected inventory hosts. A limit narrows the play's host selection; it does not replace approval. Example commands assume an approved lab.yml inventory and site.yml playbook with a node1 target.",
+        "code": "$ ansible-playbook -i lab.yml \\\n>   site.yml --syntax-check\n$ ansible-playbook -i lab.yml \\\n>   site.yml --limit node1 \\\n>   --list-hosts"
+      },
+      {
+        "heading": "Understand simulation limits",
+        "body": "Check mode predicts changes for supported modules and may skip unsupported tasks. Review the playbook first: check_mode: false can force real execution even during a check-mode run. Check mode is not a security sandbox. Do not run untrusted automation. Diff mode can reveal sensitive configuration; use it only when the output is safe to handle.",
+        "code": "$ ansible-playbook -i lab.yml \\\n>   site.yml --limit node1 --check"
+      },
+      {
+        "heading": "Verify the outcome, not just the recap",
+        "body": "After a separately approved real lab run, inspect its results and the actual intended resource. For the directory example, the stat module can inspect the path; look at its returned existence, type and mode rather than assuming that changed means the intended state was achieved. The following example targets only node1.",
+        "code": "$ ansible node1 -i lab.yml \\\n>   -m ansible.builtin.stat \\\n>   -a 'path=/tmp/roottrainer-demo'"
+      }
+    ],
+    "check": {
+      "prompt": "A reviewed playbook's check-mode run reports predicted changes for node1. What should you conclude before any real run?",
+      "options": [
+        {
+          "text": "The preview is useful, but still review its scope, module support and any overrides",
+          "feedback": "Check mode is conditional on module behavior and task settings; approval and verification are still required."
+        },
+        {
+          "text": "The playbook has already installed the predicted changes",
+          "feedback": "A prediction from a supporting module is not evidence that the change has been applied."
+        },
+        {
+          "text": "Every task is guaranteed harmless because --check was supplied",
+          "feedback": "Tasks can override check mode, and it is not a security boundary for untrusted code."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Review scope, preview supported changes, obtain approval, then verify the actual outcome.",
+    "sources": [
+      "https://docs.ansible.com/projects/ansible-core/2.16/cli/ansible-playbook.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/playbook_guide/playbooks_checkmode.html",
+      "https://docs.ansible.com/projects/ansible-core/2.16/collections/ansible/builtin/stat_module.html"
     ]
   }
 ];
