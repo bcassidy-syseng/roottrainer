@@ -209,3 +209,70 @@ test('Developer grant is account-specific, survives device linking and is remove
   const replacement = await join('Same name');
   assert.equal(await role(replacement.cookie), undefined);
 });
+
+
+test('Developer activation uses only the signed-in account and existing admin key', async () => {
+  const { call, join, cookieOf, hubs } = setup();
+  const owner = await join('Owner', 'alpha');
+  const other = await join('Other organizer', 'beta');
+  const endpoint = '/api/auth/developer/activate';
+  const who = async cookie => (await (await call('/api/auth/me', { cookie })).json());
+  const me = await who(owner.cookie), them = await who(other.cookie);
+  assert.match(me.id, /^\d{20}$/);
+  assert.equal(me.team, 'alpha');
+  assert.equal(me.developer, undefined);
+  assert.equal((await call(endpoint, { body: { key: ADMIN } })).status, 401);
+  assert.equal((await call(endpoint, { cookie: owner.cookie, body: { key: ADMIN }, origin: 'https://evil.example' })).status, 403);
+  assert.equal((await call(endpoint, { cookie: owner.cookie, body: { key: 'wrong' } })).status, 403);
+  assert.equal((await who(owner.cookie)).developer, undefined);
+  const activated = await call(endpoint, { cookie: owner.cookie, body: { key: ADMIN, id: them.id, team: 'beta', developer: true } });
+  assert.equal(activated.status, 200);
+  assert.deepEqual(await activated.json(), { ok: true, developer: true });
+  assert.equal((await who(owner.cookie)).id, me.id);
+  assert.equal((await who(owner.cookie)).team, 'alpha');
+  assert.equal((await who(owner.cookie)).developer, true);
+  assert.equal((await who(other.cookie)).developer, undefined);
+  assert.equal((await call(endpoint, { cookie: owner.cookie, body: { key: ADMIN } })).status, 200, 'same account retry is idempotent');
+  assert.equal((await call(endpoint, { cookie: other.cookie, body: { key: ADMIN } })).status, 409, 'cannot silently replace existing developer');
+  const available = await (await call('/api/invites/teams', { cookie: owner.cookie })).json();
+  assert.deepEqual(available.teams, ['alpha', 'beta']);
+  const invite = await (await call('/api/invites', { cookie: owner.cookie, body: { team: 'beta' } })).json();
+  const guest = await call('/api/auth/join', { body: { name: 'Guest', invite: invite.code } });
+  assert.equal(guest.status, 201);
+  assert.equal((await who(cookieOf(guest))).team, 'beta');
+  assert.equal((await who(cookieOf(guest))).developer, undefined);
+  assert.equal((await call('/api/invites/teams', { cookie: cookieOf(guest) })).status, 403);
+  assert.ok(!JSON.stringify([...hubs.get('accounts:v1').accounts.storage.m]).includes(ADMIN), 'key never persisted');
+  assert.equal((await call('/api/admin/developer?team=alpha', { body: { id: me.id, action: 'revoke' }, headers: { Authorization: 'Bearer ' + ADMIN } })).status, 200);
+  assert.equal((await who(owner.cookie)).developer, undefined);
+  assert.equal((await call('/api/invites/teams', { cookie: owner.cookie })).status, 403);
+});
+
+test('Developer activation fails closed and limits guesses per account and network', async () => {
+  for (const key of [undefined, '', 'too-short']) {
+    const { call, join } = setup({ TRIVIA_ADMIN_KEY: key });
+    const p = await join('Owner');
+    assert.equal((await call('/api/auth/developer/activate', { cookie: p.cookie, body: { key: ADMIN } })).status, 503);
+    assert.equal((await call('/api/invites/teams', { cookie: p.cookie })).status, 403);
+  }
+  const { call, join } = setup();
+  const a = await join('A', 'alpha'), b = await join('B', 'beta'), c = await join('C', 'beta');
+  const attempt = (cookie, key, ip) => call('/api/auth/developer/activate', { cookie, body: { key }, ip });
+  for (let i = 0; i < 5; i++) assert.equal((await attempt(a.cookie, 'wrong', '192.0.2.1')).status, 403);
+  assert.equal((await attempt(a.cookie, ADMIN, '192.0.2.2')).status, 429, 'changing IP cannot bypass account limit');
+  for (let i = 0; i < 5; i++) assert.equal((await attempt(b.cookie, 'wrong', '192.0.2.1')).status, 403);
+  assert.equal((await attempt(c.cookie, ADMIN, '192.0.2.1')).status, 429, 'changing accounts cannot bypass IP limit');
+  assert.equal((await attempt(c.cookie, ADMIN, '192.0.2.3')).status, 200);
+});
+
+test('Developer activation attempt window expires without storing the key', async () => {
+  let now = 5000000;
+  const storage = memoryStorage();
+  const accounts = new Accounts(storage, { ROOTTRAINER_INVITES: JSON.stringify(INVITES), TRIVIA_ADMIN_KEY: ADMIN }, { now: () => now });
+  const p = await accounts.join({ name: 'Owner', invite: INVITES.alpha, ip: 'join' });
+  for (let i = 0; i < 5; i++) assert.equal((await accounts.activateDeveloper({ token: p.token, key: 'wrong', ip: 'activate' })).status, 403);
+  assert.equal((await accounts.activateDeveloper({ token: p.token, key: ADMIN, ip: 'activate' })).status, 429);
+  now += 10 * 60000 + 1;
+  assert.equal((await accounts.activateDeveloper({ token: p.token, key: ADMIN, ip: 'activate' })).ok, true);
+  assert.ok(!JSON.stringify([...storage.m]).includes(ADMIN));
+});
