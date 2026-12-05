@@ -26,7 +26,8 @@ Node 22. Run `npm install`, `npm test`. Create an untracked .dev.vars file with 
 ## Accounts, privacy and limits
 
 - Joining: the team code in `ROOTTRAINER_INVITES` is used once, by you: the first person to use it becomes the team's **organizer**, and after that it no longer lets anyone join. Then only the organizer invites people from **Account → Invite people**: a QR code and link that works once for 7 days (one person), or a **room invite** for up to N people for 15 minutes to 4 hours (put it on screen in a meeting). Invites can be cancelled; the list shows who joined.
-- Players sign in on another device with **Account → Link a device** (a one-time QR code that lasts 5 minutes). The recovery code is the fallback.
+- **Passkeys** are the main way back in: right after joining, players are offered **Save a passkey** (Windows Hello, Face ID, a phone fingerprint, or Google, Apple or Microsoft Edge password managers), and the sign-in page has **Sign in with a passkey**. Verified in the Worker with WebCrypto (ES256/RS256, origin, site, one-time challenge, counter); only public keys are stored. Account lists and removes them.
+- Players sign in on another device with **Account → Link a device** (a one-time QR code that lasts 5 minutes). The recovery code is an optional fallback.
 - If the organizer deletes their account, the role is left vacant (never passed to someone else) and the team code works again. To assign it directly: `curl -sH "$H" -H 'Content-Type: application/json' -d '{"id":"PLAYER_ID"}' 'https://roottrainer.app/api/admin/owner?team=TEAM'`.
 - Sessions: 30 days, sliding (renewed when used after 15 days), at most 10 devices per account. Recovery codes, session tokens and client IPs are stored only as SHA-256 hashes.
 - Players can make a new recovery code (old one stops, other devices signed out), sign out everywhere, and delete their account (team data deleted; past daily/duel scores stay on boards as "Former player").

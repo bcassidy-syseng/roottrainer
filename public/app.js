@@ -873,6 +873,43 @@ function route() {
   const dm = location.hash.match(/^#\/duel\/(d[0-9a-f]{20})$/); if (dm) return duelPage(dm[1]);
   return home();
 }
+/* ---------- passkeys (RT-02c) ---------- */
+const PASSKEYS = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const b64 = { enc: b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0)) };
+function deviceLabel() {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Device';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  return os + (br ? ' · ' + br : '');
+}
+const passkeyError = e => e && e.name === 'NotAllowedError' ? 'Cancelled, or no passkey was chosen.' : e && e.name === 'InvalidStateError' ? 'This device already has a passkey for your account.' : (e && e.message) || 'Passkeys aren’t available here.';
+async function savePasskey() {
+  const { publicKey: o } = await api('/auth/passkey/register/options', 'POST', {});
+  const cred = await navigator.credentials.create({ publicKey: { ...o, challenge: b64.dec(o.challenge), user: { ...o.user, id: b64.dec(o.user.id) },
+    excludeCredentials: o.excludeCredentials.map(c => ({ ...c, id: b64.dec(c.id) })) } });
+  return api('/auth/passkey/register', 'POST', { label: deviceLabel(), credential: { id: cred.id, clientDataJSON: b64.enc(cred.response.clientDataJSON), attestationObject: b64.enc(cred.response.attestationObject) } });
+}
+async function passkeySignIn() {
+  const { publicKey: o } = await authPost('passkey/login/options', {});
+  const cred = await navigator.credentials.get({ publicKey: { ...o, challenge: b64.dec(o.challenge) } });
+  const r = cred.response;
+  return authPost('passkey/login', { credential: { id: cred.id, clientDataJSON: b64.enc(r.clientDataJSON), authenticatorData: b64.enc(r.authenticatorData), signature: b64.enc(r.signature), userHandle: r.userHandle ? b64.enc(r.userHandle) : null } });
+}
+/** Right after joining: a passkey first; the recovery code is the fallback. */
+function keepAccess(code) {
+  const home = () => { location.hash = '#/'; route(); };
+  if (!PASSKEYS) { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; return wireRecovery(code, home); }
+  app.innerHTML = '<main class="login">' + BRAND() + '<h2>Keep your way back in</h2><p>Save a passkey and you can sign in on any of your devices with your fingerprint, face or PIN: Windows Hello, Face ID, your phone’s fingerprint, or a password manager (Google, Apple, Microsoft in Edge). Nothing to type or remember.</p>' +
+    '<button class="btn wide" id="save-passkey" type="button">Save a passkey</button><p id="login-error" class="note err" role="alert" hidden></p>' +
+    '<button class="btn ghost wide" id="use-code" type="button">Use a recovery code instead</button></main>';
+  document.getElementById('save-passkey').onclick = async e => {
+    e.currentTarget.disabled = true;
+    try { await savePasskey(); toast('Passkey saved. Sign in anywhere with it.'); home(); }
+    catch (err) { const el = document.getElementById('login-error'); el.hidden = false; el.textContent = passkeyError(err); e.target.disabled = false; }
+  };
+  document.getElementById('use-code').onclick = () => { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, home); };
+}
 /** An invite or device-link code from the URL (#join=… / #link=…), taken out of the address bar on load. */
 const PENDING = {};
 function takePending() {
@@ -881,7 +918,12 @@ function takePending() {
   PENDING[m[1]] = m[2];
   history.replaceState(null, '', location.pathname + '#/');   // the code doesn't stay in history or the address bar
 }
-function signedIn(data) { ACCOUNT = data; if (data.recovery) { const code = data.recovery; delete ACCOUNT.recovery; app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, () => { location.hash = '#/'; route(); }); } else { location.hash = '#/'; route(); } }
+async function signedIn(data) {
+  ACCOUNT = data;
+  // The sign-in reply doesn't carry everything (e.g. the organizer role): ask the server who we are.
+  try { const r = await fetch('/api/auth/me', { cache: 'no-store' }); if (r.ok) ACCOUNT = { ...data, ...(await r.json()) }; } catch {}
+  if (data.recovery) { const code = data.recovery; delete ACCOUNT.recovery; keepAccess(code); } else { location.hash = '#/'; route(); }
+}
 async function authPost(endpoint, body) {
   const response = await fetch('/api/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await response.json().catch(() => ({}));
@@ -892,7 +934,7 @@ function wireForm(id, submit) {
   const form = document.getElementById(id); if (!form) return;
   form.onsubmit = async e => {
     e.preventDefault(); const btn = form.querySelector('button'); btn.disabled = true;
-    try { signedIn(await submit(Object.fromEntries(new FormData(form)))); }
+    try { await signedIn(await submit(Object.fromEntries(new FormData(form)))); }
     catch (err) { const el = document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
   };
 }
@@ -915,10 +957,12 @@ function loginView() {
   }
   app.innerHTML = '<main class="login">' + BRAND() +
     '<p>RootTrainer is invite-only. Scan the QR code or open the link your organizer sent you.</p>' +
-    '<details><summary>Already have an account?</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. No camera? Use your recovery code:</p>' +
+    (PASSKEYS ? '<form id="pk"><button class="btn wide" type="submit">Sign in with a passkey</button></form>' : '') +
+    '<details><summary>Other ways to sign in</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. Or use your recovery code:</p>' +
     '<form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details>' +
     '<details><summary>Setting up a new team?</summary><p class="muted">The team code from your setup makes you the team’s organizer. After that, people join only by your invites.</p>' +
     '<form id="join">' + NAME_FIELD + '<label>Team code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form></details>' + FOOT + '</main>';
+  wireForm('pk', () => passkeySignIn().catch(e => { throw new Error(passkeyError(e)); }));
   wireForm('join', f => authPost('join', f));
   wireForm('recover', f => authPost('recover', f));
 }
@@ -964,13 +1008,23 @@ function accountView() {
       '<div class="row-btns"><button id="inv-one" class="btn">Invite one person</button><button id="inv-room" class="btn ghost">Room invite</button></div>' +
       '<div class="room-opts"><label>Seats <input id="room-uses" type="number" min="2" max="100" value="25"></label><label>Open for <select id="room-min"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>' +
       '<div id="invites" class="invites" aria-live="polite"></div></section>' : '') +
+    (PASSKEYS ? '<section class="acct-sec"><h2>Passkeys</h2><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"></ul><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '') +
     '<section class="acct-sec"><h2>Link a device</h2><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
-    '<section class="acct-sec"><h2>Recovery code</h2><p class="muted">Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
+    '<section class="acct-sec"><h2>Recovery code</h2><p class="muted">A backup for when you can’t use a passkey or another device. Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
     '<section class="acct-sec"><h2>Sessions</h2><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Before signing out, make sure you can get back in: another signed-in device (Link a device) or your recovery code.</p></section>' +
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
   const out = () => { ACCOUNT = null; location.hash = '#/'; loginView(); };
+  if (PASSKEYS) {
+    const list = document.getElementById('passkeys');
+    const draw = keys => {
+      list.innerHTML = keys.length ? keys.map(k => '<li><span><b>' + esc(k.label) + '</b><br><span class="muted small">Added ' + esc(clock(k.created)) + (k.used ? ' · last used ' + esc(clock(k.used)) : '') + '</span></span><button class="btn ghost small" data-rm="' + esc(k.cred) + '">Remove</button></li>').join('') : '<li class="muted">No passkeys yet.</li>';
+      list.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Remove this passkey? It won’t sign you in here any more.')) return; try { draw((await api('/auth/passkey/remove', 'POST', { cred: b.dataset.rm })).passkeys); } catch (e) { toast(e.message); } });
+    };
+    api('/auth/passkeys').then(r => draw(r.passkeys)).catch(() => {});
+    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); toast('Passkey saved.'); } catch (e) { toast(passkeyError(e)); } };
+  }
   document.getElementById('link-dev').onclick = async () => {
     try { const r = await api('/auth/link', 'POST', {}); qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
     catch (e) { toast(e.message); }
