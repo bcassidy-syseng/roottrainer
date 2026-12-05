@@ -19,6 +19,23 @@ async function organizer(page, slot, info, name = 'Organizer ' + slot) {
 test('join, quiz, resume and rankings', async ({ page }, info) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await organizer(page, 'a', info);
+  // Lessons are optional and never start a scored or practice round by themselves.
+  let starts = 0;
+  page.on('request', r => { if (r.url().endsWith('/api/rounds') && r.method() === 'POST') starts++; });
+  await page.locator('[data-topic=ssh-troubleshooting]').click();
+  await page.getByRole('link', { name: /Lessons.*Learn the skill/ }).click();
+  await expect(page.getByRole('heading', {name:'SSH Troubleshooting',exact:true})).toBeVisible();
+  await page.getByRole('link', {name:/Locate the SSH failure/}).click();
+  await expect(page.getByRole('heading',{name:'Locate the SSH failure'})).toBeVisible();
+  await expect(page.locator('.lesson-check')).toBeVisible();
+  await page.locator('[data-lesson-option="0"]').click();
+  await expect(page.locator('#lesson-feedback')).toContainText('Try again');
+  await page.locator('[data-lesson-option="1"]').click();
+  await expect(page.locator('#lesson-feedback')).toContainText('Correct.');
+  await page.getByRole('link',{name:'‹ SSH Troubleshooting'}).click();
+  await expect(page.locator('.lesson-count')).toContainText('1 of 3');
+  expect(starts).toBe(0);
+  await page.getByRole('link',{name:'‹ All topics'}).click();
   await page.locator('[data-topic=linux-cli]').click();
   await page.locator('[data-m=play]').click();
   await expect(page.locator('#qtext')).toBeVisible();

@@ -1,0 +1,9 @@
+# Optional Ubuntu lessons (phase 1)
+
+Twelve authored lessons in four Ubuntu troubleshooting pathways, three per difficulty level. Each includes an objective, three teaching blocks (concept, diagnostic approach, worked example), an independent unscored knowledge check with feedback for every option, a transferable takeaway and primary documentation. Approximate duration 4 min each. Ubuntu Server 24.04 LTS baseline; local configuration and subsequent release differences matter. No command is executed by this app.
+
+Entry: existing topic sheet → optional Lessons link → choose any lesson. Native scrolling page, large controls, existing navigation, no forced tutorial, new modal, timer, scoring, unlocks or badge. One question with retry and feedback, next lesson or optional topic-wide practice using the lesson tier. The practice link uses the existing round replacement/daily guard; it does not claim exact subskill selection. Completion is a session-only signal of a correct self-check, not mastery; reload clears it. Account-object WeakMap avoids leaking progress between sign-ins. No persistent data, API, dependency, hosting cost or security header relaxation. Public lesson self-check answers are separate from private scored banks and do not alter them. Lazy-loaded module only on lesson route; no added initial network request.
+
+Review: source-grounded on selected Noble manpages, 24.04 release notes (SSH generator) and Netplan documentation. Not every statement exercised on a real Ubuntu host. Add new lessons by following this schema, registering a topic entry if appropriate, and testing the associated practice tier. Next: persistent account-scoped lesson progress, subskill tagging and transfer questions, then new package/storage/service/performance lessons. Keep lessons optional.
+
+Verification: authored data structural checks and unit/browser tests included. Actual CI must be inspected before merge. No deployment.
