@@ -36,3 +36,11 @@ test('weekly leaderboard has a calendar and all leaderboard tabs have separate i
   assert.ok(app.includes('class="board-tab-label"'));
   assert.ok(html.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
 });
+
+
+test('Home places Leaderboards immediately after Daily without moving Achievements or Duels', () => {
+  const home = app.slice(app.indexOf('async function home()'), app.indexOf('/** Today\'s challenge'));
+  const daily = home.indexOf('dailyCard(me)'), boards = home.indexOf('home-leaderboard'), topics = home.indexOf('Pick a topic'), awards = home.indexOf('🏅 Achievements'), duels = home.indexOf('duelCard(me)');
+  assert.ok(daily >= 0 && daily < boards && boards < topics && topics < awards && awards < duels);
+  assert.equal(home.split('href="#/leaderboard"').length, 2);
+});
