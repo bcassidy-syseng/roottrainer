@@ -18,9 +18,11 @@ test('ITIL wave 1 remains a validated, independently unapproved candidate bank',
     assert.ok(q.explain.length>=20);
   }
   const longest = list => list.filter(q => q.answers[0].length > Math.max(...q.answers.slice(1).map(a=>a.length))).length;
+  const shortest = list => list.filter(q => q.answers[0].length < Math.min(...q.answers.slice(1).map(a=>a.length))).length;
   assert.ok(longest(qs)/qs.length<=.3);
+  assert.ok(shortest(qs)/qs.length<=.3);
   for (const [i,count] of [10,10,5].entries()) {
     const tier=qs.filter(q=>q.difficulty===i+1);
-    assert.equal(tier.length,count); assert.ok(longest(tier)/tier.length<=.3);
+    assert.equal(tier.length,count); assert.ok(longest(tier)/tier.length<=.3); assert.ok(shortest(tier)/tier.length<=.3);
   }
 });
