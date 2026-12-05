@@ -1178,10 +1178,8 @@ function loginView() {
     (PASSKEYS ? '<form id="pk"><button class="btn wide" type="submit">Sign in with a passkey</button></form>' : '') +
     '<details><summary>Other ways to sign in</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. Or use your recovery code:</p>' +
     '<form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details>' +
-    '<details><summary>Setting up a new team?</summary><p class="muted">The team code from your setup makes you the team’s organizer. After that, people join only by your invites.</p>' +
-    '<form id="join">' + NAME_FIELD + '<label>Team code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form></details>' + FOOT + '</main>';
+    FOOT + '</main>';
   wireForm('pk', () => passkeySignIn().catch(e => { throw new Error(passkeyError(e)); }));
-  wireForm('join', f => authPost('join', f));
   wireForm('recover', f => authPost('recover', f));
 }
 /** Shows a recovery code once, grouped for reading, with a copy button. */

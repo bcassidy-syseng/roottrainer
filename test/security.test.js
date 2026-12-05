@@ -9,7 +9,7 @@ import { setup, memoryStorage, INVITES, ADMIN } from './helpers/worker-env.js';
 const organizers = new WeakMap();
 async function joinVia(a, name, team = 'alpha', ip = 'i') {
   const o = organizers.get(a) || {}; organizers.set(a, o);
-  if (!o[team]) { const r = await a.handle('/auth/join', { name, invite: INVITES[team], ip }); if (r.ok) o[team] = r.token; return r; }
+  if (!o[team]) { const r = await a.handle('/auth/admin/bootstrap', { team, name, invite: INVITES[team], ip }); if (r.ok) o[team] = r.token; return r; }
   const inv = await a.handle('/auth/invites/create', { token: o[team] });
   return a.handle('/auth/join', { name, invite: inv.code || 'no-invite', ip });
 }

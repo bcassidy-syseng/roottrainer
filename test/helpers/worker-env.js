@@ -1,5 +1,6 @@
 // An in-memory stand-in for the Worker's Durable Object namespace (storage with get/put/delete/list/transaction).
 import worker, { TriviaHub } from '../../src/worker.js';
+import { sessionCookie } from '../../src/accounts.js';
 
 export function memoryStorage() {
   const m = new Map();
@@ -30,12 +31,19 @@ export function setup(envOverrides = {}) {
       headers: { Origin: origin, Cookie: cookie, 'CF-Connecting-IP': ip, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined }), env);
   const cookieOf = res => (res.headers.get('Set-Cookie') || '').split(';')[0];
-  // The first player in a team uses the team code (and becomes its organizer); the rest join with the organizer's invites.
+  // Privileged internal fixture setup, even when a test intentionally disables the admin key. All guest joins use the real public endpoint.
   const organizer = {};
   const join = async (name, team = 'alpha', ip) => {
     let invite = INVITES[team];
     if (organizer[team]) invite = (await (await call('/api/invites', { body: { kind: 'personal' }, cookie: organizer[team] })).json()).code;
-    const res = await call('/api/auth/join', { body: { name, invite }, ip });
+    let res;
+    if (organizer[team]) res = await call('/api/auth/join', { body: { name, invite }, ip });
+    else {
+      const reply = await env.HUB.get('accounts:v1').fetch('https://hub/auth/admin/bootstrap', { method: 'POST', body: JSON.stringify({ team, name, invite, ip }) });
+      const out = await reply.json();
+      const { token, ...publicFields } = out;
+      res = Response.json(publicFields, { status: out.ok ? 201 : out.status || 403, headers: out.ok ? { 'Set-Cookie': sessionCookie(token) } : {} });
+    }
     const out = await res.json();
     if (!organizer[team] && out.owner) organizer[team] = cookieOf(res);
     return { res, out, cookie: cookieOf(res), recovery: out.recovery };

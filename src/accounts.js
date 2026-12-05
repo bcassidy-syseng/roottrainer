@@ -21,8 +21,8 @@
  *   joins:<ip hash>    accounts created from that address in the current window
  *
  * Joining (RT-02b): players join only through an invite the team owner makes (a QR code or link). The team code in
- * ROOTTRAINER_INVITES only bootstraps a team: the first person to use it becomes the owner, then it stops
- * working for sign-up. Personal invites work once and last 7 days; room invites take up to N people for a
+ * ROOTTRAINER_INVITES is used for legacy team configuration and private admin-only organizer bootstrap.
+ * Public registration accepts issued invitations only. Personal invites work once and last 7 days; room invites take up to N people for a
  * short window. Signed-in players can link another device with a one-time code that lasts 5 minutes.
  *
  * Fail-closed rules
@@ -95,6 +95,7 @@ export class Accounts {
       case '/auth/session': return this.session(b.token);
       case '/auth/logout': return this.logout(b.token);
       case '/auth/join': return this.join(b);
+      case '/auth/admin/bootstrap': return TEAM.test(b.team || '') ? this.join(b, b.team) : bad('Team required.', 400);
       case '/auth/recover': return this.recover(b);
       case '/auth/rotate': return this.rotate(b.token);
       case '/auth/logout-all': return this.logoutAll(b.token);
@@ -258,7 +259,7 @@ export class Accounts {
 
   /* ---------- sign-up, recovery, sessions ---------- */
 
-  async join(b) {
+  async join(b, bootstrapTeam = null) {
     const name = typeof b.name === 'string' ? b.name.trim().replace(/\s+/g, ' ') : '';
     if (!name || name.length > 32 || /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(name)) return bad('Enter a name of 1–32 characters.', 400);
     if (typeof b.invite !== 'string' || !b.invite || b.invite.length > 256) return bad('Invalid invite.');
@@ -270,16 +271,19 @@ export class Accounts {
     if (!invites) return bad('Invitations are not configured.', 503);
     let team = '', consume = null;
     const code = b.invite.trim();
-    // An owner-made invite (QR code or link) first; anything else may be a team code.
-    const invKey = SHORT.test(code) ? 'invite:' + await hash(code) : null, inv = invKey && await this.storage.get(invKey);
-    if (inv) {
-      if (inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team)) return bad('That invite has expired or been used. Ask for a new one.');
+    // Public requests redeem only issued invitation records. The private admin route
+    // supplies bootstrapTeam separately; no public JSON field can activate it.
+    if (bootstrapTeam === null) {
+      const invKey = SHORT.test(code) ? 'invite:' + await hash(code) : null;
+      const inv = invKey && await this.storage.get(invKey);
+      if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team)) {
+        return bad(invKey ? 'That invite has expired or been used. Ask for a new one.' : 'Invalid invite.');
+      }
       team = inv.team; consume = invKey;
     } else {
-      // A team code: only until the team has an owner.
-      for (const [k, v] of Object.entries(invites)) if (await sameKey(code, v) && await this.teamState(k)) team = k;
-      if (!team) return bad(invKey ? 'That invite has expired or been used. Ask for a new one.' : 'Invalid invite.');
-      if (await this.ownerOf(team)) { await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1); return bad('This team joins by invitation now. Ask the organizer for a QR code or link.'); }
+      if (!Object.hasOwn(invites, bootstrapTeam) || !await sameKey(code, invites[bootstrapTeam]) || !await this.teamState(bootstrapTeam)) return bad('Invalid invite.');
+      team = bootstrapTeam;
+      if (await this.ownerOf(team)) { await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1); return bad('This team already has an organizer.'); }
     }
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
     if (!await this.bump('joins:' + ip, JOIN_LIMIT, JOIN_WINDOW)) return bad('Too many new accounts from this network. Try again later.', 429);
@@ -300,7 +304,17 @@ export class Accounts {
     }
     const recovery = random(), recoveryHash = await hash(recovery);
     const acct = { id, name, team, recovery: recoveryHash, sessions: [], created: this.now() };
-    if (!consume) { acct.owner = true; await this.storage.put('owner:' + team, id); }
+    if (!consume) {
+      const claimed = await this.txn(async tx => {
+        if (!await this.teamState(team, tx)) return false;
+        const owner = await tx.get('owner:' + team);
+        if ((owner && owner !== 'vacant') || (!owner && ((await tx.get('team:' + team)) || []).length)) return false;
+        await tx.put('owner:' + team, id);
+        return true;
+      });
+      if (!claimed) return bad('This team already has an organizer or is unavailable.');
+      acct.owner = true;
+    }
     await this.storage.put('recovery:' + recoveryHash, id);
     await this.storage.put('team:' + team, [...members, id]);
     const out = await this.issue(acct);
@@ -311,12 +325,12 @@ export class Accounts {
 
   /**
    * The team's owner. Teams made before owners existed: the earliest member becomes the owner (the first person
-   * to use the team code). If the owner deletes their account the role is vacant (team code works again) rather
-   * than passing to anyone. The admin key can reassign it (/api/admin/owner).
+   * to use the team code). If the owner deletes their account the role is vacant rather
+   * than passing to anyone. Only an admin can bootstrap or reassign it (/api/admin/owner).
    */
   async ownerOf(team) {
     const have = await this.storage.get('owner:' + team);
-    if (have === 'vacant') return null;   // the owner deleted their account: the team code works again until reclaimed
+    if (have === 'vacant') return null;   // vacant; only an administrator can bootstrap a replacement
     if (have) return have;
     const first = ((await this.storage.get('team:' + team)) || [])[0];
     if (!first) return null;
