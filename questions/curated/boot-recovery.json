@@ -1200,5 +1200,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0071",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "After a maintenance reboot, you want to know whether the host booted the expected kernel. Which command checks the running release?",
+    "answers": [
+      "uname -r",
+      "apt update",
+      "systemctl enable ssh.service",
+      "ls /home"
+    ],
+    "explain": "uname -r reports the running kernel release. Installed package versions alone cannot establish which kernel is active.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0072",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A server has started but one application is unavailable. Which command shows failed systemd units across the host?",
+    "answers": [
+      "systemctl --failed",
+      "systemctl reboot",
+      "systemctl poweroff",
+      "systemctl reset-failed"
+    ],
+    "explain": "List failed units before clearing failure records or making disruptive changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0073",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command compares block device names, filesystem types and available identifiers after a missing-disk boot warning?",
+    "answers": [
+      "lsblk -f",
+      "free -h",
+      "hostname",
+      "apt list"
+    ],
+    "explain": "lsblk -f displays available filesystem information for block devices. Compare it with the intended mount configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0074",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need to check whether /srv/data is itself a mountpoint, rather than merely a directory on another filesystem. Which command checks that exact mountpoint?",
+    "answers": [
+      "findmnt --mountpoint /srv/data",
+      "findmnt --target /srv/data",
+      "ls -ld /srv/data",
+      "df -h /srv/data"
+    ],
+    "explain": "--mountpoint selects the exact mountpoint. --target instead identifies the filesystem containing a path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0075",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "An operator edited fstab and wants a preliminary check before making mount changes. Which command verifies the table?",
+    "answers": [
+      "findmnt --verify",
+      "mount -a",
+      "systemctl reboot",
+      "umount -a"
+    ],
+    "explain": "findmnt --verify checks mount table usability without attempting to mount every entry.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0076",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command reports the free filesystem space available at /boot?",
+    "answers": [
+      "df -h /boot",
+      "ls -lh /boot",
+      "free -h",
+      "uname -r"
+    ],
+    "explain": "df reports the capacity of the filesystem containing /boot, whether or not /boot is a separate mount.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0077",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need to inspect the currently retained kernel messages after a boot failure that required a restart. Which journal query selects the previous boot's kernel messages?",
+    "answers": [
+      "journalctl -b -1 -k",
+      "journalctl -b -k",
+      "journalctl -u ssh.service",
+      "journalctl --disk-usage"
+    ],
+    "explain": "The -b -1 selector refers to the previous boot and -k selects kernel messages, if those records are retained.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0078",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A systemd startup is delayed and you suspect a unit job has not finished. Which command lists pending jobs?",
+    "answers": [
+      "systemctl list-jobs",
+      "systemctl list-timers",
+      "systemctl enable --now demo.service",
+      "systemctl reset-failed"
+    ],
+    "explain": "list-jobs shows pending manager jobs, helping locate unfinished unit operations.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0079",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A colleague wants a quick summary of measured system startup stages. Which command provides one?",
+    "answers": [
+      "systemd-analyze time",
+      "systemctl poweroff",
+      "journalctl --rotate",
+      "uname -a"
+    ],
+    "explain": "systemd-analyze time displays recorded startup timings. Available stages depend on platform and boot environment.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0080",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A recovery plan involves repairing a filesystem. What must you establish before choosing a repair operation?",
+    "answers": [
+      "The filesystem type, mount state and data protection requirements",
+      "Only the hostname of the affected computer",
+      "Only the version of the installed text editor",
+      "Only the default SSH destination port"
+    ],
+    "explain": "Filesystem repair tools have type-specific requirements and may change on-disk data. Establish safe mount conditions and backup needs first.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/fsck.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
