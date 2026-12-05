@@ -132,6 +132,11 @@ async function route(request, env, url) {
     if (!env.TRIVIA_ADMIN_KEY || env.TRIVIA_ADMIN_KEY.length < 32 || !(await sameKey(supplied, env.TRIVIA_ADMIN_KEY))) return json({ error: 'Not allowed.' }, 403);
     const team=url.searchParams.get('team');
     if (!/^[a-z0-9-]{1,40}$/.test(team || '')) return json({error:'Team required.'},400);
+    if (p === '/api/admin/developer' && request.method === 'POST') {
+      const b = await readJson(request);
+      const out = await auth('/auth/admin/developer', { team, id: b.id, action: b.action });
+      return json(out, out.ok ? 200 : out.status || 400);
+    }
     const stub = env.HUB.get(env.HUB.idFromName('team:'+team));
     const call = (path, body) => stub.fetch('https://hub' + path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then(r => r.json());
     if (p === '/api/admin/reports' && request.method === 'GET') return json(await call('/admin/reports'));
@@ -159,16 +164,17 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,name:me.name,team:me.team,...(me.owner?{owner:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,name:me.name,team:me.team,...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
   if (p === '/api/auth/link' && request.method === 'POST') return authed('/auth/link');
   if (p === '/api/auth/passkeys' && request.method === 'GET') return authed('/auth/passkeys');
   if (p === '/api/auth/passkey/register/options' && request.method === 'POST') return authed('/auth/passkey/register/options', { rpId: env.PASSKEY_RP_ID || url.hostname });
   if (p === '/api/auth/passkey/register' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/register', { rpId: env.PASSKEY_RP_ID || url.hostname, origin: env.PASSKEY_ORIGIN || url.origin, credential: b.credential, label: b.label }); }
   if (p === '/api/auth/passkey/remove' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/remove', { cred: b.cred }); }
-  if (p === '/api/invites' && request.method === 'GET') return authed('/auth/invites');
-  if (p === '/api/invites' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/create', { kind: b.kind, uses: b.uses, minutes: b.minutes }); }
-  if (p === '/api/invites/revoke' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/revoke', { iid: b.iid }); }
+  if (p === '/api/invites/teams' && request.method === 'GET') return authed('/auth/invites/teams');
+  if (p === '/api/invites' && request.method === 'GET') return authed('/auth/invites', { team: url.searchParams.has('team') ? url.searchParams.get('team') : undefined });
+  if (p === '/api/invites' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/create', { kind: b.kind, uses: b.uses, minutes: b.minutes, team: b.team }); }
+  if (p === '/api/invites/revoke' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/revoke', { iid: b.iid, team: b.team }); }
   if (p === '/api/auth/recovery' && request.method === 'POST') { const out = await auth('/auth/rotate', { token }); return json(out.ok ? { ok: true, recovery: out.recovery } : { error: out.error }, out.ok ? 200 : out.status || 400); }
   if (p === '/api/auth/logout-all' && request.method === 'POST') { await auth('/auth/logout-all', { token }); return json({ ok: true }, 200, { 'Set-Cookie': expiredCookie() }); }
   if (p === '/api/auth/delete' && request.method === 'POST') {
