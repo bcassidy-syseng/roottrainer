@@ -1599,14 +1599,14 @@
     "id": "network-troubleshooting-0094",
     "category": "network-troubleshooting",
     "difficulty": 1,
-    "q": "Which command queries the systemd-resolved resolver for a name using its configured resolver path?",
+    "q": "Which command displays systemd-resolved's configured per-link DNS search and routing domains without setting new ones?",
     "answers": [
-      "resolvectl query example.org",
-      "resolvectl status example.org",
+      "resolvectl domain",
+      "resolvectl dns",
       "resolvectl statistics",
-      "resolvectl dns"
+      "resolvectl query example.org"
     ],
-    "explain": "query requests name resolution; dns displays or sets per-link DNS servers, rather than querying a name.",
+    "explain": "domain without additional arguments displays per-link DNS domains. dns displays the server addresses; query performs a lookup.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1685,15 +1685,15 @@
     "id": "network-troubleshooting-0099",
     "category": "network-troubleshooting",
     "difficulty": 1,
-    "q": "What does a curl connection error before any HTTP response indicate?",
+    "q": "A request to the intended HTTPS endpoint ends with a TLS certificate validation error. What should you investigate before retrying?",
     "answers": [
-      "No HTTP status has yet been received",
-      "The server returned a specific 5xx status",
-      "The requested resource returned 404",
-      "The application successfully processed the request"
+      "Certificate trust, name and validity",
+      "The response's HTTP redirect location",
+      "The server's returned HTTP status code",
+      "The response body's content encoding"
     ],
-    "explain": "A transport or connection failure occurs before an HTTP response is available; 404 and 5xx are actual HTTP responses.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/curl.1.html",
+    "explain": "Certificate validation can fail before HTTP response processing. Check the trust chain, hostname and validity period rather than bypassing verification or interpreting an HTTP response that was not received.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9525.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
