@@ -1629,12 +1629,12 @@
     "difficulty": 1,
     "q": "Why can several HTTPS sites use the same IP address and TCP port?",
     "answers": [
-      "The server understands but refuses it",
-      "The request lacks valid authentication",
-      "The resource moved to another URI",
-      "The server is temporarily overloaded"
+      "SNI and the Host header name the site",
+      "Each site needs its own IP address",
+      "TCP ports differ for every HTTPS site",
+      "DNS sends the site name to the server"
     ],
-    "explain": "TLS SNI and HTTP authority let a server distinguish requested names; one IP need not belong to only one site.",
+    "explain": "In the TLS handshake the client sends the site name (SNI), and HTTP carries it in Host, so one server can pick the right certificate and site. DNS only maps names to addresses.",
     "source": "https://www.rfc-editor.org/rfc/rfc6066.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

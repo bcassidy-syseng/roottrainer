@@ -1545,15 +1545,15 @@
     "id": "ssh-troubleshooting-0091",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which SSH client setting prevents password and host-key confirmation prompts in an unattended job?",
+    "q": "A lab server is reachable only through a bastion host. Which ssh option connects through it?",
     "answers": [
-      "BatchMode yes",
-      "IdentitiesOnly yes",
-      "ForwardAgent yes",
-      "Compression yes"
+      "ssh -J bastion lab",
+      "ssh -L bastion lab",
+      "ssh -A bastion lab",
+      "ssh -R bastion lab"
     ],
-    "explain": "BatchMode disables interactive prompts. IdentitiesOnly restricts offered identities but does not make a session noninteractive.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "explain": "-J (ProxyJump) connects to the bastion first and carries the session on to lab. -L and -R set up port forwarding, and -A forwards your agent, letting the bastion's admins use your keys.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1683,10 +1683,10 @@
     "difficulty": 1,
     "q": "The server is intentionally configured for key-only access. What should an authorized user check before attempting password recovery?",
     "answers": [
-      "The intended public key and login account",
-      "The remote account's password expiry only",
-      "The local client's hostname suffix only",
-      "The server's configured default route only"
+      "The intended key and login account",
+      "The account's password expiry date",
+      "The server's password policy file",
+      "The client's saved password list"
     ],
     "explain": "With public-key-only access, check the identity and authorized account rather than assuming the account password is the relevant credential.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",

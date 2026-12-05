@@ -1563,14 +1563,14 @@
     "id": "log-collection-0092",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which journalctl output mode shows each entry's structured fields in a human-readable expanded form?",
+    "q": "Which journalctl output mode shows time since boot instead of wall-clock time?",
     "answers": [
-      "-o verbose",
-      "-o cat",
+      "-o short-monotonic",
+      "-o short-iso",
       "-o short",
-      "-o json"
+      "-o cat"
     ],
-    "explain": "verbose prints structured fields; cat emits message text without the usual metadata.",
+    "explain": "short-monotonic prints monotonic timestamps (seconds since boot). short and short-iso show wall-clock time, and cat omits timestamps.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

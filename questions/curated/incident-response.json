@@ -1742,7 +1742,7 @@
     "q": "A dashboard plots average response time only. Which extra view can reveal that a small fraction of requests is much slower?",
     "answers": [
       "High-percentile response latency",
-      "The total installed package count",
+      "The request count per minute",
       "The average number of service restarts",
       "The lowest observed request latency"
     ],

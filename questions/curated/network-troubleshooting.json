@@ -1671,11 +1671,11 @@
     "q": "A service accepts requests on the server but not from a remote network. What additional evidence would help isolate filtering?",
     "answers": [
       "A test from the affected client network",
-      "A second test using only server loopback",
-      "A listing of locally installed editors",
-      "The server's current shell history"
+      "A second test from the server itself",
+      "The server's listening sockets again",
+      "The service's local health endpoint"
     ],
-    "explain": "Testing from the affected path distinguishes local service behavior from remote reachability. Local loopback does not exercise the same path.",
+    "explain": "The service works locally, so the question is the path from the remote network. Repeating local tests exercises the same loopback path; a test from the affected network does not.",
     "source": "https://sre.google/sre-book/effective-troubleshooting/",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
