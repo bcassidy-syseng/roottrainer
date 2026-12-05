@@ -105,10 +105,13 @@ const badge = (id, pct) => { const [e, c] = look(id); const face = id === 'boot-
 let CATS = null, ME = null;
 async function home() {
   stopClock();
+  // A slow /categories or /me must not draw Home over a page the player has since opened.
+  const account = ACCOUNT, hash = location.hash;
   show('<h1>RootTrainer</h1><div class="sk" style="margin-top:16px"></div><ul class="topics" style="margin-top:20px">' + Array.from({ length: 4 }, () => '<li class="sk" aria-hidden="true"></li>').join('') + '</ul>');
   let cats, me;
   try { [cats, me] = await Promise.all([api('/categories'), api('/me')]); }
   catch (e) { if (!ACCOUNT) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
+  if (ACCOUNT !== account || location.hash !== hash) return;
   CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
   const ready = c => c.count >= 10;
   const pct = me.answered ? Math.round(100 * me.right / me.answered) + '%' : '—';
@@ -116,10 +119,12 @@ async function home() {
   const inRound = me.open && !(me.daily && me.daily.played && !me.daily.done);
   const topic = c => {
     const best = me.best && me.best[c.id];
-    return '<li' + (c.id === 'mixed' ? ' class="wide"' : '') + '><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (ready(c) ? '' : ' disabled') + '>' +
+    const progress = ready(c) ? prestigeSummary(c.id) : '';
+    return '<li><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (ready(c) ? '' : ' disabled') + '>' +
+      '<span class="topic-icon" aria-hidden="true">' +
       (prestigeCycle(c.id)?.rank ? prestigeEmblem(c.id,prestigeCycle(c.id).rank) : badge(c.id, best ? Math.round(100 * best.score / MAX) : 0)) +
-      '<span class="txt"><b>' + esc(c.name) + '</b><small>' + (!ready(c) ? 'Coming soon' : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
-      (ready(c) ? prestigeSummary(c.id) : '') + '</span></button></li>';
+      '</span><span class="txt"><b class="topic-title">' + esc(c.name) + '</b><small class="topic-status">' + (!ready(c) ? 'Coming soon' : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
+      (progress || '<small class="seen" aria-hidden="true"></small>') + '</span></button></li>';
   };
   show('<h1 class="sr">RootTrainer</h1><div class="strip" aria-label="Your trivia">' +
       '<div class="fire' + (streak ? ' on' : '') + '" title="Daily streak"><span class="e" aria-hidden="true">🔥</span>' + streak + '<span class="sr"> day streak</span></div>' +
@@ -302,7 +307,8 @@ function prestigeVault(){
 }
 function prestigeSummary(id) {
   const p=prestigeCycle(id), c=cov(id);
-  if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+' this cycle · P'+p.rank+(p.ready?' · Ready':'')+'</small>';
+  // Keep this to two lines in a 320px tile with wide fonts (3-digit banks wrapped "this cycle" onto a third line).
+  if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+'<span class="sr"> this cycle</span> · P'+p.rank+(p.ready?' · Ready':'')+'</small>';
   const total = c?.of ?? CATS?.[id]?.count;
   return Number.isFinite(total) ? '<small class="seen">'+(c?.seen ?? 0)+'/'+total+' seen</small>' : '';
 }

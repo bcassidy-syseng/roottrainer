@@ -1333,15 +1333,15 @@
     "id": "adm-0081",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which account is the effective user in this output?",
+    "q": "Without sudo, which user's permissions apply to the next command you run?",
     "code": "$ whoami\nsam",
     "answers": [
       "sam",
       "root",
-      "admin",
-      "nobody"
+      "The owner of /bin/bash",
+      "Every logged-in user"
     ],
-    "explain": "whoami prints the name corresponding to the effective user ID.",
+    "explain": "whoami prints the effective user, sam. Ordinary commands run with that identity; owning the shell program does not lend its owner's permissions to you.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/whoami.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1351,15 +1351,15 @@
     "id": "adm-0082",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which number is the user ID in this output?",
-    "code": "uid=1001(sam) gid=1001(sam) groups=1001(sam),27(sudo)",
+    "q": "What does the sudo group entry prove?",
+    "code": "uid=1001(sam) gid=1001(sam)\ngroups=1001(sam),27(sudo)",
     "answers": [
-      "1001",
-      "27",
-      "0",
-      "1000"
+      "sam belongs to the sudo group",
+      "sam is currently running as root",
+      "sam has UID 27",
+      "sam's primary group is sudo"
     ],
-    "explain": "uid identifies the user, while gid and groups describe group identities.",
+    "explain": "The groups list includes sudo; UID 1001 is not root and group membership alone does not prove a specific sudo authorization.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/id.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1369,15 +1369,15 @@
     "id": "adm-0083",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "How much space is available on the mounted filesystem shown?",
-    "code": "Filesystem  Size Used Avail Use% Mounted on\n/dev/vda1    40G  30G    8G  79% /",
+    "q": "What can you conclude about writing a new 12G file to /?",
+    "code": "$ df -h --output=avail,target /\nAvail Mounted on\n 8G   /",
     "answers": [
-      "8G",
-      "30G",
-      "40G",
-      "79G"
+      "Available space is insufficient",
+      "The file will fit because 8G is used",
+      "The file will fit using free RAM",
+      "The filesystem is already full"
     ],
-    "explain": "The Avail column reports available filesystem space. Size minus Used need not exactly equal Avail.",
+    "explain": "Avail reports 8G, less than 12G; it is free space, not used space or RAM.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1387,15 +1387,15 @@
     "id": "adm-0084",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which filesystem is shown as mounted at /data?",
-    "code": "NAME  FSTYPE MOUNTPOINTS\nvda1  ext4   /\nvdb1  xfs    /data",
+    "q": "Which device is mounted at /data?",
+    "code": "NAME FSTYPE MOUNTPOINTS\nvda1 ext4   /\nvdb1 xfs    /data",
     "answers": [
       "vdb1",
       "vda1",
-      "ext4",
-      "/"
+      "xfs",
+      "/data"
     ],
-    "explain": "The vdb1 row contains /data in the mountpoints column and xfs as its filesystem type.",
+    "explain": "vdb1 is the device name; xfs is its filesystem type and /data is the mountpoint.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1405,15 +1405,15 @@
     "id": "adm-0085",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What does the Active line tell you about this service?",
+    "q": "What does this status prove, and what remains untested?",
     "code": "● demo.service\n   Active: active (running)",
     "answers": [
-      "It is currently running",
-      "It is installed but stopped",
-      "It is masked",
-      "It has failed to start"
+      "Systemd sees it running; test service behavior",
+      "It is enabled; test the installed package",
+      "It is healthy; no further checks are needed",
+      "It has failed; inspect its exit status"
     ],
-    "explain": "The runtime state active (running) reports that systemd considers the service running, not that every request succeeds.",
+    "explain": "Active (running) is runtime state, not a guarantee that client requests succeed.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1423,15 +1423,15 @@
     "id": "adm-0086",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What does this output establish about startup configuration?",
+    "q": "Can this service still be running?",
     "code": "$ systemctl is-enabled demo.service\ndisabled",
     "answers": [
-      "The service is not enabled through its install links",
-      "The service is definitely not running",
-      "The service package is absent",
-      "The service is permanently masked"
+      "Yes; enablement is separate from runtime",
+      "No; disabled always means stopped",
+      "No; disabled means uninstalled",
+      "Yes; disabled means currently active"
     ],
-    "explain": "Disabled describes enablement, not current runtime status.",
+    "explain": "is-enabled reports activation configuration; is-active checks runtime state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1441,15 +1441,15 @@
     "id": "adm-0087",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which process ID belongs to nginx in this example?",
-    "code": "PID  COMMAND\n101  systemd\n502  nginx\n911  bash",
+    "q": "Which command would inspect the nginx process specifically?",
+    "code": "PID COMMAND\n101 systemd\n502 nginx\n911 bash",
     "answers": [
-      "502",
-      "101",
-      "911",
-      "0"
+      "ps -p 502",
+      "ps -p 101",
+      "ps -p 911",
+      "ps -u 502"
     ],
-    "explain": "Read the PID from the same row as the process name. Multiple processes can share a name.",
+    "explain": "ps -p selects a PID; -u selects an effective user rather than a process ID.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1459,16 +1459,16 @@
     "id": "adm-0088",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Who owns the file shown in this long listing?",
-    "code": "-rw-r----- 1 alex ops 120 Dec 1 10:00 report.txt",
+    "q": "Can a member of ops who is not alex write this file under these mode bits alone?",
+    "code": "$ stat -c '%A %U %G %n' r\n-rw-r----- alex ops r",
     "answers": [
-      "alex",
-      "ops",
-      "root",
-      "report.txt"
+      "No; group has read only",
+      "Yes; group has read and write",
+      "Yes; ownership grants group write",
+      "No; group has no access"
     ],
-    "explain": "The owner column follows the link count; the next column shows the owning group.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "explain": "The group bits are r--; owner rw- does not grant write to group members.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1477,15 +1477,15 @@
     "id": "adm-0089",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is the installed package version in this example?",
+    "q": "What does this output suggest about available upgrades?",
     "code": "$ apt-cache policy demo\n  Installed: 1.2\n  Candidate: 1.3",
     "answers": [
-      "1.2",
-      "1.3",
-      "Both 1.2 and 1.3",
-      "Neither version"
+      "A newer candidate is available",
+      "Version 1.3 is already installed",
+      "No candidate exists",
+      "Version 1.2 has been removed"
     ],
-    "explain": "Installed describes the locally installed version; Candidate is the version APT would normally select.",
+    "explain": "Installed shows 1.2 and Candidate shows 1.3; candidate availability is not installation.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt-cache.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1495,15 +1495,15 @@
     "id": "adm-0090",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which directory is the mount target in this entry?",
-    "code": "UUID=1234abcd /data ext4 defaults 0 2",
+    "q": "Does this fstab entry prove /data is mounted now?",
+    "code": "UUID=abcd /data ext4 defaults 0 2",
     "answers": [
-      "/data",
-      "UUID=1234abcd",
-      "ext4",
-      "defaults"
+      "No; verify the live mount table",
+      "Yes; every fstab entry is active",
+      "Yes; defaults means mounted",
+      "No; ext4 cannot be mounted at boot"
     ],
-    "explain": "The second fstab field is the mountpoint. The first identifies the filesystem source.",
+    "explain": "fstab records configuration intent; findmnt can check the live mount state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1513,14 +1513,14 @@
     "id": "adm-0091",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is a software package on Ubuntu?",
+    "q": "What is an Ubuntu software package?",
     "answers": [
-      "An installable unit of software and metadata",
-      "A running instance of an application",
-      "A physical partition on a disk",
-      "A list of logged-in system users"
+      "An installable bundle of files and metadata",
+      "A package index listing available versions",
+      "A process executing an installed program",
+      "A repository distributing installable bundles"
     ],
-    "explain": "A Debian package contains files and package metadata used by tools such as dpkg and APT.",
+    "explain": "A .deb is an installable unit; a repository distributes packages rather than being one.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/deb.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1532,12 +1532,12 @@
     "difficulty": 1,
     "q": "What is a package repository?",
     "answers": [
-      "A source of packages and package metadata",
-      "A directory of active process IDs",
-      "A log of currently open network connections",
-      "A table of local user account passwords"
+      "A source of packages and package indexes",
+      "A local list of installed package status",
+      "A cache of downloaded package archives",
+      "A record of completed package transactions"
     ],
-    "explain": "APT obtains packages and indexes from configured repositories, which may be remote or local.",
+    "explain": "Repositories publish packages and metadata; dpkg's local database describes installed state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/sources.list.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1550,11 +1550,11 @@
     "q": "What is a package dependency?",
     "answers": [
       "Another package needed by a package",
-      "A running process that owns a TCP port",
-      "A backup copy of the same executable",
-      "An optional hostname in a DNS zone"
+      "A package that conflicts with a package",
+      "A package merely suggested for convenience",
+      "A package that replaces another package"
     ],
-    "explain": "Dependency metadata describes other packages required for correct installation or operation. Package managers resolve these relationships.",
+    "explain": "Depends expresses a required relationship; Suggests does not express the same requirement.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/deb-control.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1564,14 +1564,14 @@
     "id": "adm-0094",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is a daemon in Linux terminology?",
+    "q": "What is a daemon?",
     "answers": [
       "A process providing a background service",
-      "A command that must run interactively",
-      "A partition containing only kernel images",
-      "A file that stores login passwords"
+      "A command awaiting interactive input",
+      "A unit file describing service startup",
+      "A process that has already terminated"
     ],
-    "explain": "A daemon commonly provides a service without requiring an interactive terminal. Systemd can supervise many such processes.",
+    "explain": "A daemon is an executing background service; a unit file describes how systemd manages one.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/daemon.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1583,12 +1583,12 @@
     "difficulty": 1,
     "q": "What is a filesystem?",
     "answers": [
-      "A structure for organizing stored files and directories",
-      "A list of all running systemd services",
-      "An account used to install packages",
-      "A protocol for resolving hostnames"
+      "A structure organizing files and metadata",
+      "A partition table dividing a storage device",
+      "A device node identifying a storage device",
+      "A mount table listing attached filesystems"
     ],
-    "explain": "A filesystem organizes data and metadata so an operating system can access files and directories. Different types have different capabilities.",
+    "explain": "A filesystem organizes files; a partition is a region that may contain a filesystem.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/filesystems.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1601,11 +1601,11 @@
     "q": "What is a disk partition?",
     "answers": [
       "A defined region of a storage device",
-      "A backup of every user account",
-      "A running process's memory allocation",
-      "A network address assigned by DHCP"
+      "A filesystem attached at a directory",
+      "A logical directory inside a filesystem",
+      "An individual file's allocated data blocks"
     ],
-    "explain": "A partition table describes regions of a disk. A partition can contain a filesystem or be used for other purposes.",
+    "explain": "A partition is a region defined by a partition table; a filesystem is the structure that may occupy it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/fdisk.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1618,11 +1618,11 @@
     "q": "What is a mountpoint?",
     "answers": [
       "A path where a filesystem is attached",
-      "A process ID used by the bootloader",
-      "A package's installed version number",
-      "An interface used for remote logins"
+      "A device node supplying storage blocks",
+      "A UUID identifying a filesystem",
+      "A configuration file listing mount entries"
     ],
-    "explain": "A mountpoint joins a filesystem to the directory hierarchy, making its contents accessible at that path.",
+    "explain": "The mountpoint is the attachment path, not the source device or identifier.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1634,12 +1634,12 @@
     "difficulty": 1,
     "q": "What is a file owner?",
     "answers": [
-      "The user identity associated with a file",
-      "The most recent user to open a file",
-      "The process that currently reads a file",
-      "The package manager storing a file"
+      "The user recorded in ownership metadata",
+      "The group recorded in ownership metadata",
+      "The user who last modified the file",
+      "The process that currently holds it open"
     ],
-    "explain": "File ownership is metadata used in access-control decisions. It need not match the most recent reader or writer.",
+    "explain": "The owner UID is recorded metadata; group ownership is separate and opening a file does not change its owner.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/inode.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1652,11 +1652,11 @@
     "q": "What is a Linux signal?",
     "answers": [
       "A notification delivered to a process",
-      "A packet carrying a DNS lookup",
-      "A record in the package repository",
-      "A file's permission mode in octal"
+      "An exit status returned by a process",
+      "A byte written to a process's stdout",
+      "An argument passed when starting a process"
     ],
-    "explain": "Signals notify processes of events or requests, such as termination. The process may handle some signals or use their default behavior.",
+    "explain": "Signals notify processes of events; exit status is reported when a process terminates.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/signal.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1666,14 +1666,14 @@
     "id": "adm-0100",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "What is an inode in a typical Linux filesystem?",
+    "q": "What is an inode?",
     "answers": [
-      "A structure describing a filesystem object",
-      "The visible filename itself",
-      "The mountpoint of the root filesystem",
-      "The number of running system services"
+      "A structure holding file metadata",
+      "A directory entry holding a filename",
+      "A mountpoint joining two filesystems",
+      "A partition table describing disk regions"
     ],
-    "explain": "Inodes hold metadata such as ownership, permissions and file size. Directory entries associate names with inode numbers.",
+    "explain": "Inodes contain object metadata; directory entries associate filenames with inode numbers.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/inode.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
