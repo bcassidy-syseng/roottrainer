@@ -20,7 +20,7 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 
 | Workstream | PR | Executed verification | Independent review | Deployment |
 |---|---|---|---|---|
-| RTUX-01 | [regression foundation branch](https://github.com/bcassidy-syseng/roottrainer/tree/rtux/01-regression-foundation) | Main CI passed; branch CI pending; local execution unavailable | Claude pending; approve visual baselines separately | Not deployed |
+| RTUX-01 | [PR #66](https://github.com/bcassidy-syseng/roottrainer/pull/66) | Main CI passed; branch CI pending; local execution unavailable | Claude pending; approve visual baselines separately | Not deployed |
 | RTUX-02–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
