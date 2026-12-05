@@ -10,7 +10,7 @@ function setup(pool=POOL) {
  return new Hub({storage,pool,rng:seeded(123),now:()=>Date.UTC(2026,11,4,17)});
 }
 test('each selected practice tier is exact, with no filler or duplicate IDs',async()=>{
- for(const cat of ['mixed',...Object.keys(POOL.byCategory)]) for(const [tier,d] of [['foundation',1],['applied',2],['advanced',3]]){
+ for(const cat of ['mixed',...Object.keys(POOL.byCategory).filter(cat=>POOL.byCategory[cat].length)]) for(const [tier,d] of [['foundation',1],['applied',2],['advanced',3]]){
   const hub=setup(); const start=await hub.start(A,'A','practice',cat,undefined,tier);
   assert.ok(start.round,JSON.stringify(start)); assert.equal(start.tier,tier);
   const round=await hub.storage.get('round:'+start.round);

@@ -18,8 +18,10 @@ import ssh_troubleshooting from '../questions/curated/ssh-troubleshooting.json' 
 import log_collection from '../questions/curated/log-collection.json' with { type: 'json' };
 import boot_recovery from '../questions/curated/boot-recovery.json' with { type: 'json' };
 import network_troubleshooting from '../questions/curated/network-troubleshooting.json' with { type: 'json' };
+import itil from '../questions/curated/itil.json' with { type: 'json' };
 export const CATEGORIES = [
   { id: 'linux-cli', core: true, name: 'Linux Command Line', blurb: 'Shell, pipes, find, grep, sed, awk and the everyday tools' },
+  { id: 'itil', name: 'ITIL', comingSoon: true, blurb: 'Service management, incident and problem management, change enablement and continual improvement' },
   { id: 'linux-admin', core: true, name: 'Linux Administration', blurb: 'Permissions, users, systemd, storage, networking and packages' },
   { id: 'ansible-core', core: true, name: 'Ansible Fundamentals', blurb: 'Inventory, modules, ad-hoc commands, facts and configuration' },
   { id: 'ansible-playbooks', core: true, name: 'Ansible Playbooks & Roles', blurb: 'Variables, handlers, loops, templates, roles and Vault' },
@@ -59,7 +61,7 @@ export function makePool(lists) {
   return { byId, byCategory };
 }
 
-export const POOL = makePool([linuxCli, linuxAdmin, ansibleCore, ansiblePlaybooks, networking_dns, incident_response, spot_the_bug, ssh_troubleshooting, log_collection, boot_recovery, network_troubleshooting]);
+export const POOL = makePool([linuxCli, itil, linuxAdmin, ansibleCore, ansiblePlaybooks, networking_dns, incident_response, spot_the_bug, ssh_troubleshooting, log_collection, boot_recovery, network_troubleshooting]);
 
 /** A short fingerprint of the question bank (ids and right answers), stamped on each round and daily for the record. */
 export function bankStamp(pool) {
