@@ -1073,5 +1073,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0066",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the letter w in ordinary Unix file permissions represent?",
+    "answers": [
+      "Write permission",
+      "Owner identity",
+      "File type",
+      "Group membership"
+    ],
+    "explain": "Write permission controls modification of file contents; directory write permission has a different meaning.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0067",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the letter x in an ordinary regular file's permission bits represent?",
+    "answers": [
+      "Execute permission",
+      "File size",
+      "Last access time",
+      "Extra disk space"
+    ],
+    "explain": "Execute permission permits execution subject to other operating system checks; on a directory it means search or traversal.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0068",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "In ls -l output, which leading character identifies an ordinary directory?",
+    "answers": [
+      "d",
+      "l",
+      "-",
+      "s"
+    ],
+    "explain": "The first character indicates entry type. d is a directory, l a symbolic link and - a regular file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0069",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command changes the group ownership of a file when authorized?",
+    "answers": [
+      "chgrp",
+      "chmod",
+      "chown --help",
+      "stat"
+    ],
+    "explain": "chgrp changes a file's group ownership. chmod changes mode bits; stat reports metadata.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chgrp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0070",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does a Linux user group help administrators manage?",
+    "answers": [
+      "Shared access for multiple accounts",
+      "The address of the default gateway",
+      "The kernel version selected at boot",
+      "The size of the CPU cache"
+    ],
+    "explain": "Group membership allows access permissions to be shared among accounts without making everyone the owner.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/group.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0071",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which file normally describes locally defined group names and GIDs?",
+    "answers": [
+      "/etc/group",
+      "/etc/hostname",
+      "/etc/fstab",
+      "/etc/hosts"
+    ],
+    "explain": "The local group database contains group records. Other configured identity services may supply additional groups.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/group.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0072",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command looks up the account record for alex using configured name services?",
+    "answers": [
+      "getent passwd alex",
+      "passwd alex",
+      "userdel alex",
+      "chmod alex"
+    ],
+    "explain": "getent queries configured name service databases without requesting a password change or account deletion.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/getent.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0073",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the hostname identify?",
+    "answers": [
+      "The system's configured host name",
+      "The name of every logged-in user",
+      "The amount of installed physical memory",
+      "The filesystem mounted at root"
+    ],
+    "explain": "A hostname is a configured system name; it is not necessarily a globally resolvable DNS name.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/hostname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0074",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays a snapshot of running processes?",
+    "answers": [
+      "ps",
+      "cp",
+      "df",
+      "mount"
+    ],
+    "explain": "ps reports process information for the selected processes; options can broaden the default selection.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0075",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command requests the normal termination signal for a process with PID 1234?",
+    "answers": [
+      "kill 1234",
+      "kill -l",
+      "ps -p 1234",
+      "top -p 1234"
+    ],
+    "explain": "kill normally sends SIGTERM, which a process can handle. Confirm PID, ownership and impact before sending a signal.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/kill.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0076",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command checks whether demo.service is currently active?",
+    "answers": [
+      "systemctl is-active demo.service",
+      "systemctl is-enabled demo.service",
+      "systemctl enable demo.service",
+      "systemctl start demo.service"
+    ],
+    "explain": "is-active reports runtime state; is-enabled reports activation configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0077",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does apt upgrade normally request?",
+    "answers": [
+      "Upgrade installed packages where possible",
+      "Refresh only the package index",
+      "Remove all installed applications",
+      "List only package descriptions"
+    ],
+    "explain": "apt upgrade installs available upgrades subject to dependency rules. Review the proposed changes before proceeding.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0078",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists files installed by the local package coreutils?",
+    "answers": [
+      "dpkg -L coreutils",
+      "dpkg -s coreutils",
+      "apt show coreutils",
+      "apt search coreutils"
+    ],
+    "explain": "dpkg -L lists paths recorded for an installed package; generated files may not appear in that list.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0079",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is the purpose of /tmp on a conventional Ubuntu system?",
+    "answers": [
+      "Temporary files",
+      "Permanent user account records",
+      "Installed kernel images",
+      "Persistent system configuration"
+    ],
+    "explain": "/tmp is intended for temporary files, which may be cleaned automatically. Do not rely on it for durable storage.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0080",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which directory is a common location for variable system data such as logs and caches?",
+    "answers": [
+      "/var",
+      "/etc",
+      "/bin",
+      "/dev"
+    ],
+    "explain": "/var contains variable data, including many logs, caches and spool directories.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
