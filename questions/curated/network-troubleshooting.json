@@ -305,5 +305,209 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0019",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which Netplan command shows the merged configured network YAML?",
+    "answers": [
+      "netplan get",
+      "netplan apply",
+      "netplan try",
+      "netplan generate"
+    ],
+    "explain": "get reads merged configuration; compare it with runtime state rather than assuming the configuration is already active.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0020",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which resolvectl command displays the resolver's current statistics?",
+    "answers": [
+      "resolvectl statistics",
+      "resolvectl flush-caches",
+      "resolvectl reset-statistics",
+      "resolvectl revert eth0"
+    ],
+    "explain": "statistics is observational; the other commands change cache, counters or per-link settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0021",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which Netplan key selects the backend that will configure an interface?",
+    "answers": [
+      "renderer",
+      "addresses",
+      "nameservers",
+      "match"
+    ],
+    "explain": "renderer selects the network backend, such as networkd or NetworkManager, depending on local configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/netplan.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0022",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which resolvectl command displays configured DNS servers by link?",
+    "answers": [
+      "resolvectl dns",
+      "resolvectl domain",
+      "resolvectl query example.com",
+      "resolvectl statistics"
+    ],
+    "explain": "With no arguments, dns displays per-link DNS server settings; adding arguments can instead change settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0023",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "A server must resolve internal and public names differently. Which output reveals both per-link DNS servers and search/routing domains?",
+    "answers": [
+      "resolvectl status",
+      "netplan generate",
+      "resolvectl flush-caches",
+      "netplan apply"
+    ],
+    "explain": "status reports current resolver configuration, including per-link domains and servers; it does not reconfigure interfaces.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0024",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "An engineer suspects a resolver cache problem. What should be collected before clearing the cache?",
+    "answers": [
+      "Current query results and resolver state",
+      "A freshly generated host SSH key",
+      "Only the server's default boot target",
+      "A new static address for every link"
+    ],
+    "explain": "Capture the observed failure and active resolver state first so a later change can be evaluated against evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0025",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "A configured address is visible in Netplan YAML but absent from the interface. What distinction should guide diagnosis?",
+    "answers": [
+      "Intended configuration versus live state",
+      "Host identity versus user authentication",
+      "DNS record type versus DNS TTL",
+      "Package name versus package version"
+    ],
+    "explain": "Configured YAML does not prove a backend successfully applied it; compare the merged configuration with runtime link and address state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0026",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "Two DHCP interfaces offer default routes in the same routing table. Which supported Netplan DHCP override influences preference?",
+    "answers": [
+      "route-metric",
+      "use-dns",
+      "send-hostname",
+      "use-ntp"
+    ],
+    "explain": "route-metric sets the metric on automatically added routes; lower metrics are preferred among otherwise comparable routes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/netplan.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0027",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "Resolved has ~example.org on one link and ~dev.example.org on another. For api.dev.example.org, which domain is the better routing match?",
+    "answers": [
+      "~dev.example.org",
+      "~example.org",
+      "Both equally regardless of suffix",
+      "Neither because both begin with ~"
+    ],
+    "explain": "Resolved prefers the longest matching routing domain; the tilde marks route-only domains rather than search suffixes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0028",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "Which Netplan YAML key defines source-based policy routing rules rather than ordinary route entries?",
+    "answers": [
+      "routing-policy",
+      "nameservers",
+      "dhcp4-overrides",
+      "optional-addresses"
+    ],
+    "explain": "routing-policy configures rules that select routing tables based on attributes such as source and destination; routes populate the tables.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/netplan.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0029",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "A systemd-resolved query succeeds but an application still cannot resolve the name. What is justified?",
+    "answers": [
+      "Compare the application's resolver path",
+      "Assume every DNS server is reachable",
+      "Delete all Netplan YAML files",
+      "Disable IPv6 on every interface"
+    ],
+    "explain": "Applications may use different libraries, caches or resolver paths. A successful resolved query proves only that tested path worked.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0030",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "What does setting use-routes: false in supported Netplan DHCP overrides mean?",
+    "answers": [
+      "Ignore routes supplied by DHCP",
+      "Disable DHCP address assignment",
+      "Prevent all static routes from loading",
+      "Force DNS queries through the gateway"
+    ],
+    "explain": "The override suppresses DHCP-provided routes, not address assignment or explicitly configured static routes; verify backend behavior.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/netplan.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

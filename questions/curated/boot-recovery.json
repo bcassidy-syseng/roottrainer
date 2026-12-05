@@ -306,5 +306,209 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0019",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command identifies the filesystem currently containing /var/log?",
+    "answers": [
+      "findmnt --target /var/log",
+      "findmnt --fstab",
+      "systemctl list-timers",
+      "journalctl --list-boots"
+    ],
+    "explain": "The target lookup identifies the actual mounted filesystem for a path, even when the directory is not itself a mountpoint.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0020",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which fstab field specifies the directory where a filesystem is mounted?",
+    "answers": [
+      "The second field",
+      "The first field",
+      "The fifth field",
+      "The sixth field"
+    ],
+    "explain": "The first field identifies the source; the second identifies the mount target. Remaining fields describe type, options and checks.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0021",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which systemctl command reports the active state of a particular mount unit?",
+    "answers": [
+      "systemctl is-active data.mount",
+      "systemctl is-enabled data.mount",
+      "systemctl list-timers",
+      "systemctl get-default"
+    ],
+    "explain": "is-active reports current runtime state; is-enabled concerns activation configuration, not whether the unit is active now.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0022",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command displays the configured default systemd boot target?",
+    "answers": [
+      "systemctl get-default",
+      "systemctl list-jobs",
+      "systemctl is-system-running",
+      "systemctl show-environment"
+    ],
+    "explain": "get-default reports the target selected by default; it does not guarantee that every dependency started successfully.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0023",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "An fstab entry appears malformed. Which command checks its usability without attempting to mount everything?",
+    "answers": [
+      "findmnt --verify",
+      "mount -a",
+      "systemctl reboot",
+      "systemctl daemon-reload"
+    ],
+    "explain": "findmnt --verify checks fstab entries; mount -a can change live mount state and is not merely a syntax check.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0024",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "A service writes to a directory intended for a separate disk. Which evidence tells whether that disk is mounted there now?",
+    "answers": [
+      "findmnt --mountpoint /srv/data",
+      "systemctl get-default",
+      "findmnt --fstab",
+      "journalctl --disk-usage"
+    ],
+    "explain": "Querying the exact mountpoint distinguishes a live mount from an intended entry in fstab or a plain directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0025",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "Which command displays queued systemd jobs during a stalled startup?",
+    "answers": [
+      "systemctl list-jobs",
+      "systemctl list-unit-files",
+      "systemctl list-timers",
+      "systemctl get-default"
+    ],
+    "explain": "list-jobs shows outstanding start and stop operations, helping narrow which dependency is still pending.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0026",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "A service unit references an obsolete dependency. Which command shows its loaded unit text and drop-in files?",
+    "answers": [
+      "systemctl cat demo.service",
+      "systemctl is-enabled demo.service",
+      "systemctl list-timers demo.service",
+      "systemctl reset-failed demo.service"
+    ],
+    "explain": "cat shows the backing unit files and drop-ins on disk. Compare with loaded properties if files changed without daemon-reload.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0027",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "A data mount is declared with noauto in fstab and has no automount. What does that imply for mount -a?",
+    "answers": [
+      "It is skipped by mount -a",
+      "It must mount before root",
+      "It is automatically repaired",
+      "It is remounted read-only"
+    ],
+    "explain": "noauto excludes the entry from ordinary automatic mounting by mount -a; other mechanisms may still mount it explicitly.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0028",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "An administrator edits a systemd unit on disk but its loaded properties still look old. Which operation rereads unit configuration without itself restarting the service?",
+    "answers": [
+      "systemctl daemon-reload",
+      "systemctl restart demo.service",
+      "systemctl reload demo.service",
+      "systemctl reset-failed demo.service"
+    ],
+    "explain": "daemon-reload refreshes manager unit definitions and dependencies. Reloading a service instead asks that service to reload its own configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0029",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "What does the sixth fstab field, fs_passno, control?",
+    "answers": [
+      "Filesystem check ordering",
+      "Maximum mount retry count",
+      "Default disk scheduler priority",
+      "The filesystem's reserved space"
+    ],
+    "explain": "A zero skips the fstab-driven check; positive values express check ordering conventions. Boot implementation and filesystem type also matter.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0030",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "A path intended for a mounted data volume is actually on root. What is the safest initial response before mounting over existing files?",
+    "answers": [
+      "Identify and preserve the existing data",
+      "Mount the volume immediately over it",
+      "Delete the directory contents first",
+      "Reformat the intended data volume"
+    ],
+    "explain": "Mounting over a nonempty directory hides its current contents. Establish data location and recovery requirements before changing mount state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
