@@ -16,6 +16,7 @@ const LOOK = {
   'boot-recovery': ['⏻', '#e1b86d'],
   'network-troubleshooting': ['🔌', '#bca1e8'],
   'itil': ['🔄', '#69c9c7'],
+  'crucial-conversations': ['💬', '#d1a5e3'],
   mixed: ['🎲', '#5fc79a'], daily: ['☀️', '#dcb462'], practice: ['🎯', '#5fc79a'],
   'networking-dns': ['🌐','#75b6ed'], 'incident-response': ['🚨','#e1b86d'], 'spot-the-bug': ['🐛','#bca1e8'],
   'linux-cli': ['⌨️', '#7fb0d8'], 'linux-admin': ['🖥️', '#e0c35a'], 'ansible-core': ['🛰️', '#e08a8a'], 'ansible-playbooks': ['📋', '#8fd46f'],
@@ -175,6 +176,7 @@ const prestigeName = rank => rank > 10 ? 'Hall of Fame' : PRESTIGE_NAMES[rank] |
 // metal climbs in order (bronze, silver, gold, enamelled gold, platinum-gold), so a higher rank never looks cheaper.
 // Ranks above 11 share the Hall of Fame crest and keep their own number on the badge.
 const PRESTIGE_MOTIFS = {
+  "crucial-conversations": {"color":"#d1a5e3","label":"Crucial Conversations","art":"<path d=\"M25 30H61Q67 30 67 36V49Q67 55 61 55H42L29 65V55H25Q19 55 19 49V36Q19 30 25 30Z\"/><path d=\"M73 43H75Q81 43 81 49V63Q81 69 75 69H71V78L58 69H47Q41 69 41 63\"/><path d=\"M30 39H56M30 46H49\"/>"},
   "itil": {"color":"#69c9c7","label":"ITIL","art":"<circle cx=\"50\" cy=\"48\" r=\"10\"/><path d=\"M27 47A23 23 0 0 1 62 28L68 34M68 25V35H58M73 49A23 23 0 0 1 38 68L32 62M32 71V61H42\"/>"},
   "ssh-troubleshooting": {"color":"#75b6ed","label":"SSH Troubleshooting","art":"<circle cx=\"39\" cy=\"39\" r=\"11\"/><path d=\"M47 47 70 70M60 60l8-8M66 66l7-7\"/>"},
   "log-collection": {"color":"#8fd46f","label":"Log Collection & Analysis","art":"<rect x=\"30\" y=\"25\" width=\"40\" height=\"49\" rx=\"4\"/><path d=\"M38 36H62M38 46H62M38 56H62M38 66H55\"/>"},
