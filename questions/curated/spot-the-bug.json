@@ -723,5 +723,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0043",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "You want to read the start of a long file, but run tail notes.txt. Which command reads the start instead?",
+    "answers": [
+      "head notes.txt",
+      "wc notes.txt",
+      "sort notes.txt",
+      "stat notes.txt"
+    ],
+    "explain": "head prints the beginning of a file, whereas tail prints the end.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/head.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0044",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to include hidden entries in a directory listing. The command is ls -l. Which option should be added?",
+    "answers": [
+      "-a",
+      "-h",
+      "-r",
+      "-t"
+    ],
+    "explain": "-a includes names starting with a dot; -l controls the detail level of the listing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0045",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An operator types cd /var/log/app.log, but app.log is a regular file. Which tool could display its contents?",
+    "answers": [
+      "less",
+      "mkdir",
+      "rmdir",
+      "pwd"
+    ],
+    "explain": "cd requires a directory. A pager such as less can display a readable regular text file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/less.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0046",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A user runs apt upgrade expecting only to refresh package indexes. Which command matches that narrower intention?",
+    "answers": [
+      "apt update",
+      "apt install",
+      "apt remove",
+      "apt purge"
+    ],
+    "explain": "apt update refreshes package metadata; apt upgrade requests changes to installed packages.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0047",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to inspect the current user name, but the command is hostname. Which command should be used?",
+    "answers": [
+      "whoami",
+      "uname",
+      "lsblk",
+      "uptime"
+    ],
+    "explain": "whoami reports the effective user name; hostname reports the system's configured name.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/whoami.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0048",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A user types ping https://example.com. What should they use as the destination argument instead?",
+    "answers": [
+      "example.com",
+      "https",
+      "443",
+      "/example.com"
+    ],
+    "explain": "ping expects a host name or IP address, not a complete HTTP URL.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0049",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An inventory defines web1 in [webservers]. A play uses hosts: webserver and no such group or host exists. Which name targets the intended group?",
+    "answers": [
+      "webservers",
+      "inventory",
+      "localhost",
+      "ungrouped"
+    ],
+    "explain": "The hosts pattern must match the actual inventory name; a missing final s can select no hosts.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_patterns.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0050",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A playbook line reads ansible.builtin.apt: followed by a package name. The intention is to manage a running service. Which module better matches that task?",
+    "answers": [
+      "ansible.builtin.service",
+      "ansible.builtin.copy",
+      "ansible.builtin.stat",
+      "ansible.builtin.debug"
+    ],
+    "explain": "apt manages packages; service manages the state of an installed service.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/service_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0051",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A YAML comment starts with // and causes a parse problem. Which character normally starts a YAML comment?",
+    "answers": [
+      "#",
+      ";",
+      "%",
+      "@"
+    ],
+    "explain": "YAML uses # for comments at valid comment positions outside quoted strings, not the // syntax.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0052",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A playbook uses the command module for a command containing a shell pipe. Which module supports ordinary shell pipe interpretation?",
+    "answers": [
+      "ansible.builtin.shell",
+      "ansible.builtin.copy",
+      "ansible.builtin.stat",
+      "ansible.builtin.debug"
+    ],
+    "explain": "The shell module runs through a shell; prefer command when shell features are unnecessary and quote inputs carefully.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/shell_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
