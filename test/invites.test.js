@@ -405,6 +405,7 @@ test('Learning access is team-scoped, developer-only, validated and applied to n
   const friend = cookieOf(joined);
   assert.equal((await req('/api/rounds', friend, { category: 'practice', from: 'linux-cli' })).status, 201);
   assert.equal((await req('/api/rounds', friend, { category: 'linux-cli' })).status, 403);
+  assert.equal((await req('/api/rounds', dev.cookie, { category: ['practice'], from: 'linux-cli' })).status, 400, 'reject mode coercion');
   assert.equal((await req('/lessons.mjs', friend)).status, 200);
   assert.equal((await req('/reference.mjs', friend)).status, 403);
   await req('/api/teams/update', dev.cookie, { team: managed, name: 'Study group' });
