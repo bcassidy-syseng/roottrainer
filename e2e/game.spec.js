@@ -19,21 +19,67 @@ async function organizer(page, slot, info, name = 'Organizer ' + slot) {
 test('join, quiz, resume and rankings', async ({ page }, info) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await organizer(page, 'a', info);
-  // Check real authenticated topic grids without creating another team fixture.
+  // Check the entire screen, not just dimensions within individual rows.
   const originalViewport = page.viewportSize();
-  for (const width of [320, 390, 768]) {
-    await page.setViewportSize({width,height:844});
-    const grids = await page.locator('.topics').evaluateAll(groups => groups.map(g => [...g.querySelectorAll('li:not(.wide) > .topic')].map(b => ({h:b.getBoundingClientRect().height,w:b.getBoundingClientRect().width, overflow:b.scrollWidth>b.clientWidth+1}))));
-    for (const group of grids) {
-      if (!group.length) continue;
-      expect(Math.max(...group.map(x=>x.h))-Math.min(...group.map(x=>x.h))).toBeLessThanOrEqual(1);
-      expect(Math.max(...group.map(x=>x.w))-Math.min(...group.map(x=>x.w))).toBeLessThanOrEqual(1);
-      expect(group.some(x=>x.overflow)).toBe(false);
+  async function assertTopicLayout(label) {
+    for (const width of [320, 360, 390, 412, 768]) {
+      await page.setViewportSize({width,height:844});
+      const layout = await page.locator('.topics').evaluateAll(groups => {
+        const rect = el => el.getBoundingClientRect();
+        const offset = (el, parent) => { const r=rect(el); return {x:r.x-parent.x,y:r.y-parent.y,h:r.height}; };
+        return {
+          groups: groups.map(g => [...g.querySelectorAll('li > .topic')].map(b => {
+            const r=rect(b);
+            return {x:r.x,y:r.y,h:r.height,w:r.width,
+              icon:offset(b.querySelector('.topic-icon'),r),
+              title:offset(b.querySelector('.topic-title'),r),
+              status:offset(b.querySelector('.topic-status'),r),
+              seen:offset(b.querySelector('.seen'),r),
+              overflow:b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1};
+          })),
+          documentOverflow:document.documentElement.scrollWidth>window.innerWidth+1,
+          nav:[...document.querySelectorAll('.bottomnav a')].map(a=>({left:rect(a).left,right:rect(a).right,w:rect(a).width}))
+        };
+      });
+      expect(layout.groups.map(g=>g.length)).toEqual([6,4,2]);
+      const tiles=layout.groups.flat();
+      const near = (values) => expect(Math.max(...values)-Math.min(...values)).toBeLessThanOrEqual(1);
+      near(tiles.map(t=>t.w));
+      near(tiles.map(t=>t.h));
+      for (const slot of ['icon','title','status','seen']) near(tiles.map(t=>t[slot].y));
+      for (const group of layout.groups) for (let i=0;i<group.length;i+=2) {
+        expect(Math.abs(group[i].y-group[i+1].y)).toBeLessThanOrEqual(1);
+        expect(group[i+1].x).toBeGreaterThan(group[i].x);
+      }
+      expect(tiles.some(t=>t.overflow)).toBe(false);
+      expect(layout.documentOverflow).toBe(false);
+      expect(layout.nav.every(a=>a.left>=0&&a.right<=width+1&&a.w>=44)).toBe(true);
+      if (width===390) await info.attach('topic-grid-'+label+'-390', {body:await page.screenshot({fullPage:true}),contentType:'image/png'});
     }
-    await expect(page.locator('[data-topic=boot-recovery] .face svg')).toBeVisible();
-    await expect(page.locator('[data-topic=ssh-troubleshooting] .seen')).toContainText(/^0\/\d+ seen$/);
   }
+  await assertTopicLayout('fresh');
+  await expect(page.locator('[data-topic=boot-recovery] .face svg')).toBeVisible();
+  await expect(page.locator('[data-topic=ssh-troubleshooting] .seen')).toContainText(/^0\/\d+ seen$/);
+  // Exercise a long prestige label and a crest next to ordinary/unplayed tiles.
+  // The response override is test-only; no player progression is written.
+  const mockMe = async route => {
+    const response=await route.fetch();
+    const me=await response.json();
+    const cycle=me.prestige.categories['linux-cli'];
+    Object.assign(cycle,{rank:11,seen:cycle.of,right:cycle.of,ready:true});
+    me.prestige.total=11;
+    me.best['linux-cli']={score:1500,right:10};
+    await route.fulfill({response,json:me});
+  };
+  await page.route('**/api/me',mockMe);
+  await page.reload();
+  await expect(page.locator('[data-topic=linux-cli] .prestige-medal')).toBeVisible();
+  await expect(page.locator('[data-topic=linux-cli] .seen')).toContainText('P11');
+  await assertTopicLayout('prestige');
+  await page.unroute('**/api/me',mockMe);
   if (originalViewport) await page.setViewportSize(originalViewport);
+  await page.reload();
+  await expect(page.locator('[data-topic=linux-cli] .ring')).toBeVisible();
   // The reference is usable without starting rounds and has copyable commands.
   let referenceStarts = 0;
   page.on('request', r => { if (r.url().endsWith('/api/rounds') && r.method() === 'POST') referenceStarts++; });
