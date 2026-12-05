@@ -364,12 +364,17 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .bottomnav a svg{width:22px;height:22px}
 .bottomnav a[aria-current=page]{color:var(--rt-green);background:rgba(96,220,160,.10)}
 @media (prefers-reduced-motion: reduce){.confetti,.burst{display:none!important}*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.qr{display:block;width:min(300px,78vw);height:auto;margin:14px auto;border-radius:12px}.qr.qr-big,.qr:fullscreen{position:fixed;inset:0;width:100vw;height:100vh;margin:0;border-radius:0;z-index:100;background:#fff;object-fit:contain}
+.room-opts{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.room-opts label{display:flex;gap:6px;align-items:center}.room-opts input,.room-opts select{font:inherit;min-height:40px;background:#1c2529;border:1px solid #52705f;color:#e3eee8;border-radius:8px;padding:4px 8px}.room-opts input{width:70px}
+.invite-list{list-style:none;padding:0;margin:8px 0}.invite-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rt-border)}.btn.small{min-height:40px;font-size:14px;padding:0 12px}
+.login details{margin:6px 0}.login details form{margin-top:12px}
 </style>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body>
 <div id="app"></div>
+<script src="qr.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

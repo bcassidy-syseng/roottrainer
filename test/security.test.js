@@ -5,6 +5,15 @@ import assert from 'node:assert/strict';
 import { Accounts, TTL, FAIL_LIMIT } from '../src/accounts.js';
 import { setup, memoryStorage, INVITES, ADMIN } from './helpers/worker-env.js';
 
+// The first join with a team code makes the organizer; everyone after joins with an invite the organizer makes.
+const organizers = new WeakMap();
+async function joinVia(a, name, team = 'alpha', ip = 'i') {
+  const o = organizers.get(a) || {}; organizers.set(a, o);
+  if (!o[team]) { const r = await a.handle('/auth/join', { name, invite: INVITES[team], ip }); if (r.ok) o[team] = r.token; return r; }
+  const inv = await a.handle('/auth/invites/create', { token: o[team] });
+  return a.handle('/auth/join', { name, invite: inv.code || 'no-invite', ip });
+}
+
 const accounts = (env = { ROOTTRAINER_INVITES: JSON.stringify(INVITES) }) => {
   let now = 1_000_000;
   const storage = memoryStorage();
@@ -13,35 +22,35 @@ const accounts = (env = { ROOTTRAINER_INVITES: JSON.stringify(INVITES) }) => {
 
 test('a whole office behind one NAT address can join; only failed guesses lock an address out', async () => {
   const { a } = accounts();
-  for (let i = 0; i < 25; i++) assert.equal((await a.handle('/auth/join', { name: 'P' + i, invite: INVITES.alpha, ip: 'office' })).ok, true, 'join ' + i);
+  for (let i = 0; i < 25; i++) assert.equal((await joinVia(a, 'P' + i, 'alpha', 'office')).ok, true, 'join ' + i);
   for (let i = 0; i < FAIL_LIMIT; i++) assert.equal((await a.handle('/auth/join', { name: 'X', invite: 'wrong-guess-' + i, ip: 'office' })).status, 403);
-  assert.equal((await a.handle('/auth/join', { name: 'X', invite: INVITES.alpha, ip: 'office' })).status, 429, 'locked after the failures');
-  assert.equal((await a.handle('/auth/join', { name: 'Y', invite: INVITES.alpha, ip: 'elsewhere' })).ok, true, 'other addresses unaffected');
+  assert.equal((await joinVia(a, 'X', 'alpha', 'office')).status, 429, 'locked after the failures');
+  assert.equal((await joinVia(a, 'Y', 'alpha', 'elsewhere')).ok, true, 'other addresses unaffected');
   assert.equal((await a.handle('/auth/recover', { recovery: 'f'.repeat(64), ip: 'office' })).status, 429, 'recovery shares the lockout');
 });
 
 test('sign-up creation is capped per address and per team', async () => {
   const { a } = accounts();
   let last;
-  for (let i = 0; i < 31; i++) last = await a.handle('/auth/join', { name: 'P' + i, invite: INVITES.beta, ip: 'bot' });
+  for (let i = 0; i < 31; i++) last = await joinVia(a, 'P' + i, 'beta', 'bot');
   assert.equal(last.status, 429);
 });
 
 test('names: trimmed, 1–32 characters, no control or bidi-override characters', async () => {
   const { a } = accounts();
-  for (const name of ['', '   ', 'x'.repeat(33), 'a\u0000b', 'evil‮gnp', 'a​b']) assert.equal((await a.handle('/auth/join', { name, invite: INVITES.alpha, ip: 'n' })).status, 400, JSON.stringify(name));
-  assert.equal((await a.handle('/auth/join', { name: '  Ada   Lovelace ', invite: INVITES.alpha, ip: 'n' })).name, 'Ada Lovelace');
+  for (const name of ['', '   ', 'x'.repeat(33), 'a\u0000b', 'evil‮gnp', 'a​b']) assert.equal((await joinVia(a, name, 'alpha', 'n')).status, 400, JSON.stringify(name));
+  assert.equal((await joinVia(a, '  Ada   Lovelace ', 'alpha', 'n')).name, 'Ada Lovelace');
 });
 
 test('fails closed: missing or malformed invite secret refuses sign-up and every existing session', async () => {
   const env = { ROOTTRAINER_INVITES: JSON.stringify(INVITES) };
   const { a } = accounts(env);
-  const p = await a.handle('/auth/join', { name: 'A', invite: INVITES.alpha, ip: 'i' });
+  const p = await joinVia(a, 'A', 'alpha', 'i');
   assert.equal((await a.session(p.token)).ok, true);
   for (const broken of [undefined, '', 'not json', '[]', 'null']) {
     env.ROOTTRAINER_INVITES = broken;
     assert.equal((await a.session(p.token)).ok, false, String(broken));
-    assert.equal((await a.handle('/auth/join', { name: 'B', invite: INVITES.alpha, ip: 'j' + broken })).ok, false);
+    assert.equal((await joinVia(a, 'B', 'alpha', 'j' + broken)).ok, false);
   }
   env.ROOTTRAINER_INVITES = JSON.stringify({ beta: INVITES.beta });   // alpha retired: its sessions stop, its data stays
   assert.equal((await a.session(p.token)).ok, false);
@@ -52,7 +61,7 @@ test('fails closed: missing or malformed invite secret refuses sign-up and every
 
 test('sessions slide forward when used, and still expire when abandoned', async () => {
   const { a, advance } = accounts();
-  const p = await a.handle('/auth/join', { name: 'A', invite: INVITES.alpha, ip: 'i' });
+  const p = await joinVia(a, 'A', 'alpha', 'i');
   advance(10 * 86400000);
   assert.equal((await a.session(p.token)).renewed, undefined, 'no write before half-life');
   advance(10 * 86400000);
@@ -65,7 +74,7 @@ test('sessions slide forward when used, and still expire when abandoned', async 
 
 test('recovery: codes are hashed at rest, tolerate copy formatting, rotate, and rotation signs out other devices', async () => {
   const { a, storage } = accounts();
-  const p = await a.handle('/auth/join', { name: 'A', invite: INVITES.alpha, ip: 'i' });
+  const p = await joinVia(a, 'A', 'alpha', 'i');
   assert.ok(![...storage.m.keys(), ...[...storage.m.values()].map(v => JSON.stringify(v))].some(s => s.includes(p.recovery) || s.includes(p.token)));
   const grouped = p.recovery.toUpperCase().match(/.{1,8}/g).join('-');
   const phone = await a.handle('/auth/recover', { recovery: grouped, ip: 'i' });
@@ -81,7 +90,7 @@ test('recovery: codes are hashed at rest, tolerate copy formatting, rotate, and 
 
 test('sign out everywhere revokes every session; device sessions are capped', async () => {
   const { a } = accounts();
-  const p = await a.handle('/auth/join', { name: 'A', invite: INVITES.alpha, ip: 'i' });
+  const p = await joinVia(a, 'A', 'alpha', 'i');
   const tokens = [p.token];
   for (let i = 0; i < 12; i++) tokens.push((await a.handle('/auth/recover', { recovery: p.recovery, ip: 'i' })).token);
   assert.equal((await a.session(tokens[0])).ok, false, 'oldest device dropped past the cap');
@@ -93,9 +102,9 @@ test('sign out everywhere revokes every session; device sessions are capped', as
 test('expired rate-limit windows and sessions are swept', async () => {
   const { a, storage, advance } = accounts();
   await a.handle('/auth/join', { name: 'A', invite: 'nope-nope-nope-nope', ip: 'gone' });
-  const p = await a.handle('/auth/join', { name: 'B', invite: INVITES.alpha, ip: 'x' });
+  const p = await joinVia(a, 'B', 'alpha', 'x');
   advance(TTL + 2 * 86400000);
-  await a.handle('/auth/join', { name: 'C', invite: INVITES.alpha, ip: 'y' });
+  await a.handle('/auth/recover', { recovery: p.recovery, ip: 'y' });   // any sign-in sweeps; this one also makes a fresh session
   const keys = [...storage.m.keys()];
   assert.ok(!keys.some(k => k.startsWith('fail:') && storage.m.get(k).until <= 1_000_000 + TTL), 'old failure window swept');
   assert.equal((await a.session(p.token)).ok, false);

@@ -30,9 +30,14 @@ export function setup(envOverrides = {}) {
       headers: { Origin: origin, Cookie: cookie, 'CF-Connecting-IP': ip, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined }), env);
   const cookieOf = res => (res.headers.get('Set-Cookie') || '').split(';')[0];
+  // The first player in a team uses the team code (and becomes its organizer); the rest join with the organizer's invites.
+  const organizer = {};
   const join = async (name, team = 'alpha', ip) => {
-    const res = await call('/api/auth/join', { body: { name, invite: INVITES[team] }, ip });
+    let invite = INVITES[team];
+    if (organizer[team]) invite = (await (await call('/api/invites', { body: { kind: 'personal' }, cookie: organizer[team] })).json()).code;
+    const res = await call('/api/auth/join', { body: { name, invite }, ip });
     const out = await res.json();
+    if (!organizer[team] && out.owner) organizer[team] = cookieOf(res);
     return { res, out, cookie: cookieOf(res), recovery: out.recovery };
   };
   /** Plays one full 10-question round (always picks the first shown answer). */
