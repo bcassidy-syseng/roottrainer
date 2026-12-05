@@ -1319,5 +1319,355 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0081",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which host belongs to the database group in this inventory?",
+    "code": "[web]\nweb1\nweb2\n[database]\ndb1",
+    "answers": [
+      "db1",
+      "web1",
+      "web2",
+      "database"
+    ],
+    "explain": "INI group headers identify the following member hosts until the next group section.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0082",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "How many hosts are explicitly listed in the web group?",
+    "code": "[web]\nweb1\nweb2\nweb3",
+    "answers": [
+      "3",
+      "1",
+      "2",
+      "4"
+    ],
+    "explain": "Three separate host entries appear under web. The group header itself is not a host.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0083",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which address will Ansible use to reach the inventory alias web1 with the normal SSH connection?",
+    "code": "web1 ansible_host=192.0.2.10",
+    "answers": [
+      "192.0.2.10",
+      "web1 as a literal DNS name only",
+      "127.0.0.1",
+      "192.0.2.1"
+    ],
+    "explain": "ansible_host supplies the connection address while web1 remains the inventory identifier.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0084",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which user is selected for the SSH connection by this host variable?",
+    "code": "lab1 ansible_user=deploy",
+    "answers": [
+      "deploy",
+      "lab1",
+      "root",
+      "ansible"
+    ],
+    "explain": "ansible_user controls the connection login identity, not whether tasks later escalate privileges.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0085",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does the successful module output indicate?",
+    "code": "lab1 | SUCCESS => {\n    \"changed\": false,\n    \"ping\": \"pong\"\n}",
+    "answers": [
+      "The Ansible connectivity/module test succeeded",
+      "An ICMP echo request succeeded",
+      "A package was installed",
+      "A service was restarted"
+    ],
+    "explain": "Ansible ping tests its connection and module execution, not the ICMP protocol.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/ping_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0086",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is this command asking Ansible to display?",
+    "code": "ansible-inventory -i inventory.ini --graph",
+    "answers": [
+      "The inventory group and host tree",
+      "The tasks in a playbook",
+      "The content of all remote files",
+      "The installed Linux kernel versions"
+    ],
+    "explain": "The inventory graph displays group structure from the selected inventory source.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0087",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module does this ad hoc command select?",
+    "code": "ansible lab -m ansible.builtin.debug -a 'msg=hello'",
+    "answers": [
+      "ansible.builtin.debug",
+      "ansible.builtin.copy",
+      "ansible.builtin.ping",
+      "ansible.builtin.setup"
+    ],
+    "explain": "The argument following -m names the module. The -a option supplies its arguments.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0088",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does this module argument request?",
+    "code": "ansible.builtin.file:\n  path: /tmp/demo\n  state: directory",
+    "answers": [
+      "Ensure /tmp/demo is a directory",
+      "Remove /tmp/demo",
+      "Read the contents of /tmp/demo",
+      "Install a package called demo"
+    ],
+    "explain": "The file module's directory state ensures the specified directory exists.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0089",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which account name is requested by this user task?",
+    "code": "ansible.builtin.user:\n  name: trainee\n  state: present",
+    "answers": [
+      "trainee",
+      "present",
+      "root",
+      "user"
+    ],
+    "explain": "The name argument specifies the account; present requests that it exist.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/user_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0090",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is the destination in this ordinary copy task?",
+    "code": "ansible.builtin.copy:\n  src: local.conf\n  dest: /tmp/demo.conf",
+    "answers": [
+      "/tmp/demo.conf",
+      "local.conf",
+      "/tmp",
+      "ansible.builtin.copy"
+    ],
+    "explain": "dest is the managed-host destination; src identifies the controller-side source by default.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0091",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does agentless usually mean for ordinary Ansible SSH automation?",
+    "answers": [
+      "No dedicated Ansible agent must run on the target",
+      "The target never needs any software",
+      "The controller never uses network connections",
+      "Every task runs only on the controller"
+    ],
+    "explain": "Ansible typically connects using existing transport such as SSH and executes modules. Managed hosts may still require Python and other prerequisites.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/getting_started/basic_concepts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0092",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is a connection plugin in Ansible?",
+    "answers": [
+      "A component that defines how Ansible connects",
+      "A package manager on the managed host",
+      "A variable listing every available role",
+      "A replacement for an inventory group"
+    ],
+    "explain": "Connection plugins establish the connection used to execute tasks on targets; SSH and local are common examples.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/plugins/connection.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0093",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is a static inventory?",
+    "answers": [
+      "A maintained inventory with explicitly defined hosts",
+      "A report of previous failed task results",
+      "A list of all modules in a collection",
+      "A network scan that runs before every task"
+    ],
+    "explain": "A static inventory is supplied as maintained data, such as an INI or YAML file, rather than generated from an external inventory source.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0094",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is dynamic inventory intended to do?",
+    "answers": [
+      "Obtain inventory from a changing external source",
+      "Change every managed host's IP address",
+      "Automatically install modules on the controller",
+      "Replace all playbook variables with defaults"
+    ],
+    "explain": "Dynamic inventory can obtain hosts and groups from sources such as cloud platforms through inventory plugins or scripts.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_dynamic_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0095",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is a host variable?",
+    "answers": [
+      "A variable associated with an inventory host",
+      "An operating system process owned by root",
+      "A task that must run on every host",
+      "A role installed in the controller's home"
+    ],
+    "explain": "Host variables describe settings associated with an individual inventory host, while group variables apply to groups.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0096",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is a module parameter?",
+    "answers": [
+      "An input setting accepted by a module",
+      "A remote host's current process ID",
+      "A task's returned error message",
+      "A collection's installed version number"
+    ],
+    "explain": "Module parameters specify the requested action and its inputs, such as the name and state of a package.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0097",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is desired state in configuration automation?",
+    "answers": [
+      "The condition you want the system to reach",
+      "The state of the controller's last login",
+      "The output of every previous shell command",
+      "The list of hosts that failed authentication"
+    ],
+    "explain": "State-oriented modules express the intended outcome, such as ensuring a package is present or a directory exists.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0098",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Why use a package-management module instead of an unconditional shell install command?",
+    "answers": [
+      "It can reason about the requested package state",
+      "It eliminates all package dependencies",
+      "It guarantees the host is always reachable",
+      "It requires no privileges on any Linux host"
+    ],
+    "explain": "Purpose-built modules can inspect current state and apply changes when necessary. Required permissions and package availability still matter.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0099",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does a fully qualified collection name such as ansible.builtin.copy identify?",
+    "answers": [
+      "The namespace, collection and module",
+      "The inventory, group and remote host",
+      "The username, address and TCP port",
+      "The playbook, task and handler name"
+    ],
+    "explain": "The fully qualified name identifies content within a collection, reducing ambiguity between similarly named modules.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections_guide/index.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0100",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is the role of ansible.cfg?",
+    "answers": [
+      "Configure Ansible's operating defaults",
+      "Store the target system's user passwords",
+      "Describe the Linux kernel boot sequence",
+      "Hold every managed host's filesystem"
+    ],
+    "explain": "Ansible configuration can set defaults such as inventory and connection behavior. Other setting sources can override these defaults.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/config.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

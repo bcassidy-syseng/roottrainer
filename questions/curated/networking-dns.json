@@ -864,5 +864,355 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0053",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which IP version does this address use?",
+    "code": "2001:db8::12",
+    "answers": [
+      "IPv6",
+      "IPv4",
+      "Neither; it is a MAC address",
+      "Neither; it is a DNS name"
+    ],
+    "explain": "IPv6 uses hexadecimal groups separated by colons; :: compresses consecutive zero groups.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4291.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0054",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which portion is the hostname in this URL?",
+    "code": "https://app.example.org:8443/status",
+    "answers": [
+      "app.example.org",
+      "https",
+      "8443",
+      "/status"
+    ],
+    "explain": "A URL separates the scheme, host, optional port and path.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3986.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0055",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which port is explicitly requested in this URL?",
+    "code": "https://example.org:8443/",
+    "answers": [
+      "8443",
+      "443",
+      "80",
+      "53"
+    ],
+    "explain": "An explicit port after the host overrides the scheme's usual default port.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3986.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0056",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What IPv4 address does this synthetic DNS answer associate with the name?",
+    "code": "app.example.org.  300  IN  A  192.0.2.25",
+    "answers": [
+      "192.0.2.25",
+      "300",
+      "app.example.org",
+      "0.0.0.0"
+    ],
+    "explain": "An A record contains an IPv4 address; the preceding number is the TTL in seconds.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0057",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does the number 600 represent in this DNS record?",
+    "code": "example.org. 600 IN AAAA 2001:db8::1",
+    "answers": [
+      "TTL in seconds",
+      "TCP destination port",
+      "IPv6 address length",
+      "DNS response size"
+    ],
+    "explain": "The TTL describes how long the resource record may be cached.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0058",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What type of DNS record is shown here?",
+    "code": "www.example.org. 300 IN CNAME app.example.org.",
+    "answers": [
+      "An alias record",
+      "An IPv4 address record",
+      "A mail exchange record",
+      "A text record"
+    ],
+    "explain": "CNAME associates an alias with its canonical name.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0059",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which hostname is listed as the mail exchanger?",
+    "code": "example.org. 300 IN MX 10 mail.example.org.",
+    "answers": [
+      "mail.example.org",
+      "example.org",
+      "IN",
+      "MX"
+    ],
+    "explain": "The MX record gives a preference value followed by the mail exchanger's hostname.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0060",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does this DNS response status indicate?",
+    "code": ";; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN",
+    "answers": [
+      "The queried name does not exist according to the response",
+      "The server returned a valid IPv4 address",
+      "The web application returned HTTP 404",
+      "The client established a TCP session"
+    ],
+    "explain": "NXDOMAIN is a DNS name error; it is distinct from an existing name lacking the requested record type.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0061",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which address is the default gateway in this route listing?",
+    "code": "default via 192.0.2.1 dev eth0\n192.0.2.0/24 dev eth0 scope link",
+    "answers": [
+      "192.0.2.1",
+      "192.0.2.0",
+      "255.255.255.0",
+      "127.0.0.1"
+    ],
+    "explain": "The address after via in the default route identifies the next-hop gateway.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0062",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What kind of protocol is shown in this socket listing?",
+    "code": "Netid  State   Local Address:Port\ntcp    LISTEN  0.0.0.0:443",
+    "answers": [
+      "TCP",
+      "UDP",
+      "ICMP",
+      "ARP"
+    ],
+    "explain": "The Netid column identifies the transport; TCP and UDP sockets are distinct.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0063",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a network protocol?",
+    "answers": [
+      "A set of rules for communication",
+      "A physical cable between two machines",
+      "A list of installed system packages",
+      "A user account on a network server"
+    ],
+    "explain": "Protocols define how communicating systems format, exchange and interpret information. IP, TCP and HTTP are examples.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1122.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0064",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is an IP packet?",
+    "answers": [
+      "A unit of data carried by IP",
+      "A software package installed by APT",
+      "A saved list of DNS names",
+      "A physical network adapter"
+    ],
+    "explain": "IP carries data in packets containing a header and payload. Routers use addressing information to forward packets.",
+    "source": "https://www.rfc-editor.org/rfc/rfc791.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0065",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a subnet?",
+    "answers": [
+      "A network identified by an address prefix",
+      "A single running network application",
+      "A list of public DNS record types",
+      "A physical disk shared across hosts"
+    ],
+    "explain": "An IP subnet groups addresses according to a shared network prefix, such as 192.0.2.0/24.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4632.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0066",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a socket in network programming?",
+    "answers": [
+      "An endpoint used for communication",
+      "A physical Ethernet cable connector",
+      "A DNS record containing a password",
+      "A dedicated file storing IP routes"
+    ],
+    "explain": "A socket is an operating system communication endpoint. Network sockets can be associated with addresses and ports.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/socket.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0067",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a network client?",
+    "answers": [
+      "A program that requests a service",
+      "A router that always forwards packets",
+      "A filesystem mounted on a server",
+      "A database of every network address"
+    ],
+    "explain": "Clients initiate requests to services. A web browser is an HTTP client; the same computer can run both clients and servers.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0068",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is an HTTP server responsible for?",
+    "answers": [
+      "Responding to HTTP requests",
+      "Assigning every client's IP address",
+      "Resolving every public domain name",
+      "Creating every client's operating system account"
+    ],
+    "explain": "An HTTP server processes requests and produces HTTP responses. It can serve resources or application-generated results.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0069",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a fully qualified domain name?",
+    "answers": [
+      "A complete DNS name within the DNS hierarchy",
+      "Any nickname stored in a shell alias",
+      "A username followed by an SSH port",
+      "A numeric address without a prefix"
+    ],
+    "explain": "A fully qualified domain name specifies its place in the DNS hierarchy; a trailing dot explicitly denotes the DNS root.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9499.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0070",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does a DNS cache store?",
+    "answers": [
+      "Previously obtained DNS information",
+      "Every file downloaded over HTTPS",
+      "The passwords used for SSH access",
+      "All packets sent through a router"
+    ],
+    "explain": "DNS caching reuses previously obtained information according to applicable TTL and cache rules, reducing repeated queries.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0071",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is an IP address lease in DHCP?",
+    "answers": [
+      "An address assignment with a limited lifetime",
+      "A permanent reservation of a TCP port",
+      "A certificate for a website's hostname",
+      "A password for a network administrator"
+    ],
+    "explain": "DHCP leases permit use of an assigned address for a negotiated period and can typically be renewed.",
+    "source": "https://www.rfc-editor.org/rfc/rfc2131.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0072",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is network latency?",
+    "answers": [
+      "The time taken for data to travel",
+      "The maximum amount of disk storage",
+      "The number of installed network adapters",
+      "The maximum number of DNS names"
+    ],
+    "explain": "Latency concerns delay. Ping commonly reports round-trip time, while bandwidth describes a transfer rate rather than delay.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

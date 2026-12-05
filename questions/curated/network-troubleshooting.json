@@ -849,5 +849,355 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0051",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which IPv4 address is shown on eth0?",
+    "code": "eth0 UP 192.0.2.20/24",
+    "answers": [
+      "192.0.2.20",
+      "192.0.2.1",
+      "127.0.0.1",
+      "255.255.255.0"
+    ],
+    "explain": "The address follows the interface name and state; /24 is its prefix length.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0052",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which interface is shown as down?",
+    "code": "lo    UNKNOWN\neth0  UP\neth1  DOWN",
+    "answers": [
+      "eth1",
+      "eth0",
+      "lo",
+      "All interfaces"
+    ],
+    "explain": "The displayed DOWN state belongs to eth1. Check link details before determining why.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0053",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "How many echo replies were received during this test?",
+    "code": "4 packets transmitted, 3 received, 25% packet loss",
+    "answers": [
+      "3",
+      "4",
+      "1",
+      "0"
+    ],
+    "explain": "The received field counts echo replies; one of the four requests did not produce a counted reply.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0054",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What packet loss is reported by this test?",
+    "code": "5 packets transmitted, 5 received, 0% packet loss",
+    "answers": [
+      "0%",
+      "5%",
+      "20%",
+      "100%"
+    ],
+    "explain": "The summary explicitly reports zero packet loss for this particular test, not a guarantee of future connectivity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0055",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which interface does this route use?",
+    "code": "default via 192.0.2.1 dev ens3",
+    "answers": [
+      "ens3",
+      "lo",
+      "eth0",
+      "192.0.2.1"
+    ],
+    "explain": "The dev field specifies the interface associated with the route.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0056",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which TCP port is listening in this synthetic output?",
+    "code": "State  Local Address:Port\nLISTEN 127.0.0.1:8080",
+    "answers": [
+      "8080",
+      "80",
+      "443",
+      "127"
+    ],
+    "explain": "The port follows the final colon in this IPv4 endpoint. The address is loopback.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0057",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is the address binding of this listener?",
+    "code": "LISTEN 0 128 127.0.0.1:9000 0.0.0.0:*",
+    "answers": [
+      "IPv4 loopback only",
+      "Every IPv4 interface address",
+      "Every IPv6 interface address",
+      "A remote DNS server"
+    ],
+    "explain": "127.0.0.1 is loopback. A listener bound there is not directly bound to other interface addresses.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0058",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which address is configured as the DNS server for this link in the example?",
+    "code": "Link 2 (eth0)\n    DNS Servers: 192.0.2.53",
+    "answers": [
+      "192.0.2.53",
+      "192.0.2.2",
+      "127.0.0.1",
+      "eth0"
+    ],
+    "explain": "The DNS Servers field lists the resolver server address for that link.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0059",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which name is associated with the address in this hosts-file line?",
+    "code": "192.0.2.30 lab.example.org",
+    "answers": [
+      "lab.example.org",
+      "localhost",
+      "192.0.2.30 as a hostname",
+      "No hostname is present"
+    ],
+    "explain": "A hosts-file entry pairs an address with a canonical hostname and optional aliases.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/hosts.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0060",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What HTTP status was returned by this synthetic request?",
+    "code": "HTTP/1.1 404 Not Found",
+    "answers": [
+      "404",
+      "200",
+      "403",
+      "500"
+    ],
+    "explain": "The status line includes the HTTP version, numeric code and reason phrase. 404 indicates the requested resource was not found or its existence was not disclosed.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0061",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is link carrier on a typical Ethernet interface?",
+    "answers": [
+      "An indication of underlying link connectivity",
+      "Proof that every website responds successfully",
+      "The name of a configured DNS search domain",
+      "The IP address of the default gateway"
+    ],
+    "explain": "Carrier indicates lower-layer connectivity. An active link does not by itself establish correct IP addressing, routing or application reachability.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0062",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an interface's administrative state?",
+    "answers": [
+      "Whether it has been configured up or down",
+      "Whether all remote websites can be accessed",
+      "Whether its DNS records have expired",
+      "Whether a remote account accepts a password"
+    ],
+    "explain": "Administrative state reflects whether the interface is enabled by configuration. Operational link state is a separate observation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0063",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a routing table?",
+    "answers": [
+      "A set of routes used for forwarding decisions",
+      "A list of every user's shell history",
+      "A filesystem's table of inode permissions",
+      "A DNS zone's authoritative record database"
+    ],
+    "explain": "A routing table contains destinations and next-hop or interface information used when selecting paths for IP packets.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0064",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a next hop in IP routing?",
+    "answers": [
+      "The next gateway or neighbor along a route",
+      "The final application listening on a TCP port",
+      "The next package in an installation queue",
+      "The next command in a shell script"
+    ],
+    "explain": "A next hop identifies where a packet is sent next toward its destination. Directly connected routes may not require a separate gateway.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0065",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a DNS resolver?",
+    "answers": [
+      "Software that obtains answers to DNS queries",
+      "A device that exclusively forwards Ethernet frames",
+      "A file containing every network user's password",
+      "An application that installs Linux kernel modules"
+    ],
+    "explain": "A resolver obtains DNS information, often using caching and other DNS servers. A local resolver and an authoritative server have different roles.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0066",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a static IP configuration mean?",
+    "answers": [
+      "Address settings are explicitly configured",
+      "A new address must be assigned on every packet",
+      "The host can communicate only through loopback",
+      "A firewall automatically permits every connection"
+    ],
+    "explain": "A static address is configured rather than dynamically leased. Prefix, routes and DNS settings may also require configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0067",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is packet loss?",
+    "answers": [
+      "Packets failing to arrive as expected",
+      "The time required to render a web page",
+      "The number of DNS records held in a cache",
+      "The amount of RAM used by network services"
+    ],
+    "explain": "Packet loss describes missing packets during a measurement. It can have many causes, and ICMP test loss need not match application traffic loss.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0068",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an interface MTU?",
+    "answers": [
+      "The maximum transmission unit size for a link",
+      "The number of TCP listeners on the host",
+      "The time limit for DHCP address renewal",
+      "The total amount of memory used by a driver"
+    ],
+    "explain": "MTU limits the size of packets transmitted over an interface at the relevant layer. A path can contain links with different MTUs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0069",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a service bind address?",
+    "answers": [
+      "The local address associated with its socket",
+      "The password a remote user must provide",
+      "The domain name of the DNS root server",
+      "The maximum number of packets a router stores"
+    ],
+    "explain": "A service binds a socket to a local address and often a port. Binding to loopback differs from binding to an external interface or a wildcard.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/bind.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0070",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a firewall rule?",
+    "answers": [
+      "A policy condition controlling selected traffic",
+      "A guarantee that a service process is running",
+      "A setting that assigns a hostname to a disk",
+      "A list of all successful SSH authentication keys"
+    ],
+    "explain": "Firewall rules match traffic and apply actions such as accepting or dropping it. Their effect depends on the active ruleset and traffic path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

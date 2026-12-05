@@ -891,5 +891,355 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0053",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should you investigate based on this observed message?",
+    "code": "app: write failed: No space left on device",
+    "answers": [
+      "Available blocks and inodes on the affected filesystem",
+      "The remote DNS server's hostname",
+      "The syntax of an unrelated Ansible inventory",
+      "The age of the user's SSH host key"
+    ],
+    "explain": "The message suggests a storage allocation failure. Check the actual filesystem and both block and inode capacity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0054",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which service reports a failure in this synthetic status listing?",
+    "code": "UNIT           LOAD   ACTIVE SUB\ndemo.service   loaded failed failed\nother.service  loaded active running",
+    "answers": [
+      "demo.service",
+      "other.service",
+      "Both services",
+      "Neither service"
+    ],
+    "explain": "The ACTIVE and SUB columns identify demo.service as failed; the other row reports an active service.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0055",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a useful first check after observing this error?",
+    "code": "bash: reports-tool: command not found",
+    "answers": [
+      "Check shell command resolution and installation",
+      "Reset the system's default route",
+      "Restart the SSH server immediately",
+      "Delete the current working directory"
+    ],
+    "explain": "A shell cannot resolve the named command. Inspect PATH and whether the intended executable is installed.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0056",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which resource deserves investigation in this example?",
+    "code": "Filesystem    Inodes IUsed IFree IUse%\n/dev/vda1      10000 10000     0  100%",
+    "answers": [
+      "Filesystem inodes",
+      "Available physical RAM",
+      "TCP source ports",
+      "CPU scheduling priority"
+    ],
+    "explain": "No free inodes remain in this example. New file creation can fail even if data blocks remain.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0057",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should you check first after this synthetic copy failure?",
+    "code": "cp: cannot stat 'report.txt': No such file or directory",
+    "answers": [
+      "Whether the source path exists from the current directory",
+      "Whether the destination has a valid DNS record",
+      "Whether the SSH service is enabled",
+      "Whether the system uses IPv6"
+    ],
+    "explain": "The message concerns the source pathname. Confirm its spelling and working directory before changing anything.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0058",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which host needs further connection investigation?",
+    "code": "web1 : ok=3 changed=0 unreachable=0 failed=0\nweb2 : ok=0 changed=0 unreachable=1 failed=0",
+    "answers": [
+      "web2",
+      "web1",
+      "Both hosts are unreachable",
+      "Neither host is unreachable"
+    ],
+    "explain": "The recap identifies web2 as unreachable. Investigate connectivity and authentication rather than assuming a task failure.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0059",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which configuration item should you inspect first given this application error?",
+    "code": "demo: cannot read /etc/demo/settings.conf: Permission denied",
+    "answers": [
+      "The service identity and permissions along that path",
+      "The machine's network subnet prefix",
+      "The package candidate version of an unrelated tool",
+      "The hostname of a different server"
+    ],
+    "explain": "The message identifies an access failure on a specific path. Check the identity and access policy before changing permissions.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0060",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is established by this service status alone?",
+    "code": "Active: active (running)\nMain PID: 842 (demo)",
+    "answers": [
+      "Systemd considers the service running",
+      "Every client request is successful",
+      "All service dependencies are correctly configured",
+      "No incident can be occurring"
+    ],
+    "explain": "Runtime state is only one signal. Verify application behavior separately with an authorized health check.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0061",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Which time should be recorded as the observed event time in this example?",
+    "code": "2026-12-04T14:03:12Z demo: request failed",
+    "answers": [
+      "14:03:12 UTC",
+      "14:03:12 in every local timezone",
+      "The time the log was copied",
+      "Midnight UTC"
+    ],
+    "explain": "The Z suffix indicates UTC. Preserve the timestamp and relevant clock context for incident correlation.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3339.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0062",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What should be removed or redacted before sharing this synthetic incident excerpt?",
+    "code": "demo: login failed\napi_token=EXAMPLE_SECRET_VALUE",
+    "answers": [
+      "The token value",
+      "The fact that a login failed",
+      "Every timestamp regardless of relevance",
+      "The application name in every case"
+    ],
+    "explain": "Sensitive tokens should not be shared in raw incident evidence. Follow the approved response process if a real secret was exposed.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0063",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is an incident symptom?",
+    "answers": [
+      "An observable sign that something is wrong",
+      "A proven explanation of every failure",
+      "A permanent correction to a configuration",
+      "A backup of the affected operating system"
+    ],
+    "explain": "A symptom describes what is observed. It is evidence for investigation, not necessarily proof of the underlying cause.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0064",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is the root cause of a technical problem?",
+    "answers": [
+      "An underlying reason for the failure",
+      "The first error message in every log",
+      "The root user's current login session",
+      "The last command an operator entered"
+    ],
+    "explain": "A root cause explains why the failure occurred. An error message or a successful restart may provide clues without establishing it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0065",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a diagnostic hypothesis?",
+    "answers": [
+      "A possible explanation that can be tested",
+      "A confirmed finding that needs no evidence",
+      "A command that must always be executed",
+      "A permanent change to a production service"
+    ],
+    "explain": "A hypothesis guides evidence gathering. Treat it as provisional until relevant observations support or contradict it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0066",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is the purpose of a service health check?",
+    "answers": [
+      "Test whether expected service behavior works",
+      "Prove every future request will succeed",
+      "Erase old failure messages from logs",
+      "Ensure all packages have the newest version"
+    ],
+    "explain": "A health check tests a defined aspect of service behavior at a particular time. It cannot guarantee that all possible functions work.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0067",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a rollback?",
+    "answers": [
+      "A controlled return to a previous state",
+      "A routine search through application logs",
+      "A process of upgrading every dependency",
+      "A method for bypassing user permissions"
+    ],
+    "explain": "Rollback means restoring an earlier known state when appropriate. A safe rollback plan accounts for data and dependencies.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0068",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a workaround during an incident?",
+    "answers": [
+      "A temporary way to reduce or avoid impact",
+      "A proven permanent repair of the cause",
+      "A complete deletion of relevant evidence",
+      "A replacement for every monitoring alert"
+    ],
+    "explain": "A workaround can restore some functionality without fixing the cause. Record its limitations and investigate the underlying issue.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0069",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What does a read-only diagnostic action aim to do?",
+    "answers": [
+      "Gather evidence without intentionally changing state",
+      "Restart a service after reading its status",
+      "Rewrite configuration files to valid defaults",
+      "Remove packages that might be involved"
+    ],
+    "explain": "Read-only checks prioritize observation before intervention. Some observations still consume resources or expose sensitive information.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0070",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Why establish a baseline before diagnosing abnormal resource usage?",
+    "answers": [
+      "To compare current behavior with normal behavior",
+      "To make all hosts use identical configurations",
+      "To avoid collecting any current observations",
+      "To guarantee that no future failures occur"
+    ],
+    "explain": "A baseline provides context for interpreting measurements such as memory, CPU or disk usage. Normal values depend on workload.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/top.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0071",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is meant by reproducing a problem?",
+    "answers": [
+      "Observing the same failure under defined conditions",
+      "Repeating every production change without approval",
+      "Deleting logs and waiting for a new error",
+      "Treating a single report as proof of the cause"
+    ],
+    "explain": "Reproduction helps identify the conditions associated with a failure. Prefer safe, authorized tests that avoid worsening impact.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0072",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a single point of failure?",
+    "answers": [
+      "A dependency whose failure can disable a larger system",
+      "A log entry containing exactly one error message",
+      "A user account with one group membership",
+      "A package containing only one executable"
+    ],
+    "explain": "A single point of failure can make a service unavailable if that dependency fails and no suitable alternative is available. Understand dependencies during diagnosis.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
