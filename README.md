@@ -33,6 +33,12 @@ The existing admin bearer key can explicitly authorize one existing RootTrainer 
 4. Open **Account → Manage teams**, enter a team name and select **Create team**. The new team is selected in **Invite people** automatically. Generate a personal or room invitation. No new GitHub secret or deployment is needed for each team. An invite into an empty team creates an ordinary member, not an organizer.
 5. Before sharing invitations, verify production with two independent browser profiles. Confirm the invite lands in the selected team and the recipient cannot discover other teams.
 
+### Learning access by team
+
+In **Account → Manage teams → Learning access**, the developer can select scored quizzes, practice (including missed questions), lessons, Quick Reference, daily challenges and duels independently for each team, including existing secret-backed teams. Save the selection. All current features are enabled for teams without a saved policy. A saved policy is an explicit allowlist; new feature IDs added by future releases must be explicitly enabled for customized teams.
+
+The Worker rejects new disabled round starts and duel invitations, and authorizes requests for the lesson and reference modules. The UI hides disabled activities and checks deep links against current permissions. Changes apply to subsequent server requests and on navigation/refresh; previously delivered public learning material cannot be recalled. Current rounds may finish and historical results, rankings, awards, account settings and team progress remain available. Policies are activity-level, not individual question/topic filters: daily, practice and duels can still use questions from the shared bank when enabled. No extra hosting or redeployment is needed to edit team access.
+
 ### Managing teams
 
 - Developer-only: create up to 50 managed teams, view team members, rename teams, disable and reactivate them. Names are 1–40 characters and unique case-insensitively. Internal IDs are random and immutable, so renaming preserves accounts, rankings and progress. New teams are invite-only; there is no setup code to distribute.
