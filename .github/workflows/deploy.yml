@@ -29,6 +29,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ROOTTRAINER_INVITES: ${{ secrets.ROOTTRAINER_INVITES }}
+          ROOTTRAINER_INVITES_EXTRA: ${{ secrets.ROOTTRAINER_INVITES_EXTRA }}
           TRIVIA_ADMIN_KEY: ${{ secrets.TRIVIA_ADMIN_KEY }}
         run: |
           rm -f .dev.vars
