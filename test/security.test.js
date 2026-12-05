@@ -3,15 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Accounts, TTL, FAIL_LIMIT } from '../src/accounts.js';
-import { setup, memoryStorage, INVITES, ADMIN } from './helpers/worker-env.js';
+import { setup, memoryStorage, INVITES, ADMIN, fixtureInvite } from './helpers/worker-env.js';
 
-// The first join with a team code makes the organizer; everyone after joins with an invite the organizer makes.
-const organizers = new WeakMap();
+// Test-only invite creation keeps account and rate-limit tests independent of administrative permissions.
 async function joinVia(a, name, team = 'alpha', ip = 'i') {
-  const o = organizers.get(a) || {}; organizers.set(a, o);
-  if (!o[team]) { const r = await a.handle('/auth/admin/bootstrap', { team, name, invite: INVITES[team], ip }); if (r.ok) o[team] = r.token; return r; }
-  const inv = await a.handle('/auth/invites/create', { token: o[team] });
-  return a.handle('/auth/join', { name, invite: inv.code || 'no-invite', ip });
+  return a.handle('/auth/join', { name, invite: await fixtureInvite(a, team), ip });
 }
 
 const accounts = (env = { ROOTTRAINER_INVITES: JSON.stringify(INVITES) }) => {

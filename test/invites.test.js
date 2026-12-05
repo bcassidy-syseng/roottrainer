@@ -15,17 +15,24 @@ test('only the private admin bootstrap can use a team code; public joins require
   const { a } = make();
   assert.equal((await a.handle('/auth/join', { name: 'Before bootstrap', invite: INVITES.alpha, ip: 'pre' })).ok, false);
   const owner = await a.handle('/auth/admin/bootstrap', { team: 'alpha', name: 'Bryan', invite: INVITES.alpha, ip: 'o' });
-  assert.equal(owner.owner, true);
+  const ownerId = (await a.session(owner.token)).id;
+  assert.equal((await a.setDeveloper('alpha', ownerId, 'grant')).ok, true);
+  assert.equal(owner.owner, undefined, 'bootstrap alone never grants privileges');
   assert.equal((await a.session(owner.token)).owner, true);
   const again = await a.handle('/auth/join', { name: 'Eve', invite: INVITES.alpha, ip: 'e' });
   assert.equal(again.ok, false);
   assert.match(again.error, /Invalid invite|expired or been used/);
-  assert.equal((await a.handle('/auth/admin/bootstrap', { team: 'beta', name: 'Ann', invite: INVITES.beta, ip: 'b' })).owner, true, 'each team has its own organizer');
+  const other = await a.handle('/auth/admin/bootstrap', { team: 'beta', name: 'Ann', invite: INVITES.beta, ip: 'b' });
+  assert.equal(other.ok, true);
+  assert.equal((await a.session(other.token)).owner, undefined);
+  assert.equal((await a.handle('/auth/invites/create', { token: other.token })).status, 403);
 });
 
 test('only the organizer can invite; personal invites work once and expire after 7 days', async () => {
   const { a, advance } = make();
   const owner = await a.handle('/auth/admin/bootstrap', { team: 'alpha', name: 'Bryan', invite: INVITES.alpha, ip: 'o' });
+  const ownerId = (await a.session(owner.token)).id;
+  assert.equal((await a.setDeveloper('alpha', ownerId, 'grant')).ok, true);
   const inv = await a.handle('/auth/invites/create', { token: owner.token });
   assert.match(inv.code, /^[A-Za-z0-9_-]{22}$/);
   assert.equal(inv.invite.kind, 'personal'); assert.equal(inv.invite.max, 1);
@@ -42,6 +49,8 @@ test('only the organizer can invite; personal invites work once and expire after
 test('room invites: organizer picks seats and minutes, capped; cancel stops them; list shows who joined', async () => {
   const { a, advance } = make();
   const owner = await a.handle('/auth/admin/bootstrap', { team: 'alpha', name: 'Bryan', invite: INVITES.alpha, ip: 'o' });
+  const ownerId = (await a.session(owner.token)).id;
+  assert.equal((await a.setDeveloper('alpha', ownerId, 'grant')).ok, true);
   const room = await a.handle('/auth/invites/create', { token: owner.token, kind: 'room', uses: 3, minutes: 30 });
   assert.equal(room.invite.max, 3);
   for (const n of ['A', 'B', 'C']) assert.equal((await a.handle('/auth/join', { name: n, invite: room.code, ip: 'room' })).ok, true, n);
@@ -64,6 +73,8 @@ test('room invites: organizer picks seats and minutes, capped; cancel stops them
 test('invite codes are stored only as hashes, and guessing them counts toward the lockout', async () => {
   const { a } = make();
   const owner = await a.handle('/auth/admin/bootstrap', { team: 'alpha', name: 'Bryan', invite: INVITES.alpha, ip: 'o' });
+  const ownerId = (await a.session(owner.token)).id;
+  assert.equal((await a.setDeveloper('alpha', ownerId, 'grant')).ok, true);
   const inv = await a.handle('/auth/invites/create', { token: owner.token });
   assert.ok(![...a.storage.m.keys(), ...[...a.storage.m.values()].map(v => JSON.stringify(v))].some(x => x.includes(inv.code)));
   for (let i = 0; i < 10; i++) await a.handle('/auth/join', { name: 'G', invite: 'A'.repeat(21) + i, ip: 'guess' });
@@ -73,6 +84,8 @@ test('invite codes are stored only as hashes, and guessing them counts toward th
 test('link a device: one-time, 5 minutes, newest code only, same account', async () => {
   const { a, advance } = make();
   const owner = await a.handle('/auth/admin/bootstrap', { team: 'alpha', name: 'Bryan', invite: INVITES.alpha, ip: 'o' });
+  const ownerId = (await a.session(owner.token)).id;
+  assert.equal((await a.setDeveloper('alpha', ownerId, 'grant')).ok, true);
   const old = await a.handle('/auth/link', { token: owner.token });
   const l = await a.handle('/auth/link', { token: owner.token });
   assert.equal((await a.handle('/auth/link/claim', { link: old.code, ip: 'p' })).ok, false, 'older code replaced');
@@ -89,12 +102,16 @@ test('link a device: one-time, 5 minutes, newest code only, same account', async
 test('organizer deleting their account leaves the role vacant (never silently handed on); admin can assign it', async () => {
   const { a } = make();
   const owner = await a.handle('/auth/admin/bootstrap', { team: 'alpha', name: 'Bryan', invite: INVITES.alpha, ip: 'o' });
+  const ownerId = (await a.session(owner.token)).id;
+  assert.equal((await a.setDeveloper('alpha', ownerId, 'grant')).ok, true);
   const inv = await a.handle('/auth/invites/create', { token: owner.token });
   const p = await a.handle('/auth/join', { name: 'Pat', invite: inv.code, ip: 'p' });
   await a.handle('/auth/delete', { token: owner.token });
   assert.equal((await a.session(p.token)).owner, undefined, 'Pat did not become organizer');
   const pat = (await a.handle('/auth/admin/members', { team: 'alpha' })).members[0];
-  assert.equal((await a.handle('/auth/admin/owner', { team: 'alpha', id: pat.id })).ok, true);
+  assert.equal((await a.handle('/auth/admin/owner', { team: 'alpha', id: pat.id })).status, 410);
+  assert.equal((await a.session(p.token)).owner, undefined);
+  assert.equal((await a.setDeveloper('alpha', pat.id, 'grant')).ok, true);
   assert.equal((await a.session(p.token)).owner, true);
 });
 
@@ -102,6 +119,8 @@ test('Worker: invite and link routes need a session, link claim sets the cookie,
   const { call, join, cookieOf } = setup();
   for (const [path, body] of [['/api/invites', undefined], ['/api/invites', {}], ['/api/invites/revoke', {}], ['/api/auth/link', {}]]) assert.equal((await call(path, { body })).status, 401, path);
   const o = await join('Bryan');
+  const oId = (await (await call('/api/auth/me', { cookie: o.cookie })).json()).id;
+  assert.equal((await call('/api/admin/developer?team=alpha', { body: { id: oId, action: 'grant' }, headers: { Authorization: 'Bearer ' + ADMIN } })).status, 200);
   assert.equal((await (await call('/api/auth/me', { cookie: o.cookie })).json()).owner, true);
   const p = await join('Pat');
   assert.equal((await call('/api/invites', { body: {}, cookie: p.cookie })).status, 403);
@@ -111,8 +130,8 @@ test('Worker: invite and link routes need a session, link claim sets the cookie,
   assert.equal((await (await call('/api/auth/me', { cookie: cookieOf(claim) })).json()).name, 'Pat');
   const members = await (await call('/api/admin/members?team=alpha', { headers: { Authorization: 'Bearer ' + ADMIN } })).json();
   const patId = members.members.find(m => m.name === 'Pat').id;
-  assert.equal((await call('/api/admin/owner?team=alpha', { body: { id: patId }, headers: { Authorization: 'Bearer ' + ADMIN } })).status, 200);
-  assert.equal((await (await call('/api/auth/me', { cookie: p.cookie })).json()).owner, true);
+  assert.equal((await call('/api/admin/owner?team=alpha', { body: { id: patId }, headers: { Authorization: 'Bearer ' + ADMIN } })).status, 410);
+  assert.equal((await (await call('/api/auth/me', { cookie: p.cookie })).json()).owner, undefined);
 });
 
 test('the bundled QR encoder fits invite and device links', () => {
@@ -186,7 +205,7 @@ test('Developer invitations: explicit bearer grant, private destination, scoped 
   assert.equal((await call(admin, { body: { id, action: 'revoke' }, headers })).status, 200);
   assert.equal((await call('/api/invites/teams', { cookie: owner.cookie })).status, 403);
   assert.equal((await call('/api/invites', { cookie: owner.cookie, body: { team: 'friends' } })).status, 403);
-  assert.equal((await call('/api/invites', { cookie: owner.cookie, body: {} })).status, 200, 'ordinary organizer permissions retained');
+  assert.equal((await call('/api/invites', { cookie: owner.cookie, body: {} })).status, 403, 'no organizer fallback after revocation');
 });
 
 test('Developer grant is account-specific, survives device linking and is removed on deletion', async () => {
@@ -212,70 +231,48 @@ test('Developer grant is account-specific, survives device linking and is remove
 });
 
 
-test('Developer activation uses only the signed-in account and existing admin key', async () => {
-  const { call, join, cookieOf, hubs } = setup();
-  const owner = await join('Owner', 'alpha');
-  const other = await join('Other organizer', 'beta');
-  const endpoint = '/api/auth/developer/activate';
+test('single existing developer grant exclusively controls all administration; legacy owner records and browser activation cannot elevate', async () => {
+  const { call, join, hubs, cookieOf } = setup();
+  const dev = await join('BCassidy', 'alpha'), old = await join('BCassidy', 'beta'), ordinary = await join('Player', 'alpha');
   const who = async cookie => (await (await call('/api/auth/me', { cookie })).json());
-  const me = await who(owner.cookie), them = await who(other.cookie);
-  assert.match(me.id, /^\d{20}$/);
-  assert.equal(me.team, 'alpha');
-  assert.equal(me.developer, undefined);
-  assert.equal((await call(endpoint, { body: { key: ADMIN } })).status, 401);
-  assert.equal((await call(endpoint, { cookie: owner.cookie, body: { key: ADMIN }, origin: 'https://evil.example' })).status, 403);
-  assert.equal((await call(endpoint, { cookie: owner.cookie, body: { key: 'wrong' } })).status, 403);
-  assert.equal((await who(owner.cookie)).developer, undefined);
-  const activated = await call(endpoint, { cookie: owner.cookie, body: { key: ADMIN, id: them.id, team: 'beta', developer: true } });
-  assert.equal(activated.status, 200);
-  assert.deepEqual(await activated.json(), { ok: true, developer: true });
-  assert.equal((await who(owner.cookie)).id, me.id);
-  assert.equal((await who(owner.cookie)).team, 'alpha');
-  assert.equal((await who(owner.cookie)).developer, true);
-  assert.equal((await who(other.cookie)).developer, undefined);
-  assert.equal((await call(endpoint, { cookie: owner.cookie, body: { key: ADMIN } })).status, 200, 'same account retry is idempotent');
-  assert.equal((await call(endpoint, { cookie: other.cookie, body: { key: ADMIN } })).status, 409, 'cannot silently replace existing developer');
-  const available = await (await call('/api/invites/teams', { cookie: owner.cookie })).json();
-  assert.deepEqual(available.teams, ['alpha', 'beta']);
-  const invite = await (await call('/api/invites', { cookie: owner.cookie, body: { team: 'beta' } })).json();
-  const guest = await call('/api/auth/join', { body: { name: 'Guest', invite: invite.code } });
-  assert.equal(guest.status, 201);
-  assert.equal((await who(cookieOf(guest))).team, 'beta');
-  assert.equal((await who(cookieOf(guest))).developer, undefined);
-  assert.equal((await call('/api/invites/teams', { cookie: cookieOf(guest) })).status, 403);
-  assert.ok(!JSON.stringify([...hubs.get('accounts:v1').accounts.storage.m]).includes(ADMIN), 'key never persisted');
-  assert.equal((await call('/api/admin/developer?team=alpha', { body: { id: me.id, action: 'revoke' }, headers: { Authorization: 'Bearer ' + ADMIN } })).status, 200);
-  assert.equal((await who(owner.cookie)).developer, undefined);
-  assert.equal((await call('/api/invites/teams', { cookie: owner.cookie })).status, 403);
-});
-
-test('Developer activation fails closed and limits guesses per account and network', async () => {
-  for (const key of [undefined, '', 'too-short']) {
-    const { call, join } = setup({ TRIVIA_ADMIN_KEY: key });
-    const p = await join('Owner');
-    assert.equal((await call('/api/auth/developer/activate', { cookie: p.cookie, body: { key: ADMIN } })).status, 503);
-    assert.equal((await call('/api/invites/teams', { cookie: p.cookie })).status, 403);
+  const developer = await who(dev.cookie), legacy = await who(old.cookie);
+  const store = hubs.get('accounts:v1').accounts.storage;
+  await store.put('owner:beta', legacy.id);
+  const stale = await store.get('acct:' + legacy.id);
+  await store.put('acct:' + legacy.id, { ...stale, owner: true, developer: true });
+  // Simulate the deployed grant without changing its persisted key or user ID.
+  await store.put('developer:invites', developer.id);
+  const headers = { Authorization: 'Bearer ' + ADMIN };
+  for (const player of [old, ordinary]) {
+    const me = await who(player.cookie);
+    assert.equal(me.owner, undefined);
+    assert.equal(me.developer, undefined);
+    for (const [path, body] of [
+      ['/api/invites', undefined], ['/api/invites', { team: me.team, developer: true, owner: true }],
+      ['/api/invites/revoke', { iid: 'fake' }], ['/api/invites/teams', undefined],
+      ['/api/teams', undefined], ['/api/teams/members?team=beta', undefined],
+      ['/api/teams/create', { name: 'Fake' }], ['/api/teams/update', { team: 'beta', name: 'Fake' }],
+      ['/api/teams/features', { team: 'beta', enabled: [] }],
+      ['/api/auth/developer/activate', { key: ADMIN }],
+      ['/api/admin/developer?team=beta', { id: legacy.id, action: 'grant' }]
+    ]) assert.equal((await call(path, { cookie: player.cookie, body })).status, 403, path);
   }
-  const { call, join } = setup();
-  const a = await join('A', 'alpha'), b = await join('B', 'beta'), c = await join('C', 'beta');
-  const attempt = (cookie, key, ip) => call('/api/auth/developer/activate', { cookie, body: { key }, ip });
-  for (let i = 0; i < 5; i++) assert.equal((await attempt(a.cookie, 'wrong', '192.0.2.1')).status, 403);
-  assert.equal((await attempt(a.cookie, ADMIN, '192.0.2.2')).status, 429, 'changing IP cannot bypass account limit');
-  for (let i = 0; i < 5; i++) assert.equal((await attempt(b.cookie, 'wrong', '192.0.2.1')).status, 403);
-  assert.equal((await attempt(c.cookie, ADMIN, '192.0.2.1')).status, 429, 'changing accounts cannot bypass IP limit');
-  assert.equal((await attempt(c.cookie, ADMIN, '192.0.2.3')).status, 200);
-});
-
-test('Developer activation attempt window expires without storing the key', async () => {
-  let now = 5000000;
-  const storage = memoryStorage();
-  const accounts = new Accounts(storage, { ROOTTRAINER_INVITES: JSON.stringify(INVITES), TRIVIA_ADMIN_KEY: ADMIN }, { now: () => now });
-  const p = await accounts.handle('/auth/admin/bootstrap', { team: 'alpha', name: 'Owner', invite: INVITES.alpha, ip: 'join' });
-  for (let i = 0; i < 5; i++) assert.equal((await accounts.activateDeveloper({ token: p.token, key: 'wrong', ip: 'activate' })).status, 403);
-  assert.equal((await accounts.activateDeveloper({ token: p.token, key: ADMIN, ip: 'activate' })).status, 429);
-  now += 10 * 60000 + 1;
-  assert.equal((await accounts.activateDeveloper({ token: p.token, key: ADMIN, ip: 'activate' })).ok, true);
-  assert.ok(!JSON.stringify([...storage.m]).includes(ADMIN));
+  assert.equal((await who(dev.cookie)).owner, true);
+  assert.equal((await who(dev.cookie)).developer, true);
+  assert.equal((await call('/api/admin/owner?team=beta', { body: { id: legacy.id }, headers })).status, 410);
+  const inv = await (await call('/api/invites', { cookie: dev.cookie, body: { team: 'beta' } })).json();
+  const joined = await call('/api/auth/join', { body: { name: 'Guest', invite: inv.code, owner: true, developer: true } });
+  assert.equal(joined.status, 201);
+  assert.equal((await who(cookieOf(joined))).owner, undefined);
+  assert.equal((await call('/api/admin/developer?team=beta', { headers, body: { id: legacy.id, action: 'grant' } })).status, 200);
+  assert.equal((await who(dev.cookie)).developer, undefined, 'explicit private transfer removes previous grant');
+  assert.equal((await who(old.cookie)).developer, true);
+  assert.equal((await call('/api/invites', { cookie: dev.cookie, body: {} })).status, 403);
+  assert.equal((await call('/api/admin/developer?team=beta', { headers, body: { id: legacy.id, action: 'revoke' } })).status, 200);
+  for (const player of [dev, old, ordinary]) {
+    assert.equal((await who(player.cookie)).owner, undefined);
+    assert.equal((await call('/api/auth/developer/activate', { cookie: player.cookie, body: { key: ADMIN } })).status, 403);
+  }
 });
 
 
@@ -286,7 +283,7 @@ test('Managed teams: developer creates, invites, renames and disables without to
   const data = async (path, cookie, body) => (await req(path, cookie, body)).json();
   const me = cookie => data('/api/auth/me', cookie);
   assert.equal((await req('/api/teams', developer.cookie)).status, 403);
-  assert.equal((await req('/api/auth/developer/activate', developer.cookie, { key: ADMIN })).status, 200);
+  assert.equal((await call('/api/admin/developer?team=alpha', { headers: { Authorization: 'Bearer ' + ADMIN }, body: { id: (await me(developer.cookie)).id, action: 'grant' } })).status, 200);
   for (const path of ['/api/teams', '/api/teams/members?team=alpha']) {
     assert.equal((await req(path, '')).status, 401);
     assert.equal((await req(path, other.cookie)).status, 403);
@@ -372,7 +369,7 @@ test('Learning access is team-scoped, developer-only, validated and applied to n
   assert.equal((await access(dev.cookie)).features.lessons, true);
   assert.equal((await req(endpoint, '', { team: 'beta', enabled: [] })).status, 401);
   assert.equal((await req(endpoint, coworker.cookie, { team: 'beta', enabled: [], developer: true })).status, 403);
-  assert.equal((await req('/api/auth/developer/activate', dev.cookie, { key: ADMIN })).status, 200);
+  assert.equal((await call('/api/admin/developer?team=alpha', { headers: { Authorization: 'Bearer ' + ADMIN }, body: { id: (await access(dev.cookie)).id, action: 'grant' } })).status, 200);
   for (const enabled of [null, {}, ['unknown'], ['quiz','quiz'], [true]]) {
     assert.equal((await req(endpoint, dev.cookie, { team: 'beta', enabled })).status, 400);
   }
@@ -438,9 +435,13 @@ test('public setup stays closed even with a valid legacy code; private bootstrap
   const owner = await call(path, { body, headers });
   assert.equal(owner.status, 201);
   const ownerData = await owner.json();
-  assert.equal(ownerData.owner, true);
+  assert.equal(ownerData.owner, undefined);
   assert.ok(!('token' in ownerData));
   const ownerCookie = cookieOf(owner);
+  const me = (await (await call('/api/auth/me', { cookie: ownerCookie })).json());
+  assert.equal(me.owner, undefined);
+  assert.equal((await call('/api/invites', { body: {}, cookie: ownerCookie })).status, 403);
+  assert.equal((await call('/api/admin/developer?team=alpha', { body: { id: me.id, action: 'grant' }, headers })).status, 200);
   assert.equal((await call(path, { body, headers })).status, 403);
   const invitation = await (await call('/api/invites', { body: { kind: 'personal' }, cookie: ownerCookie })).json();
   const guest = await call('/api/auth/join', { body: { name: 'Guest', invite: invitation.code, bootstrapTeam: 'alpha' } });

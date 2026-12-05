@@ -151,7 +151,7 @@ async function route(request, env, url) {
       const out = await auth('/auth/admin/bootstrap', { team, name: b.name, invite: b.invite, ip: request.headers.get('CF-Connecting-IP') || 'local' });
       if (!out.ok) return json({ error: out.error }, out.status || 403);
       // Never return the raw session token. Admin can securely save recovery and sign in normally.
-      return json({ ok: true, name: out.name, team: out.team, recovery: out.recovery, owner: true }, 201, { 'Set-Cookie': sessionCookie(out.token) });
+      return json({ ok: true, name: out.name, team: out.team, recovery: out.recovery }, 201, { 'Set-Cookie': sessionCookie(out.token) });
     }
     if (p === '/api/admin/developer' && request.method === 'POST') {
       const b = await readJson(request);
@@ -187,10 +187,7 @@ async function route(request, env, url) {
 async function signedIn(request, env, url, p, token, me, auth) {
   if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
-  if (p === '/api/auth/developer/activate' && request.method === 'POST') {
-    const b = await readJson(request);
-    return authed('/auth/developer/activate', { key: b.key, ip: request.headers.get('CF-Connecting-IP') || 'local' });
-  }
+  if (p === '/api/auth/developer/activate' && request.method === 'POST') return json({ error: 'Developer access is assigned privately by the site administrator.' }, 403);
   if (p === '/api/auth/link' && request.method === 'POST') return authed('/auth/link');
   if (p === '/api/auth/passkeys' && request.method === 'GET') return authed('/auth/passkeys');
   if (p === '/api/auth/passkey/register/options' && request.method === 'POST') return authed('/auth/passkey/register/options', { rpId: env.PASSKEY_RP_ID || url.hostname });

@@ -11,7 +11,7 @@
  *   session:<hash>     { id, name, team, expires }
  *   team:<team>        [player ids] (for the admin's member list and the team size cap)
  *   owner:<team>       the team's organizer id (or vacant)
- *   developer:invites  one explicitly admin-authorized account id; invitation management only
+ *   developer:invites  the single explicitly authorized account id for all organizer and developer features
  *   invite:<hash>      { iid, team, kind: personal|room, by, created, expires, max, used, joined, revoked }
  *   invites:<team>     [invite hashes], newest first
  *   link:<hash>        { id, expires }: a one-time, 5-minute code to sign in another device
@@ -102,9 +102,9 @@ export class Accounts {
       case '/auth/delete': return this.deleteSelf(b.token);
       case '/auth/admin/members': return this.members(String(b.team || ''));
       case '/auth/admin/remove': return this.remove(String(b.id || ''));
-      case '/auth/admin/owner': return this.setOwner(String(b.team || ''), String(b.id || ''));
+      case '/auth/admin/owner': return bad('Per-team organizer privileges are retired.', 410);
       case '/auth/admin/developer': return this.setDeveloper(b.team, b.id, b.action);
-      case '/auth/developer/activate': return this.activateDeveloper(b);
+      case '/auth/developer/activate': return bad('Developer access is assigned privately by the site administrator.', 403);
       case '/auth/invites/teams': return this.inviteTeams(b.token);
       case '/auth/teams': return this.manageTeams(b.token);
       case '/auth/teams/create': return this.changeTeam(b.token, 'create', b);
@@ -313,12 +313,12 @@ export class Accounts {
         return true;
       });
       if (!claimed) return bad('This team already has an organizer or is unavailable.');
-      acct.owner = true;
+      // Legacy bootstrap reserves a recovery account only; it confers no privilege.
     }
     await this.storage.put('recovery:' + recoveryHash, id);
     await this.storage.put('team:' + team, [...members, id]);
     const out = await this.issue(acct);
-    return { ...out, recovery, ...(acct.owner ? { owner: true } : {}) };
+    return { ...out, recovery };
   }
 
   txn(fn) { return typeof this.storage.transaction === 'function' ? this.storage.transaction(fn) : fn(this.storage); }
@@ -326,7 +326,7 @@ export class Accounts {
   /**
    * The team's owner. Teams made before owners existed: the earliest member becomes the owner (the first person
    * to use the team code). If the owner deletes their account the role is vacant rather
-   * than passing to anyone. Only an admin can bootstrap or reassign it (/api/admin/owner).
+   * than passing to anyone. This record is historical/bootstrap occupancy only; it cannot grant privileges.
    */
   async ownerOf(team) {
     const have = await this.storage.get('owner:' + team);
@@ -336,14 +336,6 @@ export class Accounts {
     if (!first) return null;
     await this.storage.put('owner:' + team, first);
     return first;
-  }
-
-  async setOwner(team, id) {
-    if (!TEAM.test(team) || !PLAYER.test(id)) return bad('Team and player id required.', 400);
-    const acct = await this.storage.get('acct:' + id);
-    if (!acct || acct.team !== team) return bad('That player is not in this team.', 404);
-    await this.storage.put('owner:' + team, id);
-    return { ok: true, team, owner: id };
   }
 
   /** Admin bearer authorization is checked by the Worker, never by a client role flag. */
@@ -356,39 +348,11 @@ export class Accounts {
       });
       return removed ? { ok: true } : bad('That account is not the developer.', 404);
     }
-    const acct = await this.storage.get('acct:' + id);
-    if (!await this.teamState(team) || !acct || acct.team !== team) return bad('That player is not in an active team.', 404);
-    await this.storage.put('developer:invites', id);
-    return { ok: true, id, team };
-  }
-
-  /** One-time browser activation: an existing session plus the existing admin secret.
-   * No caller-supplied account id or team is trusted, and an existing grant cannot be taken over here.
-   * Limit attempts independently of login/recovery; never store or echo the submitted key.
-   */
-  async activateDeveloper(b) {
-    const me = await this.session(b.token);
-    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
-    await this.sweep();
-    const ip = await this.ipKey(b.ip);
-    if (!await this.bump('limit:developer-account:' + me.id, 5, FAIL_WINDOW) ||
-        !await this.bump('limit:developer-ip:' + ip, 10, FAIL_WINDOW)) {
-      return bad('Too many activation attempts. Try again in 10 minutes.', 429);
-    }
-    const key = this.env.TRIVIA_ADMIN_KEY;
-    if (typeof key !== 'string' || key.length < 32) return bad('Developer activation is not configured. Check the production admin secret.', 503);
-    if (typeof b.key !== 'string' || b.key.length > 4096 || !(await sameKey(b.key, key))) return bad('Admin key not accepted. Check your production TRIVIA_ADMIN_KEY.', 403);
-    const sessionKey = 'session:' + await hash(b.token);
     return this.txn(async tx => {
-      // Recheck the session/account after async verification, including concurrent deletion/logout.
-      const session = await tx.get(sessionKey);
-      const acct = await tx.get('acct:' + me.id);
-      if (!session || session.id !== me.id || session.expires <= this.now() || !acct || acct.team !== me.team ||
-          !await this.teamState(acct.team, tx)) return bad('Sign in to RootTrainer.', 401);
-      const current = await tx.get('developer:invites');
-      if (current && current !== me.id) return bad('Developer access is already assigned. Use the owner-only admin tools to transfer it.', 409);
-      if (!current) await tx.put('developer:invites', me.id);
-      return { ok: true, developer: true };
+      const acct = await tx.get('acct:' + id);
+      if (!await this.teamState(team, tx) || !acct || acct.team !== team) return bad('That player is not in an active team.', 404);
+      await tx.put('developer:invites', id);
+      return { ok: true, id, team };
     });
   }
 
@@ -404,13 +368,13 @@ export class Accounts {
     const me = await this.session(token);
     if (!me.ok) return { error: bad('Sign in to RootTrainer.', 401) };
     const team = requestedTeam === undefined ? me.team : requestedTeam;
-    // Do not reveal whether another team exists to a normal organizer.
-    if (!me.developer && (!me.owner || team !== me.team)) return { error: bad('Not allowed.', 403) };
+    // Legacy owner records, first membership and client role flags never confer authority.
+    if (!me.developer) return { error: bad('Not allowed.', 403) };
     if (!await this.teamState(team)) return { error: bad('Team not available.', 404) };
     return { acct: { id: me.id, team }, developer: !!me.developer };
   }
 
-  /* ---------- invites (organizer or explicitly authorized developer) ---------- */
+  /* ---------- invitations (sole authorized Developer) ---------- */
 
   async createInvite(token, b) {
     const { acct, developer, error } = await this.inviteScope(token, b.team);
@@ -534,8 +498,9 @@ export class Accounts {
     if (!state) return { ok: false };
     let renewed = false;
     if (s.expires - this.now() < RENEW_AFTER) { s.expires = this.now() + TTL; await this.storage.put(key, s); renewed = true; }
-    const owner = (await this.ownerOf(s.team)) === s.id;
     const developer = (await this.storage.get('developer:invites')) === s.id;
+    // Keep the Organizer badge as a compatibility alias of the sole Developer grant.
+    const owner = developer;
     const features = featureFlags(await this.storage.get('features:' + s.team));
     return { ok: true, id: s.id, name: s.name, team: s.team, features, ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }

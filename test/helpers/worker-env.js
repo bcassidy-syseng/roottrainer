@@ -1,6 +1,6 @@
 // An in-memory stand-in for the Worker's Durable Object namespace (storage with get/put/delete/list/transaction).
 import worker, { TriviaHub } from '../../src/worker.js';
-import { sessionCookie } from '../../src/accounts.js';
+import { randomBytes, createHash } from 'node:crypto';
 
 export function memoryStorage() {
   const m = new Map();
@@ -31,24 +31,12 @@ export function setup(envOverrides = {}) {
       headers: { Origin: origin, Cookie: cookie, 'CF-Connecting-IP': ip, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined }), env);
   const cookieOf = res => (res.headers.get('Set-Cookie') || '').split(';')[0];
-  // Privileged internal fixture setup, even when a test intentionally disables the admin key. All guest joins use the real public endpoint.
-  const organizer = {};
+  // Test-only invitations are seeded directly into isolated memory storage; no fixture grants a role.
   const join = async (name, team = 'alpha', ip) => {
-    let invite = INVITES[team];
-    if (organizer[team]) invite = (await (await call('/api/invites', { body: { kind: 'personal' }, cookie: organizer[team] })).json()).code;
-    let res;
-    if (organizer[team]) res = await call('/api/auth/join', { body: { name, invite }, ip });
-    else if (typeof env.TRIVIA_ADMIN_KEY === 'string' && env.TRIVIA_ADMIN_KEY.length >= 32) {
-      res = await call('/api/admin/bootstrap?team=' + team, { body: { name, invite }, ip, headers: { Authorization: 'Bearer ' + env.TRIVIA_ADMIN_KEY } });
-    } else {
-      // Tests of disabled admin auth need a pre-existing account; set up through the private DO only.
-      const reply = await env.HUB.get('accounts:v1').fetch('https://hub/auth/admin/bootstrap', { method: 'POST', body: JSON.stringify({ team, name, invite, ip }) });
-      const out = await reply.json();
-      const { token, ...publicFields } = out;
-      res = Response.json(publicFields, { status: out.ok ? 201 : out.status || 403, headers: out.ok ? { 'Set-Cookie': sessionCookie(token) } : {} });
-    }
+    if (!hubs.has('accounts:v1')) hubs.set('accounts:v1', new TriviaHub({ storage: memoryStorage() }, env));
+    const invite = await fixtureInvite(hubs.get('accounts:v1').accounts, team);
+    const res = await call('/api/auth/join', { body: { name, invite }, ip });
     const out = await res.json();
-    if (!organizer[team] && out.owner) organizer[team] = cookieOf(res);
     return { res, out, cookie: cookieOf(res), recovery: out.recovery };
   };
   /** Plays one full 10-question round (always picks the first shown answer). */
@@ -64,4 +52,11 @@ export function setup(envOverrides = {}) {
     return last;
   };
   return { env, hubs, call, join, cookieOf, playRound };
+}
+
+// A normal, one-seat issued invitation in an isolated test store. Production never calls this helper.
+export async function fixtureInvite(accounts, team) {
+  const code = randomBytes(16).toString('base64url'), hash = createHash('sha256').update(code).digest('hex'), now = accounts.now();
+  await accounts.storage.put('invite:' + hash, { iid: hash.slice(0,16), team, kind: 'personal', by: 'fixture', created: now, expires: now + 86400000, max: 1, used: 0, joined: [], revoked: false });
+  return code;
 }

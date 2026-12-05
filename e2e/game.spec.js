@@ -208,7 +208,14 @@ test('wrong team code, dead invite link and unauthenticated requests grant nothi
 
 test('organizer invite: QR link joins with only a nickname, once; the team code then closes', async ({ page, browser }, info) => {
   await organizer(page, 'b', info);
+  const grantMe = await (await page.request.get('/api/auth/me')).json();
+  expect((await page.request.post('/api/admin/developer?team=' + grantMe.team, {
+    headers: { Authorization: 'Bearer ' + TEST_ADMIN },
+    data: { id: grantMe.id, action: 'grant' }
+  })).status()).toBe(200);
   await page.goto('/#/account');
+  await page.reload();
+  await expect(page.getByLabel('Destination team')).toHaveValue(grantMe.team);
   const made = page.waitForResponse(r => r.url().endsWith('/api/invites') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Invite one person' }).click();
   const { code: inviteCode } = await (await made).json();
@@ -238,7 +245,8 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   expect(denied.status()).toBe(403);
   await expect(guest.locator('#invite-team')).toHaveCount(0);
   await page.locator('#qr-done').click();
-  await expect(page.locator('#invite-team')).toHaveCount(0);
+  await expect(page.locator('#invite-team')).toBeVisible();
+  await expect(guest.locator('#developer-form, #developer-activation')).toHaveCount(0);
 
   // Exercise the developer UI using intercepted API responses. Worker integration
   // tests separately grant the real role and redeem actual cross-team invitations.
@@ -246,23 +254,10 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   const ownTeam = self.team;
   const target = 'friends-test';
   const requests = [];
-  let activated = false;
-  const testKey = 'fixture-only-not-a-production-admin-key';
   await expect(page.getByText('Current team:', { exact: false })).toContainText(ownTeam);
   await page.getByText('Account details', { exact: true }).click();
   await expect(page.getByLabel('Player ID')).toHaveValue(self.id);
-  await page.getByText('Developer activation', { exact: true }).click();
-  await page.route('**/api/auth/me', async route => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), ...(activated ? { developer: true } : {}) } });
-  });
-  await page.route('**/api/auth/developer/activate', async route => {
-    const body = route.request().postDataJSON();
-    if (body.key !== testKey) return route.fulfill({ status: 403, json: { error: 'Admin key not accepted.' } });
-    expect(Object.keys(body)).toEqual(['key']);
-    activated = true;
-    return route.fulfill({ json: { ok: true, developer: true } });
-  });
+  await expect(page.locator('#developer-form, #developer-activation')).toHaveCount(0);
   await page.route('**/api/invites/teams', route => route.fulfill({ json: { ok: true, teams: [ownTeam, target] } }));
   await page.route(/\/api\/invites(?:\?.*)?$/, async route => {
     const req = route.request();
@@ -270,18 +265,9 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
     if (req.method() === 'POST') return route.fulfill({ json: { ok: true, code: 'A'.repeat(22), invite: { max: 1, expires: Date.now() + 86400000 } } });
     return route.fulfill({ json: { ok: true, invites: [] } });
   });
-  const key = page.getByLabel('Admin key');
-  await key.fill('wrong');
-  await page.getByRole('button', { name: 'Activate Developer access' }).click();
-  await expect(page.locator('#developer-status')).toHaveText('Admin key not accepted.');
-  await expect(key).toHaveValue('');
-  await expect(page.locator('#invite-team')).toHaveCount(0);
-  await key.fill(testKey);
-  await page.getByRole('button', { name: 'Activate Developer access' }).click();
+  await page.reload();
   const select = page.getByLabel('Destination team');
   await expect(select).toHaveValue(ownTeam);
-  await expect(page.locator('#developer-key')).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain(testKey);
   await select.selectOption(target);
   await expect.poll(() => requests.some(r => r.method === 'GET' && r.team === target)).toBe(true);
   await page.getByRole('button', { name: 'Invite one person' }).click();
@@ -397,11 +383,17 @@ test('passkey: saved right after joining, then signs back in; Account lists and 
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   await organizer(page, 'd', info);
+  const fixtureOwner = await (await page.request.get('/api/auth/me')).json();
+  expect((await page.request.post('/api/admin/developer?team=' + fixtureOwner.team, {
+    headers: { Authorization: 'Bearer ' + TEST_ADMIN }, data: { id: fixtureOwner.id, action: 'grant' }
+  })).status()).toBe(200);
   const invitation = await page.request.post('/api/invites', { headers: { Origin: 'http://localhost:8787' }, data: { kind: 'personal' } });
   expect(invitation.ok()).toBe(true);
   const { code: inviteCode } = await invitation.json();
   await page.goto('/#/account');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByText(/invite-only/)).toBeVisible();
+  await page.goto('about:blank');
   await page.goto('/#join=' + inviteCode);
   await page.locator('#join [name=name]').fill('Passkey ' + info.project.name.split('-')[0]);
   await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
