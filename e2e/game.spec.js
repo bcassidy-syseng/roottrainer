@@ -194,6 +194,36 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   await late.locator('#join [name=invite]').fill(code('b', info));
   await late.locator('#join').getByRole('button', { name: 'Join & play' }).click();
   await expect(late.locator('#login-error')).toContainText('joins by invitation');
+  await expect(guest.locator('#invite-team')).toHaveCount(0);
+  await page.locator('#qr-done').click();
+  await expect(page.locator('#invite-team')).toHaveCount(0);
+
+  // Exercise the developer UI using intercepted API responses. Worker integration
+  // tests separately grant the real role and redeem actual cross-team invitations.
+  const ownTeam = (await (await page.request.get('/api/auth/me')).json()).team;
+  const target = 'friends-test';
+  const requests = [];
+  await page.route('**/api/auth/me', async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), developer: true } });
+  });
+  await page.route('**/api/invites/teams', route => route.fulfill({ json: { ok: true, teams: [ownTeam, target] } }));
+  await page.route(/\/api\/invites(?:\?.*)?$/, async route => {
+    const req = route.request();
+    requests.push({ method: req.method(), team: req.method() === 'POST' ? req.postDataJSON().team : new URL(req.url()).searchParams.get('team') });
+    if (req.method() === 'POST') return route.fulfill({ json: { ok: true, code: 'A'.repeat(22), invite: { max: 1, expires: Date.now() + 86400000 } } });
+    return route.fulfill({ json: { ok: true, invites: [] } });
+  });
+  await page.reload();
+  const select = page.getByLabel('Destination team');
+  await expect(select).toHaveValue(ownTeam);
+  await select.selectOption(target);
+  await expect.poll(() => requests.some(r => r.method === 'GET' && r.team === target)).toBe(true);
+  await page.getByRole('button', { name: 'Invite one person' }).click();
+  await expect(page.locator('.sheet svg.qr')).toBeVisible();
+  await expect(page.locator('.sheet h3')).toHaveText('Invite one person · ' + target);
+  await expect(page.locator('.sheet')).toContainText('Joins ' + target + ' only.');
+  expect(requests.filter(r => r.method === 'POST')).toEqual([{ method: 'POST', team: target }]);
 });
 
 test('link a device, recovery code, rotation and account deletion', async ({ page, browser }, info) => {
