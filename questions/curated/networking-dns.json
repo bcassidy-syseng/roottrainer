@@ -1384,5 +1384,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0083",
+    "category": "DHCP",
+    "difficulty": 1,
+    "q": "Which protocol does a client normally use to discover the Ethernet address of an IPv4 neighbor on the local link?",
+    "answers": [
+      "ARP",
+      "DNS",
+      "DHCP",
+      "TCP"
+    ],
+    "explain": "ARP resolves local protocol addresses to hardware addresses; DNS resolves names rather than link-layer addresses.",
+    "source": "https://www.rfc-editor.org/rfc/rfc826.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0084",
+    "category": "Encryption of all transmitted application data",
+    "difficulty": 1,
+    "q": "What does a TCP connection provide that UDP does not provide by itself?",
+    "answers": [
+      "Reliable ordered delivery of a byte stream",
+      "Automatic assignment of an IP address",
+      "Encryption of all transmitted application data",
+      "Resolution of hostnames into IP addresses"
+    ],
+    "explain": "TCP provides reliable ordered byte-stream delivery; neither TCP nor UDP alone supplies encryption.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9293.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0085",
+    "category": "UDP cannot carry any DNS messages",
+    "difficulty": 1,
+    "q": "Why might a DNS query use TCP rather than UDP?",
+    "answers": [
+      "A response can require TCP transport",
+      "DNS names only work with TCP ports",
+      "UDP cannot carry any DNS messages",
+      "TCP makes DNS records permanent"
+    ],
+    "explain": "DNS supports TCP as well as UDP, including situations where a UDP response is truncated. TCP does not change record lifetime.",
+    "source": "https://www.rfc-editor.org/rfc/rfc7766.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0086",
+    "category": "The transport-layer destination port",
+    "difficulty": 1,
+    "q": "Which part of an IPv4 address is represented by the /24 suffix?",
+    "answers": [
+      "The length of the network prefix in bits",
+      "The number of connected devices",
+      "The transport-layer destination port",
+      "The address lease time in hours"
+    ],
+    "explain": "CIDR notation states how many leading bits form the prefix; it does not count connected devices.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4632.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0087",
+    "category": "192.0.1.10",
+    "difficulty": 1,
+    "q": "Which address is in the same /24 network as 192.0.2.10/24?",
+    "answers": [
+      "192.0.2.90",
+      "192.0.3.10",
+      "192.0.1.10",
+      "192.1.2.10"
+    ],
+    "explain": "With a /24 prefix the first 24 bits must match. Changing the third octet changes the network.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4632.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0088",
+    "category": "A TCP connection verifies every certificate",
+    "difficulty": 1,
+    "q": "Why can a browser display a certificate error even when the hostname resolves and the web server answers?",
+    "answers": [
+      "TLS identity validation is a separate step",
+      "DNS automatically validates TLS certificates",
+      "A TCP connection verifies every certificate",
+      "HTTP status alone verifies server identity"
+    ],
+    "explain": "DNS and TCP establish addressing and transport; TLS certificate validation separately establishes trust in the peer.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9525.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0089",
+    "category": "Cache it for exactly one hour",
+    "difficulty": 1,
+    "q": "A DNS record has a TTL of zero. What should an ordinary resolver do with that record after the current transaction?",
+    "answers": [
+      "Not retain it in the cache",
+      "Cache it without an expiration",
+      "Cache it for exactly one hour",
+      "Convert it to a static hosts entry"
+    ],
+    "explain": "A zero TTL permits use for the transaction but not caching afterward; zero is not unlimited retention.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0090",
+    "category": "Identify a domain's mail exchange host",
+    "difficulty": 1,
+    "q": "What is the role of an SOA record in a DNS zone?",
+    "answers": [
+      "Describe zone administration and timing data",
+      "Map a hostname to an IPv4 address",
+      "Identify a domain's mail exchange host",
+      "Point an alias to its canonical name"
+    ],
+    "explain": "SOA carries zone authority information such as serial and timers; MX identifies mail exchangers.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0091",
+    "category": "It determines the hostname's DNS TTL",
+    "difficulty": 1,
+    "q": "When a client is given a hostname and a TCP port, which describes the port?",
+    "answers": [
+      "It identifies a transport endpoint on the host",
+      "It selects the host's IP network prefix",
+      "It determines the hostname's DNS TTL",
+      "It identifies the local Ethernet adapter"
+    ],
+    "explain": "A port identifies a transport-layer endpoint; the IP address selects a network-layer destination.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9293.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0092",
+    "category": "The resource returned successful empty content",
+    "difficulty": 1,
+    "q": "A request is redirected from one URL to another with HTTP 301. What does this normally communicate?",
+    "answers": [
+      "The resource has a new permanent URI",
+      "The server failed to authenticate the client",
+      "The resource returned successful empty content",
+      "The server is temporarily overloaded"
+    ],
+    "explain": "301 indicates a permanent redirect, unlike 503 which indicates service unavailability.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
