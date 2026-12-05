@@ -1112,14 +1112,14 @@
     "id": "spot-the-bug-0065",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "A link is created as a backup. What happens if its target pathname is removed?",
+    "q": "A symbolic link is made as a 'backup' of a file. What happens if the original file is then deleted?",
     "answers": [
       "A symbolic link can become dangling",
       "A symbolic link retains an independent copy",
       "A symbolic link becomes a hard link",
       "A symbolic link automatically restores the target"
     ],
-    "explain": "A symlink stores a pathname, unlike a hard link that refers to an inode. It is not a backup copy.",
+    "explain": "A symlink stores only a pathname, so it now points at nothing (it dangles). It never held a copy of the data; a real backup needs a copy.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/symlink.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

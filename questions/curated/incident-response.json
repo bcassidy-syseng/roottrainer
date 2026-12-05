@@ -987,14 +987,14 @@
     "category": "incident-response",
     "difficulty": 1,
     "q": "Which failure type should be investigated before changing task logic?",
-    "code": "PLAY RECAP\n# web2 (excerpt)\nok=0 changed=0 unreachable=1\nfailed=0",
+    "code": "PLAY RECAP\nweb2 : ok=0 changed=0\n  unreachable=1 failed=0",
     "answers": [
       "Connection to web2",
       "Module failure on web2",
       "An unchanged successful task",
       "A handler that ran twice"
     ],
-    "explain": "Unreachable identifies a connection failure, unlike failed which normally describes task execution errors.",
+    "explain": "unreachable=1 means Ansible could not connect to web2, so no task logic ran there. failed counts task errors on hosts it did reach.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,

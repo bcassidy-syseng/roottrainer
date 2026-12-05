@@ -1475,7 +1475,7 @@
     "category": "ansible-playbooks",
     "difficulty": 1,
     "q": "What does this recap establish about the run?",
-    "code": "PLAY RECAP\n# lab1 (recap excerpt)\nok=4 changed=1 unreachable=0\nfailed=0 skipped=2",
+    "code": "PLAY RECAP\nlab1 : ok=4 changed=1\n  unreachable=0 failed=0\n  skipped=2",
     "answers": [
       "No failures; one change reported",
       "Four tasks failed during the play",
@@ -1665,12 +1665,12 @@
     "difficulty": 1,
     "q": "What is the main purpose of check mode?",
     "answers": [
-      "Predict changes for supporting tasks",
+      "Preview changes without making them",
       "Guarantee that no task changes state",
       "Skip all tasks that gather facts",
       "Validate only YAML document syntax"
     ],
-    "explain": "Check mode simulates supported changes, but tasks may override it and plugins can have effects. Syntax-check serves a different purpose.",
+    "explain": "Check mode reports what supporting modules would change without changing it. It is no guarantee: a task can opt out with check_mode: false. --syntax-check is the structure check.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

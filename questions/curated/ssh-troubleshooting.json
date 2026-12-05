@@ -911,12 +911,12 @@
     "q": "Which step failed before authentication was possible?",
     "code": "ssh: Could not resolve hostname\nlab: Name or service not known",
     "answers": [
-      "Resolve the destination name",
-      "Establish an authenticated session",
-      "Verify the server's host key",
-      "Start the remote command"
+      "Resolving the destination name",
+      "Establishing an authenticated session",
+      "Verifying the server's host key",
+      "Starting the remote command"
     ],
-    "explain": "The name lookup failed before the TCP connection. Authentication and host-key checks come later.",
+    "explain": "The name lookup failed before any TCP connection was made. Host-key checks and authentication only happen later, after a connection exists.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1016,15 +1016,15 @@
     "id": "ssh-troubleshooting-0060",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is the safest next step after this warning?",
+    "q": "What does this warning establish by itself?",
     "code": "WARNING: REMOTE HOST\nIDENTIFICATION HAS CHANGED!",
     "answers": [
-      "Verify the replacement fingerprint",
-      "Accept the changed key immediately",
-      "Disable host identity checking",
-      "Replace the user's private key"
+      "The offered host key differs from the saved one",
+      "The server has definitely been compromised",
+      "Your private key was rejected by the server",
+      "The server's IP address has changed"
     ],
-    "explain": "A changed host key may be legitimate or indicate impersonation. Verify the server fingerprint independently rather than bypassing checks.",
+    "explain": "The key the server offered doesn't match known_hosts. That may be a legitimate rebuild or an impersonation; the warning can't tell which, so verify the new fingerprint through a trusted channel.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1104,12 +1104,12 @@
     "difficulty": 1,
     "q": "What does an SSH agent do?",
     "answers": [
-      "Makes authentication key operations available",
+      "Holds keys and signs for SSH clients",
       "Stores trusted remote server identities",
       "Accepts incoming remote shell connections",
       "Defines allowed keys for remote accounts"
     ],
-    "explain": "ssh-agent supplies key operations to clients; known_hosts records server identities, and sshd accepts incoming connections.",
+    "explain": "ssh-agent holds unlocked private keys and signs for ssh, so you don't retype a passphrase. known_hosts records server identities, sshd accepts connections and authorized_keys lists allowed keys.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-agent.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

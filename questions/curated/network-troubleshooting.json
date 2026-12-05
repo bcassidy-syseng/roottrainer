@@ -872,15 +872,15 @@
     "id": "network-troubleshooting-0052",
     "category": "network-troubleshooting",
     "difficulty": 1,
-    "q": "Which interface should you inspect if the cable is connected to eth1 but communication fails?",
+    "q": "Communication fails on the network cabled to eth1. What does this output show?",
     "code": "lo   UNKNOWN\neth0 UP\neth1 DOWN",
     "answers": [
-      "eth1",
-      "eth0",
-      "lo",
-      "All interfaces show DOWN"
+      "eth1 is down; check its link",
+      "eth0 is down; check its link",
+      "lo is down; restart networking",
+      "All are up; check DNS instead"
     ],
-    "explain": "eth1 is down; inspect its administrative and carrier state rather than concluding the working eth0 is at fault.",
+    "explain": "eth1 reports DOWN while eth0 is UP. Check eth1's administrative state and carrier (cable, switch port) first. lo shows UNKNOWN, which is normal for loopback.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1155,12 +1155,12 @@
     "difficulty": 1,
     "q": "What is an interface MTU?",
     "answers": [
-      "The maximum transmission unit size",
+      "The largest packet a link carries",
       "The maximum measured transfer rate",
       "The minimum allowed round-trip time",
       "The maximum number of queued connections"
     ],
-    "explain": "MTU limits packet size on a link; bandwidth describes transfer rate and is not a packet-size limit.",
+    "explain": "MTU (maximum transmission unit) is the largest packet size a link will carry; bandwidth is a transfer rate, not a size limit.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

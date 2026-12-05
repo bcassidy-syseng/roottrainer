@@ -1333,15 +1333,15 @@
     "id": "adm-0081",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which account's permissions govern an ordinary command run next?",
+    "q": "Without sudo, which user's permissions apply to the next command you run?",
     "code": "$ whoami\nsam",
     "answers": [
-      "sam's effective identity",
-      "root's effective identity",
-      "The owner of the shell binary",
-      "Every user logged into the host"
+      "sam",
+      "root",
+      "The owner of /bin/bash",
+      "Every logged-in user"
     ],
-    "explain": "whoami reports the effective user; the shell executable's owner does not automatically become the executing user.",
+    "explain": "whoami prints the effective user, sam. Ordinary commands run with that identity; owning the shell program does not lend its owner's permissions to you.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/whoami.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

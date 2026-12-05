@@ -873,7 +873,7 @@
     "id": "boot-recovery-0052",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "If /data becomes unavailable, which device is still shown as supplying the root mount?",
+    "q": "A colleague thinks / lives on the second disk. Which device does this output show mounted at /?",
     "code": "SOURCE    TARGET FSTYPE\n/dev/vda1 /      ext4\n/dev/vdb1 /data  xfs",
     "answers": [
       "/dev/vda1",
@@ -881,7 +881,7 @@
       "/data",
       "xfs"
     ],
-    "explain": "The mount target / corresponds to /dev/vda1; /data is a different mount on /dev/vdb1.",
+    "explain": "The row with TARGET / has SOURCE /dev/vda1. /dev/vdb1 supplies the separate /data mount, and xfs is a filesystem type, not a device.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -891,15 +891,15 @@
     "id": "boot-recovery-0053",
     "category": "boot-recovery",
     "difficulty": 1,
-    "q": "Which filesystem-specific tool should be researched before checking the volume in this fstab entry?",
+    "q": "Before checking this volume for errors, which kind of checking tool do you need?",
     "code": "UUID=abcd /data xfs defaults 0 0",
     "answers": [
-      "An XFS consistency-check tool",
-      "An ext4 consistency-check tool",
-      "A swap initialization tool",
-      "A FAT consistency-check tool"
+      "One built for XFS",
+      "One built for ext4",
+      "A swap setup tool",
+      "One built for FAT"
     ],
-    "explain": "The filesystem type is XFS; ext4 checkers are not interchangeable with XFS tools. Verify live device and safe mount conditions first.",
+    "explain": "The third field says xfs, and repair tools are filesystem-specific: an ext4 checker cannot check XFS. Confirm the live device and that it is safely unmounted first.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -967,9 +967,9 @@
     "code": "NAME FSTYPE MOUNTPOINTS\nvda1 ext4   /boot\nvda2 ext4   /",
     "answers": [
       "The filesystem mounted at /boot",
-      "Only the root filesystem on vda2",
-      "Only the filesystem mounted at /home",
-      "Only the swap device"
+      "The root filesystem on vda2",
+      "The filesystem mounted at /home",
+      "The swap device"
     ],
     "explain": "/boot is a separate mount on vda1, so its available space may differ from root. Use df -h /boot.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
@@ -1037,12 +1037,12 @@
     "difficulty": 1,
     "q": "What is a bootloader?",
     "answers": [
-      "Software that selects and loads a system",
-      "Software that provides kernel device drivers",
+      "Software that loads an operating system",
+      "Software that provides device drivers",
       "Firmware that initializes hardware",
-      "A manager that starts userspace services"
+      "A manager that starts services"
     ],
-    "explain": "A bootloader selects and loads an operating system or another boot stage; systemd starts services after the kernel starts.",
+    "explain": "A bootloader such as GRUB loads the kernel or another boot stage. Firmware initializes hardware before it, and systemd starts services after the kernel is running.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/bootup.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1071,12 +1071,12 @@
     "difficulty": 1,
     "q": "What is a device driver?",
     "answers": [
-      "Software supporting a device interface",
+      "Kernel code that operates a device",
       "A device node identifying a disk",
       "Firmware selecting an installed kernel",
       "A mount unit attaching a filesystem"
     ],
-    "explain": "A driver implements support for a device; a device node is an interface through which applications can access a device.",
+    "explain": "A driver is kernel code that knows how to operate a kind of device; a device node such as /dev/vda is the file through which programs reach it.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/modprobe.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

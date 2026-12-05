@@ -1432,7 +1432,7 @@
     "id": "ans-0087",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "What should happen when this task succeeds?",
+    "q": "What should happen when this ad hoc command succeeds?",
     "code": "ansible lab \\\n  -m ansible.builtin.debug \\\n  -a 'msg=hello'",
     "answers": [
       "Ansible reports the message hello",
@@ -1440,7 +1440,7 @@
       "A package named hello is installed",
       "A variable named hello is saved"
     ],
-    "explain": "debug reports a message. copy would be needed to manage a file; debug does not create it.",
+    "explain": "debug only reports a message in Ansible's output. Managing a file would need a module such as copy or file; debug creates nothing on the host.",
     "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1468,7 +1468,7 @@
     "id": "ans-0089",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "What does this task ensure rather than doing on every run?",
+    "q": "What does this task make sure is true after it runs?",
     "code": "ansible.builtin.user:\n  name: trainee\n  state: present",
     "answers": [
       "The account trainee exists",
@@ -1476,7 +1476,7 @@
       "trainee is deleted and recreated",
       "trainee becomes a root account"
     ],
-    "explain": "state: present requests an existing account; it does not start a login session or grant root privileges.",
+    "explain": "state: present ensures the account exists, creating it only if it is missing. It does not start a login session or grant root privileges.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/user_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

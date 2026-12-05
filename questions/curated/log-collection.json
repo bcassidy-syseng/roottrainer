@@ -890,7 +890,7 @@
     "category": "log-collection",
     "difficulty": 1,
     "q": "Why is only the uppercase error line selected?",
-    "code": "grep ERROR app.log\nINFO ready\nERROR disk check failed\nerror retry scheduled",
+    "code": "$ cat app.log\nINFO ready\nERROR disk check failed\nerror retry scheduled\n$ grep ERROR app.log\nERROR disk check failed",
     "answers": [
       "grep is case-sensitive by default",
       "grep searches only the middle line",
