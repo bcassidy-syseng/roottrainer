@@ -1329,7 +1329,7 @@ function accountView() {
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
-  const out = () => { practiceTier = 'all'; ACCOUNT = null; location.hash = '#/'; loginView(); };
+  const out = message => { ACCOUNT = null; if (message) sessionStorage.setItem('rt-toast', message); history.replaceState(null, '', '/'); location.reload(); };
   const idInput = document.getElementById('account-player-id');
   document.getElementById('copy-player-id').onclick = async () => {
     if (!idInput.value) return;
@@ -1402,7 +1402,7 @@ function accountView() {
   document.getElementById('delete').onclick = async () => {
     const confirmName = document.getElementById('confirm-name').value;
     if (confirmName !== ACCOUNT.name) return toast('Type your display name exactly to confirm.');
-    try { await api('/auth/delete', 'POST', { confirm: confirmName }); out(); toast('Your account was deleted.'); } catch (e) { toast(e.message); }
+    try { await api('/auth/delete', 'POST', { confirm: confirmName }); out('Your account was deleted.'); } catch (e) { toast(e.message); }
   };
 }
 async function boot() {
@@ -1410,6 +1410,7 @@ async function boot() {
   try { const r = await fetch('/api/auth/me', { cache: 'no-store' }); if (r.ok) ACCOUNT = await r.json(); } catch {}
   if (ACCOUNT && (PENDING.join || PENDING.link)) { delete PENDING.join; delete PENDING.link; setTimeout(() => toast('You’re already signed in on this device.'), 300); }
   route();
+  const note = sessionStorage.getItem('rt-toast'); if (note) { sessionStorage.removeItem('rt-toast'); toast(note); }
 }
 window.addEventListener('hashchange', () => {
   // An invite or sign-in link opened in a tab that already has RootTrainer: only the hash changes, no reload.

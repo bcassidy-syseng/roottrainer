@@ -12,7 +12,7 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - run: npm install --no-package-lock
+      - run: npm ci
       - run: npm test
       - run: npm run check:bundle
       - run: npx playwright install --with-deps chromium

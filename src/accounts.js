@@ -287,36 +287,32 @@ export class Accounts {
     }
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
     if (!await this.bump('joins:' + ip, JOIN_LIMIT, JOIN_WINDOW)) return bad('Too many new accounts from this network. Try again later.', 429);
-    const members = (await this.storage.get('team:' + team)) || [];
-    if (members.length >= TEAM_MAX) return bad('This team is full. Ask the organizer.', 403);
     let id;
     do id = '1' + BigInt('0x' + hex(crypto.getRandomValues(new Uint8Array(8)))).toString().padStart(19, '0').slice(-19);
     while (await this.storage.get('acct:' + id));
-    if (consume) {
-      // Use a seat atomically: two people scanning the last seat at once can't both get it.
-      const ok = await this.txn(async tx => {
-        const inv = await tx.get(consume);
-        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team, tx)) return false;
-        inv.used++; inv.joined = [...(inv.joined || []), { id, name, at: this.now() }];
-        await tx.put(consume, inv); return true;
-      });
-      if (!ok) return bad('That invite has expired or been used. Ask for a new one.');
-    }
     const recovery = random(), recoveryHash = await hash(recovery);
     const acct = { id, name, team, recovery: recoveryHash, sessions: [], created: this.now() };
-    if (!consume) {
-      const claimed = await this.txn(async tx => {
-        if (!await this.teamState(team, tx)) return false;
+    // Seat, roster, account and recovery entry are written together, or not at all.
+    const refused = await this.txn(async tx => {
+      const members = (await tx.get('team:' + team)) || [];
+      if (members.length >= TEAM_MAX) return bad('This team is full. Ask the organizer.', 403);
+      if (consume) {
+        const inv = await tx.get(consume);
+        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team, tx)) return bad('That invite has expired or been used. Ask for a new one.');
+        inv.used++; inv.joined = [...(inv.joined || []), { id, name, at: this.now() }];
+        await tx.put(consume, inv);
+      } else {
+        // Legacy bootstrap reserves a recovery account only; it confers no privilege.
         const owner = await tx.get('owner:' + team);
-        if ((owner && owner !== 'vacant') || (!owner && ((await tx.get('team:' + team)) || []).length)) return false;
+        if (!await this.teamState(team, tx) || (owner && owner !== 'vacant') || (!owner && members.length)) return bad('This team already has an organizer or is unavailable.');
         await tx.put('owner:' + team, id);
-        return true;
-      });
-      if (!claimed) return bad('This team already has an organizer or is unavailable.');
-      // Legacy bootstrap reserves a recovery account only; it confers no privilege.
-    }
-    await this.storage.put('recovery:' + recoveryHash, id);
-    await this.storage.put('team:' + team, [...members, id]);
+      }
+      await tx.put('acct:' + id, acct);
+      await tx.put('recovery:' + recoveryHash, id);
+      await tx.put('team:' + team, [...members, id]);
+      return null;
+    });
+    if (refused) return refused;
     const out = await this.issue(acct);
     return { ...out, recovery };
   }
@@ -519,6 +515,13 @@ export class Accounts {
   async revokeAll(acct) {
     for (const h of acct.sessions || []) await this.storage.delete('session:' + h);
     acct.sessions = [];
+    await this.dropLink(acct);
+  }
+
+  /** Cancels the account's pending device sign-in code (the caller saves the account). */
+  async dropLink(acct) {
+    if (acct.link) await this.storage.delete('link:' + acct.link);
+    delete acct.link;
   }
 
   async me(token) {
@@ -538,6 +541,7 @@ export class Accounts {
     const keep = await hash(token);
     for (const h of acct.sessions || []) if (h !== keep) await this.storage.delete('session:' + h);
     acct.sessions = [keep];
+    await this.dropLink(acct);
     await this.storage.put('acct:' + acct.id, acct);
     return { ok: true, recovery };
   }
@@ -557,7 +561,12 @@ export class Accounts {
     const members = (await this.storage.get('team:' + acct.team)) || [];
     await this.storage.put('team:' + acct.team, members.filter(x => x !== acct.id));
     if ((await this.storage.get('owner:' + acct.team)) === acct.id) await this.storage.put('owner:' + acct.team, 'vacant');   // never hand invites to someone else silently
-    if (acct.link) await this.storage.delete('link:' + acct.link);
+    for (const h of (await this.storage.get('invites:' + acct.team)) || []) {
+      const inv = await this.storage.get('invite:' + h);
+      if (!inv?.joined?.some(j => j.id === acct.id)) continue;
+      inv.joined = inv.joined.map(j => j.id === acct.id ? { id: 'gone', name: 'Former player', at: j.at } : j);
+      await this.storage.put('invite:' + h, inv);
+    }
     for (const p of acct.passkeys || []) await this.storage.delete('pk:' + p.cred);
     await this.txn(async tx => {
       if (await tx.get('developer:invites') === acct.id) await tx.delete('developer:invites');
@@ -655,7 +664,11 @@ export class Accounts {
     if (pk.signCount > 0 && result.signCount <= pk.signCount) return bad('This passkey looks copied. Remove it in Account and add it again.', 403);
     const acct = await this.storage.get('acct:' + pk.id);
     if (!acct || !await this.teamState(acct.team)) return nope;
-    await this.storage.put('pk:' + cr.id, { ...pk, signCount: result.signCount });
+    const kept = (acct.passkeys || []).some(x => x.cred === cr.id) && await this.txn(async tx => {
+      if (!await tx.get('pk:' + cr.id)) return false;
+      await tx.put('pk:' + cr.id, { ...pk, signCount: result.signCount }); return true;
+    });
+    if (!kept) return nope;
     const p = (acct.passkeys || []).find(x => x.cred === cr.id); if (p) p.used = this.now();
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
     return this.issue(acct);
