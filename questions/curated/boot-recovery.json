@@ -1554,7 +1554,7 @@
       "Record all systemd service startup messages"
     ],
     "explain": "UEFI loads boot applications from an EFI System Partition; user data and runtime logs are different storage purposes.",
-    "source": "https://uefi.org/specs/UEFI/2.11/13_Protocols_Media_Access.html",
+    "source": "https://uefi.org/specs/UEFI/2.10/13_Protocols_Media_Access.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
