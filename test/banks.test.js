@@ -12,7 +12,7 @@ const all = files.flatMap(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))
 test('one bank per category, each big enough for a round', () => {
   assert.deepEqual(files.map(f => f.replace(/\.json$/, '')).sort(), CATEGORIES.map(c => c.id).sort());
   for (const c of CATEGORIES) {
-    if (c.comingSoon) { assert.equal(c.id, 'itil'); assert.equal(POOL.byCategory[c.id].length, 0); }
+    if (c.comingSoon) { assert.ok(['itil', 'crucial-conversations'].includes(c.id)); assert.equal(POOL.byCategory[c.id].length, 0); }
     else assert.ok(POOL.byCategory[c.id].length >= ROUND, c.id + ' has ' + POOL.byCategory[c.id].length);
   }
 });

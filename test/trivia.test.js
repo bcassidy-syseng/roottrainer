@@ -27,7 +27,7 @@ test('the pool only serves reviewed questions with four different answers', () =
   assert.ok(!valid(q('d', 'nope')));
   const pool = makePool([[q('a', 'linux-cli'), q('a', 'linux-cli'), q('b', 'linux-cli', { reviewed: false })]]);
   assert.deepEqual(pool.byCategory['linux-cli'], ['a']);
-  assert.deepEqual(CATEGORIES.map(c => c.id), ['linux-cli', 'itil', 'linux-admin', 'ansible-core', 'ansible-playbooks', 'networking-dns', 'incident-response', 'spot-the-bug', 'ssh-troubleshooting', 'log-collection', 'boot-recovery', 'network-troubleshooting']);
+  assert.deepEqual(CATEGORIES.map(c => c.id), ['linux-cli', 'itil', 'crucial-conversations', 'linux-admin', 'ansible-core', 'ansible-playbooks', 'networking-dns', 'incident-response', 'spot-the-bug', 'ssh-troubleshooting', 'log-collection', 'boot-recovery', 'network-troubleshooting']);
   assert.ok(POOL.byCategory, 'the bundled pool loads');
 });
 
@@ -110,6 +110,7 @@ test('Mixed spreads across categories; a category without enough questions says 
   const list = hub.categories();
   assert.equal(list[0].id, 'mixed'); assert.equal(list[0].count, 90);
   assert.equal(list[2].id, 'itil'); assert.equal(list[2].count, 0);
+  assert.equal(list[3].id, 'crucial-conversations'); assert.equal(list[3].count, 0);
   assert.equal(list.find(c => c.id === 'ansible-playbooks').count, 0);
 });
 
