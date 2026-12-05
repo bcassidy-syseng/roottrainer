@@ -721,5 +721,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0043",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A service incident affects one user but not others. What is useful to record first?",
+    "answers": [
+      "Which users and paths reproduce the problem",
+      "The name of a randomly chosen package",
+      "A plan to restart every server immediately",
+      "A decision to delete the affected account"
+    ],
+    "explain": "Comparing affected and unaffected cases helps establish scope before making disruptive changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0044",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A command says command not found. Which Bash builtin helps check whether a command name resolves?",
+    "answers": [
+      "command -v",
+      "chmod",
+      "mkdir",
+      "kill"
+    ],
+    "explain": "command -v reports how the shell resolves a name. Check PATH and installation before assuming a network failure.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0045",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A colleague cannot find a file using a relative pathname. Which initial check identifies their location?",
+    "answers": [
+      "pwd",
+      "whoami",
+      "free",
+      "hostname"
+    ],
+    "explain": "pwd shows the working directory, which determines how relative pathnames are resolved.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/pwd.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0046",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A process is running but the application is not responding. What should you establish?",
+    "answers": [
+      "Whether the expected application request succeeds",
+      "Whether the process name has capital letters",
+      "Whether the package has a long description",
+      "Whether the user has opened a text editor"
+    ],
+    "explain": "A running process is not proof of application health; test an authorized representative request and examine relevant logs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0047",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A synthetic command prints the error No such file or directory. What is a reasonable initial check?",
+    "answers": [
+      "Verify the referenced path and its parent directories",
+      "Restart all network interfaces on the host",
+      "Delete the user's authorized SSH keys",
+      "Increase the CPU scheduling priority"
+    ],
+    "explain": "Inspect the path before changing unrelated services. Missing interpreters or path components can also cause this error.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0048",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A service fails immediately after a configuration edit. What should you preserve for comparison?",
+    "answers": [
+      "The previous and current configuration plus failure logs",
+      "Only an unrelated user's command history",
+      "Only the latest CPU temperature reading",
+      "A list of every public DNS domain"
+    ],
+    "explain": "Comparing the change with the recorded failure helps establish a hypothesis; use a supported validation or rollback process.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0049",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "An incident note contains a password copied from application logs. What should happen before sharing it?",
+    "answers": [
+      "Redact the secret and follow the incident policy",
+      "Post the raw note to every team channel",
+      "Add the same password to the incident title",
+      "Store the raw note in a public repository"
+    ],
+    "explain": "Logs can contain sensitive values. Share only necessary evidence through approved channels and handle exposed credentials appropriately.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0050",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "You need to distinguish a current issue from an older incident on a restarted host. What should you record with log evidence?",
+    "answers": [
+      "The boot identifier and relevant timestamps",
+      "The filename extension of the log viewer",
+      "The color of the terminal prompt",
+      "The order of installed text editors"
+    ],
+    "explain": "Boot identifiers and timestamps help separate records from different system lifetimes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0051",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A diagnostic command needs permissions you do not have. What is the appropriate response?",
+    "answers": [
+      "Request authorized access or help from the owner",
+      "Change permissions on unrelated system files",
+      "Disable access controls throughout the host",
+      "Borrow another user's private login key"
+    ],
+    "explain": "Use authorized access and least privilege; permissions failures do not justify bypassing controls.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sudo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0052",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "After a maintenance change, which evidence best establishes that the intended service is working?",
+    "answers": [
+      "A successful authorized service health check",
+      "The absence of shell command history",
+      "A newly created empty log file",
+      "The fact that a package name appears in APT"
+    ],
+    "explain": "Verify observable service behavior against its expected function rather than relying on installation alone.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
