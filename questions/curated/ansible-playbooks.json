@@ -37,10 +37,10 @@
     "q": "What does register do on a task?",
     "code": "- ansible.builtin.command: uptime\n  register: up",
     "answers": [
-      "Saves the task's result (output, return code, changed) in a variable named up",
-      "Registers the host in the inventory as up",
-      "Marks the task to run only once",
-      "Writes the output to a file named up"
+      "Stores this task's result in the variable up",
+      "Stores only the command's exit status in up",
+      "Stores the command's stdout in a controller file named up",
+      "Creates a host-scoped variable named up before execution"
     ],
     "explain": "register saves the module result for the current host, including fields such as stdout, rc and changed when applicable. Inspect documented return fields; a loop creates a results list rather than one stdout value.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_variables.html#registering-variables",
@@ -241,7 +241,7 @@
       "Moves the host to the localhost group"
     ],
     "explain": "delegate_to: localhost executes on the controller for each applicable original host. Connection and many delegated execution variables come from the delegated host; inventory_hostname still identifies the original host. Use hostvars explicitly when needed.",
-    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_delegation.html",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_delegation.html",
     "reviewed": true,
     "code": "delegate_to: localhost"
   },
@@ -297,10 +297,10 @@
     "q": "What does lineinfile do with these settings?",
     "code": "- ansible.builtin.lineinfile:\n    path: /etc/ssh/sshd_config\n    regexp: '^#?PermitRootLogin'\n    line: 'PermitRootLogin no'",
     "answers": [
-      "Replaces the last line matching the regexp with the new line, or adds it if none match",
-      "Adds the line every time the playbook runs",
-      "Deletes every line matching the regexp",
-      "Replaces the whole file with that one line"
+      "Replaces the last matching line, or inserts it if absent",
+      "Replaces all matching lines, or inserts it if absent",
+      "Replaces only the first matching line, and skips if absent",
+      "Inserts the desired line at the end on every run"
     ],
     "explain": "lineinfile replaces the last matching line or inserts the new one when there is no match. It does not remove earlier duplicates. Anchor the expression carefully and validate the resulting configuration before reloading the service.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/lineinfile_module.html",
@@ -371,14 +371,14 @@
     "id": "pb-0025",
     "category": "ansible-playbooks",
     "difficulty": 3,
-    "q": "Ignoring ordinary when conditions and failures, which tag-selection option excludes a task tagged always?",
+    "q": "Considering tag selection alone, which option explicitly excludes every task tagged always?",
     "answers": [
-      "--skip-tags always (or another of the task's tags)",
+      "--skip-tags always",
       "--tags config",
-      "--check",
+      "--tags always",
       "--limit always"
     ],
-    "explain": "always-tagged tasks are normally selected even when --tags config is used, unless excluded by --skip-tags always or another matching skip tag. Other conditions can still skip a task. Preview tags before restricted runs.",
+    "explain": "Tasks tagged always are normally selected even with --tags config. --skip-tags always excludes them; skipping another matching tag may also exclude a particular task. Other execution conditions can still skip tasks.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_tags.html#special-tags",
     "reviewed": true
   },
@@ -601,10 +601,10 @@
     "difficulty": 2,
     "q": "How can the template module check generated syntax before replacing a destination file?",
     "answers": [
-      "Use validate with a command containing %s",
-      "Use force: false",
-      "Use backup: true",
-      "Set trim_blocks: false"
+      "Use validate with a %s temporary-file placeholder",
+      "Use backup to verify the syntax of the new file",
+      "Use force: false to reject invalid generated syntax",
+      "Use check_mode: true to guarantee syntax validation"
     ],
     "explain": "validate runs a command against a temporary rendered file identified by %s before replacement. Choose a parser or service-specific checker; validation failure keeps the old destination. The command is passed securely without shell expansion.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html",

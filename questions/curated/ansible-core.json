@@ -64,12 +64,12 @@
     "id": "ans-0005",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "In Ansible, what does idempotent mean?",
+    "q": "A playbook has already brought its targets to the desired state. What does idempotence imply about running it again?",
     "answers": [
-      "Running the same playbook again changes nothing if the system is already in the desired state",
-      "Every task runs on all hosts at exactly the same time",
-      "A failed task is retried until it succeeds",
-      "The playbook can only be run once per host"
+      "No additional changes are needed to reach the same state",
+      "Every task must be skipped without checking the current state",
+      "Every task must run again and report changed",
+      "The playbook reverses its previous changes before starting"
     ],
     "explain": "Idempotence means repeating an operation converges on the same desired state without unnecessary changes. Prefer state-aware modules and check the second run: changed tasks need investigation, rather than merely hiding their status.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/glossary.html",
@@ -240,7 +240,7 @@
       "Runs the play on a temporary copy of each remote host"
     ],
     "explain": "--check requests a simulation for modules supporting it; unsupported tasks may be skipped and explicit check_mode: false can still execute changes. Treat it as a useful preview, not a guarantee. Use a test inventory before production.",
-    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
     "reviewed": true
   },
   {

@@ -37,7 +37,7 @@
     "id": "spot-the-bug-0003",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "What is the failure mode if the staging directory variable is empty? (Do not execute this synthetic example.)",
+    "q": "In this synthetic cleanup example, what could happen if the staging path is empty? Do not execute the cleanup line.",
     "answers": [
       "If STAGING_DIR is empty, it becomes rm -rf /*",
       "The quotes stop * from expanding",
@@ -46,7 +46,7 @@
     ],
     "explain": "Quoting an empty directory variable does not prevent the following slash and glob from targeting the filesystem root. Reject unset/empty values with ${STAGING_DIR:?}, verify an approved absolute staging path, and preview targets before cleanup.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
-    "code": "#!/bin/bash\nSTAGING_DIR=$(get_staging_dir)\nrm -rf \"$STAGING_DIR\"/*",
+    "code": "STAGING_DIR=$(get_staging_dir)\n# Unsafe example, intentionally commented out:\n# rm -rf \"$STAGING_DIR\"/*",
     "reviewed": true,
     "reviewedOn": "2026-12-04"
   },
@@ -129,7 +129,7 @@
       "delegate_to",
       "ignore_errors"
     ],
-    "explain": "notify schedules a handler only when the task reports changed; the named handler must exist and run at a flush. Validate the configuration before notification or restart, so a correct file transfer does not activate an invalid configuration.",
+    "explain": "notify schedules a named handler when the task reports changed; the handler must exist and run at a flush. For a real service, first validate the candidate configuration, then install it and notify the appropriate reload or restart handler.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "code": "- name: Update configuration\n  ansible.builtin.copy:\n    src: demo.conf\n    dest: /etc/demo.conf",
     "reviewed": true,
@@ -406,7 +406,7 @@
       "copy cannot copy files between paths on one host"
     ],
     "explain": "copy normally reads src on the controller. remote_src: true selects an existing managed-node file; consult the installed module's mode/version requirements. Verify the source exists on the correct host and validate the destination.",
-    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
     "code": "- ansible.builtin.copy:\n    src: /tmp/generated.conf\n    dest: /etc/demo.conf",
     "reviewed": true
   },

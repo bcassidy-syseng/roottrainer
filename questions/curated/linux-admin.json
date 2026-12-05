@@ -316,10 +316,10 @@
     "q": "On a world-writable /tmp directory, why is the sticky bit set?",
     "code": "drwxrwxrwt  /tmp",
     "answers": [
-      "Everyone can create files, but only the file's owner, the directory's owner or root can delete or rename it",
-      "Files in it are kept across reboots",
-      "Files in it are deleted after ten days",
-      "Only root can list its contents"
+      "Restricts deleting or renaming entries owned by other users",
+      "Makes new files inherit the directory owner's user ID",
+      "Makes new files inherit the directory's group",
+      "Prevents users from modifying the contents of others' files"
     ],
     "explain": "The sticky bit restricts deletion and rename in a writable directory to the entry owner, directory owner or appropriately privileged process. It does not prevent reading or modifying another user's file when its own permissions allow that.",
     "source": "https://man7.org/linux/man-pages/man7/inode.7.html",
@@ -362,10 +362,10 @@
     "difficulty": 3,
     "q": "What does setenforce 0 do on a system where SELinux is enforcing?",
     "answers": [
-      "Switches SELinux to permissive mode until the next reboot or until it's set back",
-      "Disables SELinux permanently",
-      "Turns SELinux off and relabels the filesystem",
-      "Blocks all access that isn't explicitly allowed"
+      "Makes SELinux log denials without enforcing them, for now",
+      "Permanently disables SELinux at the next boot",
+      "Reloads SELinux policy and restores file labels",
+      "Enforces policy but suppresses denial messages"
     ],
     "explain": "setenforce 0 changes enforcing to permissive for the running system; denials are logged instead of enforced. It is not a permanent fix. Investigate audit denials and restore enforcing after authorized diagnosis.",
     "source": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/changing-selinux-states-and-modes_using-selinux",
@@ -377,10 +377,10 @@
     "difficulty": 3,
     "q": "In free -h, what's the difference between the free and available columns?",
     "answers": [
-      "available estimates what new programs can use, including cache the kernel can reclaim",
-      "available is swap space; free is RAM",
-      "free includes the cache; available doesn't",
-      "They're the same number, rounded differently"
+      "Available estimates usable RAM including reclaimable cache",
+      "Free estimates usable RAM including reclaimable cache",
+      "Available counts unused swap; free counts unused physical RAM",
+      "Both count unused physical RAM, but use different rounding"
     ],
     "explain": "available estimates memory available without swapping, including reclaimable cache. Low free memory alone is normal; use available, swap activity and workload trends together before concluding the host is under pressure.",
     "source": "https://man7.org/linux/man-pages/man1/free.1.html",

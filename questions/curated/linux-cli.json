@@ -21,10 +21,10 @@
     "q": "What does this redirection do?",
     "code": "make 2>&1 | tee build.log",
     "answers": [
-      "Sends standard error to wherever standard output is going, so both reach tee",
-      "Writes the output to a file named 1",
-      "Runs make twice and keeps the second run",
-      "Sends standard output into standard error"
+      "Both stdout and stderr go to tee",
+      "Only stdout goes to tee; stderr stays on the terminal",
+      "Only stderr goes to tee; stdout goes to the terminal",
+      "Both streams are written directly to a file named 1"
     ],
     "explain": "2>&1 duplicates descriptor 1 onto descriptor 2 after the pipeline connects stdout to tee. Both streams reach the terminal and log. The order matters: compare tool >out 2>&1 with tool 2>&1 >out.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Redirections",
@@ -37,10 +37,10 @@
     "q": "What happens to notes.txt here?",
     "code": "echo \"done\" >> notes.txt",
     "answers": [
-      "The line is added to the end, and the file is created if it doesn't exist",
-      "The file is replaced with just that line",
-      "Nothing, if the file doesn't already exist",
-      "The line is added to the start of the file"
+      "Appends the line, creating the file if absent",
+      "Replaces the file with the line, creating it if absent",
+      "Appends the line only if the file already exists",
+      "Inserts the line before existing content in the file"
     ],
     "explain": ">> opens the file for append, creating it when absent; > truncates an existing file. Use append for a running history, replacement for a fresh report, and remember neither operator adds a newline on its own.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Appending-Redirected-Output",
@@ -72,7 +72,7 @@
       "-R",
       "-t"
     ],
-    "explain": "ls -a includes names starting with a dot, including . and ... Use ls -A if you want hidden entries without those two special directory names. This is useful when checking configuration files such as .bashrc.",
+    "explain": "ls -a includes names starting with a dot, including the special entries '.' and '..'. Use ls -A for hidden entries without those two names. This is useful when checking configuration files such as .bashrc.",
     "source": "https://man7.org/linux/man-pages/man1/ls.1.html",
     "reviewed": true
   },
@@ -96,12 +96,12 @@
     "id": "cli-0007",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "In Bash, which value must you save immediately to capture the previous foreground pipeline's exit status?",
+    "q": "In Bash, what does $? tell you immediately after a foreground command or pipeline finishes?",
     "answers": [
-      "The exit status of the last command that finished",
-      "The process ID of the current shell",
-      "The number of arguments passed to the script",
-      "The process ID of the last background job"
+      "The exit status of that command or pipeline",
+      "The PID of the most recently started process",
+      "The number of commands executed in the pipeline",
+      "The number of arguments to the previous command"
     ],
     "explain": "$? is the most recent foreground pipeline's status. Zero conventionally indicates success, but a nonzero status can be a legitimate result (grep returns 1 for no match). Save it immediately before running another command.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
@@ -193,10 +193,10 @@
     "q": "What does this print?",
     "code": "awk -F: '{print $1}' /etc/passwd",
     "answers": [
-      "Every user name: the first colon-separated field of each line",
-      "The first line of /etc/passwd",
-      "Every line that contains a colon",
-      "The number of fields on each line"
+      "The first colon-separated field of every line",
+      "The complete first line of the passwd file",
+      "All lines containing at least one colon",
+      "The number of colon-separated fields on each line"
     ],
     "explain": "awk -F: splits records at colons and $1 refers to the first field. This is why the command displays local passwd-file usernames; getent passwd is better when accounts may come from other identity sources.",
     "source": "https://www.gnu.org/software/gawk/manual/gawk.html#Field-Separators",
@@ -349,10 +349,10 @@
     "difficulty": 3,
     "q": "In a bash script, what does \"$@\" give you?",
     "answers": [
-      "Every argument as a separate word, keeping spaces inside each argument",
-      "All the arguments joined into one string",
-      "The number of arguments",
-      "The script's own name"
+      "Each argument as a separate word, preserving spaces",
+      "All arguments joined into one word using IFS",
+      "The count of arguments, excluding the script name",
+      "The command name followed by its arguments as one word"
     ],
     "explain": "Quoted \"$@\" expands each positional argument as its own word, preserving embedded spaces and empty arguments. Quoted \"$*\" joins them into one word. Use \"$@\" when forwarding arguments to another command.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
@@ -438,7 +438,7 @@
     "id": "cli-0029",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "A file contains two records, but its final line has no terminating newline. What does wc -l actually count?",
+    "q": "A file may end without a final newline. What does wc -l actually count?",
     "answers": [
       "Newline characters",
       "Words separated by spaces",

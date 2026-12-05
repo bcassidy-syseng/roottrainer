@@ -415,9 +415,9 @@
     "q": "Which diagnostic best distinguishes a full /var filesystem from a large directory on another mount?",
     "answers": [
       "findmnt -T /var/log and df -h /var/log",
-      "du -sh / only",
-      "free -m",
-      "systemctl list-timers"
+      "du -sh /var/log and ls -ld /var/log",
+      "df -i /var and free -m",
+      "lsblk -d and systemctl list-units"
     ],
     "explain": "findmnt -T /var/log identifies which filesystem contains the directory, and df -h /var/log reports that filesystem's capacity. If it differs from /var, large logs may not explain the original alert. Check both mounts before cleanup.",
     "source": "https://man7.org/linux/man-pages/man8/findmnt.8.html",
@@ -476,7 +476,7 @@
     "id": "incident-response-0030",
     "category": "incident-response",
     "difficulty": 3,
-    "q": "The oom_kill counter in memory.events increased during the incident. What does this establish?",
+    "q": "The cgroup v2 oom_kill counter changed as shown. What does this establish?",
     "answers": [
       "An OOM killer event killed a process in this cgroup",
       "The entire host necessarily ran out of RAM",
