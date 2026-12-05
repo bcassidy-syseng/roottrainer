@@ -1759,7 +1759,7 @@
     "id": "spot-the-bug-0102",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "An engineer needs a noninteractive service restart test result but this line hides the reported failure. Which directive should be reconsidered?",
+    "q": "A failed command must stop this host's play unless explicitly handled. Which directive contradicts that intent?",
     "code": "- ansible.builtin.command: false\n  ignore_errors: true",
     "answers": [
       "ignore_errors: true",
@@ -1767,7 +1767,7 @@
       "become: true",
       "gather_facts: false"
     ],
-    "explain": "ignore_errors lets execution continue after a failed task, which can undermine failure handling. changed_when only changes change reporting.",
+    "explain": "ignore_errors allows the play to continue on a host after a failed task. changed_when controls change reporting, not whether a failure stops execution.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
