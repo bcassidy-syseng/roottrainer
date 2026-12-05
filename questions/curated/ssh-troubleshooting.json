@@ -1630,16 +1630,15 @@
     "id": "ssh-troubleshooting-0096",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Why does this command normally remain a local configuration inspection instead of a remote login?",
-    "code": "ssh -G lab",
+    "q": "A lab uses a separate, independently verified host-key trust file. Which client setting chooses that file?",
     "answers": [
-      "The -G option prints evaluated settings",
-      "The -G option tests a remote password",
-      "The -G option starts the SSH daemon",
-      "The -G option copies a public key"
+      "UserKnownHostsFile",
+      "IdentityFile",
+      "HostKeyAlgorithms",
+      "AuthorizedKeysFile"
     ],
-    "explain": "-G prints evaluated configuration and exits. Trusted configuration matters because Match exec may execute local commands.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "explain": "UserKnownHostsFile selects the client's user-level host-key files. IdentityFile selects a user authentication identity, not server trust records.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
