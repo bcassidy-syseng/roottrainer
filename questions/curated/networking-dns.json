@@ -1387,7 +1387,7 @@
   },
   {
     "id": "networking-dns-0083",
-    "category": "DHCP",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "Which protocol does a client normally use to discover the Ethernet address of an IPv4 neighbor on the local link?",
     "answers": [
@@ -1404,7 +1404,7 @@
   },
   {
     "id": "networking-dns-0084",
-    "category": "Encryption of all transmitted application data",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "What does a TCP connection provide that UDP does not provide by itself?",
     "answers": [
@@ -1421,7 +1421,7 @@
   },
   {
     "id": "networking-dns-0085",
-    "category": "UDP cannot carry any DNS messages",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "Why might a DNS query use TCP rather than UDP?",
     "answers": [
@@ -1438,7 +1438,7 @@
   },
   {
     "id": "networking-dns-0086",
-    "category": "The transport-layer destination port",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "Which part of an IPv4 address is represented by the /24 suffix?",
     "answers": [
@@ -1455,7 +1455,7 @@
   },
   {
     "id": "networking-dns-0087",
-    "category": "192.0.1.10",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "Which address is in the same /24 network as 192.0.2.10/24?",
     "answers": [
@@ -1472,7 +1472,7 @@
   },
   {
     "id": "networking-dns-0088",
-    "category": "A TCP connection verifies every certificate",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "Why can a browser display a certificate error even when the hostname resolves and the web server answers?",
     "answers": [
@@ -1489,7 +1489,7 @@
   },
   {
     "id": "networking-dns-0089",
-    "category": "Cache it for exactly one hour",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "A DNS record has a TTL of zero. What should an ordinary resolver do with that record after the current transaction?",
     "answers": [
@@ -1506,7 +1506,7 @@
   },
   {
     "id": "networking-dns-0090",
-    "category": "Identify a domain's mail exchange host",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "What is the role of an SOA record in a DNS zone?",
     "answers": [
@@ -1523,7 +1523,7 @@
   },
   {
     "id": "networking-dns-0091",
-    "category": "It determines the hostname's DNS TTL",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "When a client is given a hostname and a TCP port, which describes the port?",
     "answers": [
@@ -1540,7 +1540,7 @@
   },
   {
     "id": "networking-dns-0092",
-    "category": "The resource returned successful empty content",
+    "category": "networking-dns",
     "difficulty": 1,
     "q": "A request is redirected from one URL to another with HTTP 301. What does this normally communicate?",
     "answers": [
