@@ -344,13 +344,33 @@ function coverageHtml(id) {
     '<p class="cov-key"><span><i class="s"></i>' + c.seen + ' of ' + c.of + ' seen</span><span><i class="r"></i>' + c.right + ' right</span><span><i class="f"></i>' + c.first + ' first try</span></p></div>';
 }
 
+const PRACTICE_LEVELS = [
+  ['all', 'All levels', 'A varied mix of this topic.'],
+  ['foundation', 'Foundations', 'Core commands and essential concepts.'],
+  ['applied', 'Applied', 'Use knowledge to solve routine technical problems.'],
+  ['advanced', 'Advanced', 'Reason through more challenging behavior and diagnostics.']
+];
+const tierName = tier => PRACTICE_LEVELS.find(l => l[0] === tier)?.[1] || 'All levels';
+let practiceTier = 'all'; // Session preference only; no server setting or cross-account storage.
+function practiceDifficultyHtml(c) {
+  const levels = PRACTICE_LEVELS.filter(([id]) => id === 'all' || c.tiers?.[id] > 0);
+  const chosen = levels.some(([id]) => id === practiceTier) ? practiceTier : 'all';
+  return '<div class="practice-level"><label for="practice-tier">Practice difficulty</label><select id="practice-tier">' +
+    levels.map(([id, label]) => '<option value="' + id + '"' + (id === chosen ? ' selected' : '') + '>' + esc(label) + (c.tiers?.[id] != null ? ' · ' + c.tiers[id] + ' in bank' : '') + '</option>').join('') +
+    '</select><p class="muted" id="practice-tier-hint" aria-live="polite"></p></div>';
+}
+function practiceHint(c, tier) {
+  const level = PRACTICE_LEVELS.find(l => l[0] === tier) || PRACTICE_LEVELS[0];
+  const n = c.tiers?.[tier];
+  return level[2] + ' ' + (n != null && n < 10 ? 'Short round (up to ' + n + ' questions).' : 'Up to 10 questions.') + ' No clock or ranking.';
+}
 /** Tapping a topic: play it for points, or practise it with no clock. */
 function topicSheet(id) {
   const c = CATS[id], best = ME && ME.best && ME.best[id];
   const sheet = openSheet('<h3>' + badge(id, best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
     '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) +
-    '<div class="choices"><button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' +
-    '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn as you go</span></span></button></div>', c.name);
+    '<div class="choices"><button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' + practiceDifficultyHtml(c) +
+    '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button></div>', c.name);
   const p=prestigeCycle(id);
   if(p?.rank||p?.ready){
     const choices=sheet.querySelector('.choices');
@@ -358,7 +378,11 @@ function topicSheet(id) {
     wirePrestige(sheet);
   }
   sheet.querySelector('[data-m="play"]').onclick = e => start(id, e.currentTarget);
-  sheet.querySelector('[data-m="practice"]').onclick = e => start('practice', e.currentTarget, id);
+  const selector = sheet.querySelector('#practice-tier');
+  const updateHint = () => { sheet.querySelector('#practice-tier-hint').textContent = practiceHint(c, selector.value); };
+  selector.onchange = () => { practiceTier = selector.value; updateHint(); };
+  updateHint();
+  sheet.querySelector('[data-m="practice"]').onclick = e => start('practice', e.currentTarget, id, undefined, selector.value);
 }
 
 /* ---------- A round ---------- */
@@ -368,11 +392,11 @@ let R = null;   // { round, category, practice, total, score, combo, question, p
 let CLOCK = null;
 function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
 
-async function start(category, btn, from, replace) {
+async function start(category, btn, from, replace, tier = 'all') {
   if (btn) btn.disabled = true;
   try {
     let out;
-    try { out = await api('/rounds', 'POST', Object.assign({ category, from }, replace ? { replace } : {})); }
+    try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier } : {}) }, replace ? { replace } : {})); }
     catch (e) {
       if (e.body && e.body.resume) { location.hash = '#/play'; return; }
       // A round in progress (design review PR 3): it's only thrown away if you say so here.
@@ -384,7 +408,7 @@ async function start(category, btn, from, replace) {
           (o.practice ? '' : ', ' + Number(o.score || 0).toLocaleString() + ' points so far') + '. Starting something new throws it away.</p>' +
           '<div class="row-btns"><a class="btn ok" href="#/play" id="carry">Carry on</a><button class="btn ghost" id="fresh">Start new</button></div>', 'Finish your round first?');
         sheet.querySelector('#carry').onclick = () => { closeSheet(); R = null; };
-        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round); };
+        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round, tier); };
         return;
       }
       if (e.body && e.body.dailyOpen) {
@@ -437,7 +461,7 @@ function render() {
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
       '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
-    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : R.practice ? 'Practice · ' : '') + (catName(q.category) || q.categoryName)) + '</span>' +
+    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : R.practice ? 'Practice · ' + (q.tier && q.tier !== 'all' ? tierName(q.tier) + ' · ' : '') : '') + (catName(q.category) || q.categoryName)) + '</span>' +
       (R.practice ? '<span class="timer off" aria-label="No clock">∞</span>'
         : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + ' pts</span>' +
           (res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>')) + '</div>' +
@@ -594,7 +618,7 @@ function renderDone() {
   else if (f.daily) pills.push('<span class="pill">#' + f.daily.rank + ' of ' + f.daily.of + ' today</span>', '<span class="pill v">🔥 ' + f.daily.streak + '-day streak</span>');
   else if (f.record) pills.push('<span class="pill">🏆 Category record!</span>');
   else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + f.previousBest.toLocaleString() + ')') + '</span>');
-  showBare('<div class="final" role="alert"><div class="trophy" aria-hidden="true">' + trophy + '</div><h1>' + esc(title) + '</h1><p class="muted" style="margin:0">' + esc(name) + '</p>' +
+  showBare('<div class="final" role="alert"><div class="trophy" aria-hidden="true">' + trophy + '</div><h1>' + esc(title) + '</h1><p class="muted" style="margin:0">' + esc(name + (f.practice && f.tier && f.tier !== 'all' ? ' · ' + tierName(f.tier) : '')) + '</p>' +
       '<div class="tiles">' + tiles.map(([h, v, c]) => '<div class="tile" style="--c:' + c + '"><div class="h">' + esc(h) + '</div><div class="v">' + esc(v) + '</div></div>').join('') + '</div>' +
       pills.join('') + '</div>' +
     (f.achievements && f.achievements.length ? '<div class="unlocked" role="status"><h2>🏅 Unlocked</h2>' + achList(f.achievements) + '</div>' : '') +
@@ -602,7 +626,7 @@ function renderDone() {
     '<div class="row-btns"><a class="btn ghost" href="#/review">Review answers</a>' +
       (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">Today’s board</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practise again' : 'Play again') + '</button>') + '</div>');
   const again = document.getElementById('again');
-  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; R = null; start(cat, e.currentTarget, from); };
+  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; R = null; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
   if ((f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();
   if (f.achievements && f.achievements.length) sound('unlock');
   LAST = f;
@@ -1015,7 +1039,7 @@ function accountView() {
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
-  const out = () => { ACCOUNT = null; location.hash = '#/'; loginView(); };
+  const out = () => { practiceTier = 'all'; ACCOUNT = null; location.hash = '#/'; loginView(); };
   if (PASSKEYS) {
     const list = document.getElementById('passkeys');
     const draw = keys => {

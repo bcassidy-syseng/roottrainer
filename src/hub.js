@@ -61,6 +61,8 @@ export const DAILY_ROUNDS = 100;
 /** How far back an unvisited stretch of days is settled. */
 export const SETTLE_DAYS = 14;
 const SEEN = 300, MISSED = 200, PRACTICE_FROM = 'missed';
+const PRACTICE_TIERS = ['all', 'foundation', 'applied', 'advanced'];
+const tierMatches = (q, tier) => tier === 'all' || (q.difficulty || 1) === PRACTICE_TIERS.indexOf(tier);
 /** The daily's mix (1 Dec 2026): 4 easy, 4 medium, 2 hard, when the pool allows. */
 export const DAILY_MIX = { 1: 4, 2: 4, 3: 2 };
 /** A topic joins the daily once it has this many questions (once at least three topics are that big). */
@@ -98,8 +100,9 @@ export class Hub {
 
   /** The categories with how many questions each has (0 = coming soon), plus Mixed. */
   categories() {
-    const list = CATEGORIES.map(c => ({ ...c, count: this.pool.byCategory[c.id].length }));
-    return [{ id: 'mixed', name: 'Mixed', blurb: 'A bit of everything', count: list.reduce((t, c) => t + c.count, 0) }, ...list];
+    const counts = ids => Object.fromEntries(PRACTICE_TIERS.map(tier => [tier, ids.filter(id => tierMatches(this.pool.byId[id], tier)).length]));
+    const list = CATEGORIES.map(c => ({ ...c, count: this.pool.byCategory[c.id].length, tiers: counts(this.pool.byCategory[c.id]) }));
+    return [{ id: 'mixed', name: 'Mixed', blurb: 'A bit of everything', count: list.reduce((t, c) => t + c.count, 0), tiers: counts(Object.values(this.pool.byCategory).flat()) }, ...list];
   }
 
   shuffle(list, rng = this.rng) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -232,9 +235,9 @@ export class Hub {
   }
 
   /** Ten questions for this player: unseen this cycle first, then recent history. */
-  async pick(player, category) {
+  async pick(player, category, tier = 'all') {
     const seen = new Set((await this.storage.get('seen:' + player)) || []), pulled = await this.pulled();
-    const ids = (category === 'mixed' ? Object.values(this.pool.byCategory).flat() : this.pool.byCategory[category] || []).filter(id => !pulled.has(id));
+    const ids = (category === 'mixed' ? Object.values(this.pool.byCategory).flat() : this.pool.byCategory[category] || []).filter(id => !pulled.has(id) && tierMatches(this.pool.byId[id], tier));
     // Read only: starting a round doesn't write the Prestige record.
     const rec = await this.prestigeLoad(this.storage, player);
     const cycleSeen = id => Object.hasOwn(rec.categories[this.pool.byId[id].category]?.seen || {}, id);
@@ -290,11 +293,13 @@ export class Hub {
   }
 
   /** Starts a round. category 'daily' is today's challenge. replace: the open round's id, to throw it away. */
-  async start(player, name, category, from, replace) {
+  async start(player, name, category, from, replace, tier = 'all') {
+    if (!PRACTICE_TIERS.includes(tier)) return { error: 'Pick a valid difficulty.' };
+    if (tier !== 'all' && category !== 'practice') return { error: 'Difficulty selection is available in Practice only.' };
     if (category === 'daily') return this.startDaily(player, name, replace);
     if (category === 'duel') return this.startDuel(player, name, from, replace);
     if (await this.dailyOpen(player)) return DAILY_OPEN;
-    if (category === 'practice') return this.startPractice(player, name, from, replace);
+    if (category === 'practice') return this.startPractice(player, name, from, replace, tier);
     if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a category.' };
     const day = easternDay(this.now()), dayKey = 'day:' + player + ':' + day;
     const today = (await this.storage.get(dayKey)) || 0;
@@ -362,28 +367,30 @@ export class Hub {
   }
 
   /** Practice: untimed, unscored. from = a category id, 'mixed', or 'missed' (the questions you got wrong). */
-  async startPractice(player, name, from, replace) {
+  async startPractice(player, name, from, replace, tier = 'all') {
+    if (!PRACTICE_TIERS.includes(tier)) return { error: 'Pick a valid difficulty.' };
     if (await this.dailyOpen(player)) return DAILY_OPEN;
     from = String(from || PRACTICE_FROM);
     let ids;
     if (from === 'missed') {
+      if (tier !== 'all') return { error: 'Practice your misses includes all difficulty levels.' };
       const pulled = await this.pulled();
       ids = this.shuffle(((await this.storage.get('miss:' + player)) || []).filter(id => this.pool.byId[id] && !pulled.has(id))).slice(0, ROUND);
       if (!ids.length) return { error: 'No missed questions to practise. Nice!', soon: true };
     } else {
       if (from !== 'mixed' && !CATEGORY[from]) return { error: 'Pick a category.' };
-      ids = await this.pick(player, from);
-      if (ids.length < ROUND) return { error: 'This category doesn’t have enough questions yet. Try another one.', soon: true };
+      ids = await this.pick(player, from, tier);
+      if (!ids.length || (tier === 'all' && ids.length < ROUND)) return { error: 'Not enough questions for this selection. Try another difficulty or topic.', soon: true };
     }
     const blocked = await this.guardOpen(player, replace);
     if (blocked) return blocked;
     const id = newId();
-    const round = { id, player, name: String(name || '').slice(0, 40), category: 'practice', from, practice: true, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3])), ...(this.bank ? { bank: this.bank } : {}),
+    const round = { id, player, name: String(name || '').slice(0, 40), category: 'practice', from, practice: true, tier, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3])), ...(this.bank ? { bank: this.bank } : {}),
       n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
     await this.hydrate(round);
     await this.storage.put('round:' + id, round);
     await this.storage.put('open:' + player, id);
-    return { round: id, category: 'practice', from, practice: true, total: ids.length, question: this.ask(round) };
+    return { round: id, category: 'practice', from, practice: true, tier, total: ids.length, question: this.ask(round) };
   }
 
   /** The questions a player got wrong in scored rounds (newest first), and Practice clearing them. */
@@ -489,7 +496,7 @@ export class Hub {
     const q = this.qAt(round);
     return { n: round.n, of: round.ids.length, category: q.category, categoryName: CATEGORY[q.category].name, difficulty: q.difficulty || 1, ...(round.daily ? { daily: round.daily } : {}), ...(round.duel ? { duel: round.duel } : {}),
       q: q.q, ...(q.code ? { code: q.code } : {}), answers: round.order[round.n].map(i => q.answers[i]),
-      ...(round.practice ? { practice: true, seconds: null, deadline: null, left: null }
+      ...(round.practice ? { practice: true, tier: round.tier || 'all', seconds: null, deadline: null, left: null }
         : { seconds: timeFor(q), deadline: round.asked + timeFor(q) * 1000, left: Math.max(0, round.asked + timeFor(q) * 1000 - this.now()) }),
       combo: round.combo || 0 };
   }
@@ -567,7 +574,7 @@ export class Hub {
     const achievements = await this.achieveRound(round);
     if (round.practice) {
       const missed = ((await this.storage.get('miss:' + round.player)) || []).length;
-      return { achievements, practice: true, from: round.from, score: 0, right: round.right, of: round.ids.length, category: 'practice',
+      return { achievements, practice: true, from: round.from, tier: round.tier || 'all', score: 0, right: round.right, of: round.ids.length, category: 'practice',
         categoryName: round.from === 'missed' ? 'Practice: your misses' : 'Practice: ' + (round.from === 'mixed' ? 'Mixed' : CATEGORY[round.from].name),
         bestCombo: round.bestCombo || 0, missed, recap: review };
     }
@@ -916,8 +923,8 @@ export class Hub {
     if (!round) return { none: true };
     if (await this.closedDaily(round) || await this.closedDuel(round)) return { none: true, closed: true };
     // Between questions (feedback showing, Next not tapped yet): the last answer's feedback comes back too.
-    if (round.asked === null && round.last) return { round: round.id, category: round.category, practice: !!round.practice, total: round.ids.length, n: round.n, score: round.score, started: false, feedback: round.last };
-    return { round: round.id, category: round.category, practice: !!round.practice, total: round.ids.length, n: round.n, score: round.score, started: round.asked !== null };
+    if (round.asked === null && round.last) return { round: round.id, category: round.category, practice: !!round.practice, ...(round.practice ? { tier: round.tier || 'all', from: round.from } : {}), total: round.ids.length, n: round.n, score: round.score, started: false, feedback: round.last };
+    return { round: round.id, category: round.category, practice: !!round.practice, ...(round.practice ? { tier: round.tier || 'all', from: round.from } : {}), total: round.ids.length, n: round.n, score: round.score, started: round.asked !== null };
   }
 }
 
