@@ -551,5 +551,175 @@
     "code": "* Connected to app.example.test (192.0.2.40) port 80\n> GET / HTTP/1.1\n> Host: app.example.test\n[no response before timeout]",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0033",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A colleague reports that an application is down. What should you establish first?",
+    "answers": [
+      "Which service is affected and what failure is observed",
+      "Which configuration file should be deleted",
+      "Which package should be upgraded immediately",
+      "Which user should lose system access"
+    ],
+    "explain": "Confirm the actual symptom and scope before making changes. Use observations to guide diagnostics.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0034",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A service reports failed. Which command displays its current condition and recent messages?",
+    "answers": [
+      "systemctl status demo.service",
+      "systemctl enable demo.service",
+      "systemctl restart demo.service",
+      "systemctl mask demo.service"
+    ],
+    "explain": "status is observational and helps identify the immediate failure before you change the service.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0035",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A system reports No space left on device. Which command checks mounted filesystem capacity?",
+    "answers": [
+      "df -h",
+      "free -h",
+      "ip address",
+      "whoami"
+    ],
+    "explain": "df reports filesystem capacity and available space. If blocks are available, inode usage is another useful check.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0036",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A server feels slow and you suspect memory pressure. Which first command displays memory and swap statistics?",
+    "answers": [
+      "free -h",
+      "ls -l",
+      "df -h",
+      "uname -r"
+    ],
+    "explain": "free reports memory and swap, including an estimate of available memory. It helps guide further investigation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/free.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0037",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A process appears to consume a lot of CPU. Which tool provides a live view of running processes?",
+    "answers": [
+      "top",
+      "nano",
+      "apt-cache",
+      "findmnt"
+    ],
+    "explain": "top updates process and resource statistics interactively, helping you observe the workload before intervening.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/top.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0038",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A command returns Permission denied. What should you inspect before changing access?",
+    "answers": [
+      "The executing identity and relevant path permissions",
+      "The system's configured DNS search suffix",
+      "The current network interface MTU",
+      "The package manager's repository priorities"
+    ],
+    "explain": "Access depends on the process identity and path permissions, plus any additional access controls.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/path_resolution.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0039",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A colleague needs the exact time an incident occurred. Which command checks the host's time and time zone?",
+    "answers": [
+      "timedatectl status",
+      "systemctl get-default",
+      "lsblk -f",
+      "apt list"
+    ],
+    "explain": "timedatectl displays clock and time zone information useful for interpreting timestamps.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/timedatectl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0040",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A service unexpectedly stopped overnight. What is useful evidence before restarting it?",
+    "answers": [
+      "Relevant service logs and the current status",
+      "A new randomly generated service name",
+      "An unrelated user's command history",
+      "A fresh copy of the entire package repository"
+    ],
+    "explain": "Status and logs may explain why it stopped. A restart changes runtime evidence and may obscure symptoms.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0041",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A program exits with a nonzero status. What should you conclude initially?",
+    "answers": [
+      "Inspect its output and documented exit codes",
+      "The entire Linux system must be restarted",
+      "Its package is certainly no longer installed",
+      "The network is definitely unreachable"
+    ],
+    "explain": "A nonzero exit code often signals failure or another documented condition; interpret it in the program's context.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0042",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A failed application recovers after an approved restart. What is the next reasonable diagnostic action?",
+    "answers": [
+      "Confirm service health and investigate the original failure",
+      "Assume the restart permanently fixed every cause",
+      "Remove the application's existing logs",
+      "Disable monitoring because it is now redundant"
+    ],
+    "explain": "A restart may restore availability without removing the underlying cause. Verify recovery and retain relevant evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
