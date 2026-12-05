@@ -853,15 +853,15 @@
     "id": "log-collection-0051",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which service name appears in this synthetic journal entry?",
-    "code": "Dec 04 09:30:00 lab systemd[1]: Started demo.service.",
+    "q": "Which unit should be investigated if the service fails after this event?",
+    "code": "Dec 04 09:30:00 lab systemd[1]:\nStarted demo.service.",
     "answers": [
       "demo.service",
-      "lab",
-      "Dec 04",
-      "systemd[1]"
+      "systemd.service",
+      "lab.service",
+      "ssh.service"
     ],
-    "explain": "The message names demo.service; the preceding fields identify time, host and emitting process.",
+    "explain": "The message names demo.service. systemd[1] identifies the emitting manager, not the unit that started.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -871,15 +871,15 @@
     "id": "log-collection-0052",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which process ID appears in this journal-style prefix?",
-    "code": "Dec 04 09:31:00 lab demo[842]: Ready",
+    "q": "Which journal field can narrow further queries to this emitting PID?",
+    "code": "Dec 04 09:31:00 lab demo[842]:\nReady",
     "answers": [
-      "842",
-      "1",
-      "31",
-      "4"
+      "_PID=842",
+      "_PID=1",
+      "PRIORITY=842",
+      "_BOOT_ID=842"
     ],
-    "explain": "The number in brackets after the process identifier is the displayed PID in this example.",
+    "explain": "The process prefix shows PID 842. _PID filters that trusted field; combine it with boot/time because PIDs are reused.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -889,15 +889,15 @@
     "id": "log-collection-0053",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which line would match this case-sensitive search?",
-    "code": "grep ERROR app.log\n\nINFO ready\nERROR disk check failed\nerror retry scheduled",
+    "q": "Why is only the uppercase error line selected?",
+    "code": "$ cat app.log\nINFO ready\nERROR disk check failed\nerror retry scheduled\n$ grep ERROR app.log\nERROR disk check failed",
     "answers": [
-      "ERROR disk check failed",
-      "INFO ready",
-      "error retry scheduled",
-      "All three lines"
+      "grep is case-sensitive by default",
+      "grep searches only the middle line",
+      "grep excludes lines with spaces",
+      "grep searches for severity metadata"
     ],
-    "explain": "Ordinary grep is case-sensitive, so only the uppercase ERROR line matches.",
+    "explain": "Plain grep matches text case-sensitively; -i would also select the lowercase line. It does not interpret structured severity.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -907,15 +907,15 @@
     "id": "log-collection-0054",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "How many recent journal entries does this command request?",
+    "q": "Could this query omit an earlier failure from the same service?",
     "code": "journalctl -u demo.service -n 20",
     "answers": [
-      "20",
-      "10",
-      "100",
-      "All entries"
+      "Yes; it limits output to recent entries",
+      "No; -n 20 selects every entry",
+      "Yes; it selects only kernel logs",
+      "No; -u ignores the line limit"
     ],
-    "explain": "The -n argument limits the number of recent entries shown by this query.",
+    "explain": "-n 20 limits the number of entries; a known time window can retrieve earlier relevant records.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -925,15 +925,15 @@
     "id": "log-collection-0055",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which boot does this command select, if its journal records are retained?",
-    "code": "journalctl -b -1",
+    "q": "Why might this query display nothing even if the prior boot had errors?",
+    "code": "journalctl -b -1 -p err",
     "answers": [
-      "The previous boot",
-      "The current boot",
-      "The next scheduled boot",
-      "The first boot ever recorded"
+      "Prior-boot records may not be retained",
+      "The command always selects the current boot",
+      "The error filter selects only debug messages",
+      "The boot option deletes older records"
     ],
-    "explain": "The relative boot offset -1 refers to the previous boot, not a future boot.",
+    "explain": "-b -1 selects the previous retained boot, and -p err filters severe messages. No results can reflect retention, access or filtering, not proof of a clean boot.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -943,15 +943,15 @@
     "id": "log-collection-0056",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which service's logs does this command request?",
+    "q": "Why might an error from yesterday's boot be absent from this query?",
     "code": "journalctl -u worker.service -b",
     "answers": [
-      "worker.service",
-      "All services regardless of unit",
-      "Only the kernel",
-      "ssh.service"
+      "The query is restricted to this boot",
+      "The query is restricted to kernel logs",
+      "The query excludes worker.service",
+      "The query deletes previous entries"
     ],
-    "explain": "The -u argument selects records associated with worker.service; -b selects the current boot.",
+    "explain": "-b without an offset selects the current boot, while -u selects the unit. Previous-boot messages require a different selector.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -961,15 +961,15 @@
     "id": "log-collection-0057",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which log file is the target of this command?",
+    "q": "The log is renamed and a new file appears at the same path. Which command keeps following the new named log?",
     "code": "tail -f /var/log/demo.log",
     "answers": [
-      "/var/log/demo.log",
-      "/var/log/auth.log",
-      "/var/log/syslog",
-      "Every file under /var/log"
+      "tail -F /var/log/demo.log",
+      "tail -n 10 /var/log/demo.log",
+      "tail --follow=descriptor demo.log",
+      "tail --retry /var/log/demo.log"
     ],
-    "explain": "tail follows the supplied pathname's file under normal -f behavior.",
+    "explain": "GNU tail -f follows the open file descriptor by default, even after renaming. -F means --follow=name --retry, so it can reopen the replacement file during rotation.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -979,15 +979,15 @@
     "id": "log-collection-0058",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "Which entry occurred first if both timestamps use the same synchronized clock?",
+    "q": "How long elapsed between these events on the same clock?",
     "code": "14:02:01 demo: starting\n14:02:08 demo: ready",
     "answers": [
-      "starting",
-      "ready",
-      "Both occurred at the same time",
-      "The timestamps do not include seconds"
+      "7 seconds",
+      "8 seconds",
+      "1 second",
+      "69 seconds"
     ],
-    "explain": "14:02:01 precedes 14:02:08 by seven seconds. Event ordering depends on clock context.",
+    "explain": "Subtract the seconds within the same minute; 08 minus 01 is seven, not eight.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -997,15 +997,15 @@
     "id": "log-collection-0059",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "What is the priority number in this verbose journal excerpt?",
+    "q": "How should this structured message be classified?",
     "code": "MESSAGE=Example warning\nPRIORITY=4\n_PID=912",
     "answers": [
-      "4",
-      "912",
-      "0",
-      "7"
+      "Warning severity",
+      "Error severity",
+      "Informational severity",
+      "Debug severity"
     ],
-    "explain": "PRIORITY records the syslog severity value; 4 represents warning.",
+    "explain": "Syslog priority 4 is warning; 3 is error and 6 is informational.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1015,15 +1015,15 @@
     "id": "log-collection-0060",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "What does this output establish about the query?",
+    "q": "What does this query establish?",
     "code": "$ journalctl -b -u demo.service\n-- No entries --",
     "answers": [
-      "No matching entries were displayed",
-      "The service has never existed",
-      "The machine has never booted",
-      "The service has never failed"
+      "No matching records were displayed",
+      "The service has never failed",
+      "The service has never been installed",
+      "No journal records exist on the host"
     ],
-    "explain": "An empty query does not establish absence of events. Check unit name, access, boot selection and retention.",
+    "explain": "No matching output may reflect filters, permissions or retention. It does not establish that the service never failed.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1033,14 +1033,14 @@
     "id": "log-collection-0061",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "What is a journal entry in systemd?",
+    "q": "What is a systemd journal entry?",
     "answers": [
-      "A recorded message and associated metadata",
-      "A systemd service configuration file",
-      "A package installation dependency",
-      "A table of available IP addresses"
+      "A message with associated metadata",
+      "A service definition with dependencies",
+      "A filter selecting stored messages",
+      "A file describing retention settings"
     ],
-    "explain": "The journal stores entries containing fields such as MESSAGE, timestamps, unit associations and other metadata.",
+    "explain": "A journal entry records event fields. A filter selects entries rather than being an entry itself.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1052,12 +1052,12 @@
     "difficulty": 1,
     "q": "What is log metadata?",
     "answers": [
-      "Context attached to a recorded message",
-      "The original program's entire source code",
-      "A permanent repair for a logged error",
-      "The private key used to access a server"
+      "Context such as time, source or priority",
+      "Only the human-readable message text",
+      "The entire program's configuration file",
+      "A rule deciding how long logs persist"
     ],
-    "explain": "Metadata can identify a message's source, time, priority or process. It provides context beyond the message text.",
+    "explain": "Metadata describes the event's context; MESSAGE is the message body, not the complete record.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1067,14 +1067,14 @@
     "id": "log-collection-0063",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "What is a boot ID in the systemd journal?",
+    "q": "What is a journal boot ID?",
     "answers": [
-      "An identifier for a particular system boot",
-      "The version of every installed package",
-      "A login name for the root account",
-      "A process ID shared by all services"
+      "An identifier for a particular boot",
+      "A process identifier within one boot",
+      "A unit identifier for one service",
+      "A sequence number for one log message"
     ],
-    "explain": "The journal's _BOOT_ID identifies the boot associated with an entry. It helps distinguish records across restarts.",
+    "explain": "_BOOT_ID identifies the boot associated with a record; _PID identifies the emitting process and may be reused.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1086,12 +1086,12 @@
     "difficulty": 1,
     "q": "What is a log filter?",
     "answers": [
-      "A rule that selects a subset of records",
-      "A command that permanently deletes all logs",
-      "A change to the service's executable",
-      "A new user identity for the logger"
+      "A rule selecting records for display",
+      "A rule deleting old records permanently",
+      "A rule assigning new message priorities",
+      "A rule changing stored event timestamps"
     ],
-    "explain": "Filtering narrows displayed records by criteria such as unit, priority or time. It does not necessarily remove stored records.",
+    "explain": "A query filter restricts displayed records. Retention rules may remove stored data instead.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1101,14 +1101,14 @@
     "id": "log-collection-0065",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "What is a time window when collecting logs?",
+    "q": "What is a log collection time window?",
     "answers": [
-      "A selected start and end time",
-      "The total number of open terminal windows",
-      "The time zone of every remote client",
-      "A permanent limit on system uptime"
+      "The start and end of a query interval",
+      "The duration for which logs are retained",
+      "The time zone used by all timestamps",
+      "The interval between service restarts"
     ],
-    "explain": "A time window bounds the records under investigation. Include adequate surrounding context and specify the relevant time zone.",
+    "explain": "A time window bounds the query; retention describes how long records remain available.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1120,12 +1120,12 @@
     "difficulty": 1,
     "q": "What is persistent journal storage?",
     "answers": [
-      "Journal storage intended to survive a reboot",
-      "Journal records kept only in process memory",
-      "A display that can never be scrolled",
-      "A log filter that permanently changes severity"
+      "Storage intended to survive a reboot",
+      "Runtime storage discarded at reboot",
+      "A cache of only the latest message",
+      "A display of all kernel messages"
     ],
-    "explain": "Persistent storage can retain journal records across reboots, subject to configuration, capacity and retention policy.",
+    "explain": "Persistent journals can remain after reboot subject to retention; volatile storage is intended for the current runtime.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1137,12 +1137,12 @@
     "difficulty": 1,
     "q": "What is volatile journal storage?",
     "answers": [
-      "Journal storage normally lost at reboot",
-      "An immutable archive retained forever",
-      "A remote server's encrypted home directory",
-      "A table of every installed kernel image"
+      "Runtime storage normally lost at reboot",
+      "Persistent storage limited by disk quotas",
+      "An archived journal kept after reboot",
+      "A read-only copy of a previous boot"
     ],
-    "explain": "Volatile journald storage uses runtime storage under /run/log/journal. It is not intended to survive a normal reboot.",
+    "explain": "Volatile journals use runtime storage such as /run/log/journal; persistent storage can survive reboot.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1152,14 +1152,14 @@
     "id": "log-collection-0068",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "What is UTC useful for when comparing logs from different locations?",
+    "q": "Why use UTC when comparing logs from multiple time zones?",
     "answers": [
-      "Represent times against a common reference",
-      "Automatically synchronize inaccurate system clocks",
-      "Remove every error caused by timeouts",
-      "Prove every event occurred in exact causal order"
+      "Represent timestamps in a common reference",
+      "Synchronize clocks that are inaccurate",
+      "Correct all differences in recording delay",
+      "Guarantee the exact order of all events"
     ],
-    "explain": "UTC provides a common time reference, reducing time-zone ambiguity. Clock synchronization and timestamp accuracy still matter.",
+    "explain": "UTC removes time-zone ambiguity; it does not synchronize inaccurate clocks.",
     "source": "https://www.rfc-editor.org/rfc/rfc3339.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1169,14 +1169,14 @@
     "id": "log-collection-0069",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "What is a log retention policy?",
+    "q": "What does a log retention policy control?",
     "answers": [
-      "Rules governing how long records are kept",
-      "Rules determining every service's process ID",
-      "A DNS configuration selecting record types",
-      "A command that repairs all missing log messages"
+      "How long or how much data is kept",
+      "Which messages match a current query",
+      "Which priority is assigned to each event",
+      "Which process writes each log message"
     ],
-    "explain": "Retention controls how records are preserved or removed, often based on time or storage limits. Check the policy before relying on older records.",
+    "explain": "Retention governs storage and age limits; query filters affect which retained records are displayed.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1188,12 +1188,527 @@
     "difficulty": 1,
     "q": "What is log redaction?",
     "answers": [
-      "Removing or masking sensitive information",
-      "Changing a message's actual occurrence time",
-      "Deleting all evidence from a failed service",
-      "Replacing every log with its severity level"
+      "Mask sensitive values while retaining context",
+      "Delete all events from an affected account",
+      "Encrypt all records without selecting fields",
+      "Replace event timestamps with current time"
     ],
-    "explain": "Redaction protects information such as tokens or personal data while retaining necessary context for authorized sharing.",
+    "explain": "Sensitive values such as tokens should be excluded or masked; deleting every affected event is not necessary to protect the sensitive field.",
+    "source": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0071",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You need recent entries from a named service without opening an interactive pager. Which command requests 25 entries?",
+    "answers": [
+      "journalctl -u demo.service -n 25 --no-pager",
+      "journalctl -b -25 -u demo.service",
+      "journalctl -p 25 -u demo.service",
+      "journalctl --list-boots"
+    ],
+    "explain": "The unit filter selects relevant service records, -n limits recent entries, and --no-pager sends output directly.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0072",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A colleague asks for journal records since 10:00 on December 4, 2026, on the host's local clock. Which option selects that start time?",
+    "answers": [
+      "--since '2026-12-04 10:00:00'",
+      "--until '2026-12-04 10:00:00'",
+      "--utc",
+      "--reverse"
+    ],
+    "explain": "--since bounds the start of the query. Specify the date and time zone explicitly when sharing incident evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0073",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option selects records no later than a specified time?",
+    "answers": [
+      "--until",
+      "--since",
+      "--follow",
+      "--reverse"
+    ],
+    "explain": "--until provides the upper time boundary, whereas --since sets the lower boundary.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0074",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want the newest journal entries shown first. Which option reverses the order?",
+    "answers": [
+      "journalctl -r",
+      "journalctl -e",
+      "journalctl -f",
+      "journalctl -n"
+    ],
+    "explain": "-r (--reverse) shows the newest entries first. -e jumps to the end inside the pager but keeps oldest-first order, -f follows new entries and -n limits how many are shown.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0075",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want to search a readable text log for either ERROR or WARN using extended regular expressions. Which command matches both?",
+    "answers": [
+      "grep -E 'ERROR|WARN' app.log",
+      "grep -F 'ERROR|WARN' app.log",
+      "grep -v 'ERROR' app.log",
+      "grep -c 'ERROR' app.log"
+    ],
+    "explain": "Extended regular expressions use | for alternatives. Quoting protects the expression from the shell.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0076",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command displays matching log lines with two surrounding lines of context on each side?",
+    "answers": [
+      "grep --context=2 ERROR app.log",
+      "grep -c ERROR app.log",
+      "grep -n ERROR app.log",
+      "grep -l ERROR app.log"
+    ],
+    "explain": "The --context option requests surrounding context. The -c option counts matches.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0077",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want to read a rotated compressed text log named app.log.1.gz without replacing the archive. Which command searches it directly?",
+    "answers": [
+      "zgrep ERROR app.log.1.gz",
+      "gunzip app.log.1.gz",
+      "grep ERROR app.log.1.gz",
+      "gzip app.log.1.gz"
+    ],
+    "explain": "zgrep searches compressed input by decompressing it for the search, without normally rewriting the original archive.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/zgrep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0078",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which key normally exits less after you finish reading an incident log?",
+    "answers": [
+      "q",
+      "n",
+      "G",
+      "/"
+    ],
+    "explain": "q quits the pager; n repeats a search and G moves toward the end.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/less.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0079",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option adds explanatory help text from the message catalog, where it exists?",
+    "answers": [
+      "journalctl -x",
+      "journalctl -e",
+      "journalctl -r",
+      "journalctl -k"
+    ],
+    "explain": "-x (--catalog) adds explanation texts from the message catalog to log lines that have one. -e jumps to the end, -r reverses the order and -k shows kernel messages.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0080",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A teammate wants to review errors in a text log without including DEBUG entries that merely mention the word error. What should you inspect before constructing a filter?",
+    "answers": [
+      "How the log records severity",
+      "Which user owns the log file",
+      "How large the log file is",
+      "When the log was last rotated"
+    ],
+    "explain": "A plain text search matches content, not necessarily structured severity. Understand the log format before relying on a filter.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0081",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option filters entries by matching a regular expression against the MESSAGE field?",
+    "answers": [
+      "--grep",
+      "--identifier",
+      "--unit",
+      "--priority"
+    ],
+    "explain": "--grep matches message text; --priority filters the structured severity value.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0082",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want messages whose SYSLOG_IDENTIFIER is demo, not necessarily from a unit named demo. Which filter matches the identifier?",
+    "answers": [
+      "journalctl -t demo",
+      "journalctl -u demo",
+      "journalctl -p demo",
+      "journalctl -b demo"
+    ],
+    "explain": "-t selects the syslog identifier, whereas -u matches records associated with a unit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0083",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl output format prints message text without the ordinary metadata prefix?",
+    "answers": [
+      "-o cat",
+      "-o json",
+      "-o verbose",
+      "-o short"
+    ],
+    "explain": "cat output prints messages without the usual prefix; verbose displays structured metadata fields.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0084",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want to select text log lines containing the exact word failed, not failure or failedness. Which grep option selects whole words?",
+    "answers": [
+      "-w",
+      "-x",
+      "-v",
+      "-i"
+    ],
+    "explain": "-w matches whole words; -x requires the entire line to match.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0085",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A log message contains literal square brackets. Which grep mode treats those characters as text rather than regular-expression syntax?",
+    "answers": [
+      "grep -F '[WARN]' app.log",
+      "grep -E '[WARN]' app.log",
+      "grep -i '[WARN]' app.log",
+      "grep -v '[WARN]' app.log"
+    ],
+    "explain": "-F treats the pattern literally. In ordinary regex mode, brackets define a character class.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0086",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is the meaning of this journal field?",
+    "code": "_HOSTNAME=lab1",
+    "answers": [
+      "The hostname recorded for the entry",
+      "The name of the service's unit file",
+      "The numeric process identity",
+      "The boot identifier of the machine"
+    ],
+    "explain": "_HOSTNAME records the originating hostname; _SYSTEMD_UNIT identifies an associated systemd unit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0087",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A journal record has _PID=842. Why should boot and time constraints be included when investigating an older process?",
+    "answers": [
+      "Process IDs may be reused",
+      "Process IDs are globally unique",
+      "Process IDs encode the boot time",
+      "Process IDs always name a service"
+    ],
+    "explain": "PIDs can be reused, even within a boot; time and boot filters help identify the relevant process instance.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0088",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Two journal filters specify different fields, such as _PID and _UID. Without a plus separator, how are they combined?",
+    "code": "journalctl _PID=842 _UID=1001",
+    "answers": [
+      "Both conditions must match",
+      "Either condition may match",
+      "Only the last condition is used",
+      "Neither condition can be applied"
+    ],
+    "explain": "journalctl combines matches on different fields with AND; alternatives for the same field are ORed.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0089",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You need to identify all distinct values of a structured journal field. Which option lists values for that field?",
+    "answers": [
+      "journalctl -F _SYSTEMD_UNIT",
+      "journalctl -u _SYSTEMD_UNIT",
+      "journalctl -n _SYSTEMD_UNIT",
+      "journalctl -p _SYSTEMD_UNIT"
+    ],
+    "explain": "-F lists values of a named field; -u filters for a particular unit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0090",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which tool sends a short authorized test message to the system logging facility with a specified tag?",
+    "answers": [
+      "logger -t demo 'test'",
+      "journalctl -t demo 'test'",
+      "tail -f demo.log",
+      "logrotate demo.log"
+    ],
+    "explain": "logger submits a message; journalctl reads or manages journal records. This test creates a log event.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/logger.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0091",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does this query ask journalctl to select by priority?",
+    "code": "journalctl -p warning",
+    "answers": [
+      "Warnings and more severe messages",
+      "Warnings and less severe messages",
+      "Only debug and informational messages",
+      "All messages containing the word warning"
+    ],
+    "explain": "A single priority selects that severity and more severe priorities; text matching is a separate filter.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0092",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl output mode shows time since boot instead of wall-clock time?",
+    "answers": [
+      "-o short-monotonic",
+      "-o short-iso",
+      "-o short",
+      "-o cat"
+    ],
+    "explain": "short-monotonic prints monotonic timestamps (seconds since boot). short and short-iso show wall-clock time, and cat omits timestamps.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0093",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Why might an engineer choose short-iso output for incident logs?",
+    "answers": [
+      "Make the displayed time format explicit",
+      "Remove all message timestamps",
+      "Select only warning-priority messages",
+      "Convert the journal into a compressed file"
+    ],
+    "explain": "short-iso formats timestamps using an ISO-style date and time; it does not filter severity or compress storage.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0094",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does the _UID field in a journal entry normally identify?",
+    "code": "_UID=1001",
+    "answers": [
+      "The originating process's user ID",
+      "The originating process's group ID",
+      "The numeric systemd boot identifier",
+      "The message's severity number"
+    ],
+    "explain": "_UID is trusted metadata describing user identity; _GID identifies group identity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0095",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journal field contains the human-readable primary message text?",
+    "answers": [
+      "MESSAGE",
+      "PRIORITY",
+      "_COMM",
+      "_EXE"
+    ],
+    "explain": "MESSAGE stores the main text; _COMM describes the process command name and PRIORITY describes severity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0096",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does journalctl --cursor refer to?",
+    "answers": [
+      "A position in the journal's entry sequence",
+      "A process ID assigned during startup",
+      "A requested log severity threshold",
+      "A timestamp used to set the clock"
+    ],
+    "explain": "A cursor identifies a journal entry position for resuming or selecting output; it is not a PID.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0097",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "How does --after-cursor differ from --cursor in a journal query?",
+    "answers": [
+      "It begins after the selected entry",
+      "It begins at the selected entry",
+      "It reverses all older journal records",
+      "It removes the selected journal entry"
+    ],
+    "explain": "--after-cursor starts after the cursor's entry; --cursor includes the indicated starting position.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0098",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Why use both --since and --until when exporting incident evidence?",
+    "code": "journalctl --since '2026-12-04' \\\n  --until '2026-12-05'",
+    "answers": [
+      "Bound the query to a relevant time interval",
+      "Increase the configured log retention period",
+      "Rewrite the timestamps to a common clock",
+      "Select a severity range instead of time"
+    ],
+    "explain": "The two options set lower and upper time bounds. Retention settings control stored data independently.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0099",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which tool displays the contents of a gzip-compressed text log without normally replacing it?",
+    "answers": [
+      "zcat app.log.1.gz",
+      "gunzip app.log.1.gz",
+      "gzip app.log.1.gz",
+      "cat app.log.1.gz"
+    ],
+    "explain": "zcat decompresses to standard output; gunzip normally replaces the compressed file with its uncompressed form.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/zcat.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0100",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Why should you avoid journalctl --vacuum-size during initial evidence collection unless retention changes are approved?",
+    "answers": [
+      "It can delete archived journal files",
+      "It only reports journal disk usage",
+      "It only changes the output time format",
+      "It simply filters messages by priority"
+    ],
+    "explain": "Vacuuming removes old archived journals to reduce storage; --disk-usage is observational.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

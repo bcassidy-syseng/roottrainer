@@ -898,15 +898,15 @@
     "id": "spot-the-bug-0053",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The intended command is to show the current directory. What is the typo?",
+    "q": "Why does the shell reject this command?",
     "code": "$ pwwd\nbash: pwwd: command not found",
     "answers": [
-      "Use pwd",
-      "Use pwwd -l",
-      "Use cd pwwd",
-      "Use mkdir pwwd"
+      "The command name is misspelled",
+      "The working directory is empty",
+      "The pathname needs root access",
+      "The shell needs a new terminal"
     ],
-    "explain": "pwd is the command that prints the current directory. The misspelled command is not resolved by the shell.",
+    "explain": "pwd is the correct command name. An empty directory would not prevent pwd from displaying its path.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -916,15 +916,15 @@
     "id": "spot-the-bug-0054",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The goal is to print the value of HOME. Which change fixes the quoting?",
+    "q": "How can the script print the actual HOME value?",
     "code": "echo '$HOME'",
     "answers": [
-      "Use echo \"$HOME\"",
-      "Use echo 'HOME'",
-      "Use echo HOME",
-      "Use echo '\\$HOME'"
+      "echo \"$HOME\"",
+      "echo 'HOME'",
+      "echo HOME",
+      "echo '\\$HOME'"
     ],
-    "explain": "Single quotes prevent parameter expansion; double quotes permit the value of HOME to be expanded.",
+    "explain": "Double quotes allow variable expansion; single quotes preserve literal characters including $.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -934,15 +934,15 @@
     "id": "spot-the-bug-0055",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The goal is to append rather than replace existing text. Which operator should replace >?",
+    "q": "Why might the existing notes disappear after running this command?",
     "code": "echo new-line > notes.txt",
     "answers": [
-      ">>",
-      "<",
-      "|",
-      "&&"
+      "The redirect truncates the file",
+      "The redirect appends to the file",
+      "echo removes the file's pathname",
+      "echo only modifies its timestamp"
     ],
-    "explain": "The >> operator appends standard output; > normally truncates an existing destination file.",
+    "explain": "> normally truncates an existing output file. >> appends instead.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -952,15 +952,15 @@
     "id": "spot-the-bug-0056",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The intended output is the number of matching lines, not their text. Which grep option is missing?",
+    "q": "The author needs the number of matching lines. What should change?",
     "code": "grep ERROR app.log",
     "answers": [
-      "-c",
-      "-n",
-      "-i",
-      "-v"
+      "Use grep -c ERROR app.log",
+      "Use grep -n ERROR app.log",
+      "Use grep -l ERROR app.log",
+      "Use grep -v ERROR app.log"
     ],
-    "explain": "grep -c counts matching lines. It does not count every individual occurrence.",
+    "explain": "-c counts matching lines; -n displays matching lines with their line numbers.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -970,15 +970,15 @@
     "id": "spot-the-bug-0057",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The intended output is the first five lines, but this command selects the last five. Which command fixes it?",
+    "q": "The author wants the first five lines. Which substitution fixes this?",
     "code": "tail -n 5 notes.txt",
     "answers": [
       "head -n 5 notes.txt",
+      "tail -n 1 notes.txt",
       "wc -l notes.txt",
-      "sort notes.txt",
       "cat -n notes.txt"
     ],
-    "explain": "head selects the beginning of input; tail selects the end.",
+    "explain": "head selects the beginning; tail selects the end, even if both accept -n 5.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/head.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -988,15 +988,15 @@
     "id": "spot-the-bug-0058",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The intention is to install tree, not remove it. Which state should replace absent?",
+    "q": "Why would this task remove tree instead of installing it?",
     "code": "ansible.builtin.apt:\n  name: tree\n  state: absent",
     "answers": [
-      "present",
-      "stopped",
-      "directory",
-      "disabled"
+      "absent requests package removal",
+      "name selects an inventory group",
+      "apt can only remove packages",
+      "absent requests the newest version"
     ],
-    "explain": "For apt, present ensures the named package is installed; absent requests removal.",
+    "explain": "The apt state absent requests removal, while present ensures installation.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1006,15 +1006,15 @@
     "id": "spot-the-bug-0059",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The intent is to show a message. Which parameter should replace path?",
+    "q": "Which change makes this debug task valid for displaying text?",
     "code": "ansible.builtin.debug:\n  path: 'Hello'",
     "answers": [
-      "msg",
-      "dest",
-      "mode",
-      "owner"
+      "Replace path with msg",
+      "Replace path with dest",
+      "Replace path with mode",
+      "Replace path with owner"
     ],
-    "explain": "The debug module's msg parameter specifies the text to display.",
+    "explain": "debug accepts msg for text; path and dest are common file-related module arguments, not debug messages.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/debug_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1024,15 +1024,15 @@
     "id": "spot-the-bug-0060",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The goal is to target lab hosts, not production. Which play field should be corrected?",
+    "q": "Why is the play unsafe to run as a lab test?",
     "code": "- name: Lab test\n  hosts: production\n  tasks: []",
     "answers": [
-      "hosts",
-      "name",
-      "tasks",
-      "All fields must be removed"
+      "The hosts field targets production",
+      "The name field selects lab hosts",
+      "The tasks field targets every host",
+      "The play uses the implicit localhost"
     ],
-    "explain": "hosts selects the inventory target pattern. A descriptive play name does not change its actual targets.",
+    "explain": "hosts selects inventory targets, not name. This example has no tasks, but adding tasks would target production.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1042,7 +1042,7 @@
     "id": "spot-the-bug-0061",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The objective is to show the file's metadata without changing its ownership. Which command is appropriate?",
+    "q": "The goal is only to inspect file metadata. What should replace this command?",
     "code": "chown alex report.txt",
     "answers": [
       "stat report.txt",
@@ -1050,7 +1050,7 @@
       "chgrp ops report.txt",
       "touch report.txt"
     ],
-    "explain": "stat displays file metadata; chown changes ownership and chmod changes permissions.",
+    "explain": "stat displays metadata. chown changes ownership and chmod changes permission bits.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1060,15 +1060,15 @@
     "id": "spot-the-bug-0062",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "The intended search must include lowercase and uppercase spellings. Which option fixes this command?",
+    "q": "Why can this search miss lowercase error?",
     "code": "grep ERROR app.log",
     "answers": [
-      "-i",
-      "-v",
-      "-c",
-      "-l"
+      "Matching is case-sensitive by default",
+      "grep searches only the first line",
+      "grep ignores plain text patterns",
+      "grep matches only filenames"
     ],
-    "explain": "grep -i ignores letter case. Without it, ordinary matching distinguishes uppercase and lowercase.",
+    "explain": "Ordinary grep distinguishes uppercase and lowercase; -i ignores case rather than changing which files are searched.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1078,14 +1078,14 @@
     "id": "spot-the-bug-0063",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "An operator says the terminal and Bash are always the same thing. Which statement corrects that idea?",
+    "q": "A colleague calls Bash the terminal. Which distinction is correct?",
     "answers": [
-      "A terminal can provide access to different shells",
-      "Every terminal is itself a Linux kernel",
-      "Bash can run only through one terminal program",
-      "A shell cannot interpret commands from files"
+      "The terminal provides I/O; Bash interprets commands",
+      "Bash provides I/O; the terminal interprets commands",
+      "The terminal interprets commands; Bash manages services",
+      "Both are simply different names for one program"
     ],
-    "explain": "A terminal provides an interface for input and output; Bash is one possible shell that interprets commands.",
+    "explain": "A terminal provides an interface for input/output; Bash is the shell that interprets the commands.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1095,14 +1095,14 @@
     "id": "spot-the-bug-0064",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "A script author assumes a variable defined in Bash is automatically inherited by every child process. What is missing for an ordinary new shell variable?",
+    "q": "A shell variable is missing from a newly launched child process. What is the usual fix?",
     "answers": [
-      "Export it to the environment",
-      "Rename it to a lowercase name",
-      "Place its value in the PATH variable",
-      "Store it in the current working directory"
+      "Export the variable before launching the child",
+      "Assign the variable again without exporting it",
+      "Put its name in a shell alias definition",
+      "Declare the variable local inside a function"
     ],
-    "explain": "Ordinary shell variables need to be exported to become part of the environment inherited by child processes.",
+    "explain": "Export adds a variable to the process environment; ordinary assignment without export does not make it inherited.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1112,14 +1112,14 @@
     "id": "spot-the-bug-0065",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "A technician assumes a symbolic link is a separate copy of the target file. What is the correction?",
+    "q": "A symbolic link is made as a 'backup' of a file. What happens if the original file is then deleted?",
     "answers": [
-      "It stores a reference to a pathname",
-      "It always stores the target's complete contents",
-      "It cannot point to a directory",
-      "It duplicates the target's inode and data"
+      "A symbolic link can become dangling",
+      "A symbolic link retains an independent copy",
+      "A symbolic link becomes a hard link",
+      "A symbolic link automatically restores the target"
     ],
-    "explain": "A symbolic link refers to a pathname. It is not an independent backup of the target contents.",
+    "explain": "A symlink stores only a pathname, so it now points at nothing (it dangles). It never held a copy of the data; a real backup needs a copy.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man7/symlink.7.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1129,15 +1129,15 @@
     "id": "spot-the-bug-0066",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "A teammate describes chmod as the normal tool for changing a file's owner. Which tool performs the ownership change?",
+    "q": "An ordinary file is owned by alex:ops. What can chmod g+r change?",
     "answers": [
-      "chown",
-      "chmod",
-      "umask",
-      "stat"
+      "Read permission for the owning group",
+      "The group owner from ops to alex",
+      "The file owner from alex to ops",
+      "Read permission for all other users"
     ],
-    "explain": "chown changes ownership; chmod changes permission bits. Both can affect access, but they serve different purposes.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chown.1.html",
+    "explain": "chmod changes mode bits; g+r adds group read permission. Changing the owner or group requires a different operation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1146,14 +1146,14 @@
     "id": "spot-the-bug-0067",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "A developer treats apt update as proof that every installed package was upgraded. What is the correction?",
+    "q": "A package index refresh succeeds but installed versions stay the same. Why?",
     "answers": [
-      "It refreshes package indexes",
-      "It upgrades every package without conditions",
-      "It changes the running kernel immediately",
-      "It removes packages with old versions"
+      "apt update refreshes metadata only",
+      "apt update upgrades all installed packages",
+      "apt update reinstalls the current packages",
+      "apt update removes obsolete packages"
     ],
-    "explain": "Updating package metadata and installing upgrades are separate operations.",
+    "explain": "apt update updates the indexes; apt upgrade requests installation of available upgrades.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1163,14 +1163,14 @@
     "id": "spot-the-bug-0068",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "An operator treats a successful ping as proof that a website is healthy. What is missing?",
+    "q": "A ping succeeds but a site is inaccessible. What does the ping establish?",
     "answers": [
-      "A test of the expected HTTP service",
-      "A second listing of local user accounts",
-      "An inspection of the local disk partitions",
-      "A change to the server's package repository"
+      "An ICMP echo exchange succeeded",
+      "The HTTP request completed successfully",
+      "The TCP listener accepted a connection",
+      "The TLS certificate passed validation"
     ],
-    "explain": "Ping tests ICMP reachability, not HTTP application behavior. Test the authorized service endpoint separately.",
+    "explain": "Ping tests ICMP echo, not the TCP, TLS or HTTP stages of an application request.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1180,14 +1180,14 @@
     "id": "spot-the-bug-0069",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "An inventory author assumes ansible_user: deploy makes all tasks run as root. Which setting requests privilege escalation instead?",
+    "q": "Ansible connects as deploy but a privileged task needs root. Which setting requests escalation?",
     "answers": [
       "become: true",
+      "ansible_user: deploy",
       "gather_facts: true",
-      "state: present",
-      "register: root"
+      "remote_user: deploy"
     ],
-    "explain": "ansible_user selects the connection account. The become setting requests privilege escalation through the configured method.",
+    "explain": "become requests privilege escalation; ansible_user and remote_user select a connection identity.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1197,14 +1197,14 @@
     "id": "spot-the-bug-0070",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "A playbook author assumes the name of a task selects the target hosts. Which play keyword actually selects the inventory pattern?",
+    "q": "A play named Lab test selects production hosts. Which field actually controls the selection?",
     "answers": [
       "hosts",
       "name",
-      "tasks",
+      "tags",
       "vars"
     ],
-    "explain": "Task names describe actions. The hosts keyword at play level selects target inventory hosts or groups.",
+    "explain": "hosts defines the inventory target; name describes the play for humans and tags select tasks.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1214,14 +1214,14 @@
     "id": "spot-the-bug-0071",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "A developer treats a YAML comment as an instruction to execute. What happens to an ordinary comment?",
+    "q": "A YAML comment contains a command. What happens when the playbook is parsed?",
     "answers": [
-      "It is ignored by the YAML parser",
-      "It is executed on every managed host",
-      "It becomes a new inventory group",
-      "It is automatically evaluated as a variable"
+      "The comment is ignored",
+      "It becomes a task name",
+      "It becomes a scalar value",
+      "It runs as a shell command"
     ],
-    "explain": "Comments document the file for readers. They are not executable Ansible tasks.",
+    "explain": "A properly positioned YAML comment is not parsed as data; putting a command there does not make it an executable task.",
     "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1231,15 +1231,544 @@
     "id": "spot-the-bug-0072",
     "category": "spot-the-bug",
     "difficulty": 1,
-    "q": "An operator assumes that a service marked enabled must be running. What is the correct distinction?",
+    "q": "A unit is enabled but not running. Which interpretation is correct?",
     "answers": [
-      "Enablement and runtime state are separate",
-      "Enabled always means active and healthy",
-      "Disabled means the package is uninstalled",
-      "Running always means enabled at boot"
+      "Startup configuration and runtime state differ",
+      "Enablement guarantees active runtime state",
+      "Enablement guarantees application health",
+      "Enablement means the unit is masked"
     ],
-    "explain": "Enablement configures activation links, whereas runtime state reports whether a unit is active now.",
+    "explain": "Enablement controls activation links. Check is-active or status to establish current runtime state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0073",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A user runs ls Project Files but wants to list one directory named Project Files. What is the correction?",
+    "answers": [
+      "ls 'Project Files'",
+      "ls Project,Files",
+      "ls Project+Files",
+      "ls Project/Files"
+    ],
+    "explain": "Quote the pathname to keep its space within one argument.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0074",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A backup instruction uses cp docs backup, but docs is a directory and backup does not exist. Which command requests recursive copying?",
+    "answers": [
+      "cp -r docs backup",
+      "cp -i docs backup",
+      "cp -l docs backup",
+      "cp -u docs backup"
+    ],
+    "explain": "cp requires recursive behavior to copy directory contents. Verify the intended destination before running it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0075",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to count words in notes.txt, but the command uses wc -c. Which option should replace -c?",
+    "answers": [
+      "-w",
+      "-l",
+      "-m",
+      "--bytes"
+    ],
+    "explain": "wc -w counts words. -c and --bytes count bytes, -m counts characters and -l counts newlines.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0076",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A technician wants the newest files first but runs ls -lr, which reverses name sorting. Which command sorts by modification time?",
+    "answers": [
+      "ls -lt",
+      "ls -la",
+      "ls -lh",
+      "ls -lS"
+    ],
+    "explain": "The -t option selects modification-time sorting; -r reverses the chosen order.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0077",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A command uses chmod u-w report.txt to remove write access from the owning group. Which symbolic mode is intended?",
+    "answers": [
+      "g-w",
+      "o-w",
+      "u+w",
+      "g+w"
+    ],
+    "explain": "The g class refers to the owning group; u refers to the owner. Minus removes a permission bit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0078",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A runbook uses apt purge tree but intends to retain the package's configuration files. Which operation better matches that intent?",
+    "answers": [
+      "apt remove tree",
+      "apt install tree",
+      "apt update",
+      "apt autoremove --purge"
+    ],
+    "explain": "remove normally retains package configuration files; purge requests removal of those files as well.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0079",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A teammate runs systemctl enable --now demo.service but intends only to configure future startup. Which command avoids requesting an immediate start?",
+    "answers": [
+      "systemctl enable demo.service",
+      "systemctl start demo.service",
+      "systemctl restart demo.service",
+      "systemctl reload demo.service"
+    ],
+    "explain": "Without --now, enable configures activation links rather than requesting immediate runtime activation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0080",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An Ansible copy task uses mode: '0644' where the author intends to set the destination owner's username. Which parameter is intended for ownership?",
+    "answers": [
+      "owner",
+      "group",
+      "src",
+      "dest"
+    ],
+    "explain": "owner names the destination user; mode sets permission bits. The two may be supplied independently.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0081",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The playbook command uses --tags lab to restrict execution to hosts in the lab group. Which option actually restricts hosts?",
+    "answers": [
+      "--limit lab",
+      "--skip-tags lab",
+      "--list-tags",
+      "--syntax-check"
+    ],
+    "explain": "--limit restricts host selection, whereas --tags selects tasks by tag.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0082",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A task uses ansible.builtin.fetch to send a local file to a remote host. Which module normally copies in that direction?",
+    "answers": [
+      "ansible.builtin.copy",
+      "ansible.builtin.fetch",
+      "ansible.builtin.stat",
+      "ansible.builtin.setup"
+    ],
+    "explain": "copy normally transfers controller files to managed hosts. fetch retrieves files from managed hosts to the controller.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0083",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The author expects these shell commands to run the second only if the first succeeds. Which separator implements that dependency?",
+    "code": "mkdir reports; cd reports",
+    "answers": [
+      "&&",
+      ";",
+      "|",
+      "&"
+    ],
+    "explain": "&& makes the second command conditional on success. A semicolon runs it regardless of the first status.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0084",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script intends to save diagnostics only, but currently redirects ordinary output. Which redirection should replace >?",
+    "code": "tool > errors.txt",
+    "answers": [
+      "2>",
+      "2>&1",
+      ">>",
+      "<"
+    ],
+    "explain": "2> redirects stderr; > and >> redirect stdout unless a descriptor is supplied.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0085",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script expects this command to compare text files, but it instead displays both. Which tool should it use?",
+    "code": "cat old.conf new.conf",
+    "answers": [
+      "diff",
+      "paste",
+      "sort",
+      "cut"
+    ],
+    "explain": "diff compares file contents; cat concatenates or displays them without identifying differences.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/diff.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0086",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A shell user intends to resume a suspended job in the foreground. Which command should replace jobs?",
+    "answers": [
+      "fg",
+      "bg",
+      "wait",
+      "history"
+    ],
+    "explain": "fg resumes a job in the foreground; jobs lists jobs and bg resumes one in the background.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0087",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to search installed package ownership of /usr/bin/tool. Which dpkg option should replace -L?",
+    "code": "dpkg -L /usr/bin/tool",
+    "answers": [
+      "--search",
+      "--list",
+      "--status",
+      "--audit"
+    ],
+    "explain": "--search searches recorded paths owned by packages; -L expects a package name and lists its files.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0088",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An administrator wants to remove only others' write permission. Which symbolic mode replaces g-w?",
+    "code": "chmod g-w notes.txt",
+    "answers": [
+      "o-w",
+      "u-w",
+      "a-w",
+      "g+w"
+    ],
+    "explain": "o refers to others; g refers to the owning group. The minus sign removes the specified bit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0089",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "This Ansible task should copy an existing remote file to another remote path. Which parameter is missing?",
+    "code": "ansible.builtin.copy:\n  src: /tmp/a\n  dest: /tmp/b",
+    "answers": [
+      "remote_src: true",
+      "force: false",
+      "backup: true",
+      "local_follow: true"
+    ],
+    "explain": "remote_src selects a source on the managed host; backup retains a prior destination copy but does not relocate the source.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0090",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A task needs its result for later conditions. Which directive replaces notify?",
+    "code": "notify: command_result",
+    "answers": [
+      "register",
+      "when",
+      "tags",
+      "become"
+    ],
+    "explain": "register stores the result in a variable; notify triggers a handler after a reported change.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0091",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A loop intends to run one task per element. Which keyword should replace vars here?",
+    "code": "vars:\n  - red\n  - blue",
+    "answers": [
+      "loop",
+      "name",
+      "hosts",
+      "handlers"
+    ],
+    "explain": "loop iterates over a list of items; vars defines variables rather than repeating a task.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0092",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The target is a service's runtime state. Which command is appropriate instead of is-enabled?",
+    "code": "systemctl is-enabled demo.service",
+    "answers": [
+      "systemctl is-active demo.service",
+      "systemctl enable demo.service",
+      "systemctl is-system-running",
+      "systemctl get-default"
+    ],
+    "explain": "is-active checks the named unit's runtime state. is-enabled checks its activation configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0093",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script should run cleanup only if a command fails. Which operator should replace &&?",
+    "code": "tool && echo failed",
+    "answers": [
+      "||",
+      ";",
+      "|",
+      "&"
+    ],
+    "explain": "|| runs the next command after a nonzero status; && does the opposite.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0094",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The author expects this test to succeed for a directory. Which option should replace -f?",
+    "code": "test -f /tmp/reports",
+    "answers": [
+      "-d",
+      "-e",
+      "-s",
+      "-r"
+    ],
+    "explain": "-d tests specifically for directory type; -f tests a regular file. -e merely checks existence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0095",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to count newline characters, not bytes. Which option should replace -c?",
+    "code": "wc -c report.txt",
+    "answers": [
+      "-l",
+      "-m",
+      "-w",
+      "--bytes"
+    ],
+    "explain": "wc -l counts newlines. -m counts characters and -c counts bytes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0096",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script should append diagnostics to an existing file. Which redirect should replace 2>?",
+    "code": "tool 2> errors.log",
+    "answers": [
+      "2>>",
+      ">>",
+      "2>&1",
+      "<"
+    ],
+    "explain": "2>> appends standard error; >> without a descriptor appends standard output.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0097",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The owner wants to prevent new automatic starts but keep the current service running. Which command should replace stop?",
+    "code": "systemctl stop demo.service",
+    "answers": [
+      "systemctl disable demo.service",
+      "systemctl restart demo.service",
+      "systemctl mask --now demo.service",
+      "systemctl reload demo.service"
+    ],
+    "explain": "disable removes enablement links without stopping by default; stop affects runtime, not enablement.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0098",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A copy task must keep an existing destination unchanged. Which argument needs correction?",
+    "code": "ansible.builtin.copy:\n  src: a.conf\n  dest: /tmp/a.conf\n  force: true",
+    "answers": [
+      "force: false",
+      "backup: false",
+      "remote_src: true",
+      "mode: '0644'"
+    ],
+    "explain": "force: false prevents replacement of an existing destination; backup alone only retains an earlier copy.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0099",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The author intends to create an empty file if missing. What should replace state: file?",
+    "code": "ansible.builtin.file:\n  path: /tmp/marker\n  state: file",
+    "answers": [
+      "state: touch",
+      "state: directory",
+      "state: link",
+      "state: absent"
+    ],
+    "explain": "touch creates a missing file, while file manages attributes of an existing path without creating a missing one.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0100",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A task should skip execution when a marker exists. Which argument should replace removes?",
+    "code": "ansible.builtin.command:\n  cmd: /usr/local/bin/setup\n  removes: /tmp/ready",
+    "answers": [
+      "creates",
+      "chdir",
+      "argv",
+      "stdin"
+    ],
+    "explain": "creates skips the command when the path exists; removes skips it when the path does not exist.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0101",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to query a DNS server directly at 192.0.2.53. Which character is missing before that address?",
+    "code": "dig 192.0.2.53 example.org",
+    "answers": [
+      "@",
+      "+",
+      "-",
+      "/"
+    ],
+    "explain": "dig uses @server to choose the queried server; + introduces query options.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dig.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0102",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A failed command must stop this host's play unless explicitly handled. Which directive contradicts that intent?",
+    "code": "- ansible.builtin.command: false\n  ignore_errors: true",
+    "answers": [
+      "ignore_errors: true",
+      "changed_when: false",
+      "become: true",
+      "gather_facts: false"
+    ],
+    "explain": "ignore_errors allows the play to continue on a host after a failed task. changed_when controls change reporting, not whether a failure stops execution.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"

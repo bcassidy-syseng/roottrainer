@@ -854,15 +854,15 @@
     "id": "ssh-troubleshooting-0051",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which remote hostname is requested by this command?",
+    "q": "Which part of this command determines the requested login account?",
     "code": "ssh deploy@lab.example.org",
     "answers": [
-      "lab.example.org",
-      "deploy",
-      "ssh",
-      "example.org only"
+      "deploy before the @",
+      "lab.example.org after the @",
+      "ssh at the beginning",
+      "example.org within the name"
     ],
-    "explain": "The portion after @ is the remote host; deploy is the requested login name.",
+    "explain": "The user before @ selects the remote login identity; the hostname after @ identifies the destination.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -872,15 +872,15 @@
     "id": "ssh-troubleshooting-0052",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which remote port is specified here?",
+    "q": "A server listens only on TCP 2222. Why is this command suitable?",
     "code": "ssh -p 2222 sam@lab.example.org",
     "answers": [
-      "2222",
-      "22",
-      "443",
-      "80"
+      "It selects the nondefault SSH port",
+      "It selects a key named 2222",
+      "It sets the remote UID to 2222",
+      "It selects the local source port"
     ],
-    "explain": "The -p argument sets the SSH destination port explicitly.",
+    "explain": "-p selects the destination port, not the local source port or identity file.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -890,15 +890,15 @@
     "id": "ssh-troubleshooting-0053",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which identity file is selected by this command?",
+    "q": "What can you conclude from this identity option?",
     "code": "ssh -i ~/.ssh/lab_key deploy@host",
     "answers": [
-      "~/.ssh/lab_key",
-      "~/.ssh/config",
-      "~/.ssh/known_hosts",
-      "deploy"
+      "The client is told which key file to use",
+      "The server must accept that key",
+      "The key is copied to the server",
+      "The remote account is named lab_key"
     ],
-    "explain": "The -i option specifies an identity file to use during authentication.",
+    "explain": "-i specifies an identity file. It does not install its public key or guarantee successful authentication.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -908,15 +908,15 @@
     "id": "ssh-troubleshooting-0054",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "At which stage does this synthetic SSH error occur?",
-    "code": "ssh: Could not resolve hostname lab.example.org:\nName or service not known",
+    "q": "Which step failed before authentication was possible?",
+    "code": "ssh: Could not resolve hostname\nlab: Name or service not known",
     "answers": [
-      "Name resolution",
-      "User public-key authentication",
-      "Remote shell execution",
-      "Remote file transfer"
+      "Resolving the destination name",
+      "Establishing an authenticated session",
+      "Verifying the server's host key",
+      "Starting the remote command"
     ],
-    "explain": "The hostname lookup failed before the client could establish an SSH connection using that name.",
+    "explain": "The name lookup failed before any TCP connection was made. Host-key checks and authentication only happen later, after a connection exists.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -926,15 +926,15 @@
     "id": "ssh-troubleshooting-0055",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What does this SSH error establish?",
-    "code": "ssh: connect to host 192.0.2.10 port 22:\nConnection refused",
+    "q": "Which layer should be inspected first?",
+    "code": "ssh: connect to host 192.0.2.10\nport 22: Connection refused",
     "answers": [
-      "The TCP connection attempt was refused",
-      "The public key was rejected by sshd",
-      "The remote shell command ran and failed",
-      "The client's DNS record expired"
+      "TCP listener and connection path",
+      "Public key authorization",
+      "Remote shell startup files",
+      "SSH agent passphrase"
     ],
-    "explain": "Refusal is a connection-stage error. Check the destination, listener and filtering; it does not prove one unique cause.",
+    "explain": "A refusal concerns TCP connection establishment, not an SSH user key rejection. Check listener and filtering.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -944,15 +944,15 @@
     "id": "ssh-troubleshooting-0056",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What should you investigate after this message?",
-    "code": "deploy@192.0.2.10: Permission denied (publickey).",
+    "q": "What should you investigate after this output?",
+    "code": "deploy@192.0.2.10:\nPermission denied (publickey).",
     "answers": [
-      "User authentication for deploy",
-      "Whether the hostname can be resolved",
-      "Whether the client can display a terminal",
-      "Whether the server supports HTTP"
+      "User authentication and selected key",
+      "Name resolution for the destination",
+      "Whether a TCP listener exists at all",
+      "Remote shell command exit status"
     ],
-    "explain": "The connection reached authentication. Check the intended account, selected identity and authorized server-side evidence.",
+    "explain": "The client reached user authentication; a DNS failure or missing TCP listener would prevent reaching that stage.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -962,15 +962,15 @@
     "id": "ssh-troubleshooting-0057",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which alias can be used to select this client configuration block?",
+    "q": "What does ssh training use as its destination with this matching block?",
     "code": "Host training\n  HostName 192.0.2.15\n  User sam",
     "answers": [
-      "training",
-      "HostName",
-      "sam",
-      "User"
+      "192.0.2.15 as user sam",
+      "training as the local user",
+      "sam as host 192.0.2.15",
+      "192.0.2.15 as root"
     ],
-    "explain": "The Host pattern selects the configuration block. HostName supplies the actual destination.",
+    "explain": "Host matches the alias, HostName sets the destination and User selects the login name.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -980,15 +980,15 @@
     "id": "ssh-troubleshooting-0058",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which file is being copied from the local system?",
-    "code": "scp notes.txt deploy@lab:/tmp/notes.txt",
+    "q": "Where is the destination of this copy?",
+    "code": "scp notes.txt \\\n  deploy@lab:/tmp/notes.txt",
     "answers": [
-      "notes.txt",
-      "/tmp/notes.txt",
-      "lab",
-      "deploy"
+      "/tmp/notes.txt on lab",
+      "/tmp/notes.txt on the client",
+      "notes.txt in the remote home",
+      "notes.txt on both hosts by default"
     ],
-    "explain": "The first operand is the local source. The user@host:path operand identifies the remote destination.",
+    "explain": "The remote operand contains user@host:path and appears second; the first operand is the local source.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/scp.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -998,15 +998,15 @@
     "id": "ssh-troubleshooting-0059",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which file represents the public part of the standard key pair shown?",
+    "q": "Which file can normally be shared for public-key authentication?",
     "code": "id_ed25519\nid_ed25519.pub",
     "answers": [
       "id_ed25519.pub",
       "id_ed25519",
-      "Both files are public",
-      "Neither file is a key"
+      "Both key files",
+      "Neither key file"
     ],
-    "explain": "OpenSSH normally writes the public key with a .pub suffix. Keep the private file protected.",
+    "explain": "The .pub file is the public key; the private key must be protected and is not shared.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1016,15 +1016,15 @@
     "id": "ssh-troubleshooting-0060",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is the safest response to this SSH warning?",
-    "code": "WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!",
+    "q": "What does this warning establish by itself?",
+    "code": "WARNING: REMOTE HOST\nIDENTIFICATION HAS CHANGED!",
     "answers": [
-      "Verify the new fingerprint through a trusted channel",
-      "Accept the new key without checking",
-      "Delete every private key immediately",
-      "Disable host identity verification"
+      "The offered host key differs from the saved one",
+      "The server has definitely been compromised",
+      "Your private key was rejected by the server",
+      "The server's IP address has changed"
     ],
-    "explain": "A host key change may be legitimate or indicate impersonation. Independently verify identity before updating trust.",
+    "explain": "The key the server offered doesn't match known_hosts. That may be a legitimate rebuild or an impersonation; the warning can't tell which, so verify the new fingerprint through a trusted channel.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
@@ -1034,14 +1034,14 @@
     "id": "ssh-troubleshooting-0061",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is authentication in an SSH login?",
+    "q": "What is authentication in SSH?",
     "answers": [
-      "Verifying the claimed identity",
-      "Selecting a disk filesystem type",
-      "Assigning an IP address to an interface",
-      "Measuring the network's available bandwidth"
+      "Verifying a claimed identity",
+      "Deciding actions an identity may take",
+      "Encrypting the session's payload",
+      "Selecting the network destination"
     ],
-    "explain": "SSH authenticates the server to the client and authenticates the user to the server. These are distinct checks.",
+    "explain": "Authentication verifies identity; authorization determines permitted actions.",
     "source": "https://www.rfc-editor.org/rfc/rfc4251.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1051,14 +1051,14 @@
     "id": "ssh-troubleshooting-0062",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is authorization in the context of remote access?",
+    "q": "What is authorization for remote access?",
     "answers": [
-      "Determining what an identity is permitted to do",
-      "Determining the IP address of a hostname",
-      "Encrypting every file on a remote disk",
-      "Choosing the speed of a network link"
+      "Deciding which actions are permitted",
+      "Verifying the identity of a peer",
+      "Encrypting the session's traffic",
+      "Negotiating an encryption algorithm"
     ],
-    "explain": "Authentication establishes identity; authorization determines the access or actions permitted for that identity.",
+    "explain": "Authorization governs permissions after identity checks; authentication establishes identity.",
     "source": "https://www.rfc-editor.org/rfc/rfc4251.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1068,14 +1068,14 @@
     "id": "ssh-troubleshooting-0063",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What does encryption protect in an ordinary SSH connection?",
+    "q": "What does encryption protect in SSH?",
     "answers": [
-      "The confidentiality of transmitted data",
-      "The availability of every remote service",
-      "The amount of free space on the remote disk",
-      "The correctness of every remote shell command"
+      "Confidentiality of transmitted data",
+      "Availability of the remote service",
+      "Authorization for every remote command",
+      "Integrity of the server's stored filesystem"
     ],
-    "explain": "SSH's encrypted transport protects data in transit. It does not guarantee that the server is healthy or that commands are correct.",
+    "explain": "Encryption protects transmitted data from being read by unauthorized parties. It does not grant permissions or guarantee availability.",
     "source": "https://www.rfc-editor.org/rfc/rfc4253.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1085,14 +1085,14 @@
     "id": "ssh-troubleshooting-0064",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is an SSH key fingerprint?",
+    "q": "What is a key fingerprint?",
     "answers": [
-      "A compact digest used to identify a key",
-      "A password stored inside every public key",
-      "The hostname of the server that generated a key",
-      "The port number used to transfer the key"
+      "A compact digest identifying a key",
+      "The passphrase protecting a private key",
+      "The public key's entire binary encoding",
+      "A signature over an SSH session's data"
     ],
-    "explain": "A fingerprint is a digest representation of key material. Verify a host fingerprint through a trusted channel before accepting it.",
+    "explain": "A fingerprint is a compact digest; a passphrase protects private key storage and is not the fingerprint.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1102,14 +1102,14 @@
     "id": "ssh-troubleshooting-0065",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is an SSH agent used for?",
+    "q": "What does an SSH agent do?",
     "answers": [
-      "Provide access to authentication key operations",
-      "Automatically install SSH server packages",
-      "Replace DNS with an encrypted resolver",
-      "Store the server's application log history"
+      "Holds keys and signs for SSH clients",
+      "Stores trusted remote server identities",
+      "Accepts incoming remote shell connections",
+      "Defines allowed keys for remote accounts"
     ],
-    "explain": "ssh-agent holds authentication identities and can perform key operations for clients. It is distinct from the remote SSH daemon.",
+    "explain": "ssh-agent holds unlocked private keys and signs for ssh, so you don't retype a passphrase. known_hosts records server identities, sshd accepts connections and authorized_keys lists allowed keys.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-agent.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1121,12 +1121,12 @@
     "difficulty": 1,
     "q": "What is a remote shell session?",
     "answers": [
-      "A shell running on another system",
-      "A terminal that always executes locally",
-      "A copy of the remote filesystem on the client",
-      "A record of all commands in a DNS zone"
+      "A shell executing on the remote host",
+      "A local shell with a remote hostname prompt",
+      "A file transfer session with no shell",
+      "A tunnel forwarding TCP traffic only"
     ],
-    "explain": "A remote shell allows commands to run on the remote system under the authenticated account. Confirm the target before changes.",
+    "explain": "A remote shell runs commands on the authenticated remote system; a file transfer or forwarding session need not start a shell.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1138,12 +1138,12 @@
     "difficulty": 1,
     "q": "What is an SSH host alias?",
     "answers": [
-      "A convenient name for a client configuration entry",
-      "A different password for every login attempt",
-      "A public key generated by the remote kernel",
-      "A replacement for all network address records"
+      "A client-side name matching connection settings",
+      "The server's cryptographic host identity",
+      "A user account's authorized key comment",
+      "The negotiated session's encryption key"
     ],
-    "explain": "A Host entry in SSH client configuration can match an alias and supply the actual destination and other connection settings.",
+    "explain": "Host matches aliases and settings, whereas a host key authenticates the server.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1153,14 +1153,14 @@
     "id": "ssh-troubleshooting-0068",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is SSH port forwarding used for?",
+    "q": "What is SSH port forwarding?",
     "answers": [
-      "Carry connections through an SSH channel",
-      "Change the DNS record type of a hostname",
-      "Increase the physical speed of a network link",
-      "Install packages directly into a remote kernel"
+      "Carrying selected connections over SSH",
+      "Selecting the port used by sshd itself",
+      "Changing a hostname's DNS address record",
+      "Assigning a fixed address to the client"
     ],
-    "explain": "Port forwarding can carry selected TCP connections through SSH subject to client and server policy. Only use it with authorization.",
+    "explain": "Forwarding transports selected connections inside SSH; changing sshd's listening port is a different operation.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1170,14 +1170,14 @@
     "id": "ssh-troubleshooting-0069",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is an SSH session timeout?",
+    "q": "What is a connection timeout?",
     "answers": [
-      "A time limit associated with a connection or activity",
-      "A fixed lifetime of every public key",
-      "A DNS record's authoritative hostname",
-      "A limit on the size of a remote filesystem"
+      "A time limit for connection progress",
+      "A limit on authentication attempts only",
+      "A public key's expiration timestamp",
+      "A negotiated maximum packet size"
     ],
-    "explain": "SSH and surrounding systems can impose time limits for connection establishment or activity. Diagnose the stage and configured policy.",
+    "explain": "A timeout limits how long an operation waits; MaxAuthTries instead limits authentication attempts.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1187,15 +1187,526 @@
     "id": "ssh-troubleshooting-0070",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "What is the difference between an SSH client and SSH server?",
+    "q": "How do the SSH client and server differ?",
     "answers": [
-      "The client initiates; the server accepts connections",
-      "The server always initiates; the client only listens",
-      "The client stores every remote user's password",
-      "Both must be running on the same machine"
+      "Client initiates; server accepts connections",
+      "Server initiates; client accepts connections",
+      "Both exclusively accept incoming sessions",
+      "Both exclusively initiate outgoing sessions"
     ],
-    "explain": "The ssh client initiates the connection, while sshd listens for and handles incoming SSH connections.",
+    "explain": "ssh initiates connections, while sshd accepts them; the roles are not reversed.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0071",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "You have two authorized lab accounts on the same server. Which command explicitly selects the account trainee?",
+    "answers": [
+      "ssh trainee@lab",
+      "ssh lab@trainee",
+      "ssh -p trainee lab",
+      "ssh -i trainee lab"
+    ],
+    "explain": "The user@host form explicitly selects the remote username before the @ symbol.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0072",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An authorized SSH server listens on a custom port. Which command copies a local file to that server on port 2222?",
+    "answers": [
+      "scp -P 2222 notes.txt deploy@lab:",
+      "scp -i 2222 notes.txt deploy@lab:",
+      "scp -l 2222 notes.txt deploy@lab:",
+      "scp -r 2222 notes.txt deploy@lab:"
+    ],
+    "explain": "scp uses uppercase -P to specify the port, unlike ssh. Lowercase -p preserves certain file attributes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/scp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0073",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command retrieves /tmp/report.txt from an authorized remote account into the current local directory?",
+    "answers": [
+      "scp deploy@lab:/tmp/report.txt .",
+      "scp report.txt deploy@lab:/tmp/",
+      "scp . deploy@lab:/tmp/report.txt",
+      "cp deploy@lab:/tmp/report.txt ."
+    ],
+    "explain": "The remote source comes first, followed by the local destination. A dot denotes the current directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/scp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0074",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "You have an SSH session open and need to confirm which system you are about to modify. Which command is a useful initial check inside that shell?",
+    "answers": [
+      "hostname",
+      "whoami",
+      "pwd",
+      "uname -r"
+    ],
+    "explain": "hostname names the machine your shell is running on. whoami shows the user, pwd the directory and uname -r the kernel; none of those tells you which server you are on.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/hostname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0075",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "A colleague sends you a public key file. Which information can ssh-keygen -lf display to help you identify it?",
+    "answers": [
+      "The key's fingerprint",
+      "The corresponding private key's passphrase",
+      "The remote user's account password",
+      "The server's currently listening port"
+    ],
+    "explain": "ssh-keygen -l displays a fingerprint; -f selects the key file. No private key needs to be shared.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0076",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH client alias contains User deploy and Port 2222. Which command can confirm the evaluated settings without initiating a login?",
+    "answers": [
+      "ssh -G training",
+      "ssh -v training",
+      "ssh -p 22 training",
+      "ssh training"
+    ],
+    "explain": "ssh -G prints evaluated configuration and exits before connecting. Use trusted configuration because Match exec may execute local commands.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0077",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An authorized remote login repeatedly prompts for the wrong account. Which client setting should you check first?",
+    "answers": [
+      "User",
+      "Port",
+      "HostKeyAlgorithms",
+      "ServerAliveInterval"
+    ],
+    "explain": "The User setting selects the remote login account. Other connection and authentication settings may also matter after that identity is correct.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0078",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "You want a password-protected private key to be usable through an already running SSH agent. Which utility adds that identity after authorization?",
+    "answers": [
+      "ssh-add",
+      "ssh-keygen",
+      "sshd",
+      "sftp"
+    ],
+    "explain": "ssh-add loads an authentication identity into an agent, normally prompting for its passphrase if necessary.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-add.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0079",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH session froze after a network drop and ignores typing. Which client escape sequence closes it?",
+    "answers": [
+      "Press Enter, then type ~.",
+      "Press Ctrl+C several times",
+      "Type exit and press Enter",
+      "Press Ctrl+D on a new line"
+    ],
+    "explain": "After a newline, ~. tells the local ssh client to disconnect. Ctrl+C, exit and Ctrl+D are sent to the remote side, which is no longer responding.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0080",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Before connecting, you want to know whether known_hosts already holds a key for lab.example.org. Which command looks it up?",
+    "answers": [
+      "ssh-keygen -F lab.example.org",
+      "ssh-keygen -R lab.example.org",
+      "ssh-keyscan lab.example.org",
+      "ssh -G lab.example.org"
+    ],
+    "explain": "ssh-keygen -F searches known_hosts, including hashed entries, and prints matches. -R deletes entries, ssh-keyscan fetches the server's current key over the network, and ssh -G prints client settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0081",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which SSH option requests verbose diagnostics without changing the selected authentication method by itself?",
+    "answers": [
+      "-v",
+      "-i",
+      "-l",
+      "-p"
+    ],
+    "explain": "-v increases client diagnostics; -i selects an identity file and can change authentication selection.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0082",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does the PreferredAuthentications client option control?",
+    "answers": [
+      "The order of attempted authentication methods",
+      "The server's preferred network interface",
+      "The list of trusted server host fingerprints",
+      "The remote user's allowed shell commands"
+    ],
+    "explain": "PreferredAuthentications selects authentication method order; known_hosts is involved in server identity trust.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0083",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH client should use a different username for a saved host alias. Which keyword is used in that alias block?",
+    "code": "Host lab\n  HostName 192.0.2.20",
+    "answers": [
+      "User",
+      "HostName",
+      "IdentityFile",
+      "Port"
+    ],
+    "explain": "User selects the remote account; HostName selects the destination machine.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0084",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Why is a public key's comment at the end of an authorized_keys line not a reliable account identity?",
+    "answers": [
+      "It is descriptive text, not an authentication control",
+      "It must match the current remote username",
+      "It is the private key's encrypted password",
+      "It identifies the SSH server's listening port"
+    ],
+    "explain": "The comment is informational. The actual key material and server policy determine whether key authentication succeeds.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0085",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command fetches a server's current public host key over the network?",
+    "answers": [
+      "ssh-keyscan lab.example.org",
+      "ssh-keygen -F lab.example.org",
+      "ssh-keygen -R lab.example.org",
+      "ssh-add -L"
+    ],
+    "explain": "ssh-keyscan asks the server for its host key. That doesn't make the key trustworthy: compare its fingerprint with one from a trusted channel before adding it to known_hosts.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keyscan.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0086",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH session is already open. What does exit entered in its remote shell normally do?",
+    "answers": [
+      "Ends that remote shell session",
+      "Stops the remote SSH service",
+      "Removes the remote login account",
+      "Removes the client's saved host key"
+    ],
+    "explain": "exit terminates the shell, generally ending that session; it does not stop sshd for other users.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0087",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command asks an SSH client to run hostname on an authorized remote server without opening an ordinary interactive shell?",
+    "answers": [
+      "ssh deploy@lab hostname",
+      "ssh hostname@lab deploy",
+      "scp deploy@lab hostname",
+      "ssh -l hostname lab"
+    ],
+    "explain": "A command after the destination is executed remotely; -l selects the login username instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0088",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Why might SSH reject a private key file with permissions that expose it to other users?",
+    "answers": [
+      "The client requires private key protection",
+      "The key must be readable by all users",
+      "The file's comment must name the server",
+      "The private key must be stored on the server"
+    ],
+    "explain": "OpenSSH checks private-key file protection. Broad readability is not necessary for using the key.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0089",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which client option selects an alternate SSH configuration file for a command?",
+    "answers": [
+      "ssh -F lab.conf lab",
+      "ssh -i lab.conf lab",
+      "ssh -p lab.conf lab",
+      "ssh -l lab.conf lab"
+    ],
+    "explain": "-F selects a configuration file; -i instead selects an identity file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0090",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is the purpose of ServerAliveInterval on an SSH client?",
+    "answers": [
+      "Send encrypted keepalive requests after idle periods",
+      "Change the TCP destination port periodically",
+      "Retry a rejected private key indefinitely",
+      "Disable verification of the server's identity"
+    ],
+    "explain": "ServerAliveInterval requests a response through the encrypted channel when no data arrives; it does not bypass host verification.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0091",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "A lab server is reachable only through a bastion host. Which ssh option connects through it?",
+    "answers": [
+      "ssh -J bastion lab",
+      "ssh -L bastion lab",
+      "ssh -A bastion lab",
+      "ssh -R bastion lab"
+    ],
+    "explain": "-J (ProxyJump) connects to the bastion first and carries the session on to lab. -L and -R set up port forwarding, and -A forwards your agent, letting the bastion's admins use your keys.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0092",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does IdentitiesOnly yes tell the SSH client to do?",
+    "answers": [
+      "Limit offered identities to configured ones",
+      "Disable authentication with public keys",
+      "Trust all previously unknown host keys",
+      "Require every agent key to be offered"
+    ],
+    "explain": "IdentitiesOnly restricts identity selection even if an agent offers additional keys; it does not disable public-key authentication.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0093",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Why set ConnectTimeout for a client connecting to a lab host?",
+    "answers": [
+      "Bound connection and initial handshake waiting",
+      "Limit the remote shell's total running time",
+      "Limit the lifetime of its stored key",
+      "Choose how many login attempts succeed"
+    ],
+    "explain": "ConnectTimeout applies to connection establishment and initial SSH handshake, not the entire remote command lifetime.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0094",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which ssh option requests a pseudo-terminal for a remote command that needs one?",
+    "answers": [
+      "-t",
+      "-n",
+      "-q",
+      "-v"
+    ],
+    "explain": "-t requests a pseudo-terminal; -n redirects stdin from /dev/null, which does not allocate a terminal.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0095",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does ssh -V report on the local client?",
+    "answers": [
+      "The installed SSH client version",
+      "The remote server's package version",
+      "The chosen authentication key fingerprint",
+      "The configured server's current status"
+    ],
+    "explain": "-V displays the local client version and exits; it does not connect to inspect a remote daemon.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0096",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "A lab uses a separate, independently verified host-key trust file. Which client setting chooses that file?",
+    "answers": [
+      "UserKnownHostsFile",
+      "IdentityFile",
+      "HostKeyAlgorithms",
+      "AuthorizedKeysFile"
+    ],
+    "explain": "UserKnownHostsFile selects the client's user-level host-key files. IdentityFile selects a user authentication identity, not server trust records.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0097",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does the PasswordAuthentication setting in sshd_config control?",
+    "answers": [
+      "Whether password authentication is allowed",
+      "Whether the client validates the host key",
+      "Whether private keys require a passphrase",
+      "Whether the daemon listens on TCP 22"
+    ],
+    "explain": "It controls the server's password authentication method; host key verification is a separate client-side trust check.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0098",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does AllowUsers in sshd_config restrict?",
+    "answers": [
+      "Which user names may authenticate",
+      "Which DNS servers the client may query",
+      "Which services may bind local ports",
+      "Which key algorithms the client supports"
+    ],
+    "explain": "AllowUsers restricts login by user patterns. Host-key algorithm selection is a different policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0099",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "The server is intentionally configured for key-only access. What should an authorized user check before attempting password recovery?",
+    "answers": [
+      "The intended key and login account",
+      "The account's password expiry date",
+      "The server's password policy file",
+      "The client's saved password list"
+    ],
+    "explain": "With public-key-only access, check the identity and authorized account rather than assuming the account password is the relevant credential.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0100",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which SSH client configuration file usually supplies system-wide defaults for all users?",
+    "answers": [
+      "/etc/ssh/ssh_config",
+      "/etc/ssh/sshd_config",
+      "~/.ssh/config",
+      "~/.ssh/known_hosts"
+    ],
+    "explain": "ssh_config supplies client defaults; sshd_config configures the server and ~/.ssh/config is per-user.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
