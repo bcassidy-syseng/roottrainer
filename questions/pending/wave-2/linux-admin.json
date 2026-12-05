@@ -1,0 +1,305 @@
+[
+  {
+    "id": "adm-0026",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists block devices and their filesystem types?",
+    "answers": [
+      "lsblk -f",
+      "df -i",
+      "free -h",
+      "ip link"
+    ],
+    "explain": "lsblk -f reports filesystems and UUIDs associated with block devices.",
+    "source": "https://man7.org/linux/man-pages/man8/lsblk.8.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0027",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows the current effective user name?",
+    "answers": [
+      "whoami",
+      "hostname",
+      "logname",
+      "users"
+    ],
+    "explain": "whoami reports the effective UID's user name, which can differ from the login user.",
+    "source": "https://man7.org/linux/man-pages/man1/whoami.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0028",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays the groups of the current process's user?",
+    "answers": [
+      "id",
+      "ls -g",
+      "getent passwd root",
+      "who"
+    ],
+    "explain": "id displays UID, primary GID and supplementary groups when invoked without a user argument.",
+    "source": "https://man7.org/linux/man-pages/man1/id.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0029",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command reports the current systemd default boot target?",
+    "answers": [
+      "systemctl get-default",
+      "systemctl list-jobs",
+      "systemctl is-system-running",
+      "systemctl show-environment"
+    ],
+    "explain": "get-default resolves the configured default.target.",
+    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0030",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which file maps filesystem mount points for normal persistent mounting?",
+    "answers": [
+      "/etc/fstab",
+      "/etc/hosts",
+      "/etc/mtab.d",
+      "/etc/profile"
+    ],
+    "explain": "fstab records devices or other sources, mount points, filesystem types and options.",
+    "source": "https://man7.org/linux/man-pages/man5/fstab.5.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0031",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command prints the running kernel release?",
+    "answers": [
+      "uname -r",
+      "hostname -f",
+      "lsb_release -a",
+      "uptime -p"
+    ],
+    "explain": "uname -r reports the release of the kernel actually running.",
+    "source": "https://man7.org/linux/man-pages/man1/uname.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0032",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists active swap areas?",
+    "answers": [
+      "swapon --show",
+      "mount -a",
+      "vmstat -s",
+      "lsblk -d"
+    ],
+    "explain": "swapon --show lists currently enabled swap devices and files.",
+    "source": "https://man7.org/linux/man-pages/man8/swapon.8.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0033",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows a service's enabled state without starting it?",
+    "answers": [
+      "systemctl is-enabled demo.service",
+      "systemctl is-active demo.service",
+      "systemctl start demo.service",
+      "systemctl list-jobs demo.service"
+    ],
+    "explain": "is-enabled reports installation/enablement state; it is separate from whether a unit is running.",
+    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0034",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "Which command checks the mount options actually in effect for /srv?",
+    "answers": [
+      "findmnt -T /srv",
+      "cat /etc/fstab",
+      "ls -ld /srv",
+      "blkid /srv"
+    ],
+    "explain": "findmnt -T resolves the mount containing the path and reports current mount options.",
+    "source": "https://man7.org/linux/man-pages/man8/findmnt.8.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0035",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "What does this command do to a running service that supports reload?",
+    "answers": [
+      "Requests a configuration reload without a stop/start cycle",
+      "Reloads every systemd unit definition",
+      "Disables the service until reboot",
+      "Restarts the service unconditionally"
+    ],
+    "explain": "reload invokes the service-specific reload mechanism, not the manager's daemon-reload.",
+    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "code": "systemctl reload demo.service",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0036",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "Which tool lists a file's access control list?",
+    "answers": [
+      "getfacl",
+      "getcap",
+      "lsattr",
+      "getfattr"
+    ],
+    "explain": "getfacl displays ACL entries and their effective permissions.",
+    "source": "https://man7.org/linux/man-pages/man1/getfacl.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0037",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "What does this command change for PID 412?",
+    "answers": [
+      "Its nice value to 10",
+      "Its CPU affinity to core 10",
+      "Its maximum memory to 10 MB",
+      "Its scheduling class to real-time"
+    ],
+    "explain": "renice changes the nice value used by normal scheduling policies.",
+    "source": "https://man7.org/linux/man-pages/man1/renice.1.html",
+    "code": "renice 10 -p 412",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0038",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "Which command reports the route Linux would use to reach this destination?",
+    "answers": [
+      "ip route get 192.0.2.25",
+      "ip addr show 192.0.2.25",
+      "ip neigh flush 192.0.2.25",
+      "ss -tn 192.0.2.25"
+    ],
+    "explain": "ip route get resolves a route for the destination rather than transmitting a packet.",
+    "source": "https://man7.org/linux/man-pages/man8/ip-route.8.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0039",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "Which command lists only the current boot's kernel journal messages?",
+    "answers": [
+      "journalctl -k -b",
+      "journalctl -u kernel",
+      "journalctl --list-boots",
+      "journalctl -p err"
+    ],
+    "explain": "-k selects kernel messages; -b limits them to the specified boot, defaulting to the current one.",
+    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0040",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "On Debian, which command identifies the installed package that owns /usr/bin/grep?",
+    "answers": [
+      "dpkg -S /usr/bin/grep",
+      "apt list --upgradable grep",
+      "dpkg -L /usr/bin/grep",
+      "apt-cache policy /usr/bin/grep"
+    ],
+    "explain": "dpkg -S searches installed package file lists for a matching pathname.",
+    "source": "https://manpages.debian.org/bookworm/dpkg/dpkg.1.en.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0041",
+    "category": "linux-admin",
+    "difficulty": 2,
+    "q": "What is the result of adding an immutable attribute to an ext4 file?",
+    "answers": [
+      "Writes, renames and deletion are blocked until it is cleared",
+      "The file becomes unreadable to everyone but root",
+      "The file is automatically compressed on each write",
+      "The file is moved into a hidden directory"
+    ],
+    "explain": "The i attribute prevents modification and removal; clearing it requires sufficient privilege.",
+    "source": "https://man7.org/linux/man-pages/man1/chattr.1.html",
+    "code": "chattr +i /srv/config.ini",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0042",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "Which identity does setuid on a supported executable normally change at execution?",
+    "answers": [
+      "Effective user ID to the file owner",
+      "Real user ID to the file group",
+      "Supplementary groups to the file owner",
+      "Login name to the parent process name"
+    ],
+    "explain": "Setuid changes the effective UID when permitted; nosuid and other protections can suppress it.",
+    "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0043",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "An unprivileged user can read a file but cannot traverse its parent directory. What permission is missing on the directory?",
+    "answers": [
+      "Search/execute permission",
+      "Write permission on the file",
+      "Setgid on the directory",
+      "Sticky bit on the file"
+    ],
+    "explain": "Path resolution needs search permission on every directory component.",
+    "source": "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0044",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "What happens to an open file's data when its last directory link is removed?",
+    "answers": [
+      "It remains allocated until the last open reference closes",
+      "It is immediately overwritten with zeroes",
+      "It is automatically moved to lost+found",
+      "All processes immediately lose their file descriptors"
+    ],
+    "explain": "Unlink removes the name; the inode and contents persist while an open file reference remains.",
+    "source": "https://man7.org/linux/man-pages/man2/unlink.2.html",
+    "reviewed": false
+  },
+  {
+    "id": "adm-0045",
+    "category": "linux-admin",
+    "difficulty": 3,
+    "q": "Why is an explicit UUID often preferable to /dev/sdb1 in fstab?",
+    "answers": [
+      "Device enumeration can change between boots",
+      "UUIDs ensure the mount is always read-only",
+      "UUIDs guarantee the filesystem is clean",
+      "Block device paths cannot mount ext4 filesystems"
+    ],
+    "explain": "A filesystem UUID identifies a filesystem independently of changing device enumeration.",
+    "source": "https://man7.org/linux/man-pages/man5/fstab.5.html",
+    "reviewed": false
+  }
+]
