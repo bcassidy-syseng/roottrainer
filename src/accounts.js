@@ -91,6 +91,7 @@ export class Accounts {
       case '/auth/admin/remove': return this.remove(String(b.id || ''));
       case '/auth/admin/owner': return this.setOwner(String(b.team || ''), String(b.id || ''));
       case '/auth/admin/developer': return this.setDeveloper(b.team, b.id, b.action);
+      case '/auth/developer/activate': return this.activateDeveloper(b);
       case '/auth/invites/teams': return this.inviteTeams(b.token);
       case '/auth/invites': return this.listInvites(b.token, b.team);
       case '/auth/invites/create': return this.createInvite(b.token, b);
@@ -228,6 +229,37 @@ export class Accounts {
     if (!invites || !Object.hasOwn(invites, team) || !acct || acct.team !== team) return bad('That player is not in an active team.', 404);
     await this.storage.put('developer:invites', id);
     return { ok: true, id, team };
+  }
+
+  /** One-time browser activation: an existing session plus the existing admin secret.
+   * No caller-supplied account id or team is trusted, and an existing grant cannot be taken over here.
+   * Limit attempts independently of login/recovery; never store or echo the submitted key.
+   */
+  async activateDeveloper(b) {
+    const me = await this.session(b.token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    await this.sweep();
+    const ip = await this.ipKey(b.ip);
+    if (!await this.bump('limit:developer-account:' + me.id, 5, FAIL_WINDOW) ||
+        !await this.bump('limit:developer-ip:' + ip, 10, FAIL_WINDOW)) {
+      return bad('Too many activation attempts. Try again in 10 minutes.', 429);
+    }
+    const key = this.env.TRIVIA_ADMIN_KEY;
+    if (typeof key !== 'string' || key.length < 32) return bad('Developer activation is not configured. Check the production admin secret.', 503);
+    if (typeof b.key !== 'string' || b.key.length > 4096 || !(await sameKey(b.key, key))) return bad('Admin key not accepted. Check your production TRIVIA_ADMIN_KEY.', 403);
+    const sessionKey = 'session:' + await hash(b.token);
+    return this.txn(async tx => {
+      // Recheck the session/account after async verification, including concurrent deletion/logout.
+      const session = await tx.get(sessionKey);
+      const acct = await tx.get('acct:' + me.id);
+      const teams = readInvites(this.env);
+      if (!session || session.id !== me.id || session.expires <= this.now() || !acct || acct.team !== me.team ||
+          !teams || !Object.hasOwn(teams, acct.team)) return bad('Sign in to RootTrainer.', 401);
+      const current = await tx.get('developer:invites');
+      if (current && current !== me.id) return bad('Developer access is already assigned. Use the owner-only admin tools to transfer it.', 409);
+      if (!current) await tx.put('developer:invites', me.id);
+      return { ok: true, developer: true };
+    });
   }
 
   async inviteTeams(token) {

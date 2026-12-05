@@ -200,12 +200,26 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
 
   // Exercise the developer UI using intercepted API responses. Worker integration
   // tests separately grant the real role and redeem actual cross-team invitations.
-  const ownTeam = (await (await page.request.get('/api/auth/me')).json()).team;
+  const self = await (await page.request.get('/api/auth/me')).json();
+  const ownTeam = self.team;
   const target = 'friends-test';
   const requests = [];
+  let activated = false;
+  const testKey = 'fixture-only-not-a-production-admin-key';
+  await expect(page.getByText('Current team:', { exact: false })).toContainText(ownTeam);
+  await page.getByText('Account details', { exact: true }).click();
+  await expect(page.getByLabel('Player ID')).toHaveValue(self.id);
+  await page.getByText('Developer activation', { exact: true }).click();
   await page.route('**/api/auth/me', async route => {
     const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), developer: true } });
+    await route.fulfill({ response, json: { ...(await response.json()), ...(activated ? { developer: true } : {}) } });
+  });
+  await page.route('**/api/auth/developer/activate', async route => {
+    const body = route.request().postDataJSON();
+    if (body.key !== testKey) return route.fulfill({ status: 403, json: { error: 'Admin key not accepted.' } });
+    expect(Object.keys(body)).toEqual(['key']);
+    activated = true;
+    return route.fulfill({ json: { ok: true, developer: true } });
   });
   await page.route('**/api/invites/teams', route => route.fulfill({ json: { ok: true, teams: [ownTeam, target] } }));
   await page.route(/\/api\/invites(?:\?.*)?$/, async route => {
@@ -214,9 +228,18 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
     if (req.method() === 'POST') return route.fulfill({ json: { ok: true, code: 'A'.repeat(22), invite: { max: 1, expires: Date.now() + 86400000 } } });
     return route.fulfill({ json: { ok: true, invites: [] } });
   });
-  await page.reload();
+  const key = page.getByLabel('Admin key');
+  await key.fill('wrong');
+  await page.getByRole('button', { name: 'Activate Developer access' }).click();
+  await expect(page.locator('#developer-status')).toHaveText('Admin key not accepted.');
+  await expect(key).toHaveValue('');
+  await expect(page.locator('#invite-team')).toHaveCount(0);
+  await key.fill(testKey);
+  await page.getByRole('button', { name: 'Activate Developer access' }).click();
   const select = page.getByLabel('Destination team');
   await expect(select).toHaveValue(ownTeam);
+  await expect(page.locator('#developer-key')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain(testKey);
   await select.selectOption(target);
   await expect.poll(() => requests.some(r => r.method === 'GET' && r.team === target)).toBe(true);
   await page.getByRole('button', { name: 'Invite one person' }).click();

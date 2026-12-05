@@ -1184,7 +1184,11 @@ async function loadInvites() {
   } catch { if (box.isConnected) box.textContent = 'Could not load invitations. Refresh Account to try again.'; }
 }
 function accountView() {
-  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Team: ' + esc(ACCOUNT.team) + '</p>' +
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
+    '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
+    (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' :
+      '<details id="developer-activation"><summary>Developer activation</summary><p class="muted small">For the site owner only. Activate invitation management for your signed-in account using the production admin key. Your gameplay team stays the same.</p>' +
+      '<form id="developer-form" autocomplete="off"><label>Admin key<input id="developer-key" type="password" required maxlength="4096" autocomplete="off" spellcheck="false" autocapitalize="off"></label><button id="developer-submit" class="btn" type="submit">Activate Developer access</button><p class="muted small" id="developer-status" role="status" aria-live="polite"></p></form></details>') + '</details>' +
     (ACCOUNT.owner || ACCOUNT.developer ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Each invite is a QR code and a link; nobody types a code.</p>' +
       (ACCOUNT.developer ? '<label>Destination team<select id="invite-team" disabled><option value="">Loading teams…</option></select></label><p class="muted small">Invitations join the selected team only. Your own team does not change.</p>' : '') +
       '<div class="row-btns"><button id="inv-one" class="btn"' + (ACCOUNT.developer ? ' disabled' : '') + '>Invite one person</button><button id="inv-room" class="btn ghost"' + (ACCOUNT.developer ? ' disabled' : '') + '>Room invite</button></div>' +
@@ -1198,6 +1202,42 @@ function accountView() {
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
   const out = () => { practiceTier = 'all'; ACCOUNT = null; location.hash = '#/'; loginView(); };
+  const idInput = document.getElementById('account-player-id');
+  document.getElementById('copy-player-id').onclick = async () => {
+    if (!idInput.value) return;
+    try { await navigator.clipboard.writeText(idInput.value); toast('Player ID copied.'); }
+    catch { idInput.focus(); idInput.select(); toast('Player ID selected. Copy it manually.'); }
+  };
+  const activation = document.getElementById('developer-form');
+  if (activation) {
+    const account = ACCOUNT, field = document.getElementById('developer-key'), submit = document.getElementById('developer-submit'), status = document.getElementById('developer-status');
+    const active = () => activation.isConnected && ACCOUNT === account;
+    let busy = false;
+    activation.onsubmit = async event => {
+      event.preventDefault();
+      if (busy || !active()) return;
+      const key = field.value;
+      if (!key) return;
+      field.value = ''; // never retain it in the UI, account object, URL or browser storage
+      busy = true; field.disabled = submit.disabled = true; status.textContent = 'Checking admin key…';
+      try {
+        await api('/auth/developer/activate', 'POST', { key });
+        if (!active()) return;
+        status.textContent = 'Developer access activated. Updating account…';
+        const me = await api('/auth/me');
+        if (!active()) return;
+        if (!me.developer || me.id !== account.id) {
+          status.textContent = 'Activation could not be confirmed. Refresh Account to check.';
+          return;
+        }
+        ACCOUNT = me;
+        accountView();
+        toast('Developer access activated.');
+        document.getElementById('invite-team')?.focus();
+      } catch (e) { if (active()) status.textContent = e.message; }
+      finally { busy = false; if (active()) { field.disabled = submit.disabled = false; } }
+    };
+  }
   if (PASSKEYS) {
     const list = document.getElementById('passkeys');
     const draw = keys => {

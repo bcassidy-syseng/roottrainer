@@ -12,7 +12,7 @@ Node 22. Run `npm install`, `npm test`. Create an untracked .dev.vars file with 
 2. Confirm roottrainer.app is an active Cloudflare zone in your account; remove conflicting DNS records only after checking what they serve. Keep the Workers **Free** plan, with no paid add-ons. Limits are shared across the account; monitor usage. No cron triggers.
 3. Create GitHub environment production with restricted deployment branches (main) and required approval where supported. Add environment secrets: CLOUDFLARE_API_TOKEN (least privilege Worker deployment and custom domain permissions), CLOUDFLARE_ACCOUNT_ID, ROOTTRAINER_INVITES (JSON map team slug to unique random invite, 24+ characters; generate securely), TRIVIA_ADMIN_KEY (random 32+ characters). Never commit or post these values. Changing invites prevents new joins using old codes, not existing sessions.
 4. Run Actions > Deploy RootTrainer manually on main. It runs engine tests, a dry-run bundle and browser smoke tests before deployment, then checks /api/health. Verify DNS/TLS and two independent browser accounts, same-team duels, cross-team privacy, recovery, daily and weekly ranks, and mobile layout. Do not share the link until smoke checks pass. Share invite privately. Keep team groups voluntary; scores are not job performance measures.
-5. Owner tools (bearer key, no browser session; never put the key in a URL or a shared client):
+5. Owner tools (bearer key, no browser session; never put the key in a URL or a shared client; the authenticated activation form below is the supported browser exception):
    ```sh
    K=$(your-password-manager get roottrainer-admin)   # however you store it
    H="Authorization: Bearer $K"
@@ -27,17 +27,23 @@ Node 22. Run `npm install`, `npm test`. Create an untracked .dev.vars file with 
 
 The existing admin bearer key can explicitly authorize one existing RootTrainer account to manage invitations for every configured team. This does not change its gameplay team, provide cross-team rankings or make it a member of other teams. Ordinary organizers remain limited to their own team. The privilege is not inherited, and deleting the account removes it.
 
-1. Use your private admin shell and the existing `H` header above. List your own team's members using `/api/admin/members?team=TEAM`; identify your existing account by its exact player ID. Do not paste the key into RootTrainer, a chat, a URL, or browser storage.
-2. Grant the role (substitute your actual team slug and player ID):
-   ```sh
-   curl --fail-with-body -sH "$H" -H 'Content-Type: application/json' \
-     -d '{"id":"PLAYER_ID","action":"grant"}' \
-     'https://roottrainer.app/api/admin/developer?team=TEAM'
-   ```
-   Granting another account replaces the previous authorization. Use `"action":"revoke"` with the authorized ID to remove it. Revocation is checked on subsequent server requests, even for already signed-in devices. Existing invitation links retain their usual expiry and can be cancelled separately.
-3. Reload RootTrainer, open **Account → Invite people**, choose the destination team, then generate a personal or room QR code. Recent invites and cancellation are scoped to the chosen team. Your existing account and team are unchanged.
-4. Add teams through the existing deployment configuration, keeping all current slugs and codes. The dropdown lists only configured teams; it does not create or delete teams. An invite into an empty team creates an ordinary member, not an organizer. The owner-only setup code or existing admin owner endpoint can assign an organizer if needed.
-5. Verify on two independent browser profiles that recipients join the intended teams and cannot discover the other group. Do not share production invitations until the smoke test passes.
+1. Sign in to your existing account at **https://roottrainer.app**. Open **Account → Account details → Developer activation**. Your current team is displayed on Account and your player ID can be copied under Account details. No command line or player-ID lookup is required.
+2. Enter the production `TRIVIA_ADMIN_KEY` once and select **Activate Developer access**. Enter the key only on the genuine HTTPS RootTrainer site, on a trusted device. It is submitted to the same-origin authenticated endpoint, compared server-side, and not saved in browser storage or persisted by the activation handler. Do not paste it into chat, a URL, or a shared device. Failed attempts are limited to 5 per account and 10 per network address per 10 minutes. Missing or invalid production keys fail closed.
+3. On success, **Account → Invite people** shows the destination team selector. Select the destination and generate a personal or room QR code. Your gameplay team remains unchanged. If a different developer already exists, browser activation cannot replace it; use the owner-only command below.
+4. Add teams through the existing deployment configuration, preserving all current slugs and codes. The dropdown lists only configured teams; it does not create or delete them. An invite into an empty team creates an ordinary member, not an organizer.
+5. Before sharing invitations, verify production with two independent browser profiles. Confirm the invite lands in the selected team and the recipient cannot discover other teams.
+
+**If the admin key is lost:** GitHub cannot reveal saved environment secret values. Use your securely saved original key, or deliberately replace only `TRIVIA_ADMIN_KEY` in the production environment with a new securely generated 32+ character key, then run the approved production deployment. This changes the admin bearer credential; do not change team invite secrets or session data. Existing developer grants are not revoked by key rotation.
+
+**Optional CLI fallback / transfer / revoke:** use your private admin shell and existing `H` header above. Substitute the actual team slug and exact player ID, shown in Account details.
+
+```sh
+curl --fail-with-body -sH "$H" -H 'Content-Type: application/json' \
+  -d '{"id":"PLAYER_ID","action":"grant"}' \
+  'https://roottrainer.app/api/admin/developer?team=TEAM'
+```
+
+The bearer-only grant command can replace an existing developer. Use `"action":"revoke"` with the authorized ID to remove access. Existing invitation links retain their usual expiry and can be cancelled separately.
 
 ## Accounts, privacy and limits
 
