@@ -2200,5 +2200,180 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0131",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints the path of the executable found in PATH, without running that executable?",
+    "answers": [
+      "type -P tool",
+      "type -t tool",
+      "type -a tool",
+      "tool --version"
+    ],
+    "explain": "Bash type -P searches PATH for an executable path; type -t instead reports the kind of command.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0132",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why does this test succeed when /tmp/demo is an existing directory?",
+    "code": "test -d /tmp/demo",
+    "answers": [
+      "It tests for a directory",
+      "It tests for a regular file",
+      "It tests for a symbolic link",
+      "It tests for a nonempty file"
+    ],
+    "explain": "The -d test checks directory type; -f checks for a regular file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0133",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which expression checks whether a shell string is empty?",
+    "answers": [
+      "test -z \"$name\"",
+      "test -n \"$name\"",
+      "test -f \"$name\"",
+      "test -d \"$name\""
+    ],
+    "explain": "-z tests zero string length; -n tests nonzero length.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0134",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why does the fallback message run here?",
+    "code": "false || echo fallback",
+    "answers": [
+      "The first command returns nonzero",
+      "The first command returns zero",
+      "Both commands run concurrently",
+      "The pipe sends output to echo"
+    ],
+    "explain": "The || operator runs its right side if the left side fails; && runs it after success.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0135",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A script contains the following assignment. What does today hold after it runs successfully?",
+    "code": "today=$(date +%F)",
+    "answers": [
+      "The date command's output",
+      "The literal string $(date +%F)",
+      "The numeric exit status of date",
+      "The pathname of the date program"
+    ],
+    "explain": "Command substitution captures stdout with trailing newlines removed; $? reports the exit status instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0136",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why does the shell expand the wildcard before ls reads its arguments?",
+    "code": "ls *.log",
+    "answers": [
+      "The wildcard is unquoted",
+      "ls performs all shell expansions",
+      "The wildcard is a shell variable",
+      "The filename starts with a slash"
+    ],
+    "explain": "Bash performs pathname expansion for an unquoted glob; quoting the pattern passes it literally to ls.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0137",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command compares two files byte by byte rather than producing a line-oriented diff?",
+    "answers": [
+      "cmp a.bin b.bin",
+      "diff -u a.bin b.bin",
+      "wc -c a.bin b.bin",
+      "file a.bin b.bin"
+    ],
+    "explain": "cmp compares bytes and reports a difference; wc -c can show equal lengths even when contents differ.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cmp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0138",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You have a trusted SHA-256 checksum list for a download. Which command checks the listed file against its expected digest?",
+    "answers": [
+      "sha256sum -c checksums.txt",
+      "sha256sum checksums.txt",
+      "wc -c checksums.txt",
+      "file checksums.txt"
+    ],
+    "explain": "-c checks files named in the checksum list. Hashing the list itself does not verify the download.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/sha256sum.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0139",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which Bash command reads a line of standard input into a variable named answer?",
+    "answers": [
+      "read -r answer",
+      "echo -n answer",
+      "printf '%s' answer",
+      "export answer"
+    ],
+    "explain": "read assigns input to shell variables; echo prints output. -r avoids interpreting backslashes as escapes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0140",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does $1 represent inside a Bash script invoked as shown?",
+    "code": "bash demo.sh report daily",
+    "answers": [
+      "The first script argument, report",
+      "The script name, demo.sh",
+      "The second argument, daily",
+      "The total number of arguments"
+    ],
+    "explain": "$1 names the first positional argument; $0 identifies the script and $# gives the argument count.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

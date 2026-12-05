@@ -2096,5 +2096,179 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0126",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does state: touch request if this path does not yet exist?",
+    "code": "ansible.builtin.file:\n  path: /tmp/demo\n  state: touch",
+    "answers": [
+      "Create an empty regular file",
+      "Create a new directory",
+      "Create a symbolic link",
+      "Require an existing regular file"
+    ],
+    "explain": "touch creates a missing file; state: file does not create a missing file. Existing paths normally get timestamp updates.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0127",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What should you expect if a copy task uses backup: true and replaces an existing destination file?",
+    "answers": [
+      "A backup of the old destination",
+      "A backup of every source file",
+      "A new archive of the entire host",
+      "A snapshot of the remote filesystem"
+    ],
+    "explain": "backup preserves the old destination before replacement; it is not a full filesystem snapshot.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0128",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does force: false mean for copy when the destination already exists?",
+    "code": "ansible.builtin.copy:\n  src: demo.conf\n  dest: /tmp/demo.conf\n  force: false",
+    "answers": [
+      "Do not replace the existing file",
+      "Always replace differing content",
+      "Delete the destination before copying",
+      "Compare only the destination owner"
+    ],
+    "explain": "With force disabled, copy transfers only if the destination does not exist; normal force behavior can replace differing content.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0129",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which lineinfile argument supplies the text to ensure is present?",
+    "answers": [
+      "line",
+      "regexp",
+      "path",
+      "insertafter"
+    ],
+    "explain": "line specifies the text to manage; regexp is used to locate a matching line.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/lineinfile_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0130",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Why supply validate to a copy task that manages a configuration file?",
+    "answers": [
+      "Check proposed content before replacement",
+      "Verify the SSH user's password",
+      "Force the target service to restart",
+      "Check whether every host is reachable"
+    ],
+    "explain": "validate runs a command on the proposed file before installation; a handler is needed separately for a service restart.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0131",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module manages a group of lines surrounded by marker lines in a text file?",
+    "answers": [
+      "ansible.builtin.blockinfile",
+      "ansible.builtin.lineinfile",
+      "ansible.builtin.stat",
+      "ansible.builtin.fetch"
+    ],
+    "explain": "blockinfile manages a marked block; lineinfile is intended for individual lines.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/blockinfile_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0132",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Why specify checksum for a get_url download when a trusted digest is known?",
+    "answers": [
+      "Check downloaded content integrity",
+      "Change the server's TLS hostname",
+      "Convert the download to an archive",
+      "Automatically restart the destination service"
+    ],
+    "explain": "checksum checks downloaded bytes against the expected digest; TLS hostname validation is a distinct check.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/get_url_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0133",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does this task request for the service that supports reloading?",
+    "code": "ansible.builtin.service:\n  name: demo\n  state: reloaded",
+    "answers": [
+      "Reload its service configuration",
+      "Ensure it starts on future boots",
+      "Stop it until the next reboot",
+      "Remove its installed package"
+    ],
+    "explain": "reloaded requests a reload; enabled controls startup configuration instead.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/service_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0134",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module can wait until normal Ansible connectivity is usable again after a host becomes reachable?",
+    "answers": [
+      "ansible.builtin.wait_for_connection",
+      "ansible.builtin.wait_for",
+      "ansible.builtin.pause",
+      "ansible.builtin.debug"
+    ],
+    "explain": "wait_for_connection tests the Ansible transport and ping module; wait_for can test a port but does not establish complete Ansible usability.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/wait_for_connection_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0135",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "In this command module task, why is creates useful?",
+    "code": "ansible.builtin.command:\n  cmd: /usr/local/bin/setup\n  creates: /opt/demo/ready",
+    "answers": [
+      "It skips execution if the path exists",
+      "It creates the path automatically",
+      "It removes the path before running",
+      "It always reruns the command"
+    ],
+    "explain": "creates checks for an existing path before execution; it is a guard, not a file creation instruction.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

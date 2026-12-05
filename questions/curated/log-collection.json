@@ -1540,5 +1540,178 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0091",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does this query ask journalctl to select by priority?",
+    "code": "journalctl -p warning",
+    "answers": [
+      "Warnings and more severe messages",
+      "Warnings and less severe messages",
+      "Only debug and informational messages",
+      "All messages containing the word warning"
+    ],
+    "explain": "A single priority selects that severity and more severe priorities; text matching is a separate filter.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0092",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl output mode shows time since boot instead of wall-clock time?",
+    "answers": [
+      "-o short-monotonic",
+      "-o short-iso",
+      "-o short",
+      "-o cat"
+    ],
+    "explain": "short-monotonic prints monotonic timestamps (seconds since boot). short and short-iso show wall-clock time, and cat omits timestamps.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0093",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Why might an engineer choose short-iso output for incident logs?",
+    "answers": [
+      "Make the displayed time format explicit",
+      "Remove all message timestamps",
+      "Select only warning-priority messages",
+      "Convert the journal into a compressed file"
+    ],
+    "explain": "short-iso formats timestamps using an ISO-style date and time; it does not filter severity or compress storage.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0094",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does the _UID field in a journal entry normally identify?",
+    "code": "_UID=1001",
+    "answers": [
+      "The originating process's user ID",
+      "The originating process's group ID",
+      "The numeric systemd boot identifier",
+      "The message's severity number"
+    ],
+    "explain": "_UID is trusted metadata describing user identity; _GID identifies group identity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0095",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journal field contains the human-readable primary message text?",
+    "answers": [
+      "MESSAGE",
+      "PRIORITY",
+      "_COMM",
+      "_EXE"
+    ],
+    "explain": "MESSAGE stores the main text; _COMM describes the process command name and PRIORITY describes severity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0096",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does journalctl --cursor refer to?",
+    "answers": [
+      "A position in the journal's entry sequence",
+      "A process ID assigned during startup",
+      "A requested log severity threshold",
+      "A timestamp used to set the clock"
+    ],
+    "explain": "A cursor identifies a journal entry position for resuming or selecting output; it is not a PID.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0097",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "How does --after-cursor differ from --cursor in a journal query?",
+    "answers": [
+      "It begins after the selected entry",
+      "It begins at the selected entry",
+      "It reverses all older journal records",
+      "It removes the selected journal entry"
+    ],
+    "explain": "--after-cursor starts after the cursor's entry; --cursor includes the indicated starting position.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0098",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Why use both --since and --until when exporting incident evidence?",
+    "code": "journalctl --since '2026-12-04' \\\n  --until '2026-12-05'",
+    "answers": [
+      "Bound the query to a relevant time interval",
+      "Increase the configured log retention period",
+      "Rewrite the timestamps to a common clock",
+      "Select a severity range instead of time"
+    ],
+    "explain": "The two options set lower and upper time bounds. Retention settings control stored data independently.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0099",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which tool displays the contents of a gzip-compressed text log without normally replacing it?",
+    "answers": [
+      "zcat app.log.1.gz",
+      "gunzip app.log.1.gz",
+      "gzip app.log.1.gz",
+      "cat app.log.1.gz"
+    ],
+    "explain": "zcat decompresses to standard output; gunzip normally replaces the compressed file with its uncompressed form.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/zcat.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0100",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Why should you avoid journalctl --vacuum-size during initial evidence collection unless retention changes are approved?",
+    "answers": [
+      "It can delete archived journal files",
+      "It only reports journal disk usage",
+      "It only changes the output time format",
+      "It simply filters messages by priority"
+    ],
+    "explain": "Vacuuming removes old archived journals to reduce storage; --disk-usage is observational.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

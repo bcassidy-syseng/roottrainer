@@ -1554,5 +1554,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0093",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which destination address belongs to the IPv4 private range 172.16.0.0/12?",
+    "answers": [
+      "172.20.5.9",
+      "172.32.5.9",
+      "172.15.5.9",
+      "172.64.5.9"
+    ],
+    "explain": "The private 172 range covers second octets 16 through 31. Not every address beginning with 172 is private.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1918.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0094",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "A host has 192.0.2.10/24. Which address is the network identifier for that prefix?",
+    "answers": [
+      "192.0.2.0",
+      "192.0.2.255",
+      "192.0.2.10",
+      "192.0.0.0"
+    ],
+    "explain": "The last eight bits are host bits in a /24; clearing them gives .0, not the .255 broadcast address.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4632.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0095",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is the main role of an Ethernet switch on a local network?",
+    "answers": [
+      "Forward frames using link-layer addresses",
+      "Forward packets using IP route prefixes",
+      "Assign IP addresses using address leases",
+      "Resolve domain names using DNS records"
+    ],
+    "explain": "An Ethernet bridge or switch forwards frames based on MAC addresses; IP routers forward at the network layer.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4188.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0096",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does NAT commonly do at an IPv4 network boundary?",
+    "answers": [
+      "Translate addresses between networks",
+      "Resolve names into address records",
+      "Negotiate encrypted application traffic",
+      "Assign subnet masks to local clients"
+    ],
+    "explain": "Network address translation rewrites addresses and may also translate transport ports; DHCP supplies configuration instead.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3022.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0097",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Why can several HTTPS sites use the same IP address and TCP port?",
+    "answers": [
+      "SNI and the Host header name the site",
+      "Each site needs its own IP address",
+      "TCP ports differ for every HTTPS site",
+      "DNS sends the site name to the server"
+    ],
+    "explain": "In the TLS handshake the client sends the site name (SNI), and HTTP carries it in Host, so one server can pick the right certificate and site. DNS only maps names to addresses.",
+    "source": "https://www.rfc-editor.org/rfc/rfc6066.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0098",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does the HTTP 403 status communicate?",
+    "answers": [
+      "The server refuses the request",
+      "Authentication credentials are missing or invalid",
+      "The resource moved to another URI",
+      "The server has a temporary overload"
+    ],
+    "explain": "403 means the server understood but refuses the request. Unlike 401, it does not inherently request authentication credentials.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0099",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which HTTP status class indicates a server-side error?",
+    "answers": [
+      "5xx",
+      "4xx",
+      "3xx",
+      "2xx"
+    ],
+    "explain": "5xx identifies server error responses; 4xx identifies client error responses, regardless of the eventual root cause.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0100",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Why does DNS use hierarchical zones rather than one central list?",
+    "answers": [
+      "Authority can be delegated among servers",
+      "Every resolver must store all domain records",
+      "Each client must operate an authoritative server",
+      "All names can share a single static TTL"
+    ],
+    "explain": "DNS delegates authority for parts of its namespace; caches and resolvers retrieve information rather than holding the entire global database.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0101",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is the default role of a recursive DNS resolver when it cannot answer from cache?",
+    "answers": [
+      "Obtain the answer on the client's behalf",
+      "Return only the root server's hostname",
+      "Require the client to contact each authority",
+      "Create the missing record on the server"
+    ],
+    "explain": "A recursive resolver pursues the answer for its client; a referral-only response is not the same as completing recursion.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0102",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Why is 192.0.2.0/24 suitable for examples in training documentation?",
+    "answers": [
+      "It is reserved for documentation",
+      "It is a private enterprise address range",
+      "It is the IPv4 loopback address range",
+      "It is an IPv4 multicast address range"
+    ],
+    "explain": "TEST-NET-1 is reserved for documentation, distinct from RFC 1918 private network space.",
+    "source": "https://www.rfc-editor.org/rfc/rfc5737.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

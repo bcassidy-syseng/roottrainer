@@ -1592,5 +1592,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0093",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script should run cleanup only if a command fails. Which operator should replace &&?",
+    "code": "tool && echo failed",
+    "answers": [
+      "||",
+      ";",
+      "|",
+      "&"
+    ],
+    "explain": "|| runs the next command after a nonzero status; && does the opposite.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0094",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The author expects this test to succeed for a directory. Which option should replace -f?",
+    "code": "test -f /tmp/reports",
+    "answers": [
+      "-d",
+      "-e",
+      "-s",
+      "-r"
+    ],
+    "explain": "-d tests specifically for directory type; -f tests a regular file. -e merely checks existence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0095",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to count newline characters, not bytes. Which option should replace -c?",
+    "code": "wc -c report.txt",
+    "answers": [
+      "-l",
+      "-m",
+      "-w",
+      "--bytes"
+    ],
+    "explain": "wc -l counts newlines. -m counts characters and -c counts bytes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0096",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script should append diagnostics to an existing file. Which redirect should replace 2>?",
+    "code": "tool 2> errors.log",
+    "answers": [
+      "2>>",
+      ">>",
+      "2>&1",
+      "<"
+    ],
+    "explain": "2>> appends standard error; >> without a descriptor appends standard output.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0097",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The owner wants to prevent new automatic starts but keep the current service running. Which command should replace stop?",
+    "code": "systemctl stop demo.service",
+    "answers": [
+      "systemctl disable demo.service",
+      "systemctl restart demo.service",
+      "systemctl mask --now demo.service",
+      "systemctl reload demo.service"
+    ],
+    "explain": "disable removes enablement links without stopping by default; stop affects runtime, not enablement.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0098",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A copy task must keep an existing destination unchanged. Which argument needs correction?",
+    "code": "ansible.builtin.copy:\n  src: a.conf\n  dest: /tmp/a.conf\n  force: true",
+    "answers": [
+      "force: false",
+      "backup: false",
+      "remote_src: true",
+      "mode: '0644'"
+    ],
+    "explain": "force: false prevents replacement of an existing destination; backup alone only retains an earlier copy.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0099",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The author intends to create an empty file if missing. What should replace state: file?",
+    "code": "ansible.builtin.file:\n  path: /tmp/marker\n  state: file",
+    "answers": [
+      "state: touch",
+      "state: directory",
+      "state: link",
+      "state: absent"
+    ],
+    "explain": "touch creates a missing file, while file manages attributes of an existing path without creating a missing one.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0100",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A task should skip execution when a marker exists. Which argument should replace removes?",
+    "code": "ansible.builtin.command:\n  cmd: /usr/local/bin/setup\n  removes: /tmp/ready",
+    "answers": [
+      "creates",
+      "chdir",
+      "argv",
+      "stdin"
+    ],
+    "explain": "creates skips the command when the path exists; removes skips it when the path does not exist.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0101",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to query a DNS server directly at 192.0.2.53. Which character is missing before that address?",
+    "code": "dig 192.0.2.53 example.org",
+    "answers": [
+      "@",
+      "+",
+      "-",
+      "/"
+    ],
+    "explain": "dig uses @server to choose the queried server; + introduces query options.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dig.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0102",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A failed command must stop this host's play unless explicitly handled. Which directive contradicts that intent?",
+    "code": "- ansible.builtin.command: false\n  ignore_errors: true",
+    "answers": [
+      "ignore_errors: true",
+      "changed_when: false",
+      "become: true",
+      "gather_facts: false"
+    ],
+    "explain": "ignore_errors allows the play to continue on a host after a failed task. changed_when controls change reporting, not whether a failure stops execution.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

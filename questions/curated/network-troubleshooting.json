@@ -1542,5 +1542,177 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0091",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "An interface has two assigned IPv4 addresses. What does that imply?",
+    "answers": [
+      "It can have multiple local addresses",
+      "The interface must be physically duplicated",
+      "Only the most recently added address can exist",
+      "One address necessarily belongs to DNS"
+    ],
+    "explain": "Linux interfaces can carry multiple protocol addresses; a separate interface is not required for each address.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0092",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which ip command reports the route selected for a particular IPv6 destination?",
+    "answers": [
+      "ip -6 route get 2001:db8::1",
+      "ip -6 address show",
+      "ip -6 neigh show",
+      "ip -6 route show default"
+    ],
+    "explain": "route get resolves a route for the specified destination; route show default lists default routes without that destination lookup.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0093",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A listener is bound to 0.0.0.0:8080. What does the local address normally indicate?",
+    "code": "LISTEN 0.0.0.0:8080",
+    "answers": [
+      "A wildcard bind for local IPv4 addresses",
+      "A bind only to IPv4 loopback",
+      "A bind only to one remote IPv4 host",
+      "A bind to the system's DNS server"
+    ],
+    "explain": "The IPv4 wildcard binds across local addresses; 127.0.0.1 instead denotes loopback. Firewall and routing still affect reachability.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/ip.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0094",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command displays systemd-resolved's configured per-link DNS search and routing domains without setting new ones?",
+    "answers": [
+      "resolvectl domain",
+      "resolvectl dns",
+      "resolvectl statistics",
+      "resolvectl query example.org"
+    ],
+    "explain": "domain without additional arguments displays per-link DNS domains. dns displays the server addresses; query performs a lookup.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0095",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a dig result with status SERVFAIL communicate?",
+    "code": "status: SERVFAIL",
+    "answers": [
+      "The server could not complete the query",
+      "The requested name definitively does not exist",
+      "The answer is a successful IPv4 lookup",
+      "The response is an HTTP service failure"
+    ],
+    "explain": "SERVFAIL reports a DNS server failure in processing the query. NXDOMAIN is the distinct name-error response.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0096",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which ping option forces use of IPv6 for an authorized destination that has both address families?",
+    "answers": [
+      "ping -6 example.org",
+      "ping -4 example.org",
+      "ping -n example.org",
+      "ping -c 6 example.org"
+    ],
+    "explain": "-6 selects IPv6; -c 6 limits the request count rather than the address family.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0097",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command displays Ethernet link speed and duplex information when ethtool is installed and the driver supports it?",
+    "answers": [
+      "ethtool eth0",
+      "ip route show",
+      "ss -lnt",
+      "resolvectl status"
+    ],
+    "explain": "ethtool queries link settings such as speed and duplex; routing and socket tools report different layers.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ethtool.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0098",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A service accepts requests on the server but not from a remote network. What additional evidence would help isolate filtering?",
+    "answers": [
+      "A test from the affected client network",
+      "A second test from the server itself",
+      "The server's listening sockets again",
+      "The service's local health endpoint"
+    ],
+    "explain": "The service works locally, so the question is the path from the remote network. Repeating local tests exercises the same loopback path; a test from the affected network does not.",
+    "source": "https://sre.google/sre-book/effective-troubleshooting/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0099",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A request to the intended HTTPS endpoint ends with a TLS certificate validation error. What should you investigate before retrying?",
+    "answers": [
+      "Certificate trust, name and validity",
+      "The response's HTTP redirect location",
+      "The server's returned HTTP status code",
+      "The response body's content encoding"
+    ],
+    "explain": "Certificate validation can fail before HTTP response processing. Check the trust chain, hostname and validity period rather than bypassing verification or interpreting an HTTP response that was not received.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9525.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0100",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Why check the exact destination port rather than only whether a host answers ping?",
+    "answers": [
+      "Different services listen on different ports",
+      "ICMP tests every possible transport port",
+      "All open ports share one application state",
+      "DNS automatically checks TCP service health"
+    ],
+    "explain": "A host may answer ICMP while a particular transport port is closed or filtered. Test the intended authorized endpoint.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

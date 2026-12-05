@@ -1541,5 +1541,178 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0091",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is the usual role of an EFI System Partition on a UEFI Linux installation?",
+    "answers": [
+      "Store EFI boot applications and related files",
+      "Store ordinary users' complete home directories",
+      "Hold the active kernel's allocated RAM pages",
+      "Record all systemd service startup messages"
+    ],
+    "explain": "UEFI loads boot applications from an EFI System Partition; user data and runtime logs are different storage purposes.",
+    "source": "https://uefi.org/specs/UEFI/2.10/13_Protocols_Media_Access.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0092",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command can list persistent filesystem identifiers including labels, with sufficient privileges?",
+    "answers": [
+      "blkid",
+      "lsmod",
+      "modinfo",
+      "uname -r"
+    ],
+    "explain": "blkid reads block-device signature information such as UUID and LABEL; lsmod lists loaded kernel modules.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/blkid.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0093",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does LABEL=data in an fstab source field identify?",
+    "code": "LABEL=data /data ext4 defaults 0 2",
+    "answers": [
+      "A filesystem by its stored label",
+      "A directory named data by its basename",
+      "A systemd service called data",
+      "A disk by its current kernel device name"
+    ],
+    "explain": "LABEL refers to a filesystem label; the second fstab field instead names the mountpoint.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0094",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which fstab field controls the order of filesystem checks at boot?",
+    "answers": [
+      "The final pass number field",
+      "The filesystem type field",
+      "The mount options field",
+      "The mount target field"
+    ],
+    "explain": "The sixth fstab field, fs_passno, controls check ordering; zero means no check through this field.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0095",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does a mount option of rw request?",
+    "answers": [
+      "Read-write access through the mount",
+      "Read-only access through the mount",
+      "Automatic repair of the filesystem",
+      "Automatic encryption of the filesystem"
+    ],
+    "explain": "rw requests a writable mount; ro requests read-only access. Other conditions may still prevent writes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0096",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does this unit setting require before systemd starts the unit, assuming no other conditions?",
+    "code": "ConditionPathExists=/opt/demo",
+    "answers": [
+      "The named path must exist",
+      "The named path must be a directory",
+      "The named path must be writable",
+      "The named path must contain text"
+    ],
+    "explain": "ConditionPathExists checks existence, not directory type, writability or contents.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0097",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does After=network.target express in a unit definition?",
+    "code": "[Unit]\nAfter=network.target",
+    "answers": [
+      "Ordering relative to network.target",
+      "An automatic requirement for Internet access",
+      "An instruction to start the network itself",
+      "A DNS health check before every request"
+    ],
+    "explain": "After expresses ordering if both units are started. It does not by itself pull in another unit or guarantee Internet access.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0098",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does Restart=on-failure normally request for an eligible systemd service?",
+    "answers": [
+      "Restart after failures covered by the policy",
+      "Restart after every successful normal exit",
+      "Prevent any restart after a crash",
+      "Restart the entire operating system"
+    ],
+    "explain": "on-failure restarts on covered failure conditions; always also covers ordinary successful exits. Restart limits and exceptions apply.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.service.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0099",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command shows systemd's recorded MainPID property for demo.service?",
+    "answers": [
+      "systemctl show -p MainPID demo.service",
+      "systemctl cat demo.service",
+      "systemctl list-unit-files",
+      "systemctl is-enabled demo.service"
+    ],
+    "explain": "show reports manager properties such as MainPID; cat displays unit source files instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0100",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Why is a reboot not automatically the best response to a single failed service?",
+    "answers": [
+      "It affects other workloads and can lose evidence",
+      "It repairs all service configuration errors",
+      "It verifies the root cause of every failure",
+      "It guarantees all dependent services return"
+    ],
+    "explain": "A reboot changes system-wide availability and runtime state; inspect the service condition first rather than assuming restart fixes its cause.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
