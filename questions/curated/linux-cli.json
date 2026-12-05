@@ -1946,7 +1946,7 @@
   },
   {
     "id": "cli-0116",
-    "category": "realpath",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "A script needs only the filename part of /srv/demo/report.txt. Which tool removes the leading directories?",
     "answers": [
@@ -1963,7 +1963,7 @@
   },
   {
     "id": "cli-0117",
-    "category": "realpath",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "You need the parent path of /srv/demo/report.txt without examining the file. Which tool returns it?",
     "answers": [
@@ -1980,7 +1980,7 @@
   },
   {
     "id": "cli-0118",
-    "category": "dirname report.txt",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "Which command reports the canonical absolute path of an existing file, resolving symbolic links?",
     "answers": [
@@ -1997,7 +1997,7 @@
   },
   {
     "id": "cli-0119",
-    "category": "cut -d: -f3",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "A colon-separated line contains sam:1001:ops. How can you select only the middle field?",
     "answers": [
@@ -2014,7 +2014,7 @@
   },
   {
     "id": "cli-0120",
-    "category": "sort",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "Two text files contain one column each. Which tool combines corresponding lines side by side?",
     "answers": [
@@ -2031,7 +2031,7 @@
   },
   {
     "id": "cli-0121",
-    "category": "paste",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "A stream contains uppercase letters. Which tool can translate those characters to lowercase using character classes?",
     "answers": [
@@ -2048,7 +2048,7 @@
   },
   {
     "id": "cli-0122",
-    "category": "It ignores all repeated text",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "Why might uniq leave repeated lines in an unsorted file?",
     "answers": [
@@ -2065,7 +2065,7 @@
   },
   {
     "id": "cli-0123",
-    "category": "export",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "Which Bash command displays the names and definitions of existing aliases?",
     "answers": [
@@ -2082,7 +2082,7 @@
   },
   {
     "id": "cli-0124",
-    "category": "alias",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "You start sleep 30 & in an interactive Bash session. How do you list its job in that shell?",
     "code": "sleep 30 &",
@@ -2100,7 +2100,7 @@
   },
   {
     "id": "cli-0125",
-    "category": "jobs",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "Which command waits for the current shell's background jobs to finish when called without operands?",
     "answers": [
@@ -2117,7 +2117,7 @@
   },
   {
     "id": "cli-0126",
-    "category": "A semicolon runs it only after failure",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "What is the difference between a semicolon and && in this example?",
     "code": "false; echo done",
@@ -2135,7 +2135,7 @@
   },
   {
     "id": "cli-0127",
-    "category": "tool 2> out.txt",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "Which command saves both normal output and diagnostics from a simple command into one file?",
     "answers": [
@@ -2152,7 +2152,7 @@
   },
   {
     "id": "cli-0128",
-    "category": "'-draft'",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "A local filename literally starts with a dash. Which operand spelling prevents ordinary GNU rm from treating it as an option?",
     "answers": [
@@ -2169,7 +2169,7 @@
   },
   {
     "id": "cli-0129",
-    "category": "gunzip data.txt",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "Which command makes a gzip-compressed copy of data.txt on standard output while retaining the original file?",
     "answers": [
@@ -2186,7 +2186,7 @@
   },
   {
     "id": "cli-0130",
-    "category": "-i",
+    "category": "linux-cli",
     "difficulty": 1,
     "q": "You need to search for the literal text a.b rather than treat the dot as a regular-expression wildcard. Which grep option selects fixed strings?",
     "answers": [
