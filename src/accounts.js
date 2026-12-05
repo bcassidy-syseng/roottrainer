@@ -52,6 +52,13 @@ const PLAYER = /^\d{20}$/;
 const MANAGED_TEAM = /^rt-[a-f0-9]{24}$/;
 const MANAGED_LIMIT = 50;
 const REGISTRY = 'managed:teams';
+export const LEARNING_FEATURES = Object.freeze([
+  { id: 'quiz', label: 'Scored quizzes' }, { id: 'practice', label: 'Practice and missed questions' },
+  { id: 'lessons', label: 'Lessons' }, { id: 'reference', label: 'Quick Reference' },
+  { id: 'daily', label: 'Daily challenge' }, { id: 'duels', label: 'Duels' }
+]);
+const featureIds = LEARNING_FEATURES.map(f => f.id);
+const featureFlags = saved => Object.fromEntries(featureIds.map(id => [id, saved === undefined || (Array.isArray(saved) && saved.includes(id))]));
 const cleanTeamName = v => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
 const validTeamName = v => v.length >= 1 && v.length <= 40 && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(v);
 
@@ -102,6 +109,7 @@ export class Accounts {
       case '/auth/teams/create': return this.changeTeam(b.token, 'create', b);
       case '/auth/teams/update': return this.changeTeam(b.token, 'update', b);
       case '/auth/teams/members': return this.managedMembers(b.token, b.team);
+      case '/auth/teams/features': return this.setTeamFeatures(b.token, b);
       case '/auth/invites': return this.listInvites(b.token, b.team);
       case '/auth/invites/create': return this.createInvite(b.token, b);
       case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''), b.team);
@@ -150,7 +158,8 @@ export class Accounts {
     const me = await this.session(token);
     if (!me.ok) return bad('Sign in to RootTrainer.', 401);
     if (!me.developer) return bad('Not allowed.', 403);
-    return { ok: true, teams: await this.teamRows() };
+    const teams = await this.teamRows();
+    return { ok: true, catalog: LEARNING_FEATURES, teams: await Promise.all(teams.map(async t => ({ ...t, features: featureFlags(await this.storage.get('features:' + t.id)) }))) };
   }
 
   async changeTeam(token, action, b) {
@@ -186,6 +195,25 @@ export class Accounts {
       const row = { ...existing, ...(name !== undefined ? { name } : {}), ...(b.active !== undefined ? { active: b.active } : {}) };
       await tx.put(REGISTRY, rows.map(r => r.id === id ? row : r));
       return { ok: true, team: row };
+    });
+  }
+
+  async setTeamFeatures(token, b) {
+    const me = await this.session(token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    if (!me.developer) return bad('Not allowed.', 403);
+    if (typeof b.team !== 'string' || !TEAM.test(b.team) || !Array.isArray(b.enabled) ||
+        b.enabled.length > featureIds.length || new Set(b.enabled).size !== b.enabled.length ||
+        b.enabled.some(id => !featureIds.includes(id))) return bad('Select valid learning features.', 400);
+    const sessionKey = 'session:' + await hash(token);
+    return this.txn(async tx => {
+      const session = await tx.get(sessionKey), acct = await tx.get('acct:' + me.id);
+      if (!session || session.id !== me.id || session.expires <= this.now() || !acct || acct.team !== me.team || !await this.teamState(me.team, tx)) return bad('Sign in to RootTrainer.', 401);
+      if (await tx.get('developer:invites') !== me.id) return bad('Not allowed.', 403);
+      if (!(await this.teamRows(tx)).some(t => t.id === b.team)) return bad('Team not found.', 404);
+      const enabled = featureIds.filter(id => b.enabled.includes(id));
+      await tx.put('features:' + b.team, enabled);
+      return { ok: true, features: featureFlags(enabled) };
     });
   }
 
@@ -494,7 +522,8 @@ export class Accounts {
     if (s.expires - this.now() < RENEW_AFTER) { s.expires = this.now() + TTL; await this.storage.put(key, s); renewed = true; }
     const owner = (await this.ownerOf(s.team)) === s.id;
     const developer = (await this.storage.get('developer:invites')) === s.id;
-    return { ok: true, id: s.id, name: s.name, team: s.team, ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
+    const features = featureFlags(await this.storage.get('features:' + s.team));
+    return { ok: true, id: s.id, name: s.name, team: s.team, features, ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }
 
   async logout(token) {

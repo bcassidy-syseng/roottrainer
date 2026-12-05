@@ -250,10 +250,19 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   await page.locator('#qr-done').click();
   const managedId = 'rt-' + '1'.repeat(24);
   let created = false;
-  const teamRows = () => [{ id: ownTeam, name: ownTeam, managed: false, active: true }, ...(created ? [{ id: managedId, name: 'Friends', managed: true, active: true }] : [])];
+  const catalog = [{ id: 'quiz', label: 'Scored quizzes' }, { id: 'practice', label: 'Practice and missed questions' }, { id: 'lessons', label: 'Lessons' }, { id: 'reference', label: 'Quick Reference' }, { id: 'daily', label: 'Daily challenge' }, { id: 'duels', label: 'Duels' }];
+  const allFeatures = Object.fromEntries(catalog.map(f => [f.id, true]));
+  let friendFeatures = { ...allFeatures };
+  const teamRows = () => [{ id: ownTeam, name: ownTeam, managed: false, active: true, features: allFeatures }, ...(created ? [{ id: managedId, name: 'Friends', managed: true, active: true, features: friendFeatures }] : [])];
   await page.unroute('**/api/invites/teams');
   await page.route('**/api/invites/teams', route => route.fulfill({ json: { ok: true, teams: [ownTeam, target, ...(created ? [managedId] : [])], labels: created ? { [managedId]: 'Friends' } : {} } }));
-  await page.route('**/api/teams', route => route.fulfill({ json: { ok: true, teams: teamRows() } }));
+  await page.route('**/api/teams', route => route.fulfill({ json: { ok: true, catalog, teams: teamRows() } }));
+  await page.route('**/api/teams/features', route => {
+    const body = route.request().postDataJSON();
+    expect(body).toEqual({ team: managedId, enabled: ['practice','lessons'] });
+    friendFeatures = Object.fromEntries(catalog.map(f => [f.id, body.enabled.includes(f.id)]));
+    return route.fulfill({ json: { ok: true, features: friendFeatures } });
+  });
   await page.route('**/api/teams/create', route => {
     expect(route.request().postDataJSON()).toEqual({ name: 'Friends' });
     created = true;
@@ -270,6 +279,32 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   await expect(page.locator('.sheet h3')).toHaveText('Invite one person · Friends');
   expect(requests.filter(r => r.method === 'POST').at(-1)).toEqual({ method: 'POST', team: managedId });
   await expect(guest.locator('#manage-teams')).toHaveCount(0);
+  await page.locator('#qr-done').click();
+  const row = page.locator('.team-row').filter({ has: page.locator('[data-save-features="' + managedId + '"]') });
+  await row.getByText('Learning access', { exact: true }).click();
+  for (const label of ['Scored quizzes', 'Quick Reference', 'Daily challenge', 'Duels']) await row.getByRole('checkbox', { name: label }).uncheck();
+  await row.getByRole('button', { name: 'Save learning access' }).click();
+  await expect(page.locator('#team-status')).toHaveText('Learning access saved.');
+  await row.getByText('Learning access', { exact: true }).click();
+  await expect(row.getByRole('checkbox', { name: 'Scored quizzes' })).not.toBeChecked();
+  await expect(row.getByRole('checkbox', { name: 'Lessons' })).toBeChecked();
+
+  // Guest policy responses simulate the team restriction; API authorization is independently exercised by unit integration tests.
+  for (const endpoint of ['auth/me', 'categories']) {
+    await guest.route('**/api/' + endpoint, async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), features: friendFeatures } });
+    });
+  }
+  await guest.goto('/#/');
+  await expect(guest.locator('[data-topic="linux-cli"]')).toBeVisible();
+  await expect(guest.locator('.ref-entry')).toHaveCount(0);
+  await expect(guest.locator('[data-cat="daily"]')).toHaveCount(0);
+  await guest.locator('[data-topic="linux-cli"]').click();
+  await expect(guest.locator('[data-m="play"]')).toHaveCount(0);
+  await expect(guest.locator('[data-m="practice"]')).toBeVisible();
+  await guest.goto('/#/reference');
+  await expect(guest.getByRole('heading', { name: 'Not available' })).toBeVisible();
 });
 
 test('link a device, recovery code, rotation and account deletion', async ({ page, browser }, info) => {

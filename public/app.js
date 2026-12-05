@@ -1,6 +1,7 @@
 'use strict';
 const API = '/api';
 let ACCOUNT = null;
+const canLearn = id => ACCOUNT?.features?.[id] !== false;
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sound = () => {};
@@ -40,7 +41,7 @@ function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
   return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><span class="acct" aria-label="Player">' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</span></header><main>' + inner + '</main>' +
-    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</a>').join('') + '</nav>';
+    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</a>').join('') + '</nav>';
 }
 function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
 /** Playing hides the app bar: just the round, like a lesson. */
@@ -112,15 +113,18 @@ async function home() {
   try { [cats, me] = await Promise.all([api('/categories'), api('/me')]); }
   catch (e) { if (!ACCOUNT) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
   if (ACCOUNT !== account || location.hash !== hash) return;
+  if (cats.features) account.features = cats.features;
   CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
+  const hasTopics = canLearn('quiz') || canLearn('practice') || canLearn('lessons');
   const ready = c => c.count >= 10;
   const pct = me.answered ? Math.round(100 * me.right / me.answered) + '%' : '—';
   const streak = me.daily ? me.daily.streak : 0;
-  const inRound = me.open && !(me.daily && me.daily.played && !me.daily.done);
+  const inRound = me.open && (!canLearn('daily') || !(me.daily && me.daily.played && !me.daily.done));
   const topic = c => {
     const best = me.best && me.best[c.id];
     const progress = ready(c) ? prestigeSummary(c.id) : '';
-    return '<li><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (ready(c) ? '' : ' disabled') + '>' +
+    const enabled = (canLearn('quiz') || canLearn('practice')) ? ready(c) : canLearn('lessons') && LESSON_CATEGORIES.has(c.id);
+    return '<li><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (enabled ? '' : ' disabled') + '>' +
       '<span class="topic-icon" aria-hidden="true">' +
       (prestigeCycle(c.id)?.rank ? prestigeEmblem(c.id,prestigeCycle(c.id).rank) : badge(c.id, best ? Math.round(100 * best.score / MAX) : 0)) +
       '</span><span class="txt"><b class="topic-title">' + esc(c.name) + '</b><small class="topic-status">' + (!ready(c) ? 'Coming soon' : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
@@ -131,10 +135,10 @@ async function home() {
       '<div title="Points"><span class="e" aria-hidden="true">⚡</span>' + (me.points || 0).toLocaleString() + '<span class="sr"> points</span></div>' +
       '<div title="Answers right"><span class="e" aria-hidden="true">🎯</span>' + pct + '<span class="sr"> right</span></div></div>' +
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
-    '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' +
-    dailyCard(me) + duelCard(me) +
-    (me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
-    '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' + prestigeReadyHtml() +
+    (canLearn('reference') ? '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
+    (canLearn('daily') ? dailyCard(me) : '') + (canLearn('duels') ? duelCard(me) : '') +
+    (canLearn('practice') && me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
+    (hasTopics ? '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     prestigeCollectionLink(me.prestige) + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
@@ -453,7 +457,7 @@ function lessonState(account) {
   return lessonSessions.get(account);
 }
 function lessonEntry(id) {
-  return LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practising · 6 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
+  return canLearn('lessons') && LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practising · 6 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
 }
 async function lessonRoute(hash) {
   stopClock();
@@ -487,7 +491,7 @@ async function lessonRoute(hash) {
       '<section class="lesson-check"><h2>Check your understanding</h2><p>'+esc(l.check.prompt)+'</p><div role="group" aria-label="Knowledge check" class="lesson-options">'+
       l.check.options.map((o,i)=>'<button type="button" data-lesson-option="'+i+'" aria-pressed="false">'+esc(o.text)+'</button>').join('')+'</div><div id="lesson-feedback" aria-live="polite" role="status"></div></section>'+
       '<section class="lesson-takeaway"><h2>Remember</h2><p>'+esc(l.takeaway)+'</p></section>'+
-      '<button class="btn wide" id="lesson-practice">Practise '+esc(tierName(l.tier))+'</button><p class="muted lesson-practice-note">Optional topic-wide practice at this level, not just this lesson. No points or timer.</p>'+
+      (canLearn('practice') ? '<button class="btn wide" id="lesson-practice">Practise '+esc(tierName(l.tier))+'</button><p class="muted lesson-practice-note">Optional topic-wide practice at this level, not just this lesson. No points or timer.</p>' : '')+
       (next?'<a class="btn ghost wide" href="#/lesson/'+esc(next.id)+'">Next lesson</a>':'')+
       '<details class="lesson-references"><summary>Read the documentation</summary><ul>'+l.sources.map((s,i)=>'<li><a href="'+esc(s)+'" target="_blank" rel="noopener noreferrer">Reference '+(i+1)+' · '+esc(new URL(s).hostname)+'</a></li>').join('')+'</ul></details></article>');
     const buttons = [...app.querySelectorAll('[data-lesson-option]')];
@@ -501,7 +505,8 @@ async function lessonRoute(hash) {
     };
     buttons.forEach((b,i)=>b.onclick=()=>{state.choices.set(l.id,i);paint(i);});
     paint(state.choices.get(l.id));
-    app.querySelector('#lesson-practice').onclick=e=>start('practice',e.currentTarget,l.category,undefined,l.tier);
+    const practiceButton = app.querySelector('#lesson-practice');
+    if (practiceButton) practiceButton.onclick=e=>start('practice',e.currentTarget,l.category,undefined,l.tier);
   } catch (e) {
     if (ACCOUNT !== account || location.hash !== hash) return;
     show('<div class="note err" role="alert">Could not load lessons. Try again when connected.</div><p><a class="btn ghost" href="#/">Back to topics</a></p>');
@@ -513,20 +518,24 @@ function topicSheet(id) {
   const c = CATS[id], best = ME && ME.best && ME.best[id];
   const sheet = openSheet('<h3>' + badge(id, best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
     '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) + lessonEntry(id) +
-    '<div class="choices"><button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' + practiceDifficultyHtml(c) +
-    '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button></div>', c.name);
+    '<div class="choices">' +
+    (canLearn('quiz') ? '<button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' : '') +
+    (canLearn('practice') ? practiceDifficultyHtml(c) + '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button>' : '') + '</div>', c.name);
   const p=prestigeCycle(id);
   if(p?.rank||p?.ready){
     const choices=sheet.querySelector('.choices');
     choices.insertAdjacentHTML('afterend',p.rank?prestigePanel(id):prestigeReadyHtml(id));
     wirePrestige(sheet);
   }
-  sheet.querySelector('[data-m="play"]').onclick = e => start(id, e.currentTarget);
+  const playButton = sheet.querySelector('[data-m="play"]');
+  if (playButton) playButton.onclick = e => start(id, e.currentTarget);
   const selector = sheet.querySelector('#practice-tier');
-  const updateHint = () => { sheet.querySelector('#practice-tier-hint').textContent = practiceHint(c, selector.value); };
-  selector.onchange = () => { practiceTier = selector.value; updateHint(); };
-  updateHint();
-  sheet.querySelector('[data-m="practice"]').onclick = e => start('practice', e.currentTarget, id, undefined, selector.value);
+  if (selector) {
+    const updateHint = () => { sheet.querySelector('#practice-tier-hint').textContent = practiceHint(c, selector.value); };
+    selector.onchange = () => { practiceTier = selector.value; updateHint(); };
+    updateHint();
+    sheet.querySelector('[data-m="practice"]').onclick = e => start('practice', e.currentTarget, id, undefined, selector.value);
+  }
 }
 
 /* ---------- A round ---------- */
@@ -1028,19 +1037,32 @@ function duelCard(me) {
   return '<a class="misses duelcard" href="#/duels"><span class="ico" aria-hidden="true">⚔️</span><span><b>Duels' + (s.yourTurn ? ' <span class="dot-badge">' + s.yourTurn + '</span>' : '') + '</b><span>' + esc(text) + '</span></span><i aria-hidden="true">›</i></a>';
 }
 
+// Recheck current policy for learning deep links, including already loaded modules.
+async function learningRoute(feature, render) {
+  const account = ACCOUNT, hash = location.hash;
+  try {
+    const me = await api('/auth/me');
+    if (ACCOUNT !== account || location.hash !== hash) return;
+    account.features = me.features;
+    if (canLearn(feature)) return render(hash);
+    show('<h1>Not available</h1><p class="muted">This learning feature is not enabled for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');
+  } catch (e) {
+    if (ACCOUNT === account && location.hash === hash) show('<p class="note err" role="alert">' + esc(e.message) + '</p><a class="btn ghost" href="#/">Back to topics</a>');
+  }
+}
 function route() {
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
   if (!ACCOUNT) return loginView();
   if(location.hash==='#/account') return accountView();
   window.scrollTo(0, 0);
-  if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return lessonRoute(location.hash);
-  if (location.hash === '#/reference') return referenceView(location.hash);
+  if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
+  if (location.hash === '#/reference') return learningRoute('reference', referenceView);
   if (location.hash === '#/play') return play();
   if (location.hash === '#/review') return review();
   if (location.hash === '#/leaderboard') return boardsView();
     if (location.hash === '#/achievements') return achievementsView();
-  if (location.hash === '#/duels') return duelsView();
-  const dm = location.hash.match(/^#\/duel\/(d[0-9a-f]{20})$/); if (dm) return duelPage(dm[1]);
+  if (location.hash === '#/duels') return learningRoute('duels', duelsView);
+  const dm = location.hash.match(/^#\/duel\/(d[0-9a-f]{20})$/); if (dm) return learningRoute('duels', () => duelPage(dm[1]));
   return home();
 }
 /* ---------- passkeys (RT-02c) ---------- */
@@ -1203,6 +1225,9 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       (t.managed ? '<label>Rename team<input data-rename="' + esc(t.id) + '" maxlength="40" value="' + esc(t.name) + '"></label><div class="row-btns"><button class="btn ghost small" type="button" data-save-team="' + esc(t.id) + '">Save name</button>' +
         '<button class="btn ghost small" type="button" data-toggle-team="' + esc(t.id) + '" data-active="' + t.active + '"' + (t.id === account.team && t.active ? ' data-fixed="true" disabled' : '') + '>' + (t.active ? 'Disable' : 'Reactivate') + '</button></div>' :
         '<p class="muted small">Configured team — managed through the deployment secret.</p>') +
+      '<details class="team-features"><summary>Learning access</summary><p class="muted small">Choose the learning activities this team can start. Current rounds can finish.</p>' +
+      (data.catalog || []).map(f => '<label class="feature-choice"><input type="checkbox" data-learning-feature="' + esc(f.id) + '"' + (t.features?.[f.id] !== false ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>').join('') +
+      '<button class="btn ghost small" type="button" data-save-features="' + esc(t.id) + '">Save learning access</button></details>' +
       '<button class="btn ghost small" type="button" data-team-members="' + esc(t.id) + '">View members</button><div class="team-members" aria-live="polite"></div></section>').join('');
     loaded = true;
     lock(busy);
@@ -1215,6 +1240,10 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       const id = button.dataset.toggleTeam, active = button.dataset.active !== 'true';
       if (!active && !confirm('Disable this team? Members cannot sign in or play while it is disabled. Existing progress is kept.')) return;
       mutate('/teams/update', { team: id, active }, active ? 'Team reactivated.' : 'Team disabled.', active ? id : account.team);
+    });
+    list.querySelectorAll('[data-save-features]').forEach(button => button.onclick = () => {
+      const enabled = [...button.closest('.team-features').querySelectorAll('[data-learning-feature]:checked')].map(el => el.dataset.learningFeature);
+      mutate('/teams/features', { team: button.dataset.saveFeatures, enabled }, 'Learning access saved.', selector.value);
     });
     list.querySelectorAll('[data-team-members]').forEach(button => button.onclick = async () => {
       const target = button.closest('.team-row').querySelector('.team-members');
@@ -1238,7 +1267,8 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       if (path === '/teams/create') field.value = '';
       status.textContent = message;
       // Creation selects the new team immediately; no extra account switch or deploy.
-      await refreshTeams(preferred || result.team.id);
+      if (path === '/teams/features' && body.team === account.team) account.features = result.features;
+      await refreshTeams(preferred || result.team?.id || account.team);
       await draw();
     } catch (e) { if (active()) status.textContent = e.message; }
     finally { if (active()) lock(false); }
