@@ -848,5 +848,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0051",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which service name appears in this synthetic journal entry?",
+    "code": "Dec 04 09:30:00 lab systemd[1]: Started demo.service.",
+    "answers": [
+      "demo.service",
+      "lab",
+      "Dec 04",
+      "systemd[1]"
+    ],
+    "explain": "The message names demo.service; the preceding fields identify time, host and emitting process.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0052",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which process ID appears in this journal-style prefix?",
+    "code": "Dec 04 09:31:00 lab demo[842]: Ready",
+    "answers": [
+      "842",
+      "1",
+      "31",
+      "4"
+    ],
+    "explain": "The number in brackets after the process identifier is the displayed PID in this example.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0053",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which line would match this case-sensitive search?",
+    "code": "grep ERROR app.log\n\nINFO ready\nERROR disk check failed\nerror retry scheduled",
+    "answers": [
+      "ERROR disk check failed",
+      "INFO ready",
+      "error retry scheduled",
+      "All three lines"
+    ],
+    "explain": "Ordinary grep is case-sensitive, so only the uppercase ERROR line matches.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0054",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "How many recent journal entries does this command request?",
+    "code": "journalctl -u demo.service -n 20",
+    "answers": [
+      "20",
+      "10",
+      "100",
+      "All entries"
+    ],
+    "explain": "The -n argument limits the number of recent entries shown by this query.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0055",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which boot does this command select, if its journal records are retained?",
+    "code": "journalctl -b -1",
+    "answers": [
+      "The previous boot",
+      "The current boot",
+      "The next scheduled boot",
+      "The first boot ever recorded"
+    ],
+    "explain": "The relative boot offset -1 refers to the previous boot, not a future boot.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0056",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which service's logs does this command request?",
+    "code": "journalctl -u worker.service -b",
+    "answers": [
+      "worker.service",
+      "All services regardless of unit",
+      "Only the kernel",
+      "ssh.service"
+    ],
+    "explain": "The -u argument selects records associated with worker.service; -b selects the current boot.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0057",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which log file is the target of this command?",
+    "code": "tail -f /var/log/demo.log",
+    "answers": [
+      "/var/log/demo.log",
+      "/var/log/auth.log",
+      "/var/log/syslog",
+      "Every file under /var/log"
+    ],
+    "explain": "tail follows the supplied pathname's file under normal -f behavior.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0058",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which entry occurred first if both timestamps use the same synchronized clock?",
+    "code": "14:02:01 demo: starting\n14:02:08 demo: ready",
+    "answers": [
+      "starting",
+      "ready",
+      "Both occurred at the same time",
+      "The timestamps do not include seconds"
+    ],
+    "explain": "14:02:01 precedes 14:02:08 by seven seconds. Event ordering depends on clock context.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0059",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is the priority number in this verbose journal excerpt?",
+    "code": "MESSAGE=Example warning\nPRIORITY=4\n_PID=912",
+    "answers": [
+      "4",
+      "912",
+      "0",
+      "7"
+    ],
+    "explain": "PRIORITY records the syslog severity value; 4 represents warning.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0060",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does this output establish about the query?",
+    "code": "$ journalctl -b -u demo.service\n-- No entries --",
+    "answers": [
+      "No matching entries were displayed",
+      "The service has never existed",
+      "The machine has never booted",
+      "The service has never failed"
+    ],
+    "explain": "An empty query does not establish absence of events. Check unit name, access, boot selection and retention.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
