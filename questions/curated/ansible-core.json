@@ -1669,5 +1669,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0101",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "You have a lab inventory and want to test Ansible connectivity to all its hosts using the ping module. Which command does that?",
+    "answers": [
+      "ansible all -i lab.ini -m ansible.builtin.ping",
+      "ansible all -i lab.ini -m ansible.builtin.copy",
+      "ansible-doc ansible.builtin.ping",
+      "ansible-inventory -i lab.ini --graph"
+    ],
+    "explain": "The ping module tests normal Ansible connectivity and module execution, not ICMP echo. Run it only against authorized lab hosts.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/ping_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0102",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which command displays the hosts matched by the lab group without executing a module on them?",
+    "answers": [
+      "ansible lab -i inventory.ini --list-hosts",
+      "ansible lab -i inventory.ini -m ansible.builtin.ping",
+      "ansible-inventory -i inventory.ini --host lab",
+      "ansible-doc lab"
+    ],
+    "explain": "--list-hosts displays hosts matched by the ad hoc pattern. Dynamic inventory sources can still be queried.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0103",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "You want to inspect a single inventory host's variables without running a task there. Which command is appropriate?",
+    "answers": [
+      "ansible-inventory -i lab.ini --host web1",
+      "ansible-inventory -i lab.ini --graph",
+      "ansible web1 -i lab.ini -m ansible.builtin.setup",
+      "ansible-doc web1"
+    ],
+    "explain": "--host displays inventory information for the specified host. Protect output that may contain sensitive variables.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0104",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module is appropriate for ensuring a file has a specified owner without copying new contents?",
+    "answers": [
+      "ansible.builtin.file",
+      "ansible.builtin.fetch",
+      "ansible.builtin.debug",
+      "ansible.builtin.ping"
+    ],
+    "explain": "The file module manages filesystem attributes such as owner, group and mode.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0105",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "You need to check whether /etc/demo.conf exists on a managed host. Which module can inspect it without creating it?",
+    "answers": [
+      "ansible.builtin.stat",
+      "ansible.builtin.copy",
+      "ansible.builtin.file",
+      "ansible.builtin.template"
+    ],
+    "explain": "stat gathers information about a filesystem path, including whether it exists. It is suitable for an observational check.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/stat_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0106",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which apt module parameter requests refreshing the package cache before the package operation?",
+    "answers": [
+      "update_cache: true",
+      "state: absent",
+      "force: true",
+      "purge: true"
+    ],
+    "explain": "update_cache requests an APT metadata refresh. It is separate from the requested package state.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0107",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "You want the file module to enforce permissions of 0644. Which parameter is used?",
+    "answers": [
+      "mode",
+      "owner",
+      "group",
+      "path"
+    ],
+    "explain": "The mode parameter sets permission bits. Quote numeric modes in YAML, such as '0644', to avoid unintended numeric interpretation.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0108",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "A copy task needs to set the owning group of a destination file. Which parameter is used?",
+    "answers": [
+      "group",
+      "src",
+      "dest",
+      "mode"
+    ],
+    "explain": "group specifies the destination's group ownership, while owner specifies its user ownership.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0109",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which module is specifically intended to add or update a line in a text configuration file?",
+    "answers": [
+      "ansible.builtin.lineinfile",
+      "ansible.builtin.fetch",
+      "ansible.builtin.setup",
+      "ansible.builtin.ping"
+    ],
+    "explain": "lineinfile manages individual lines. Use a template when you need to manage an entire structured configuration consistently.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/lineinfile_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0110",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module is designed to download an authorized HTTP or HTTPS resource to a managed host's file?",
+    "answers": [
+      "ansible.builtin.get_url",
+      "ansible.builtin.fetch",
+      "ansible.builtin.debug",
+      "ansible.builtin.stat"
+    ],
+    "explain": "get_url downloads a resource to a destination. Verify the source and expected checksum when available.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/get_url_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0111",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "You want to inspect files matching a pattern on a managed host. Which module can search for them?",
+    "answers": [
+      "ansible.builtin.find",
+      "ansible.builtin.copy",
+      "ansible.builtin.user",
+      "ansible.builtin.pause"
+    ],
+    "explain": "find returns information about files matching specified criteria. It does not copy or remove them.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/find_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0112",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module sends a request to a web service and can check the response status?",
+    "answers": [
+      "ansible.builtin.uri",
+      "ansible.builtin.ping",
+      "ansible.builtin.file",
+      "ansible.builtin.setup"
+    ],
+    "explain": "uri interacts with HTTP services. Choose an authorized endpoint and a method appropriate to the intended action.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/uri_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0113",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "You need to inspect service state using a systemd-specific module. Which module is intended for managing and reporting systemd units?",
+    "answers": [
+      "ansible.builtin.systemd_service",
+      "ansible.builtin.stat",
+      "ansible.builtin.apt",
+      "ansible.builtin.hostname"
+    ],
+    "explain": "systemd_service manages systemd units and returns status information. Supply only the relevant parameters for the intended operation.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/systemd_service_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0114",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which parameter identifies the destination directory on the controller when using the fetch module?",
+    "answers": [
+      "dest",
+      "src",
+      "name",
+      "state"
+    ],
+    "explain": "fetch retrieves files from managed hosts to the controller. dest specifies the local destination base path or file under the relevant options.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/fetch_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0115",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which command displays help for the installed ansible-playbook executable?",
+    "answers": [
+      "ansible-playbook --help",
+      "ansible-playbook --list-hosts",
+      "ansible-inventory --graph",
+      "ansible-galaxy collection list"
+    ],
+    "explain": "--help displays command usage and supported options for the installed executable.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
