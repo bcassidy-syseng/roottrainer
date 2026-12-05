@@ -1,0 +1,402 @@
+[
+  {
+    "id": "itil-0001",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "Which concept describes whether a service provides the functionality a user needs?",
+    "answers": [
+      "Utility",
+      "Warranty",
+      "Availability",
+      "Continuity"
+    ],
+    "explain": "A password reset portal has utility if it lets users regain access. Whether it works reliably at the required times is a separate warranty concern.",
+    "source": "https://igen.nl/wp-content/uploads/2024/10/ITIL-4-Foundation_Glossary_Digital.pdf#page=7",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0002",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "An agreement requires a service to remain usable during peak demand. Which concept does this illustrate?",
+    "answers": [
+      "Warranty",
+      "Utility",
+      "Service provision",
+      "Service consumption"
+    ],
+    "explain": "Capacity during busy periods concerns how reliably the required functionality is delivered. A feature can exist without meeting that performance requirement.",
+    "source": "https://igen.nl/wp-content/uploads/2024/10/ITIL-4-Foundation_Glossary_Digital.pdf#page=7",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0003",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "Which is an outcome rather than an output of a laptop provisioning process?",
+    "answers": [
+      "New hires can begin work on time.",
+      "A laptop is configured and encrypted.",
+      "An account is created in the directory.",
+      "A provisioning checklist is completed."
+    ],
+    "explain": "The business result is that employees can start their jobs. The configured equipment and completed tasks are deliverables that help achieve it.",
+    "source": "https://igen.nl/wp-content/uploads/2024/10/ITIL-4-Foundation_Glossary_Digital.pdf#page=5",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0004",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "A finance director approves the budget for a new IT service. Which consumer role is being performed?",
+    "answers": [
+      "Sponsor",
+      "Customer",
+      "User",
+      "Service provider"
+    ],
+    "explain": "Authorizing spending is the sponsor's role. The director might also define requirements, but the action described here is budget approval.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=15",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0005",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "HR defines onboarding requirements; new hires use the portal. Who acts as the customer for that service?",
+    "answers": [
+      "HR's requirements owner",
+      "The new hires using the portal",
+      "The engineer maintaining the portal",
+      "The finance manager approving funding"
+    ],
+    "explain": "Here HR specifies what the service must accomplish. The employees consume it, while the funding approver performs the sponsor role.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=15",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0006",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "An IT team rents storage from a vendor; the team still controls retention policies. How should these roles be understood?",
+    "answers": [
+      "IT consumes the vendor service.",
+      "IT is the provider in this vendor relationship.",
+      "The vendor is the sponsor of IT's storage use.",
+      "IT and the vendor are both users of the same service."
+    ],
+    "explain": "The team obtains storage from the vendor, so it is the consumer in this relationship. It may separately provide storage-related services to its own users.",
+    "source": "https://itil-v4.nctsi.com/study/mod-002",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0007",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "A reporting tool can produce every required report but misses the agreed morning deadline. What should the team investigate?",
+    "answers": [
+      "A warranty shortfall",
+      "An unmet functional requirement",
+      "An incorrect target consumer group",
+      "An incomplete service offering description"
+    ],
+    "explain": "The reports themselves satisfy the required functionality. The problem is whether the reporting service performs within the agreed time window.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=16",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0008",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "A managed desktop package includes a laptop transferred to the employee, remote support and licensed cloud storage. What describes the package as a whole?",
+    "answers": [
+      "A service offering",
+      "A service action",
+      "Access to a resource",
+      "A single transferred good"
+    ],
+    "explain": "The package combines different forms of provision for its intended consumers. Each component describes only one part of the offering.",
+    "source": "https://itil-v4.nctsi.com/study/mod-002",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0009",
+    "category": "itil",
+    "difficulty": 3,
+    "q": "A cloud migration removes server upkeep but adds licensing costs and a vendor dependency. Before approving it, what should the customer assess?",
+    "answers": [
+      "Net effects on business outcomes, costs and risks",
+      "Whether the provider's availability target exceeds the old one",
+      "Whether the monthly hosting charge is below hardware depreciation",
+      "Whether the new service meets the infrastructure team's feature list"
+    ],
+    "explain": "Each narrower comparison can inform the decision. The migration's overall benefit depends on what it enables and the burdens it both removes and adds.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=15",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0010",
+    "category": "itil",
+    "difficulty": 3,
+    "q": "A new portal meets its uptime target and has the requested features, yet employees take longer to complete approvals. What is the best next evaluation?",
+    "answers": [
+      "Measure task completion with users and identify friction.",
+      "Increase the availability target for the portal's next release.",
+      "Benchmark the portal's technical feature count against competitors.",
+      "Renew the service agreement using the existing uptime metric."
+    ],
+    "explain": "Meeting technical targets does not establish that the intended work is easier. Observe actual approval tasks before deciding whether the problem is functionality, performance or workflow.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=16",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0011",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "Which ITIL 4 guiding principle directs attention to benefits for stakeholders?",
+    "answers": [
+      "Focus on value",
+      "Think and work holistically",
+      "Collaborate and promote visibility",
+      "Progress iteratively with feedback"
+    ],
+    "explain": "Evaluate a proposed activity by what it contributes to stakeholders' goals. Efficient work that does not help those goals is not automatically worth doing.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=23",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0012",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "Which guiding principle calls for assessing existing capabilities before replacing them?",
+    "answers": [
+      "Start where you are",
+      "Keep it simple and practical",
+      "Optimize and automate",
+      "Collaborate and promote visibility"
+    ],
+    "explain": "An assessment can reveal useful tools or skills already in place. Reuse is a decision based on evidence, not a requirement to preserve everything.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=23",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0013",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "A team shares its work queue with affected departments to improve coordination. Which principle is most directly illustrated?",
+    "answers": [
+      "Collaborate and promote visibility",
+      "Progress iteratively with feedback",
+      "Think and work holistically",
+      "Keep it simple and practical"
+    ],
+    "explain": "Making work and constraints visible helps others contribute to decisions. A shared queue can reduce surprises at handoffs.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=24",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0014",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "Which guiding principle recommends removing steps that contribute nothing useful to the intended result?",
+    "answers": [
+      "Keep it simple and practical",
+      "Collaborate and promote visibility",
+      "Progress iteratively with feedback",
+      "Start where you are"
+    ],
+    "explain": "A step should earn its place in the workflow. Required checks still matter when they provide assurance or control risk.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=25",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0015",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "A team is unsure whether a new request form will reduce errors. How should it apply progress iteratively with feedback?",
+    "answers": [
+      "Pilot the form and revise it using results.",
+      "Release the complete form after a comprehensive design review.",
+      "Collect requirements from every department before implementation.",
+      "Measure the existing form and publish a baseline report."
+    ],
+    "explain": "A small release lets the team learn from real use before expanding. Baseline measurement is helpful, but by itself it does not test the new form.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=24",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0016",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "Each infrastructure team sees healthy dashboards, but users report slow transactions. What best applies holistic thinking?",
+    "answers": [
+      "Trace the complete transaction across dependencies.",
+      "Increase the polling frequency of the busiest server.",
+      "Add separate latency targets for every infrastructure team.",
+      "Replace each team's dashboard with a common visual template."
+    ],
+    "explain": "Following an entire request exposes interactions that individual component metrics can miss. A common dashboard alone need not reveal the actual bottleneck.",
+    "source": "https://atv.peoplecert.org/itil4-peoplecert-accredited-monitoring-tools/",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0017",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "An approval workflow has two checks that verify the same thing. They are not required by policy. Before automating, what should the team do?",
+    "answers": [
+      "Consolidate the redundant checks.",
+      "Automate both checks in their current sequence.",
+      "Assign separate owners to the two verification steps.",
+      "Run both checks concurrently using the new platform."
+    ],
+    "explain": "Eliminating duplication avoids building needless work into the automation. Parallel execution may shorten elapsed time but leaves the duplication intact.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=25",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0018",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "The monitoring team must choose which metric to prioritize for a payroll service. Which best demonstrates focus on value?",
+    "answers": [
+      "Payroll submissions completed by the cutoff",
+      "Total number of alerts collected per monitoring agent",
+      "Percentage of servers running the newest agent version",
+      "Average time spent maintaining dashboard configuration"
+    ],
+    "explain": "Successful payroll submission is tied to the service's purpose. Infrastructure measurements can help diagnose failures but are indirect indicators of that result.",
+    "source": "https://atv.peoplecert.org/itil4-peoplecert-accredited-monitoring-tools/",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0019",
+    "category": "itil",
+    "difficulty": 3,
+    "q": "A replacement ticketing platform promises savings. Existing routing works well; reporting does not. Funding allows one pilot. What is the best first move?",
+    "answers": [
+      "Test improved reporting against the current baseline.",
+      "Replace routing and reporting together in the pilot group.",
+      "Select the new platform using its total feature coverage.",
+      "Standardize current routing before comparing reporting options."
+    ],
+    "explain": "The known weakness gives the pilot a concrete objective, while the working routing is an asset worth assessing and retaining if suitable. A full replacement tests more changes than needed.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=23",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0020",
+    "category": "itil",
+    "difficulty": 3,
+    "q": "Support and network teams disagree on a recurring delay. Each has useful but incomplete records. They have one shared hour this week. What should they prioritize?",
+    "answers": [
+      "Map the affected handoff together using both records.",
+      "Ask each team to publish its own revised response targets.",
+      "Have a manager choose an owner using existing team statistics.",
+      "Run separate diagnostic reviews and exchange written conclusions."
+    ],
+    "explain": "Jointly examining the handoff creates a shared view of the evidence. Separate reviews can help, but they may leave the disagreement about the boundary unresolved.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=24",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0021",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "Which ITIL 4 value chain activity concentrates on understanding stakeholders and maintaining relationships?",
+    "answers": [
+      "Engage",
+      "Plan",
+      "Improve",
+      "Obtain/build"
+    ],
+    "explain": "Engage is the activity most closely associated with stakeholder interactions. Planning uses that understanding to align direction and priorities.",
+    "source": "https://www.itil.ie/value-chain",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0022",
+    "category": "itil",
+    "difficulty": 1,
+    "q": "In ITIL 4, which activity ensures required service components are acquired or created to specification?",
+    "answers": [
+      "Obtain/build",
+      "Design and transition",
+      "Deliver and support",
+      "Engage"
+    ],
+    "explain": "For example, sourcing a required server image or developing an agreed integration fits obtain/build. Preparing a service for use is a broader design and transition concern.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=27",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0023",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "The network team uses last year's utilization trends to agree next year's capacity direction. Which value chain activity is emphasized?",
+    "answers": [
+      "Plan",
+      "Improve",
+      "Obtain/build",
+      "Deliver and support"
+    ],
+    "explain": "The decision establishes future direction from historical evidence. Real-time operation and acquiring capacity are different activities, even if they contribute to that plan.",
+    "source": "https://atv.peoplecert.org/itil4-peoplecert-accredited-monitoring-tools/",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0024",
+    "category": "itil",
+    "difficulty": 2,
+    "q": "A live application is supported to its agreed service targets while users report issues. Which ITIL 4 value chain activity is most directly involved?",
+    "answers": [
+      "Deliver and support",
+      "Design and transition",
+      "Obtain/build",
+      "Plan"
+    ],
+    "explain": "This scenario describes ongoing operation and user support. An issue may later prompt changes or improvements, but keeping the existing service working is the immediate focus.",
+    "source": "https://www.itil.ie/value-chain",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  },
+  {
+    "id": "itil-0025",
+    "category": "itil",
+    "difficulty": 3,
+    "q": "A service request needs stakeholder clarification, component creation, testing and delivery. During testing, requirements change. How should ITIL 4 guide the workflow?",
+    "answers": [
+      "Revisit the relevant activities as needed.",
+      "Restart the entire value chain from its first activity.",
+      "Complete delivery first, then address requirements during improvement.",
+      "Treat each activity as a mandatory sequential approval gate."
+    ],
+    "explain": "Value chain activities can be combined and revisited to match the work. Changed requirements may require new engagement and design rather than restarting every unrelated activity.",
+    "source": "https://www.itsmf.co.uk/wp-content/uploads/2020/11/Introductory-Overview-of-ITIL4.pdf#page=27",
+    "reviewed": false,
+    "platform": "ITIL 4"
+  }
+]
