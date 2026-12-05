@@ -1,0 +1,40 @@
+# Temporary branch-only read-only transport for reviewed synthetic PNGs.
+# Removed before opening PR; no deploy or write permissions.
+name: RTUX reviewed image transfer
+on:
+  push:
+    branches: [rtux/01c-visual-baselines]
+    paths: ['.github/workflows/rtux-image-transfer.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        width: [320, 390, 768, 1280]
+    steps:
+      - name: Download fixed synthetic artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 47583517887 --repo "${{ github.repository }}" --name rtux-visual-candidates --dir /tmp/rtux
+      - name: Print original PNG data for repository import
+        env:
+          WIDTH: ${{ matrix.width }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, base64, hashlib
+          root = pathlib.Path('/tmp/rtux')
+          width = os.environ['WIDTH']
+          paths = sorted(root.glob('*/visual-*-' + width + '.png'))
+          assert len(paths) == 6, paths
+          for p in paths:
+              data = p.read_bytes()
+              s = base64.b64encode(data).decode('ascii')
+              print('RTUX_START ' + p.name + ' ' + hashlib.sha256(data).hexdigest())
+              for i in range(0, len(s), 4096):
+                  print('RTUX_DATA ' + s[i:i+4096])
+              print('RTUX_END ' + p.name)
+          PY
