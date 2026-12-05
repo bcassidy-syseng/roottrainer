@@ -1,6 +1,14 @@
 'use strict';
 const API = '/api';
 let ACCOUNT = null;
+// Route revisions distinguish A → B → A from the original A, even for the same account.
+// A view that starts a fresh load (including an in-place retry) also invalidates older loads.
+let VIEW_REVISION = 0;
+function viewGuard() {
+  const revision = VIEW_REVISION, account = ACCOUNT, hash = location.hash;
+  return () => revision === VIEW_REVISION && account === ACCOUNT && hash === location.hash;
+}
+function beginView() { VIEW_REVISION++; return viewGuard(); }
 const canLearn = id => ACCOUNT?.features?.[id] !== false;
 const competition = () => ACCOUNT?.competitionMode === 'competitive' ? 'competitive' : ACCOUNT?.competitionMode === 'friendly' ? 'friendly' : 'collaborative';
 const boardLabel = () => competition() === 'collaborative' ? 'Team Progress' : 'Leaderboards';
@@ -27,12 +35,21 @@ const LOGO = '<img class="brand-icon" src="/icon-192.png" alt="" aria-hidden="tr
 const MAX = 1500;   // the best possible round (10 × 150)
 
 async function api(path, method, body) {
+  const requestAccount = ACCOUNT;
   let res;
   try {
     res = await fetch(API + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   } catch (e) { throw new Error('Could not reach RootTrainer. Check your signal and try again.'); }
   const out = await res.json().catch(() => ({}));
-  if (res.status === 401 && out.signIn) { ACCOUNT=null; queueMicrotask(loginView); throw new Error(out.error); }
+  if (res.status === 401 && out.signIn) {
+    // An old account's response must not sign out a newer session. A confirmed
+    // expiration of the current session is still authoritative on every route.
+    if (ACCOUNT === requestAccount) {
+      ACCOUNT = null; VIEW_REVISION++; CATS = null; ME = null; R = null; LAST = null;
+      queueMicrotask(() => { if (!ACCOUNT) loginView(); });
+    }
+    throw new Error(out.error);
+  }
 
 
   if (!res.ok && !out.gone && !out.soon) { const err = new Error(out.error || 'Something went wrong (' + res.status + ').'); err.body = out; throw err; }
@@ -110,12 +127,12 @@ let CATS = null, ME = null;
 async function home() {
   stopClock();
   // A slow /categories or /me must not draw Home over a page the player has since opened.
-  const account = ACCOUNT, hash = location.hash;
+  const account = ACCOUNT, active = beginView();
   show('<h1>RootTrainer</h1><div class="sk" style="margin-top:16px"></div><ul class="topics" style="margin-top:20px">' + Array.from({ length: 4 }, () => '<li class="sk" aria-hidden="true"></li>').join('') + '</ul>');
   let cats, me;
   try { [cats, me] = await Promise.all([api('/categories'), api('/me')]); }
-  catch (e) { if (!ACCOUNT) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
-  if (ACCOUNT !== account || location.hash !== hash) return;
+  catch (e) { if (!active()) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
+  if (!active()) return;
   if (cats.features) account.features = cats.features;
   if (cats.competitionMode) account.competitionMode = cats.competitionMode;
   CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
@@ -397,12 +414,12 @@ let referenceModule = null;
 const REFERENCE_KIND = {inspect:'Inspect',probe:'Active check',change:'Changes state / may change state'};
 async function referenceView(hash) {
   stopClock();
-  const account = ACCOUNT;
+  const account = ACCOUNT, active = beginView();
   show('<h1>Quick Reference</h1><p class="muted" role="status">Loading commands…</p>');
   try {
     if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
     const {REFERENCE_GROUPS, REFERENCE_ENTRIES, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
-    if (ACCOUNT !== account || location.hash !== hash) return;
+    if (!active()) return;
     show('<a class="lesson-back" href="#/">‹ All topics</a><h1>Quick Reference</h1>'+
       '<p class="muted">Ubuntu 24.04 LTS · Check installed Ansible versions</p>'+
       '<p class="ref-copy-hint">Tap a command to copy it. Inspect for details.</p><p class="ref-safety">Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.</p>'+
@@ -481,9 +498,9 @@ async function referenceView(hash) {
     });
     render();
   } catch(e) {
-    if (ACCOUNT !== account || location.hash !== hash) return;
+    if (!active()) return;
     show('<h1>Quick Reference</h1><p class="note err" role="alert">Could not load the reference. Try again when connected.</p><button id="ref-retry" class="btn ghost">Try again</button>');
-    app.querySelector('#ref-retry').onclick = ()=>referenceView(hash);
+    app.querySelector('#ref-retry').onclick = ()=>route();
   }
 }
 
@@ -501,12 +518,12 @@ function lessonEntry(id) {
 }
 async function lessonRoute(hash) {
   stopClock();
-  const account = ACCOUNT;
+  const account = ACCOUNT, active = beginView();
   show('<p class="muted" role="status">Loading lessons…</p>');
   try {
     if (!lessonModule) lessonModule = import('./lessons.mjs').catch(e => { lessonModule = null; throw e; });
     const { LESSONS, LESSON_TOPICS } = await lessonModule;
-    if (ACCOUNT !== account || location.hash !== hash) return;
+    if (!active()) return;
     const state = lessonState(account);
     const slug = hash.split('/')[2];
     if (hash.startsWith('#/lessons/')) {
@@ -548,7 +565,7 @@ async function lessonRoute(hash) {
     const practiceButton = app.querySelector('#lesson-practice');
     if (practiceButton) practiceButton.onclick=e=>start('practice',e.currentTarget,l.category,undefined,l.tier);
   } catch (e) {
-    if (ACCOUNT !== account || location.hash !== hash) return;
+    if (!active()) return;
     show('<div class="note err" role="alert">Could not load lessons. Try again when connected.</div><p><a class="btn ghost" href="#/">Back to topics</a></p>');
   }
 }
@@ -586,11 +603,13 @@ let CLOCK = null;
 function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
 
 async function start(category, btn, from, replace, tier = 'all') {
+  const active = viewGuard();
   if (btn) btn.disabled = true;
   try {
     let out;
     try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier } : {}) }, replace ? { replace } : {})); }
     catch (e) {
+      if (!active()) return;
       if (e.body && e.body.resume) { location.hash = '#/play'; return; }
       // A round in progress (design review PR 3): it's only thrown away if you say so here.
       if (e.body && e.body.conflict && e.body.inProgress) {
@@ -614,32 +633,36 @@ async function start(category, btn, from, replace, tier = 'all') {
       }
       throw e;
     }
+    if (!active()) return;
     if (out.error) { toast(out.error); if (btn) btn.disabled = false; return; }
     R = { round: out.round, category, practice: !!out.practice, total: out.total, score: 0, combo: 0, question: arrived(out.question), pick: null, result: null };
     sound('shuffle');
     location.hash === '#/play' ? render() : (location.hash = '#/play');
-  } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+  } catch (e) { if (active()) toast(e.message); } finally { if (btn) btn.disabled = false; }
 }
 
 /** #/play: the round in memory, or the open one on the server after a reload. */
 async function play() {
+  const active = beginView();
   if (R && (R.question || R.result || R.done)) return render();
   showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
   try {
     const open = await api('/rounds/open');
+    if (!active()) return;
     if (open.none) { if (open.closed) toast('That daily challenge closed at midnight. Your score so far counts.'); location.hash = '#/'; return; }
-    R = { round: open.round, category: open.category, practice: !!open.practice, total: open.total, score: open.score, combo: 0, question: null, pick: null, result: null };
+    const resumed = { round: open.round, category: open.category, practice: !!open.practice, total: open.total, score: open.score, combo: 0, question: null, pick: null, result: null };
     // Between questions (design review PR 3): show the last answer's feedback again, then Next as usual.
     if (open.feedback) {
       const f = open.feedback;
-      R.question = Object.assign(f.question, { until: null }); R.pick = f.choice === undefined ? null : f.choice;
-      R.result = Object.assign({}, f.result, { picked: R.pick, more: true }); R.combo = f.result.combo || 0;
-      render(); return;
+      resumed.question = Object.assign(f.question, { until: null }); resumed.pick = f.choice === undefined ? null : f.choice;
+      resumed.result = Object.assign({}, f.result, { picked: resumed.pick, more: true }); resumed.combo = f.result.combo || 0;
+      R = resumed; render(); return;
     }
     const nx = await api('/rounds/' + open.round + '/next', 'POST');
-    R.question = arrived(nx.question); R.combo = nx.question.combo || 0;
-    render();
-  } catch (e) { showBare('<div class="note err" role="alert" style="margin-top:30px">' + esc(e.message) + '</div><p><a class="btn ghost" href="#/">Back to RootTrainer</a></p>'); }
+    if (!active()) return;
+    resumed.question = arrived(nx.question); resumed.combo = nx.question.combo || 0;
+    R = resumed; render();
+  } catch (e) { if (!active()) return; showBare('<div class="note err" role="alert" style="margin-top:30px">' + esc(e.message) + '</div><p><a class="btn ghost" href="#/">Back to RootTrainer</a></p>'); }
 }
 
 const catName = id => (CATS && CATS[id] && CATS[id].name) || '';
@@ -841,8 +864,9 @@ function confetti() {
 let LAST = null;
 async function review() {
   stopClock();
+  const active = beginView();
   if (!LAST) {   // after a reload: the latest finished round is kept on the server (design review PR 3)
-    try { const kept = await api('/rounds/last'); if (kept.done) LAST = kept.done; } catch (e) { /* fall through */ }
+    try { const kept = await api('/rounds/last'); if (!active()) return; if (kept.done) LAST = kept.done; } catch (e) { if (!active()) return; /* fall through */ }
     if (!LAST) { location.hash = '#/'; return; }
   }
   const f = LAST;
@@ -883,8 +907,7 @@ let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
 async function boardsView() {
   stopClock();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1><p class="muted" role="status">Loading…</p>');
-  const account=ACCOUNT, hash=location.hash;
-  const active=()=>ACCOUNT===account && location.hash===hash;
+  const account=ACCOUNT, active=beginView();
   let b;
   // Do not advertise other players' emblems to a viewer who has not discovered Prestige.
   let viewerUnlocked=false;
@@ -898,7 +921,11 @@ async function boardsView() {
       show('<a href="#/">‹ RootTrainer</a><h1>Team Progress</h1><p class="muted">Learn together. Individual scores, achievements and progress are private. Participation is voluntary; RootTrainer scores are not employee performance measures.</p>' + (progress.available ? '<div class="tiles team-progress-tiles"><div class="tile"><div class="h">Questions answered</div><div class="v">'+esc(progress.answered.toLocaleString())+'</div></div><div class="tile"><div class="h">Rounds completed</div><div class="v">'+esc(progress.rounds.toLocaleString())+'</div></div><div class="tile"><div class="h">Topics explored</div><div class="v">'+esc(progress.topics)+'</div></div></div><p class="muted">Shared totals from completed scored rounds.</p>' : '<p class="note">Shared totals appear after at least three players have completed scored rounds.</p>') + '<a class="btn ghost wide" href="#/achievements">Your achievements</a>');
       return;
     }
-    if (!CATS) CATS = Object.fromEntries((await api('/categories')).categories.map(c => [c.id, c]));
+    if (!CATS) {
+      const cats = await api('/categories');
+      if (!active()) return;
+      CATS = Object.fromEntries(cats.categories.map(c => [c.id, c]));
+    }
   }
   catch (e) { if (!active()) return; show('<h1>' + boardLabel() + '</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
   const draw = () => {
@@ -970,9 +997,11 @@ function achList(items) {
 let ACH_TAB = 'hall';
 async function achievementsView() {
   stopClock();
+  const active = beginView();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="muted" role="status">Loading…</p>');
   let a;
-  try { a = await api('/achievements'); } catch (e) { show('<h1>Hall of Achievements</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  try { a = await api('/achievements'); } catch (e) { if (!active()) return; show('<h1>Hall of Achievements</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  if (!active()) return;
   ACH_PLAYERS = a.players || 0;
   const ratio = x => x.need ? (x.progress || 0) / x.need : 0;
   const draw = () => {
@@ -1032,9 +1061,11 @@ function duelItem(d) {
 }
 async function duelsView() {
   stopClock();
+  const active = beginView();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1><p class="muted" role="status">Loading…</p>');
   let r;
-  try { r = await api('/duels'); } catch (e) { show('<h1>Duels</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  try { r = await api('/duels'); } catch (e) { if (!active()) return; show('<h1>Duels</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  if (!active()) return;
   const turn = r.duels.filter(d => d.canPlay), waiting = r.duels.filter(d => !d.canPlay && d.status === 'open'), done = r.duels.filter(d => d.status !== 'open').slice(0, 12);
   const sec = (title, list) => list.length ? '<h2>' + title + '</h2><ul class="duels">' + list.map(duelItem).join('') + '</ul>' : '';
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>' +
@@ -1059,15 +1090,18 @@ function challengeSheet(friends, preset) {
   sheet.querySelector('#nope').onclick = closeSheet;
   sheet.querySelector('#send').onclick = async e => {
     e.currentTarget.disabled = true;
-    try { const out = await api('/duels', 'POST', Object.assign({ to: who, category: topic }, preset && preset.rematchOf ? { rematchOf: preset.rematchOf } : {})); closeSheet(); toast('Challenge sent. It’s waiting for them in Duels.'); location.hash = '#/duel/' + out.duel.id; }
-    catch (x) { sheet.querySelector('#cherr').textContent = x.message; e.currentTarget.disabled = false; }
+    const active = viewGuard();
+    try { const out = await api('/duels', 'POST', Object.assign({ to: who, category: topic }, preset && preset.rematchOf ? { rematchOf: preset.rematchOf } : {})); if (!active() || !sheet.isConnected) return; closeSheet(); toast('Challenge sent. It’s waiting for them in Duels.'); location.hash = '#/duel/' + out.duel.id; }
+    catch (x) { if (active() && sheet.isConnected) { sheet.querySelector('#cherr').textContent = x.message; sheet.querySelector('#send').disabled = false; } }
   };
 }
 async function duelPage(id) {
   stopClock();
+  const active = beginView();
   show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><p class="muted" role="status">Loading…</p>');
   let d;
-  try { d = (await api('/duels/' + id)).duel; } catch (e) { show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  try { d = (await api('/duels/' + id)).duel; } catch (e) { if (!active()) return; show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  if (!active()) return;
   const them = esc(d.opponent.name);
   const side = (label, s) => '<div class="tile" style="--c:var(--accent)"><div class="h">' + label + '</div><div class="v">' + (s.score !== undefined ? s.score.toLocaleString() : s.done ? '✓' : s.started ? '…' : '—') + '</div>' +
     '<div class="h">' + (s.right !== undefined ? s.right + '/10 right' : s.done ? 'finished' : s.started ? 'playing' : 'not started') + '</div></div>';
@@ -1079,8 +1113,8 @@ async function duelPage(id) {
       (d.status !== 'open' ? '<button class="btn ok" id="rematch">⚔️ Rematch</button>' : '') + '</div>' +
     (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
   const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
-  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); duelPage(d.id); } catch (x) { toast(x.message); e.currentTarget.disabled = false; } };
-  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { const r = await api('/duels'); challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id }); };
+  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) duelPage(d.id); } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
+  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()) challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id }); } catch (e) { if (active()) toast(e.message); } };
 }
 function duelCard(me) {
   const s = me.duels;
@@ -1091,19 +1125,22 @@ function duelCard(me) {
 
 // Recheck current policy for learning deep links, including already loaded modules.
 async function learningRoute(feature, render) {
-  const account = ACCOUNT, hash = location.hash;
+  const account = ACCOUNT, hash = location.hash, active = beginView();
   try {
     const me = await api('/auth/me');
-    if (ACCOUNT !== account || location.hash !== hash) return;
+    if (!active()) return;
     account.features = me.features;
     account.competitionMode = me.competitionMode;
     if (canLearn(feature)) return render(hash);
     show('<h1>Not available</h1><p class="muted">This learning feature is not enabled for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');
   } catch (e) {
-    if (ACCOUNT === account && location.hash === hash) show('<p class="note err" role="alert">' + esc(e.message) + '</p><a class="btn ghost" href="#/">Back to topics</a>');
+    if (active()) show('<p class="note err" role="alert">' + esc(e.message) + '</p><a class="btn ghost" href="#/">Back to topics</a>');
   }
 }
 function route() {
+  VIEW_REVISION++;
+  stopClock();
+  closeSheet();
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
   if (!ACCOUNT) return loginView();
   window.scrollTo(0, 0);
@@ -1380,8 +1417,9 @@ function accountView() {
     document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); toast('Passkey saved.'); } catch (e) { toast(passkeyError(e)); } };
   }
   document.getElementById('link-dev').onclick = async () => {
-    try { const r = await api('/auth/link', 'POST', {}); qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
-    catch (e) { toast(e.message); }
+    const active = viewGuard();
+    try { const r = await api('/auth/link', 'POST', {}); if (!active()) return; qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
+    catch (e) { if (active()) toast(e.message); }
   };
   if (ACCOUNT.developer) {
     const account = ACCOUNT, one = document.getElementById('inv-one'), many = document.getElementById('inv-room');

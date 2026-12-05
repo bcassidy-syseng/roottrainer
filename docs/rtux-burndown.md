@@ -11,6 +11,7 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 - Main inspected: `a9643a5736c62152b03b4a430c4120ea9bdb94f6` (PRs #66 and #67 merged). PR [#65](https://github.com/bcassidy-syseng/roottrainer/pull/65) merged; its [production workflow](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47582024566) succeeded. Direct live health check unavailable in this session; workflow is evidence, not a fresh device test.
 - PR #66 head `ac550677a7bef9da841bc55c74342b332627f8d9` passed Tests, Reviewdog workflow lint and [Browser and bundle verification](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47583073279): 168 Node tests and 18 browser tests passed; dry-run Worker bundle 1119.97 KiB / gzip 216.18 KiB. New branch CI pending; local clone remains unavailable. GitHub review list for #66 is empty; independent review not verified.
 - PR #67 head `1fc5b2fe7e07368b0a9bf77345f34ab4ba31eae3` passed [browser and bundle CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47583517887): 168 Node tests and 18 browser tests passed; bundle 1119.97 KiB / gzip 216.18 KiB. No recorded GitHub review for #67. Corrected artifact 15959591946 downloaded, all 24 PNGs reviewed in contact sheets; 20 unique Git blobs match original file bytes. The three targeted defects are resolved in the corrected candidates. Latest successful production deployment still e9501b8; no subsequent deployment observed.
+- PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 is open; independent review still unverified. RTUX-02A is a draft stacked on #68, not a merge or deployment. Retarget/rebase after #68 is merged and independently reviewed.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
 - Completed tasks: **0/72** (completion requires verified acceptance and review). Active: RTUX-01. Remaining workstreams: 17. No RTUX changes deployed.
@@ -23,7 +24,8 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 |---|---|---|---|---|
 | RTUX-01 | [PR #66](https://github.com/bcassidy-syseng/roottrainer/pull/66) (merged) | 168 Node tests, 18 browser tests, dry-run bundle, workflow lint passed on PR head | No recorded Claude review; screenshot review found defects | Not deployed (last successful deploy e9501b8) |
 | RTUX-01B | [PR #67](https://github.com/bcassidy-syseng/roottrainer/pull/67) (merged) | 168 Node tests, 18 browser tests, bundle dry-run passed; corrected artifact reviewed | Claude review not independently verified | Not deployed |
-| RTUX-01C | [PR #68](https://github.com/bcassidy-syseng/roottrainer/pull/68) | 24 exact original PNGs imported, blob hashes verified; strict CI pending | Claude review required before merge | Not deployed |
+| RTUX-01C | [PR #68](https://github.com/bcassidy-syseng/roottrainer/pull/68) | 24 original PNGs; 168 Node and 18 browser tests passed with strict snapshots; bundle and lint passed | Open; Claude review required | Not deployed |
+| RTUX-02A | [PR #69](https://github.com/bcassidy-syseng/roottrainer/pull/69) | New delayed-response browser tests proposed; CI pending | Stacked draft pending #68 merge/review and Claude review | Not deployed |
 | RTUX-02–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
@@ -43,7 +45,7 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-02-A | Stale responses cannot overwrite a newer route or account; test delayed successes and errors. | TODO |
+| RTUX-02-A | Stale responses cannot overwrite a newer route or account; test delayed successes and errors. | PARTIAL |
 | RTUX-02-B | Connection loss has actionable retry and keeps the active view and local work. | TODO |
 | RTUX-02-C | Reload/interruption resumes the same round, question and committed answer without duplicate scoring. | TODO |
 | RTUX-02-D | Expired sessions and transport failures have distinguishable UI and recovery. | TODO |
@@ -209,6 +211,10 @@ Run in pinned Playwright Chromium + Ubuntu 24.04 CI. The browser tests compare a
 Known scoped follow-ups retained for later workstreams: Friendly self row currently reads “You (you)” (03/12); at 320px long topic names break within words and Competitive names may ellipsize (05/12/16). Baselines describe current tested behavior, not final design approval.
 
 Local verification (with existing browser workflow's local-only .dev.vars): npm ci; npm test; npm run check:bundle; npx playwright install chromium; RT_REQUIRE_VISUAL_BASELINES=1 npm run test:browser -- --update-snapshots=none on Linux. Use a fresh local Worker state. No local repository clone was available in the assistant environment. Record actual CI execution separately.
+
+## RTUX-02A handoff (draft)
+
+Route revision/account/hash guard prevents superseded read-view completions and errors (Home, Reference, lessons, boards, Achievements, Duels/detail, Review, round resume), including returning to the same hash. Round resume builds local state until its active response is ready. Selected delayed action results (start round, duel decline/rematch/send, device-link QR) are guarded; committed server actions are not canceled or rolled back. Confirmed current-account 401 still signs out; a response from a replaced account cannot clear the newer session. Scope deliberately excludes in-flight answer/next mutations, account mutation completion, Prestige actions, reconnection and boot session distinction; address in RTUX-02 follow-ups before marking 02-A complete. Browser tests use held synthetic requests and JSON-consumption markers rather than fixed sleeps. No new network requests/dependencies or deliberate appearance changes. #68 strict visual CI passed; review still unverified, so this PR is draft and stacked. Do not advance merge order or deploy.
 
 ### Deferred audit notes
 
