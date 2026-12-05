@@ -1413,5 +1413,184 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0083",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The author expects these shell commands to run the second only if the first succeeds. Which separator implements that dependency?",
+    "code": "mkdir reports; cd reports",
+    "answers": [
+      "&&",
+      ";",
+      "|",
+      "&"
+    ],
+    "explain": "&& makes the second command conditional on success. A semicolon runs it regardless of the first status.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0084",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script intends to save diagnostics only, but currently redirects ordinary output. Which redirection should replace >?",
+    "code": "tool > errors.txt",
+    "answers": [
+      "2>",
+      "2>&1",
+      ">>",
+      "<"
+    ],
+    "explain": "2> redirects stderr; > and >> redirect stdout unless a descriptor is supplied.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0085",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script expects this command to compare text files, but it instead displays both. Which tool should it use?",
+    "code": "cat old.conf new.conf",
+    "answers": [
+      "diff",
+      "paste",
+      "sort",
+      "cut"
+    ],
+    "explain": "diff compares file contents; cat concatenates or displays them without identifying differences.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/diff.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0086",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A shell user intends to resume a suspended job in the foreground. Which command should replace jobs?",
+    "answers": [
+      "fg",
+      "bg",
+      "wait",
+      "history"
+    ],
+    "explain": "fg resumes a job in the foreground; jobs lists jobs and bg resumes one in the background.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0087",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The goal is to search installed package ownership of /usr/bin/tool. Which dpkg option should replace -L?",
+    "code": "dpkg -L /usr/bin/tool",
+    "answers": [
+      "--search",
+      "--list",
+      "--status",
+      "--audit"
+    ],
+    "explain": "--search searches recorded paths owned by packages; -L expects a package name and lists its files.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0088",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An administrator wants to remove only others' write permission. Which symbolic mode replaces g-w?",
+    "code": "chmod g-w notes.txt",
+    "answers": [
+      "o-w",
+      "u-w",
+      "a-w",
+      "g+w"
+    ],
+    "explain": "o refers to others; g refers to the owning group. The minus sign removes the specified bit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0089",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "This Ansible task should copy an existing remote file to another remote path. Which parameter is missing?",
+    "code": "ansible.builtin.copy:\n  src: /tmp/a\n  dest: /tmp/b",
+    "answers": [
+      "remote_src: true",
+      "force: false",
+      "backup: true",
+      "local_follow: true"
+    ],
+    "explain": "remote_src selects a source on the managed host; backup retains a prior destination copy but does not relocate the source.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0090",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A task needs its result for later conditions. Which directive replaces notify?",
+    "code": "notify: command_result",
+    "answers": [
+      "register",
+      "when",
+      "tags",
+      "become"
+    ],
+    "explain": "register stores the result in a variable; notify triggers a handler after a reported change.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0091",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A loop intends to run one task per element. Which keyword should replace vars here?",
+    "code": "vars:\n  - red\n  - blue",
+    "answers": [
+      "loop",
+      "name",
+      "hosts",
+      "handlers"
+    ],
+    "explain": "loop iterates over a list of items; vars defines variables rather than repeating a task.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0092",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The target is a service's runtime state. Which command is appropriate instead of is-enabled?",
+    "code": "systemctl is-enabled demo.service",
+    "answers": [
+      "systemctl is-active demo.service",
+      "systemctl enable demo.service",
+      "systemctl is-system-running",
+      "systemctl get-default"
+    ],
+    "explain": "is-active checks the named unit's runtime state. is-enabled checks its activation configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
