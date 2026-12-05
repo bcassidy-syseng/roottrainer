@@ -879,7 +879,7 @@ async function boardsView() {
   }
   catch (e) { show('<h1>Leaderboards</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
   const draw = () => {
-    const tabs = [['today', '☀️ Today'], ['week', 'Week'], ['overall', '🏆 Overall'], ['cats', '🎲 Topics'], ['ach', '🏅']];
+    const tabs = [['today', '☀️', 'Today'], ['week', '📅', 'Week'], ['overall', '🏆', 'Overall'], ['cats', '🎲', 'Topics'], ['ach', '🏅', 'Awards']];
     let body = '';
     if (BOARD_TAB === 'today') {
       body = '<p class="muted" style="font-size:14px">Today’s daily challenge. Unfinished rounds count at their score so far.</p>' +
@@ -901,7 +901,7 @@ async function boardsView() {
         list(b.categories[BOARD_CAT] || [], r => r.right + '/10 right', 'No rounds in this topic yet.', undefined, viewerUnlocked);
     }
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
-      '<div class="tabs" role="tablist">' + tabs.map(([k, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '>' + n + '</button>').join('') + '</div>' + body);
+      '<div class="tabs board-tabs" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k, icon, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '><span class="board-tab-icon" aria-hidden="true">' + icon + '</span><span class="board-tab-label">' + n + '</span></button>').join('') + '</div>' + body);
     app.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { BOARD_TAB = x.dataset.tab; draw(); });
     app.querySelectorAll('[data-bcat]').forEach(x => x.onclick = () => { BOARD_CAT = x.dataset.bcat; draw(); });
   };
