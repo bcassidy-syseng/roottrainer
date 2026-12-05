@@ -398,6 +398,27 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 #lesson-feedback:not(:empty) { margin-top:12px; padding:12px; border-left:3px solid var(--rt-green); background:var(--rt-surface); font-size:16px; line-height:1.5; }
 .lesson-takeaway { border-top:1px solid var(--rt-border); padding-top:14px; }
 .lesson-references { margin:22px 0; } .lesson-references summary { cursor:pointer; min-height:44px; } .lesson-references a { color:var(--rt-blue); }
+
+/* Quick reference uses a compact single-column list, including on phones. */
+.ref-entry{display:flex;align-items:center;gap:12px;min-height:54px;margin:14px 0;padding:10px 14px;border:1px solid var(--rt-border-hi);border-radius:14px;background:var(--rt-surface);color:var(--rt-text);text-decoration:none}
+.ref-entry>span:first-child{font:700 20px monospace;color:var(--rt-green)}
+.ref-entry>span:nth-child(2){flex:1;min-width:0}
+.ref-entry small{display:block;font-size:13px;color:var(--rt-text-2)}
+.ref-controls{display:grid;gap:8px;margin:16px 0}
+.ref-controls label{font-weight:600;font-size:14px}
+.ref-controls input,.ref-controls select{width:100%;min-width:0;min-height:46px;padding:10px 12px;font:inherit;color:var(--rt-text);background:var(--rt-surface);border:1px solid var(--rt-border-hi);border-radius:10px}
+.ref-results{display:grid;gap:12px}
+.ref-card{min-width:0;padding:14px;border:1px solid var(--rt-border-hi);border-radius:14px;background:var(--rt-surface)}
+.ref-card h2{font-size:18px;margin:10px 0 6px;overflow-wrap:anywhere}
+.ref-card p{line-height:1.45;margin:8px 0}
+.ref-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--rt-text-2)}
+.ref-kind{font-weight:600}.ref-kind.change{color:var(--rt-amber)}.ref-kind.probe{color:var(--rt-blue)}
+.ref-safety,.ref-note{font-size:14px;color:var(--rt-text-2)}
+.ref-card .code{max-width:100%;overflow-x:auto;white-space:pre}
+.ref-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ref-actions a{display:inline-flex;align-items:center;min-height:44px;color:var(--rt-blue);font-size:14px}
+.ref-copy{min-height:44px;font-size:14px}
+.ref-entry:focus-visible,.ref-controls input:focus-visible,.ref-controls select:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
 </style>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
