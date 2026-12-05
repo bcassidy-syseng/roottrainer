@@ -99,7 +99,7 @@ document.addEventListener('keydown', e => {
 
 /** A question's code snippet (a command, a task, a config line): monospace, scrolls sideways, never wrapped. */
 const codeBlock = c => c ? '<pre class="code" tabindex="0" aria-label="Code"><code>' + esc(c) + '</code></pre>' : '';
-const badge = (id, pct) => { const [e, c] = look(id); return '<span class="ring" style="--c:' + c + ';--p:' + (pct || 0) + '"><span class="face" aria-hidden="true">' + e + '</span></span>'; };
+const badge = (id, pct) => { const [e, c] = look(id); const face = id === 'boot-recovery' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v9M6 5a9 9 0 1 0 12 0"/></svg>' : e; return '<span class="ring" style="--c:' + c + ';--p:' + (pct || 0) + '"><span class="face" aria-hidden="true">' + face + '</span></span>'; };
 
 /* ---------- Home ---------- */
 let CATS = null, ME = null;
@@ -302,7 +302,8 @@ function prestigeVault(){
 function prestigeSummary(id) {
   const p=prestigeCycle(id), c=cov(id);
   if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+' this cycle · P'+p.rank+(p.ready?' · Ready':'')+'</small>';
-  return c?.seen?'<small class="seen">'+c.seen+'/'+c.of+' seen</small>':'';
+  const total = c?.of ?? CATS?.[id]?.count;
+  return Number.isFinite(total) ? '<small class="seen">'+(c?.seen ?? 0)+'/'+total+' seen</small>' : '';
 }
 function prestigePanel(id) {
   const p=prestigeCycle(id); if(!p?.rank)return '';
