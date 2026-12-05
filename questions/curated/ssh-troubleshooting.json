@@ -849,5 +849,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0051",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which remote hostname is requested by this command?",
+    "code": "ssh deploy@lab.example.org",
+    "answers": [
+      "lab.example.org",
+      "deploy",
+      "ssh",
+      "example.org only"
+    ],
+    "explain": "The portion after @ is the remote host; deploy is the requested login name.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0052",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which remote port is specified here?",
+    "code": "ssh -p 2222 sam@lab.example.org",
+    "answers": [
+      "2222",
+      "22",
+      "443",
+      "80"
+    ],
+    "explain": "The -p argument sets the SSH destination port explicitly.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0053",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which identity file is selected by this command?",
+    "code": "ssh -i ~/.ssh/lab_key deploy@host",
+    "answers": [
+      "~/.ssh/lab_key",
+      "~/.ssh/config",
+      "~/.ssh/known_hosts",
+      "deploy"
+    ],
+    "explain": "The -i option specifies an identity file to use during authentication.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0054",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "At which stage does this synthetic SSH error occur?",
+    "code": "ssh: Could not resolve hostname lab.example.org:\nName or service not known",
+    "answers": [
+      "Name resolution",
+      "User public-key authentication",
+      "Remote shell execution",
+      "Remote file transfer"
+    ],
+    "explain": "The hostname lookup failed before the client could establish an SSH connection using that name.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0055",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does this SSH error establish?",
+    "code": "ssh: connect to host 192.0.2.10 port 22:\nConnection refused",
+    "answers": [
+      "The TCP connection attempt was refused",
+      "The public key was rejected by sshd",
+      "The remote shell command ran and failed",
+      "The client's DNS record expired"
+    ],
+    "explain": "Refusal is a connection-stage error. Check the destination, listener and filtering; it does not prove one unique cause.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0056",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What should you investigate after this message?",
+    "code": "deploy@192.0.2.10: Permission denied (publickey).",
+    "answers": [
+      "User authentication for deploy",
+      "Whether the hostname can be resolved",
+      "Whether the client can display a terminal",
+      "Whether the server supports HTTP"
+    ],
+    "explain": "The connection reached authentication. Check the intended account, selected identity and authorized server-side evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0057",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which alias can be used to select this client configuration block?",
+    "code": "Host training\n  HostName 192.0.2.15\n  User sam",
+    "answers": [
+      "training",
+      "HostName",
+      "sam",
+      "User"
+    ],
+    "explain": "The Host pattern selects the configuration block. HostName supplies the actual destination.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0058",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which file is being copied from the local system?",
+    "code": "scp notes.txt deploy@lab:/tmp/notes.txt",
+    "answers": [
+      "notes.txt",
+      "/tmp/notes.txt",
+      "lab",
+      "deploy"
+    ],
+    "explain": "The first operand is the local source. The user@host:path operand identifies the remote destination.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/scp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0059",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which file represents the public part of the standard key pair shown?",
+    "code": "id_ed25519\nid_ed25519.pub",
+    "answers": [
+      "id_ed25519.pub",
+      "id_ed25519",
+      "Both files are public",
+      "Neither file is a key"
+    ],
+    "explain": "OpenSSH normally writes the public key with a .pub suffix. Keep the private file protected.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0060",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is the safest response to this SSH warning?",
+    "code": "WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!",
+    "answers": [
+      "Verify the new fingerprint through a trusted channel",
+      "Accept the new key without checking",
+      "Delete every private key immediately",
+      "Disable host identity verification"
+    ],
+    "explain": "A host key change may be legitimate or indicate impersonation. Independently verify identity before updating trust.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
