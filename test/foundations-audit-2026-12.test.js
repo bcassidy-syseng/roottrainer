@@ -8,7 +8,7 @@ const split = [
   ['ssh-troubleshooting-0079','ssh-troubleshooting-0012'], ['ssh-troubleshooting-0080','ssh-troubleshooting-0005'],
   ['ssh-troubleshooting-0085','ssh-troubleshooting-0006'], ['ssh-troubleshooting-0091','ssh-troubleshooting-0018'],
   ['boot-recovery-0072','boot-recovery-0003'], ['adm-0111','boot-recovery-0003'], ['boot-recovery-0073','adm-0026'],
-  ['boot-recovery-0078','boot-recovery-0025'], ['adm-0127','adm-0013'], ['ans-0104','pb-0031'], ['ans-0105','ans-0029'],
+  ['boot-recovery-0078','boot-recovery-0025'], ['adm-0127','adm-0013'], ['ans-0104','pb-0031'], ['ans-0105','ans-0029'], ['ans-0105','ans-0080'],
   ['ans-0110','ans-0039'], ['pb-0111','pb-0028'], ['log-collection-0074','log-collection-0010'],
   ['log-collection-0079','log-collection-0008'], ['log-collection-0092','log-collection-0023'],
   ['networking-dns-0073','networking-dns-0037'], ['networking-dns-0083','networking-dns-0014'],
