@@ -3,7 +3,7 @@
     "id": "incident-response-0013",
     "category": "incident-response",
     "difficulty": 1,
-    "q": "An SSH client fails before any password prompt. Which evidence should you inspect to distinguish connection failure from authentication failure?",
+    "q": "Which read-only diagnostic helps distinguish network connection failure from SSH authentication failure?",
     "answers": [
       "ssh -v output",
       "The remote user's shell history",
@@ -53,10 +53,10 @@
     "difficulty": 1,
     "q": "What does this result establish about name resolution through the configured resolver?",
     "answers": [
-      "The resolver returned a negative name-existence response",
-      "The HTTP service is listening but slow",
-      "The domain has no MX records",
-      "The client successfully connected to the application"
+      "The resolver returned NXDOMAIN",
+      "The HTTP service accepted a connection but did not respond",
+      "The domain has no registered mail exchanger records",
+      "The client successfully reached the application server"
     ],
     "explain": "NXDOMAIN is a DNS result indicating the queried name does not exist according to the response.",
     "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.1",
@@ -133,10 +133,10 @@
     "difficulty": 2,
     "q": "What explains why deleting the large logfile did not immediately free space?",
     "answers": [
-      "A running process still has the unlinked file open",
-      "df cannot measure space used by logs",
-      "The file was automatically copied into /tmp",
-      "Deleting a file always reserves its blocks until reboot"
+      "An unlinked file is still open",
+      "df excludes log directories from filesystem usage",
+      "The file was automatically archived elsewhere on disk",
+      "The filesystem always retains deleted files until reboot"
     ],
     "explain": "An unlinked inode persists while open file references remain; safely coordinate closure or rotation with the service owner.",
     "source": "https://man7.org/linux/man-pages/man2/unlink.2.html",
@@ -149,10 +149,10 @@
     "difficulty": 2,
     "q": "What is the safest immediate interpretation of this TLS verification error?",
     "answers": [
-      "The server identity or trust chain must be investigated",
-      "The service must be using UDP",
-      "The client should disable verification permanently",
-      "The server definitely has an expired certificate"
+      "Investigate the certificate trust chain",
+      "The service is using UDP rather than TCP",
+      "Disable certificate verification permanently on clients",
+      "The server's certificate has definitely expired"
     ],
     "explain": "An untrusted issuer can reflect missing intermediates, wrong trust roots or interception; do not bypass verification as a fix.",
     "source": "https://curl.se/docs/sslcerts.html",
@@ -229,10 +229,10 @@
     "difficulty": 2,
     "q": "Why does a systemd service with a nonzero exit status need investigation even if a restart succeeds?",
     "answers": [
-      "The restart does not identify or remove the original cause",
-      "A restarted process always retains its old PID",
-      "systemd never records previous failures",
-      "A successful restart proves a network fault"
+      "A restart does not establish root cause",
+      "The restarted process always retains the original PID",
+      "systemd discards the journal whenever a process restarts",
+      "A successful restart proves the failure was a network fault"
     ],
     "explain": "Use the service journal and timestamps to diagnose the prior failure instead of treating a restart as a root-cause fix.",
     "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
@@ -261,10 +261,10 @@
     "difficulty": 3,
     "q": "Why is this systemd service still using an old value even after editing its environment file?",
     "answers": [
-      "The process environment is established when the service starts",
-      "systemd environment files are never read",
-      "Editing the file automatically updates all process environments",
-      "Environment variables are inherited from the SSH session only"
+      "The running process retains its startup environment",
+      "systemd does not support reading environment files",
+      "Editing the file automatically updates all running processes",
+      "Environment variables can only come from the SSH login session"
     ],
     "explain": "EnvironmentFile settings are read for process execution; an existing process does not automatically receive changes.",
     "source": "https://man7.org/linux/man-pages/man5/systemd.exec.5.html",
@@ -293,10 +293,10 @@
     "difficulty": 3,
     "q": "The system clock is synchronized, but a scheduled job fires an hour later than expected after a DST change. Which configuration should be examined first?",
     "answers": [
-      "The scheduler's configured time zone and calendar expression",
-      "The CPU clock speed",
-      "The SSH server's cipher list",
-      "The filesystem block size"
+      "Timer time zone and calendar expression",
+      "CPU clock frequency and scheduling priority",
+      "SSH server's negotiated cipher and key exchange",
+      "Filesystem allocation unit and block size"
     ],
     "explain": "Calendar timers can use local time or explicit time zones; verify scheduling semantics and DST before changing the system clock.",
     "source": "https://man7.org/linux/man-pages/man7/systemd.time.7.html",

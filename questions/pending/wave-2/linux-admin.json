@@ -223,7 +223,7 @@
       "apt-cache policy /usr/bin/grep"
     ],
     "explain": "dpkg -S searches installed package file lists for a matching pathname.",
-    "source": "https://man7.org/linux/man-pages/man1/dpkg.1.html",
+    "source": "https://manpages.debian.org/bookworm/dpkg/dpkg.1.en.html",
     "reviewed": false
   },
   {
@@ -294,7 +294,7 @@
     "q": "Why is an explicit UUID often preferable to /dev/sdb1 in fstab?",
     "answers": [
       "Device enumeration can change between boots",
-      "UUIDs make all mounts read-only by default",
+      "UUIDs ensure the mount is always read-only",
       "UUIDs guarantee the filesystem is clean",
       "Block device paths cannot mount ext4 filesystems"
     ],

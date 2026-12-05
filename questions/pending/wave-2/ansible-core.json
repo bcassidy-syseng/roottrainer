@@ -116,7 +116,7 @@
       "ansible.builtin.setup"
     ],
     "explain": "The ansible.posix collection's mount module manages active mounts and persistent mount entries.",
-    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/posix/mount_module.html",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html",
     "reviewed": false
   },
   {

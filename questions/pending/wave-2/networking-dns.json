@@ -183,15 +183,15 @@
     "id": "networking-dns-0025",
     "category": "networking-dns",
     "difficulty": 2,
-    "q": "What is the ordinary default TTL unit in a DNS resource record?",
+    "q": "Which DNS header flag indicates that a server offers recursive query service?",
     "answers": [
-      "Seconds",
-      "Milliseconds",
-      "Minutes",
-      "Number of queries"
+      "RA",
+      "RD",
+      "AA",
+      "TC"
     ],
-    "explain": "The TTL field specifies a number of seconds that the record may be cached.",
-    "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-3.2.1",
+    "explain": "RA indicates recursion is available at the responding server; RD is the client's recursion-desired bit.",
+    "source": "https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.1",
     "reviewed": false
   },
   {

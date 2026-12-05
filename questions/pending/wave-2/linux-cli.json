@@ -63,7 +63,7 @@
     "id": "cli-0030",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "In this cp command, what is the last operand?",
+    "q": "Assume /etc/app/ exists as a directory. What does the final operand identify?",
     "answers": [
       "The destination directory",
       "The file to exclude",

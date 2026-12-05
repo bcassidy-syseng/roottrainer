@@ -123,7 +123,7 @@
       "nft reset counters"
     ],
     "explain": "list ruleset displays the current rules; the other commands modify state.",
-    "source": "https://man7.org/linux/man-pages/man8/nft.8.html",
+    "source": "https://netfilter.org/projects/nftables/manpage.html",
     "code": "$ nft flush ruleset",
     "reviewed": false
   },
@@ -291,16 +291,16 @@
     "id": "spot-the-bug-0031",
     "category": "spot-the-bug",
     "difficulty": 3,
-    "q": "The developer expects a failed assertion to stop the task sequence. Which directive undermines that expectation?",
+    "q": "The task should fail if a required variable is missing, rather than silently substituting a placeholder. Which part defeats that requirement?",
     "answers": [
-      "ignore_errors: true",
-      "changed_when: false",
-      "register: result",
-      "become: false"
+      "The default('placeholder') filter",
+      "The debug module name",
+      "The double quotes around the expression",
+      "The msg argument name"
     ],
-    "explain": "Ignoring ordinary task errors lets subsequent tasks proceed even when assert reports failure.",
-    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
-    "code": "- ansible.builtin.assert:\n    that: [disk_ok]\n  ignore_errors: true",
+    "explain": "default supplies a value when the variable is undefined; explicitly assert that the required variable exists instead.",
+    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html",
+    "code": "- ansible.builtin.debug:\n    msg: \"{{ required_value | default('placeholder') }}\"",
     "reviewed": false
   },
   {
