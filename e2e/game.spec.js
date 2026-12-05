@@ -8,6 +8,7 @@ async function organizer(page, slot, info, name = 'Organizer ' + slot) {
   await page.locator('#join [name=name]').fill(name);
   await page.locator('#join [name=invite]').fill(code(slot, info));
   await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
+  await page.getByRole('button', { name: 'Use a recovery code instead' }).click();
   await expect(page.getByRole('heading', { name: 'Save your recovery code' })).toBeVisible();
   const recovery = (await page.locator('#recovery-code').textContent()).trim();
   await page.locator('#continue').click();
@@ -63,6 +64,7 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   await expect(guest).toHaveURL(/#\/$/);   // the code left the address bar
   await guest.locator('[name=name]').fill('Guest ' + info.project.name);
   await guest.getByRole('button', { name: 'Join & play' }).click();
+  await guest.getByRole('button', { name: 'Use a recovery code instead' }).click();
   await guest.locator('#continue').click();
   await expect(guest.locator('[data-topic=linux-cli]')).toBeVisible();
   await guest.goto('/#/account');
@@ -100,7 +102,7 @@ test('link a device, recovery code, rotation and account deletion', async ({ pag
   const other = await browser.newContext();
   const phone = await other.newPage();
   await phone.goto('/');
-  await phone.getByText('Already have an account?').click();
+  await phone.getByText('Other ways to sign in').click();
   await phone.locator('[name=recovery]').fill(recovery);
   await phone.getByRole('button', { name: 'Recover account' }).click();
   await expect(phone.locator('[data-topic=linux-cli]')).toBeVisible();
@@ -117,4 +119,30 @@ test('link a device, recovery code, rotation and account deletion', async ({ pag
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await expect(page.getByText(/invite-only/)).toBeVisible();
   expect((await page.request.get('/api/me')).status()).toBe(401);
+});
+
+test('passkey: saved right after joining, then signs back in; Account lists and removes it', async ({ page }, info) => {
+  page.on('dialog', d => d.accept());
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  await page.goto('/');
+  await page.getByText('Setting up a new team?').click();
+  await page.locator('#join [name=name]').fill('Passkey ' + info.project.name.split('-')[0]);
+  await page.locator('#join [name=invite]').fill(code('d', info));
+  await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
+  await page.getByRole('button', { name: 'Save a passkey' }).click();
+  await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  await page.goto('/#/account');
+  await expect(page.locator('#passkeys li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+  await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  await page.goto('/#/account');
+  await expect(page.getByText('Organizer')).toBeVisible();
+  await page.locator('#passkeys [data-rm]').click();
+  await expect(page.locator('#passkeys')).toContainText('No passkeys yet');
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+  await expect(page.locator('#login-error')).toContainText('isn’t recognized');
 });

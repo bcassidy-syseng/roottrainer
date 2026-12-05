@@ -14,6 +14,8 @@
  *   invite:<hash>      { iid, team, kind: personal|room, by, created, expires, max, used, joined, revoked }
  *   invites:<team>     [invite hashes], newest first
  *   link:<hash>        { id, expires }: a one-time, 5-minute code to sign in another device
+ *   pk:<credential id> { id, alg, jwk, signCount, created, label }: a passkey (public key only)
+ *   chal:<hash>        { expires }: a one-time passkey sign-in challenge (5 minutes)
  *   fail:<ip hash>     failed invite/recovery attempts in the current window
  *   joins:<ip hash>    accounts created from that address in the current window
  *
@@ -35,6 +37,7 @@ export const JOIN_LIMIT = 30, JOIN_WINDOW = 60 * 60 * 1000;
 export const TEAM_MAX = 250, SESSIONS_MAX = 10;
 export const PERSONAL_TTL = 7 * 86400000, ROOM_MAX_USES = 100, ROOM_MAX_MINUTES = 240, LINK_TTL = 5 * 60 * 1000;
 const DAY = 86400000;
+export const PASSKEYS_MAX = 10, CHALLENGE_TTL = 5 * 60 * 1000;
 
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -69,6 +72,8 @@ export function readInvites(env) {
   } catch { return null; }
 }
 
+import { verifyRegistration, verifyAssertion, b64u } from './webauthn.js';
+
 export class Accounts {
   constructor(storage, env, { now = () => Date.now() } = {}) { this.storage = storage; this.env = env; this.now = now; }
 
@@ -89,6 +94,12 @@ export class Accounts {
       case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''));
       case '/auth/link': return this.createLink(b.token);
       case '/auth/link/claim': return this.claimLink(b);
+      case '/auth/passkeys': return this.passkeys(b.token);
+      case '/auth/passkey/register/options': return this.passkeyRegisterOptions(b);
+      case '/auth/passkey/register': return this.passkeyRegister(b);
+      case '/auth/passkey/remove': return this.passkeyRemove(b.token, String(b.cred || ''));
+      case '/auth/passkey/login/options': return this.passkeyLoginOptions(b);
+      case '/auth/passkey/login': return this.passkeyLogin(b);
       default: return bad('Not found', 404);
     }
   }
@@ -116,7 +127,7 @@ export class Accounts {
     if (this.swept === day || typeof this.storage.list !== 'function') return;
     this.swept = day;
     const now = this.now();
-    for (const prefix of ['fail:', 'joins:', 'limit:', 'session:', 'link:']) {
+    for (const prefix of ['fail:', 'joins:', 'limit:', 'session:', 'link:', 'chal:', 'pkopt:']) {
       const stale = [];
       for (const [k, v] of await this.storage.list({ prefix, limit: 5000 })) if (!v || (v.until ?? v.expires ?? 0) <= now) stale.push(k);
       for (let i = 0; i < stale.length; i += 128) await this.storage.delete(stale.slice(i, i + 128));
@@ -383,6 +394,7 @@ export class Accounts {
     await this.storage.put('team:' + acct.team, members.filter(x => x !== acct.id));
     if ((await this.storage.get('owner:' + acct.team)) === acct.id) await this.storage.put('owner:' + acct.team, 'vacant');   // never hand invites to someone else silently
     if (acct.link) await this.storage.delete('link:' + acct.link);
+    for (const p of acct.passkeys || []) await this.storage.delete('pk:' + p.cred);
     await this.storage.delete('acct:' + acct.id);
     return { ok: true, id: acct.id, team: acct.team };
   }
@@ -391,6 +403,96 @@ export class Accounts {
     const acct = await this.me(token);
     if (!acct) return bad('Sign in to RootTrainer.', 401);
     return this.forget(acct);
+  }
+
+  /* ---------- passkeys ---------- */
+
+  passkeyView(acct) { return (acct.passkeys || []).map(p => ({ cred: p.cred, label: p.label, created: p.created, used: p.used || null })); }
+
+  async passkeys(token) {
+    const acct = await this.me(token);
+    if (!acct) return bad('Sign in to RootTrainer.', 401);
+    return { ok: true, passkeys: this.passkeyView(acct) };
+  }
+
+  async passkeyRegisterOptions(b) {
+    const acct = await this.me(b.token);
+    if (!acct) return bad('Sign in to RootTrainer.', 401);
+    if ((acct.passkeys || []).length >= PASSKEYS_MAX) return bad('You have the most passkeys allowed. Remove one first.', 400);
+    const challenge = b64u.enc(crypto.getRandomValues(new Uint8Array(32)));
+    acct.pkChallenge = { challenge, expires: this.now() + CHALLENGE_TTL };
+    await this.storage.put('acct:' + acct.id, acct);
+    return { ok: true, publicKey: {
+      challenge, rp: { id: b.rpId, name: 'RootTrainer' },
+      user: { id: b64u.enc(new TextEncoder().encode(acct.id)), name: acct.name + ' (' + acct.team + ')', displayName: acct.name },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'preferred' },
+      excludeCredentials: (acct.passkeys || []).map(p => ({ type: 'public-key', id: p.cred })),
+      attestation: 'none', timeout: CHALLENGE_TTL } };
+  }
+
+  async passkeyRegister(b) {
+    const acct = await this.me(b.token);
+    if (!acct) return bad('Sign in to RootTrainer.', 401);
+    const ch = acct.pkChallenge;
+    delete acct.pkChallenge;
+    await this.storage.put('acct:' + acct.id, acct);
+    if (!ch || ch.expires <= this.now()) return bad('That took too long. Try again.', 400);
+    let key;
+    try { key = await verifyRegistration(b.credential || {}, { challenge: ch.challenge, origin: b.origin, rpId: b.rpId }); }
+    catch (e) { return bad(e.webauthn ? 'That passkey couldn’t be saved (' + e.message.toLowerCase() + ').' : 'That passkey couldn’t be saved.', 400); }
+    if (await this.storage.get('pk:' + key.credId)) return bad('That passkey is already saved.', 409);
+    const label = String(b.label || 'Passkey').replace(/[\u0000-\u001f]/g, '').slice(0, 40) || 'Passkey';
+    await this.storage.put('pk:' + key.credId, { id: acct.id, alg: key.alg, jwk: key.jwk, signCount: key.signCount, created: this.now(), label });
+    acct.passkeys = [...(acct.passkeys || []), { cred: key.credId, created: this.now(), label }].slice(-PASSKEYS_MAX);
+    await this.storage.put('acct:' + acct.id, acct);
+    return { ok: true, passkeys: this.passkeyView(acct) };
+  }
+
+  async passkeyRemove(token, cred) {
+    const acct = await this.me(token);
+    if (!acct) return bad('Sign in to RootTrainer.', 401);
+    if (!(acct.passkeys || []).some(p => p.cred === cred)) return bad('No such passkey.', 404);
+    await this.storage.delete('pk:' + cred);
+    acct.passkeys = acct.passkeys.filter(p => p.cred !== cred);
+    await this.storage.put('acct:' + acct.id, acct);
+    return { ok: true, passkeys: this.passkeyView(acct) };
+  }
+
+  /** A sign-in challenge for anyone (passkeys are discoverable: the device picks the account). */
+  async passkeyLoginOptions(b) {
+    await this.sweep();
+    if (!await this.bump('pkopt:' + await this.ipKey(b.ip), 60, FAIL_WINDOW)) return bad('Too many attempts. Try again later.', 429);
+    const challenge = b64u.enc(crypto.getRandomValues(new Uint8Array(32)));
+    await this.storage.put('chal:' + await hash(challenge), { expires: this.now() + CHALLENGE_TTL });
+    return { ok: true, publicKey: { challenge, rpId: b.rpId, userVerification: 'preferred', timeout: CHALLENGE_TTL, allowCredentials: [] } };
+  }
+
+  async passkeyLogin(b) {
+    const ip = await this.ipKey(b.ip);
+    if (!await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW)) return bad('Too many attempts. Try again later.', 429);
+    const nope = bad('That passkey isn’t recognized here. It may have been removed, or belong to another site.');
+    const cr = b.credential || {};
+    if (typeof cr.id !== 'string' || !/^[A-Za-z0-9_-]{16,1400}$/.test(cr.id)) return nope;
+    const pk = await this.storage.get('pk:' + cr.id);
+    if (!pk) return nope;
+    let result;
+    try { result = await verifyAssertion(cr, { origin: b.origin, rpId: b.rpId, alg: pk.alg, jwk: pk.jwk }); }
+    catch { return nope; }
+    // The challenge must be one we issued, unexpired, and it can be used once.
+    const ckey = 'chal:' + await hash(String(result.challenge));
+    const ch = await this.txn(async tx => { const v = await tx.get(ckey); if (v) await tx.delete(ckey); return v; });
+    if (!ch || ch.expires <= this.now()) return bad('That took too long. Try again.', 400);
+    if (cr.userHandle && cr.userHandle !== b64u.enc(new TextEncoder().encode(pk.id))) return nope;
+    // A counter that goes backwards means a cloned authenticator (synced passkeys report 0 and are exempt).
+    if (pk.signCount > 0 && result.signCount <= pk.signCount) return bad('This passkey looks copied. Remove it in Account and add it again.', 403);
+    const acct = await this.storage.get('acct:' + pk.id);
+    const invites = readInvites(this.env);
+    if (!acct || !invites || !invites[acct.team]) return nope;
+    await this.storage.put('pk:' + cr.id, { ...pk, signCount: result.signCount });
+    const p = (acct.passkeys || []).find(x => x.cred === cr.id); if (p) p.used = this.now();
+    await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
+    return this.issue(acct);
   }
 
   /* ---------- admin (the Worker checks TRIVIA_ADMIN_KEY first) ---------- */
