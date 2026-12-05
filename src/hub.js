@@ -767,6 +767,16 @@ export class Hub {
   }
 
   /** Every board at once (the page's Leaderboards), each row marked when it's `me`. Discord ids stay here. */
+  // Aggregate only; no individual records, scores or names. Suppress small cohorts.
+  async teamProgress() {
+    const people = (await this.everyone()).filter(p => p.answered > 0);
+    if (people.length < 3) return { available:false, minimumContributors:3 };
+    const answered=people.reduce((sum,p)=>sum+(p.answered||0),0);
+    const rounds=people.reduce((sum,p)=>sum+(p.rounds||0),0);
+    const topics=new Set(people.flatMap(p=>Object.keys(p.best||{}).filter(id=>id!=='mixed'&&id!=='daily')));
+    return { available:true, answered, rounds, topics:topics.size };
+  }
+
   async boards(me) {
     const ach = await this.achPoints((await this.storage.get('players')) || []);
     const badges = {};

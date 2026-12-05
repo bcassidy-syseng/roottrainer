@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Hub, easternDay } from './hub.js';
 import { POOL, BANK } from './questions.js';
 import { Accounts, sessionCookie, readCookie, expiredCookie, sameKey } from './accounts.js';
+import { projectBoard, projectPersonal } from './competition.js';
 
 // Not exported: workerd treats every named export of the entry module as an entrypoint (class or handler only).
 const BUILD = 'roottrainer-0.1';
@@ -28,6 +29,7 @@ export class TriviaHub extends DurableObject {
     if (p === '/prestige/claim' && request.method === 'POST') return Response.json(await this.hub.claimPrestige(who, body.category, body.expectedRank));
     if (p === '/prestige/equip' && request.method === 'POST') return Response.json(await this.hub.equipPrestige(who, body.category, body.rank));
     if (p === '/boards') return Response.json(await this.hub.boards(who));
+    if (p === '/team-progress') return Response.json(await this.hub.teamProgress());
     if (p === '/achievements') return Response.json(await this.hub.achievements(who));
     if (p === '/morning') return Response.json(await this.hub.morning());
     if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier));
@@ -185,7 +187,7 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
   if (p === '/api/auth/developer/activate' && request.method === 'POST') return json({ error: 'Developer access is assigned privately by the site administrator.' }, 403);
   if (p === '/api/auth/link' && request.method === 'POST') return authed('/auth/link');
@@ -196,6 +198,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/teams' && request.method === 'GET') return authed('/auth/teams');
   if (p === '/api/teams/members' && request.method === 'GET') return authed('/auth/teams/members', { team: url.searchParams.get('team') });
   if (p === '/api/teams/features' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/features', { team: b.team, enabled: b.enabled }); }
+  if (p === '/api/teams/competition' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/competition', { team: b.team, mode: b.mode }); }
   if (p === '/api/teams/create' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/create', { name: b.name }); }
   if (p === '/api/teams/update' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/update', { team: b.team, name: b.name, active: b.active }); }
   if (p === '/api/invites/teams' && request.method === 'GET') return authed('/auth/invites/teams');
@@ -215,19 +218,25 @@ async function signedIn(request, env, url, p, token, me, auth) {
   const hub = (path, body) => env.HUB.get(env.HUB.idFromName('team:'+me.team)).fetch('https://hub' + path + (path.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(me.id) + '&name=' + encodeURIComponent(me.name || ''),
     body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then(r => r.json());
 
+  const mode = me.competitionMode;
+  const personal = out => projectPersonal(mode, out);
   const denied = () => json({ error: 'This learning feature is disabled for your team.' }, 403);
   const can = id => me.features?.[id] === true;
-  if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features });
-  if (p === '/api/me' && request.method === 'GET') return json(await hub('/me'));
+  if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, competitionMode: mode });
+  if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me')));
   if ((p === '/api/prestige/claim' || p === '/api/prestige/equip') && request.method === 'POST') {
     const body = await readJson(request);
     const out = await hub(p.slice(4), { category: body.category, expectedRank: body.expectedRank, rank: body.rank });
     return json(out, out.error ? 409 : 200);
   }
-  if (p === '/api/boards' && request.method === 'GET') return json(await hub('/boards'));
-  if (p === '/api/achievements' && request.method === 'GET') return json(await hub('/achievements'));
-  if (p === '/api/rounds/open' && request.method === 'GET') return json(await hub('/open'));
-  if (p === '/api/rounds/last' && request.method === 'GET') return json(await hub('/last'));
+  if (p === '/api/boards' && request.method === 'GET') {
+    if (mode !== 'competitive' && mode !== 'friendly') return json({competitionMode:'collaborative'});
+    return json(projectBoard(mode, await hub('/boards')));
+  }
+  if (p === '/api/team-progress' && request.method === 'GET') return json(await hub('/team-progress'));
+  if (p === '/api/achievements' && request.method === 'GET') return json(personal(await hub('/achievements')));
+  if (p === '/api/rounds/open' && request.method === 'GET') return json(personal(await hub('/open')));
+  if (p === '/api/rounds/last' && request.method === 'GET') return json(personal(await hub('/last')));
   // Duels (NEX-199)
   if (p === '/api/duels' && request.method === 'GET') return json(await hub('/duels'));
   if (p === '/api/duels' && request.method === 'POST') {
@@ -265,7 +274,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (m && request.method === 'POST') {
     const body = await readJson(request);
     const out = await hub('/answer', { round: m[1], n: body.n, choice: body.choice, guess: body.guess === true });
-    return json(out, out.gone ? 404 : out.error ? 409 : 200);
+    return json(personal(out), out.gone ? 404 : out.error ? 409 : 200);
   }
   return json({ error: 'Not found' }, 404);
 }

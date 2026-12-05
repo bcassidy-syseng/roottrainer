@@ -320,6 +320,8 @@ test('Managed teams: developer creates, invites, renames and disables without to
   const members = await data('/api/teams/members?team=' + team, developer.cookie);
   assert.deepEqual(members.members, [{ id: friend.id, name: 'Friend' }]);
   await playRound(developer.cookie); await playRound(friendCookie);
+  assert.equal(friend.competitionMode,'collaborative');
+  assert.equal((await req('/api/teams/competition',developer.cookie,{team,mode:'competitive'})).status,200);
   const boards = JSON.stringify(await data('/api/boards', friendCookie));
   assert.ok(boards.includes('Friend') && !boards.includes('Developer'));
   const changed = await data('/api/teams/update', developer.cookie, { team, name: 'Weekend friends' });
