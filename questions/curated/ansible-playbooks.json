@@ -1930,5 +1930,178 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0116",
+    "category": "ansible.builtin.include_vars",
+    "difficulty": 1,
+    "q": "A role has several task files, and you want to include one dynamically at runtime. Which task action is designed for this?",
+    "answers": [
+      "ansible.builtin.include_tasks",
+      "ansible.builtin.import_tasks",
+      "ansible.builtin.include_vars",
+      "ansible.builtin.set_fact"
+    ],
+    "explain": "include_tasks dynamically includes tasks at runtime; import_tasks is a static import.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/include_tasks_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0117",
+    "category": "ansible.builtin.import_tasks",
+    "difficulty": 1,
+    "q": "Which task action loads variable definitions from a YAML file during execution?",
+    "answers": [
+      "ansible.builtin.include_vars",
+      "ansible.builtin.include_tasks",
+      "ansible.builtin.import_tasks",
+      "ansible.builtin.debug"
+    ],
+    "explain": "include_vars loads variables; include_tasks loads task definitions.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/include_vars_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0118",
+    "category": "Both paths at once",
+    "difficulty": 1,
+    "q": "What will this loop pass to the copy module's dest argument on the second iteration?",
+    "code": "loop:\n  - /tmp/a\n  - /tmp/b\n# dest: '{{ item }}'",
+    "answers": [
+      "/tmp/b",
+      "/tmp/a",
+      "Both paths at once",
+      "The literal string {{ item }}"
+    ],
+    "explain": "The second iteration sets item to /tmp/b; Jinja expands item for that iteration, not the entire list.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0119",
+    "category": "It makes the value a Boolean",
+    "difficulty": 1,
+    "q": "Why is port written in quotes in this task when the application expects a text value?",
+    "code": "vars:\n  port: '8080'",
+    "answers": [
+      "It preserves a string value in YAML",
+      "It forces an integer value in YAML",
+      "It makes the value a Boolean",
+      "It causes Jinja to evaluate the port"
+    ],
+    "explain": "Quoted numeric YAML scalars are strings; unquoted 8080 is normally an integer.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0120",
+    "category": "changed_when: false",
+    "difficulty": 1,
+    "q": "A task should execute even when the run uses check mode. Which task setting explicitly requests normal execution?",
+    "answers": [
+      "check_mode: false",
+      "check_mode: true",
+      "changed_when: false",
+      "ignore_errors: true"
+    ],
+    "explain": "check_mode: false overrides simulation for that task, while changed_when changes result reporting. Use this carefully because real changes may occur.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0121",
+    "category": "Prevent the task from executing",
+    "difficulty": 1,
+    "q": "What does no_log: true primarily do for an Ansible task?",
+    "answers": [
+      "Suppress sensitive task output",
+      "Encrypt the playbook on disk",
+      "Prevent the task from executing",
+      "Remove all registered variables"
+    ],
+    "explain": "no_log suppresses task output; Vault encrypts data at rest. Avoid separately printing secret values.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/logging.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0122",
+    "category": "The handler never runs for that host",
+    "difficulty": 1,
+    "q": "Two tasks use the same handler name and both report changes before the normal handler run. What normally happens?",
+    "answers": [
+      "The handler runs once for that host",
+      "The handler runs twice for that host",
+      "The handler never runs for that host",
+      "The handler runs once before each task"
+    ],
+    "explain": "Ansible deduplicates notifications to a handler within its scheduled run; it does not run separately for each notification.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0123",
+    "category": "Run only after all successful tasks",
+    "difficulty": 1,
+    "q": "A task fails and a block defines rescue tasks. What is their intended purpose?",
+    "answers": [
+      "Handle a task failure in the block",
+      "Run before every task in the block",
+      "Run only after all successful tasks",
+      "Gather facts for all inventory hosts"
+    ],
+    "explain": "rescue handles failed tasks in a block; always is the section for cleanup regardless of block success, subject to documented exceptions.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0124",
+    "category": "string",
+    "difficulty": 1,
+    "q": "Which filter converts a value to a Boolean for use in a condition when it is an accepted Boolean string such as 'yes'?",
+    "answers": [
+      "bool",
+      "int",
+      "string",
+      "length"
+    ],
+    "explain": "bool converts supported truth-value representations; int converts to an integer rather than a Boolean.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/bool_filter.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0125",
+    "category": "Run the play only on the controller",
+    "difficulty": 1,
+    "q": "What does serial: 1 normally request in a play targeting several hosts?",
+    "code": "- hosts: lab\n  serial: 1",
+    "answers": [
+      "Process hosts in batches of one",
+      "Run only the first task on each host",
+      "Run the play only on the controller",
+      "Retry each failed task one time"
+    ],
+    "explain": "serial sets host batch size; it does not limit the number of tasks or retries.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
