@@ -1199,5 +1199,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0071",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "You have two authorized lab accounts on the same server. Which command explicitly selects the account trainee?",
+    "answers": [
+      "ssh trainee@lab",
+      "ssh lab@trainee",
+      "ssh -p trainee lab",
+      "ssh -i trainee lab"
+    ],
+    "explain": "The user@host form explicitly selects the remote username before the @ symbol.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0072",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An authorized SSH server listens on a custom port. Which command copies a local file to that server on port 2222?",
+    "answers": [
+      "scp -P 2222 notes.txt deploy@lab:",
+      "scp -i 2222 notes.txt deploy@lab:",
+      "scp -l 2222 notes.txt deploy@lab:",
+      "scp -r 2222 notes.txt deploy@lab:"
+    ],
+    "explain": "scp uses uppercase -P to specify the port, unlike ssh. Lowercase -p preserves certain file attributes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/scp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0073",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command retrieves /tmp/report.txt from an authorized remote account into the current local directory?",
+    "answers": [
+      "scp deploy@lab:/tmp/report.txt .",
+      "scp report.txt deploy@lab:/tmp/",
+      "scp . deploy@lab:/tmp/report.txt",
+      "cp deploy@lab:/tmp/report.txt ."
+    ],
+    "explain": "The remote source comes first, followed by the local destination. A dot denotes the current directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/scp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0074",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "You have an SSH session open and need to confirm which system you are about to modify. Which command is a useful initial check inside that shell?",
+    "answers": [
+      "hostname",
+      "whoami",
+      "pwd",
+      "uname -r"
+    ],
+    "explain": "hostname names the machine your shell is running on. whoami shows the user, pwd the directory and uname -r the kernel; none of those tells you which server you are on.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/hostname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0075",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "A colleague sends you a public key file. Which information can ssh-keygen -lf display to help you identify it?",
+    "answers": [
+      "The key's fingerprint",
+      "The corresponding private key's passphrase",
+      "The remote user's account password",
+      "The server's currently listening port"
+    ],
+    "explain": "ssh-keygen -l displays a fingerprint; -f selects the key file. No private key needs to be shared.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0076",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH client alias contains User deploy and Port 2222. Which command can confirm the evaluated settings without initiating a login?",
+    "answers": [
+      "ssh -G training",
+      "ssh -v training",
+      "ssh -p 22 training",
+      "ssh training"
+    ],
+    "explain": "ssh -G prints evaluated configuration and exits before connecting. Use trusted configuration because Match exec may execute local commands.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0077",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An authorized remote login repeatedly prompts for the wrong account. Which client setting should you check first?",
+    "answers": [
+      "User",
+      "Port",
+      "HostKeyAlgorithms",
+      "ServerAliveInterval"
+    ],
+    "explain": "The User setting selects the remote login account. Other connection and authentication settings may also matter after that identity is correct.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0078",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "You want a password-protected private key to be usable through an already running SSH agent. Which utility adds that identity after authorization?",
+    "answers": [
+      "ssh-add",
+      "ssh-keygen",
+      "sshd",
+      "sftp"
+    ],
+    "explain": "ssh-add loads an authentication identity into an agent, normally prompting for its passphrase if necessary.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-add.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0079",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH session froze after a network drop and ignores typing. Which client escape sequence closes it?",
+    "answers": [
+      "Press Enter, then type ~.",
+      "Press Ctrl+C several times",
+      "Type exit and press Enter",
+      "Press Ctrl+D on a new line"
+    ],
+    "explain": "After a newline, ~. tells the local ssh client to disconnect. Ctrl+C, exit and Ctrl+D are sent to the remote side, which is no longer responding.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0080",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Before connecting, you want to know whether known_hosts already holds a key for lab.example.org. Which command looks it up?",
+    "answers": [
+      "ssh-keygen -F lab.example.org",
+      "ssh-keygen -R lab.example.org",
+      "ssh-keyscan lab.example.org",
+      "ssh -G lab.example.org"
+    ],
+    "explain": "ssh-keygen -F searches known_hosts, including hashed entries, and prints matches. -R deletes entries, ssh-keyscan fetches the server's current key over the network, and ssh -G prints client settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

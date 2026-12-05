@@ -1198,5 +1198,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0071",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You need recent entries from a named service without opening an interactive pager. Which command requests 25 entries?",
+    "answers": [
+      "journalctl -u demo.service -n 25 --no-pager",
+      "journalctl -b -25 -u demo.service",
+      "journalctl -p 25 -u demo.service",
+      "journalctl --list-boots"
+    ],
+    "explain": "The unit filter selects relevant service records, -n limits recent entries, and --no-pager sends output directly.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0072",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A colleague asks for journal records since 10:00 on December 4, 2026, on the host's local clock. Which option selects that start time?",
+    "answers": [
+      "--since '2026-12-04 10:00:00'",
+      "--until '2026-12-04 10:00:00'",
+      "--utc",
+      "--reverse"
+    ],
+    "explain": "--since bounds the start of the query. Specify the date and time zone explicitly when sharing incident evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0073",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option selects records no later than a specified time?",
+    "answers": [
+      "--until",
+      "--since",
+      "--follow",
+      "--reverse"
+    ],
+    "explain": "--until provides the upper time boundary, whereas --since sets the lower boundary.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0074",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want the newest journal entries shown first. Which option reverses the order?",
+    "answers": [
+      "journalctl -r",
+      "journalctl -e",
+      "journalctl -f",
+      "journalctl -n"
+    ],
+    "explain": "-r (--reverse) shows the newest entries first. -e jumps to the end inside the pager but keeps oldest-first order, -f follows new entries and -n limits how many are shown.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0075",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want to search a readable text log for either ERROR or WARN using extended regular expressions. Which command matches both?",
+    "answers": [
+      "grep -E 'ERROR|WARN' app.log",
+      "grep -F 'ERROR|WARN' app.log",
+      "grep -v 'ERROR' app.log",
+      "grep -c 'ERROR' app.log"
+    ],
+    "explain": "Extended regular expressions use | for alternatives. Quoting protects the expression from the shell.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0076",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command displays matching log lines with two surrounding lines of context on each side?",
+    "answers": [
+      "grep --context=2 ERROR app.log",
+      "grep -c ERROR app.log",
+      "grep -n ERROR app.log",
+      "grep -l ERROR app.log"
+    ],
+    "explain": "The --context option requests surrounding context. The -c option counts matches.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0077",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want to read a rotated compressed text log named app.log.1.gz without replacing the archive. Which command searches it directly?",
+    "answers": [
+      "zgrep ERROR app.log.1.gz",
+      "gunzip app.log.1.gz",
+      "grep ERROR app.log.1.gz",
+      "gzip app.log.1.gz"
+    ],
+    "explain": "zgrep searches compressed input by decompressing it for the search, without normally rewriting the original archive.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/zgrep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0078",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which key normally exits less after you finish reading an incident log?",
+    "answers": [
+      "q",
+      "n",
+      "G",
+      "/"
+    ],
+    "explain": "q quits the pager; n repeats a search and G moves toward the end.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/less.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0079",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option adds explanatory help text from the message catalog, where it exists?",
+    "answers": [
+      "journalctl -x",
+      "journalctl -e",
+      "journalctl -r",
+      "journalctl -k"
+    ],
+    "explain": "-x (--catalog) adds explanation texts from the message catalog to log lines that have one. -e jumps to the end, -r reverses the order and -k shows kernel messages.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0080",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A teammate wants to review errors in a text log without including DEBUG entries that merely mention the word error. What should you inspect before constructing a filter?",
+    "answers": [
+      "How the log records severity",
+      "Which user owns the log file",
+      "How large the log file is",
+      "When the log was last rotated"
+    ],
+    "explain": "A plain text search matches content, not necessarily structured severity. Understand the log format before relying on a filter.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
