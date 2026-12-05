@@ -1742,15 +1742,15 @@
     "id": "ans-0105",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "A task must wait until TCP port 8080 accepts connections on the managed host. Which module waits for that?",
+    "q": "A managed host needs a nightly job in a user's crontab. Which built-in module manages that entry?",
     "answers": [
-      "ansible.builtin.wait_for",
-      "ansible.builtin.wait_for_connection",
-      "ansible.builtin.pause",
-      "ansible.builtin.uri"
+      "ansible.builtin.cron",
+      "ansible.builtin.systemd_service",
+      "ansible.builtin.command",
+      "ansible.builtin.pause"
     ],
-    "explain": "wait_for can wait for a port to become available. wait_for_connection waits for Ansible itself to reach the host, pause waits a fixed time and uri makes one HTTP request.",
-    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/wait_for_module.html",
+    "explain": "cron creates, updates or removes a named crontab entry idempotently. Running crontab through command would repeat on every run, and systemd_service manages units rather than crontab lines.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/cron_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
