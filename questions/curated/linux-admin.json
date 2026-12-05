@@ -1328,5 +1328,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0081",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which account is the effective user in this output?",
+    "code": "$ whoami\nsam",
+    "answers": [
+      "sam",
+      "root",
+      "admin",
+      "nobody"
+    ],
+    "explain": "whoami prints the name corresponding to the effective user ID.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/whoami.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0082",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which number is the user ID in this output?",
+    "code": "uid=1001(sam) gid=1001(sam) groups=1001(sam),27(sudo)",
+    "answers": [
+      "1001",
+      "27",
+      "0",
+      "1000"
+    ],
+    "explain": "uid identifies the user, while gid and groups describe group identities.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/id.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0083",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "How much space is available on the mounted filesystem shown?",
+    "code": "Filesystem  Size Used Avail Use% Mounted on\n/dev/vda1    40G  30G    8G  79% /",
+    "answers": [
+      "8G",
+      "30G",
+      "40G",
+      "79G"
+    ],
+    "explain": "The Avail column reports available filesystem space. Size minus Used need not exactly equal Avail.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0084",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which filesystem is shown as mounted at /data?",
+    "code": "NAME  FSTYPE MOUNTPOINTS\nvda1  ext4   /\nvdb1  xfs    /data",
+    "answers": [
+      "vdb1",
+      "vda1",
+      "ext4",
+      "/"
+    ],
+    "explain": "The vdb1 row contains /data in the mountpoints column and xfs as its filesystem type.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0085",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does the Active line tell you about this service?",
+    "code": "● demo.service\n   Active: active (running)",
+    "answers": [
+      "It is currently running",
+      "It is installed but stopped",
+      "It is masked",
+      "It has failed to start"
+    ],
+    "explain": "The runtime state active (running) reports that systemd considers the service running, not that every request succeeds.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0086",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What does this output establish about startup configuration?",
+    "code": "$ systemctl is-enabled demo.service\ndisabled",
+    "answers": [
+      "The service is not enabled through its install links",
+      "The service is definitely not running",
+      "The service package is absent",
+      "The service is permanently masked"
+    ],
+    "explain": "Disabled describes enablement, not current runtime status.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0087",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which process ID belongs to nginx in this example?",
+    "code": "PID  COMMAND\n101  systemd\n502  nginx\n911  bash",
+    "answers": [
+      "502",
+      "101",
+      "911",
+      "0"
+    ],
+    "explain": "Read the PID from the same row as the process name. Multiple processes can share a name.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0088",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Who owns the file shown in this long listing?",
+    "code": "-rw-r----- 1 alex ops 120 Dec 1 10:00 report.txt",
+    "answers": [
+      "alex",
+      "ops",
+      "root",
+      "report.txt"
+    ],
+    "explain": "The owner column follows the link count; the next column shows the owning group.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0089",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is the installed package version in this example?",
+    "code": "$ apt-cache policy demo\n  Installed: 1.2\n  Candidate: 1.3",
+    "answers": [
+      "1.2",
+      "1.3",
+      "Both 1.2 and 1.3",
+      "Neither version"
+    ],
+    "explain": "Installed describes the locally installed version; Candidate is the version APT would normally select.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt-cache.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0090",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which directory is the mount target in this entry?",
+    "code": "UUID=1234abcd /data ext4 defaults 0 2",
+    "answers": [
+      "/data",
+      "UUID=1234abcd",
+      "ext4",
+      "defaults"
+    ],
+    "explain": "The second fstab field is the mountpoint. The first identifies the filesystem source.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
