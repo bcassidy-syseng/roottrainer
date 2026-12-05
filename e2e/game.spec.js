@@ -298,3 +298,52 @@ test('passkey: saved right after joining, then signs back in; Account lists and 
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
   await expect(page.locator('#login-error')).toContainText('isn’t recognized');
 });
+
+// Separate from the home-grid assertions so curriculum behavior is checked even
+// if an unrelated layout assertion fails. Uses its own disposable local team.
+test('Foundations lesson catalogs, checkpoints and administration practice', async ({page},info)=>{
+  await organizer(page,'e',info);
+  let starts=0;
+  page.on('request',r=>{if(r.url().endsWith('/api/rounds')&&r.method()==='POST')starts++;});
+  for(const [category,heading,first,next] of [
+    ['linux-cli','Linux Command Line','Understand the terminal and shell','Paths and directory navigation'],
+    ['linux-admin','Linux Administration','Users, groups and permissions','Processes and service states']
+  ]){
+    await page.locator('[data-topic='+category+']').click();
+    await expect(page.locator('.lesson-entry')).toContainText('4 short lessons');
+    await page.getByRole('link',{name:/Lessons.*Learn the skill/}).click();
+    await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+    await expect(page.locator('.lesson-list li')).toHaveCount(4);
+    await expect(page.locator('.lesson-count')).toContainText('0 of 4');
+    await page.getByRole('link',{name:new RegExp(first)}).click();
+    await expect(page.getByRole('heading',{name:first,exact:true})).toBeVisible();
+    await page.locator('[data-lesson-option="0"]').click();
+    await expect(page.locator('#lesson-feedback')).toContainText('Try again');
+    await page.locator('[data-lesson-option="1"]').click();
+    await expect(page.locator('#lesson-feedback')).toContainText('Correct.');
+    await page.getByRole('link',{name:'Next lesson',exact:true}).click();
+    await expect(page.getByRole('heading',{name:next,exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'‹ '+heading,exact:true}).click();
+    await expect(page.locator('.lesson-count')).toContainText('1 of 4');
+    await page.getByRole('link',{name:'‹ All topics'}).click();
+  }
+  await page.goto('/#/lesson/admin-storage');
+  await expect(page.getByRole('heading',{name:'Filesystems, mounts and storage'})).toBeVisible();
+  const viewport=page.viewportSize();
+  for(const width of [320,360,390,412,768]){
+    await page.setViewportSize({width,height:844});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+    await expect(page.getByRole('button',{name:'Practice Foundations',exact:true})).toBeVisible();
+  }
+  if(viewport) await page.setViewportSize(viewport);
+  expect(starts).toBe(0);
+  const started=page.waitForResponse(r=>r.url().endsWith('/api/rounds')&&r.request().method()==='POST');
+  await page.getByRole('button',{name:'Practice Foundations',exact:true}).click();
+  const response=await started;
+  expect(response.ok()).toBe(true);
+  expect(response.request().postDataJSON()).toMatchObject({category:'practice',from:'linux-admin',tier:'foundation'});
+  await expect(page.locator('.qmeta')).toContainText('Foundations');
+  await expect(page.locator('.qmeta')).toContainText('Linux Administration');
+  await expect(page.locator('.timer.off')).toBeVisible();
+  expect(starts).toBe(1);
+});

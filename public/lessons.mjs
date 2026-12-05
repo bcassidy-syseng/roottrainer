@@ -1,6 +1,7 @@
 /* Public, unscored teaching content only. Never import the ranked question banks here. */
 export const LESSON_TOPICS = {
   "linux-cli": "Linux Command Line",
+  "linux-admin": "Linux Administration",
   "ssh-troubleshooting": "SSH Troubleshooting",
   "log-collection": "Log Collection & Analysis",
   "boot-recovery": "Boot & Recovery",
@@ -1329,6 +1330,201 @@ export const LESSONS = [
       "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
       "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
       "https://manpages.ubuntu.com/manpages/noble/man1/cat.1.html"
+    ]
+  },
+  {
+    "category": "linux-admin",
+    "id": "admin-identity",
+    "tier": "foundation",
+    "title": "Users, groups and permissions",
+    "objective": "Interpret ordinary file permissions alongside the current account's group membership.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Identity and access",
+        "body": "A process has user and group identities. Files have an owning user and group. Use id to inspect your current identity and supplementary groups. Privileged processes may have different access rules."
+      },
+      {
+        "heading": "Read permission bits",
+        "body": "After the file type character, three sets of read (r), write (w) and execute (x) bits describe access for owner, group and others. Here alex owns the file and ops is its group. Directory search permission is also needed along the path.",
+        "code": "$ stat -c '%A %U %G' report.txt\n-rw-r----- alex ops"
+      },
+      {
+        "heading": "Compare identity with ownership",
+        "body": "In this synthetic session sam belongs to ops but is not alex. Assuming ordinary permission bits alone and accessible parent directories, sam can read the file but cannot write it. Access control lists and security policies can change actual access. Inspect before requesting a narrow permission change.",
+        "code": "$ id -un\nsam\n$ id -Gn\nsam ops"
+      }
+    ],
+    "check": {
+      "prompt": "Sam belongs to ops, the owning group of a regular file with mode -rw-r-----. Sam is not its owner. Assuming only ordinary permission bits and accessible parent directories, what access does sam have?",
+      "options": [
+        {
+          "text": "Read and write the file",
+          "feedback": "The owner has write access, but sam belongs to the group rather than being the owner."
+        },
+        {
+          "text": "Read the file, but not write it",
+          "feedback": "The group bits are r--, which grant reading but not writing."
+        },
+        {
+          "text": "Neither read nor write the file",
+          "feedback": "The others bits grant neither, but sam belongs to the file's group."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Compare identity, ownership and mode bits before changing access.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/id.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man2/chmod.2.html"
+    ]
+  },
+  {
+    "category": "linux-admin",
+    "id": "admin-processes",
+    "tier": "foundation",
+    "title": "Processes and service states",
+    "objective": "Distinguish a running process from systemd enablement and application health.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Programs and processes",
+        "body": "A program is executable code; a process is a running instance with a process identifier (PID). ps provides a snapshot. A systemd service unit describes how the manager starts and supervises a service, which may have multiple processes."
+      },
+      {
+        "heading": "Inspect before acting",
+        "body": "Here systemd reports the main process identifier, and ps shows the corresponding command. A process may exit or a PID may be reused between observations. A PID alone is not a permanent identity.",
+        "code": "$ systemctl show -p MainPID \\\n>   demo.service\nMainPID=842\n$ ps -p 842 -o pid,comm\n    PID COMMAND\n    842 demo"
+      },
+      {
+        "heading": "Runtime versus startup",
+        "body": "Enablement describes activation configuration, whereas active describes runtime state. A disabled service can still be active after a manual start. Active does not establish that client requests succeed. Check authorized service behavior and relevant logs before proposing a restart.",
+        "code": "$ systemctl is-enabled demo.service\ndisabled\n$ systemctl is-active demo.service\nactive"
+      }
+    ],
+    "check": {
+      "prompt": "A service is active but disabled, and users report failed requests. Which next step best establishes whether the service is functioning?",
+      "options": [
+        {
+          "text": "Enable the service and assume recovery",
+          "feedback": "Enablement changes activation configuration, not the result of a current request."
+        },
+        {
+          "text": "Stop the service and check its state",
+          "feedback": "Stopping changes availability without first investigating the reported symptom."
+        },
+        {
+          "text": "Test an authorized request and inspect relevant logs",
+          "feedback": "Active is runtime state; the reported failure needs a functional test and related evidence."
+        }
+      ],
+      "correct": 2
+    },
+    "takeaway": "Treat process existence, runtime state, enablement and service health as separate observations.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html"
+    ]
+  },
+  {
+    "category": "linux-admin",
+    "id": "admin-packages",
+    "tier": "foundation",
+    "title": "Packages and repositories",
+    "objective": "Distinguish repository information from installed package state and preview changes.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Where software comes from",
+        "body": "Ubuntu uses Debian packages and APT to obtain software from configured repositories. A package contains files and metadata. Dependencies describe requirements on other packages. APT uses indexes to select versions and resolve dependencies. Use approved trusted repositories."
+      },
+      {
+        "heading": "Inspect installed state",
+        "body": "apt update refreshes package indexes; it does not itself upgrade installed software. apt install requests installation or upgrade of named packages. The local dpkg database records package state. This synthetic query checks the status of tree without installing it.",
+        "code": "$ dpkg-query -W \\\n>   -f='${Status}\\n' tree\ninstall ok installed"
+      },
+      {
+        "heading": "Preview a change",
+        "body": "apt-get -s simulates proposed package operations using current metadata. Inspect the planned installations, upgrades and removals. Simulation is not installation and does not guarantee a later run succeeds. Repository state can change. Refreshing indexes and installing packages require appropriate authorization.",
+        "code": "$ apt-get -s install tree"
+      }
+    ],
+    "check": {
+      "prompt": "A teammate refreshed APT indexes and says tree must now be installed. Which observation directly checks its installed state?",
+      "options": [
+        {
+          "text": "Query tree in the local dpkg database",
+          "feedback": "dpkg-query reports recorded package state; inspect whether its status is installed."
+        },
+        {
+          "text": "Read tree's available package description",
+          "feedback": "Repository metadata may describe packages that have not been installed."
+        },
+        {
+          "text": "Run another package index refresh",
+          "feedback": "Refreshing available versions does not establish installed package state."
+        }
+      ],
+      "correct": 0
+    },
+    "takeaway": "Separate available software, installed software and proposed changes. Preview before changing packages.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+      "https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/dpkg-query.1.html",
+      "https://documentation.ubuntu.com/security/common-mistakes/deb-download-archive/"
+    ]
+  },
+  {
+    "category": "linux-admin",
+    "id": "admin-storage",
+    "tier": "foundation",
+    "title": "Filesystems, mounts and storage",
+    "objective": "Identify the filesystem containing a path and distinguish block capacity from inode capacity.",
+    "minutes": 5,
+    "platform": "Ubuntu Server 24.04 LTS",
+    "sections": [
+      {
+        "heading": "Devices, filesystems and mounts",
+        "body": "A storage device or partition can contain a filesystem that organizes files and directories. A mount attaches a filesystem to a path in the directory tree. A directory can be inside the root filesystem or on a separate mount. Its name alone does not identify the device."
+      },
+      {
+        "heading": "Inspect the containing filesystem",
+        "body": "findmnt can identify the filesystem containing a path; df reports capacity for that filesystem. Here /data is on a separate ext4 filesystem with 1.0G available. Space on other mounts does not establish space on this mount. The examples use selected output columns.",
+        "code": "$ findmnt -no SOURCE,FSTYPE \\\n>   --target /data\n/dev/vdb1 ext4\n$ df -h --output=avail,target /data\nAvail Mounted on\n 1.0G /data"
+      },
+      {
+        "heading": "Check inode capacity too",
+        "body": "On ext4, files and directories require inodes for metadata. Free blocks do not guarantee that a new file can be created. df -i reports inode usage. Alternatively, --output=iavail,target displays just available inodes and the mountpoint; do not combine -i with --output. A full filesystem is not authorization to delete arbitrary files: establish the affected mount, retention needs and approved cleanup options.",
+        "code": "$ df --output=iavail,target /data\nIFree Mounted on\n    0 /data"
+      }
+    ],
+    "check": {
+      "prompt": "An ext4 filesystem reports available data blocks but zero free inodes. Creating a new file fails. What should you investigate before proposing cleanup?",
+      "options": [
+        {
+          "text": "Only available RAM on the host",
+          "feedback": "RAM does not determine the number of available filesystem metadata entries."
+        },
+        {
+          "text": "File counts and inode usage on that mount",
+          "feedback": "Zero free inodes can prevent new file creation despite free blocks. Investigate consumed entries and retention needs."
+        },
+        {
+          "text": "Only free space on the root mount",
+          "feedback": "Capacity on a different mount does not explain inode exhaustion on the affected filesystem."
+        }
+      ],
+      "correct": 1
+    },
+    "takeaway": "Identify the affected mount, then examine both data-block and inode capacity before making changes.",
+    "sources": [
+      "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+      "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html"
     ]
   }
 ];
