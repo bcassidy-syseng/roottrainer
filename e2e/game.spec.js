@@ -84,8 +84,9 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   const itilTile = await page.locator('[data-topic=itil]').boundingBox();
   expect(Math.abs(mixedTile.x-itilTile.x)).toBeLessThanOrEqual(1);
   expect(itilTile.y).toBeGreaterThan(mixedTile.y);
-  await expect(page.locator('[data-topic=itil]')).toBeDisabled();
-  await expect(page.locator('[data-topic=itil]')).toContainText('Coming soon');
+  await expect(page.locator('[data-topic=itil]')).toBeEnabled();
+  await expect(page.locator('[data-topic=itil]')).not.toContainText('Coming soon');
+  await expect(page.locator('[data-topic=itil] .seen')).toContainText('0/50 seen');
   await expect(page.locator('[data-topic=boot-recovery] .face svg')).toBeVisible();
   await expect(page.locator('[data-topic=ssh-troubleshooting] .seen')).toContainText(/^0\/\d+ seen$/);
   // Exercise a long prestige label and a crest next to ordinary/unplayed tiles.
