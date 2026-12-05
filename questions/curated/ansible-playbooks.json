@@ -2103,5 +2103,180 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0126",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Why is a full Jinja expression quoted here?",
+    "code": "msg: '{{ app_name }}'",
+    "answers": [
+      "The quotes keep valid YAML syntax",
+      "The quotes prevent all interpolation",
+      "The quotes convert it into a comment",
+      "The quotes disable the debug module"
+    ],
+    "explain": "A value beginning with {{ must be quoted for YAML parsing. Ansible can still evaluate the expression afterward.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0127",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which expression accesses the port key in this dictionary?",
+    "code": "app:\n  port: 8080\n  name: demo",
+    "answers": [
+      "{{ app['port'] }}",
+      "{{ app[port_number] }}",
+      "{{ app | length }}",
+      "{{ app | string }}"
+    ],
+    "explain": "Bracket notation with a quoted key retrieves that key's value; length counts the dictionary's entries.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0128",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "How should this value be interpreted when used as a YAML variable?",
+    "code": "packages:\n  - curl",
+    "answers": [
+      "A list containing one string",
+      "A scalar containing one string",
+      "A mapping containing one key",
+      "A Boolean set to true"
+    ],
+    "explain": "The dash defines a list item; a single-item list remains a sequence, not a scalar.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0129",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does the length filter return for this list?",
+    "code": "ports: [80, 443]\n# {{ ports | length }}",
+    "answers": [
+      "The number of list elements",
+      "The sum of the numeric values",
+      "The largest value in the list",
+      "The length of the variable name"
+    ],
+    "explain": "length counts elements; summing values requires a different filter.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_filters.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0130",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Why use failed_when on a command task?",
+    "answers": [
+      "Define which results count as failure",
+      "Suppress output from every failed task",
+      "Choose which hosts run the task",
+      "Trigger a handler on every result"
+    ],
+    "explain": "failed_when changes failure criteria; changed_when instead controls whether a result counts as changed.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0131",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Why set changed_when: false on an observational command?",
+    "code": "- ansible.builtin.command: uptime\n  changed_when: false",
+    "answers": [
+      "Report it as not changing state",
+      "Guarantee it cannot change state",
+      "Prevent it from actually executing",
+      "Ignore every nonzero exit status"
+    ],
+    "explain": "changed_when affects the reported changed flag; it cannot make a state-changing command safe.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0132",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "A task uses delegate_to: localhost. What does this normally change?",
+    "answers": [
+      "Where the task executes",
+      "Which inventory hosts belong to all",
+      "Which playbook file is loaded",
+      "Whether the task result is hidden"
+    ],
+    "explain": "Delegation changes the task's execution target; the play's inventory host selection remains distinct.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_delegation.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0133",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What is the purpose of the always section of a block?",
+    "answers": [
+      "Run follow-up tasks regardless of block outcome",
+      "Run tasks only after successful changes",
+      "Run tasks only when a handler is notified",
+      "Retry each task until it reports changed"
+    ],
+    "explain": "always supports follow-up or cleanup after success or failure, subject to documented errors; rescue handles task failures.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0134",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command lets you supply the variable app_port at playbook invocation?",
+    "answers": [
+      "ansible-playbook site.yml -e app_port=8080",
+      "ansible-playbook site.yml -i app_port=8080",
+      "ansible-playbook site.yml -u app_port=8080",
+      "ansible-playbook site.yml --tags app_port"
+    ],
+    "explain": "-e passes extra variables; -i selects an inventory source. Key=value extra variables are strings.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0135",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Why might --diff be useful alongside a supported check-mode run?",
+    "answers": [
+      "Show predicted content differences",
+      "Guarantee every task is nonmutating",
+      "Show only failed inventory hosts",
+      "Automatically revert changed files"
+    ],
+    "explain": "Diff mode can display before/after differences for supporting modules. It does not enforce check mode or prevent sensitive output.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
