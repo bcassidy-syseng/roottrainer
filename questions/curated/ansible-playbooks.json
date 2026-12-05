@@ -1325,5 +1325,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0081",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which inventory group does this play target?",
+    "code": "- name: Demo\n  hosts: lab\n  tasks: []",
+    "answers": [
+      "lab",
+      "Demo",
+      "tasks",
+      "all"
+    ],
+    "explain": "hosts supplies the target pattern. The play name is a human-readable description.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0082",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "How many items are in this YAML list?",
+    "code": "packages:\n  - curl\n  - tree\n  - jq",
+    "answers": [
+      "3",
+      "1",
+      "2",
+      "4"
+    ],
+    "explain": "Each indented dash marks one sequence item; packages names the containing mapping key.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0083",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which value is stored in app_port here?",
+    "code": "vars:\n  app_port: 8080",
+    "answers": [
+      "8080",
+      "app_port",
+      "vars",
+      "0"
+    ],
+    "explain": "The vars mapping associates app_port with the integer 8080.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0084",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which message does this debug task display?",
+    "code": "- ansible.builtin.debug:\n    msg: 'Setup complete'",
+    "answers": [
+      "Setup complete",
+      "ansible.builtin.debug",
+      "msg",
+      "Nothing; debug only writes files"
+    ],
+    "explain": "The msg parameter specifies the message that debug reports.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/debug_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0085",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which value is passed to the debug module on the first loop iteration?",
+    "code": "- ansible.builtin.debug:\n    msg: '{{ item }}'\n  loop:\n    - apple\n    - pear",
+    "answers": [
+      "apple",
+      "pear",
+      "item",
+      "loop"
+    ],
+    "explain": "The first iteration binds item to the first element, apple. The following iteration uses pear.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0086",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What happens to this task when maintenance is false?",
+    "code": "- ansible.builtin.debug:\n    msg: 'Maintenance'\n  when: maintenance",
+    "answers": [
+      "It is skipped",
+      "It is always executed",
+      "It restarts the host",
+      "It changes maintenance to true"
+    ],
+    "explain": "A when condition controls whether a task is run. A Boolean false condition skips it.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0087",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which variable will contain the result of this task?",
+    "code": "- ansible.builtin.command: /usr/bin/true\n  register: check_result",
+    "answers": [
+      "check_result",
+      "command",
+      "true",
+      "register"
+    ],
+    "explain": "register stores the returned task result in the named variable for later use.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0088",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which handler name is notified if this task reports a change?",
+    "code": "- ansible.builtin.copy:\n    src: app.conf\n    dest: /tmp/app.conf\n  notify: Reload demo",
+    "answers": [
+      "Reload demo",
+      "app.conf",
+      "copy",
+      "/tmp/app.conf"
+    ],
+    "explain": "notify names the handler or notification topic; handlers run according to Ansible's scheduling rules.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0089",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "How many failed tasks are reported for lab1 in this recap?",
+    "code": "lab1 : ok=4 changed=1 unreachable=0 failed=0 skipped=2",
+    "answers": [
+      "0",
+      "1",
+      "2",
+      "4"
+    ],
+    "explain": "The failed count is zero. changed is a separate count of tasks that reported changes.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0090",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which inventory file is selected by this command?",
+    "code": "ansible-playbook -i lab.ini site.yml",
+    "answers": [
+      "lab.ini",
+      "site.yml",
+      "/etc/hosts",
+      "ansible.cfg"
+    ],
+    "explain": "The -i option specifies the inventory source; site.yml is the playbook argument.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
