@@ -305,5 +305,209 @@
     "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0019",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "A server uses port 2222. Which client command targets that port?",
+    "answers": [
+      "ssh -p 2222 ops@host",
+      "ssh -P 2222 ops@host",
+      "ssh -l 2222 ops@host",
+      "ssh -i 2222 ops@host"
+    ],
+    "explain": "Lowercase -p selects the destination port; -l selects the login user and -i selects an identity file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0020",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which SSH configuration keyword specifies the actual destination behind a client alias?",
+    "answers": [
+      "HostName",
+      "HostKeyAlias",
+      "IdentityFile",
+      "LocalForward"
+    ],
+    "explain": "HostName determines the real destination name or address; HostKeyAlias changes how its host key is looked up.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0021",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command lists fingerprints of identities currently available in an SSH agent?",
+    "answers": [
+      "ssh-add -l",
+      "ssh-add -D",
+      "ssh-keygen -R host",
+      "ssh -G host"
+    ],
+    "explain": "ssh-add -l lists agent fingerprints without removing identities or making a connection.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-add.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0022",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which file normally contains public keys authorized for a user's SSH login?",
+    "answers": [
+      "~/.ssh/authorized_keys",
+      "~/.ssh/known_hosts",
+      "~/.ssh/config",
+      "/etc/ssh/ssh_config"
+    ],
+    "explain": "The server consults AuthorizedKeysFile for user authentication; known_hosts instead records server identity.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0023",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "An alias unexpectedly uses the wrong login user. Which output should you inspect before modifying server policy?",
+    "answers": [
+      "ssh -G alias",
+      "sshd -t",
+      "ssh-keygen -lf ~/.ssh/id_ed25519.pub",
+      "systemctl status ssh.socket"
+    ],
+    "explain": "ssh -G prints the effective client configuration, including the selected User, after evaluating applicable rules.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0024",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "A TCP connection succeeds but SSH fails with no matching host key type. Which layer needs investigation?",
+    "answers": [
+      "Server identity algorithm negotiation",
+      "User password expiration",
+      "Remote shell startup",
+      "Client DNS search suffix"
+    ],
+    "explain": "Host key algorithm selection happens during SSH negotiation, before the user's authentication and shell.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0025",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "A private key is readable by other local users and the client rejects it. What should you verify?",
+    "answers": [
+      "Key ownership and restrictive file permissions",
+      "Remote host's DNS TTL and search domain",
+      "Server's configured authentication grace period",
+      "Remote account's default shell and PATH"
+    ],
+    "explain": "The SSH client rejects insecure private key files; verify ownership and restrict access to the legitimate user.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0026",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "Which command prints a public key's fingerprint for comparison with an independently supplied fingerprint?",
+    "answers": [
+      "ssh-keygen -lf id_ed25519.pub",
+      "ssh-keygen -R id_ed25519.pub",
+      "ssh-add -D",
+      "ssh -Q cipher"
+    ],
+    "explain": "ssh-keygen -l displays a fingerprint; -f specifies the key file. Verify the expected fingerprint through a trusted channel.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0027",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "An authorized SSH login works, but a requested local tunnel is refused by server policy. Which effective setting is most directly relevant?",
+    "answers": [
+      "AllowTcpForwarding",
+      "PermitEmptyPasswords",
+      "MaxAuthTries",
+      "LoginGraceTime"
+    ],
+    "explain": "AllowTcpForwarding controls TCP forwarding; PermitOpen and other restrictions can further limit permitted destinations.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0028",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "Two matching client Host blocks specify different User values. With no command-line override, which normally wins?",
+    "answers": [
+      "The first obtained User value",
+      "The last matching User value",
+      "The alphabetically first Host pattern",
+      "The User value from the longest hostname"
+    ],
+    "explain": "OpenSSH generally uses the first obtained value for a parameter. Put specific settings before broad defaults.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0029",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "An account needs both a public key and keyboard-interactive authentication. Which server keyword defines that required sequence?",
+    "answers": [
+      "AuthenticationMethods",
+      "AuthorizedKeysCommand",
+      "HostbasedAuthentication",
+      "PubkeyAcceptedAlgorithms"
+    ],
+    "explain": "AuthenticationMethods specifies combinations of methods that must succeed; individual methods must also be enabled.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0030",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "A connection receives a shell but its noninteractive command fails. What should you compare first?",
+    "answers": [
+      "Command environment and exit status",
+      "TCP SYN retransmits and ARP cache",
+      "Host key fingerprint and key exchange",
+      "Server port and DNS resolver order"
+    ],
+    "explain": "Successful login narrows the fault. Compare execution environment, PATH, command output and status rather than reopening transport policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
