@@ -527,3 +527,46 @@ export function findReferences(query = '', category = 'all') {
   const tokens = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
   return REFERENCE_ENTRIES.filter(entry => (category === 'all' || entry.category === category) && tokens.every(token => [entry.title,entry.command,entry.description,entry.note,REFERENCE_GROUPS[entry.category]].join(' ').toLowerCase().includes(token)));
 }
+
+
+// Local-only personalization. Accept known stable reference IDs and bounded integer counts.
+const REFERENCE_IDS = new Set(REFERENCE_ENTRIES.map(entry => entry.id));
+const MAX_COPIES = 1000000;
+const usageKey = accountId => typeof accountId === 'string' && accountId.length > 0 && accountId.length <= 128
+  ? 'roottrainer:reference-copies:v1:' + accountId : null;
+function cleanUsage(value) {
+  const counts = Object.create(null);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return counts;
+  for (const id of REFERENCE_IDS) {
+    const n = Object.hasOwn(value,id) ? value[id] : 0;
+    if (Number.isSafeInteger(n) && n > 0) counts[id] = Math.min(n,MAX_COPIES);
+  }
+  return counts;
+}
+export function loadReferenceUsage(storage, accountId) {
+  const key = usageKey(accountId);
+  if (!key) return cleanUsage(null);
+  try {
+    const raw = storage?.getItem(key);
+    return cleanUsage(raw && raw.length <= 16384 ? JSON.parse(raw) : null);
+  } catch { return cleanUsage(null); }
+}
+export function recordReferenceCopy(storage, accountId, id, current) {
+  const counts = cleanUsage(current);
+  if (!REFERENCE_IDS.has(id)) return counts;
+  // Re-read on each successful copy so another tab's earlier updates are not discarded.
+  const stored = loadReferenceUsage(storage, accountId);
+  for (const key of Object.keys(stored)) counts[key] = Math.max(counts[key] || 0,stored[key]);
+  counts[id] = Math.min(MAX_COPIES,(counts[id] || 0) + 1);
+  const key = usageKey(accountId);
+  try { if (key) storage?.setItem(key,JSON.stringify(counts)); } catch {} // keep in-view counts if unavailable
+  return counts;
+}
+export function orderReferences(matches, usage, promote = true) {
+  const counts = cleanUsage(usage);
+  // Stable sort: authored order is the tie-breaker, including unused commands.
+  const ranked = [...matches].sort((a,b)=>(counts[b.id] || 0)-(counts[a.id] || 0));
+  const popular = promote ? ranked.filter(entry=>counts[entry.id]>0).slice(0,5) : [];
+  const promoted = new Set(popular.map(entry=>entry.id));
+  return {popular,remaining:ranked.filter(entry=>!promoted.has(entry.id))};
+}
