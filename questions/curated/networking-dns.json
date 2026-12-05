@@ -1214,5 +1214,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0073",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "A web address starts with http:// and has no explicit port. Which destination port is normally implied?",
+    "answers": [
+      "80",
+      "443",
+      "22",
+      "53"
+    ],
+    "explain": "The HTTP scheme defaults to port 80. The HTTPS scheme defaults to port 443.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0074",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which HTTP method is normally used to retrieve a resource without requesting a modification?",
+    "answers": [
+      "GET",
+      "POST",
+      "PUT",
+      "DELETE"
+    ],
+    "explain": "GET requests a representation of a resource and has safe semantics. A poorly implemented server may still have unintended side effects.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0075",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "An HTTP response is 200 OK. What does that indicate about the request?",
+    "answers": [
+      "The server reports successful handling",
+      "The client must repeat authentication",
+      "The resource has permanently moved",
+      "The server reports an internal failure"
+    ],
+    "explain": "The 2xx class indicates success. The precise meaning of 200 depends on the request method.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0076",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "A browser receives HTTP 401. What should be checked first for a protected resource?",
+    "answers": [
+      "Whether valid authentication credentials were supplied",
+      "Whether the local disk has available inodes",
+      "Whether the server uses IPv4 instead of IPv6",
+      "Whether the client has the newest kernel"
+    ],
+    "explain": "401 indicates that the request lacks valid authentication credentials for the target resource.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0077",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "A client receives HTTP 503. What does this status mean?",
+    "answers": [
+      "The service is currently unavailable",
+      "The request succeeded without response content",
+      "The domain has no IPv4 address",
+      "The client permanently deleted the resource"
+    ],
+    "explain": "503 indicates temporary inability to handle the request, such as overload or maintenance. It does not establish the exact cause.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0078",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "You are documenting a private lab network. Which range is reserved for private IPv4 use?",
+    "answers": [
+      "10.0.0.0/8",
+      "192.0.2.0/24",
+      "203.0.113.0/24",
+      "198.51.100.0/24"
+    ],
+    "explain": "10.0.0.0/8 is private address space; the other examples are documentation ranges.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1918.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0079",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which IPv4 subnet mask corresponds to a /24 prefix?",
+    "answers": [
+      "255.255.255.0",
+      "255.255.0.0",
+      "255.0.0.0",
+      "255.255.255.255"
+    ],
+    "explain": "A /24 prefix has 24 leading one bits, giving the dotted-decimal mask 255.255.255.0.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4632.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0080",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Two DNS names resolve to the same IP address. Must they represent two separate physical servers?",
+    "answers": [
+      "No, multiple names may refer to one address",
+      "Yes, each name requires its own physical server",
+      "Yes, unless both names use IPv6",
+      "No, but only if they use different TCP ports"
+    ],
+    "explain": "DNS associates names with records. Several names can resolve to the same address without identifying distinct machines.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0081",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "You need to find the names of the authoritative name servers listed for a DNS zone. Which record type is relevant?",
+    "answers": [
+      "NS",
+      "TXT",
+      "PTR",
+      "MX"
+    ],
+    "explain": "NS records identify authoritative name servers for a zone; MX records identify mail exchangers.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0082",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "A client connects to TCP port 443. Does that alone establish that the service is using valid HTTPS?",
+    "answers": [
+      "No, the application protocol and TLS identity must be checked",
+      "Yes, every TCP port enforces its standard protocol",
+      "Yes, provided the DNS record is an A record",
+      "No, because HTTPS never uses TCP"
+    ],
+    "explain": "Port assignments are conventions, not protocol enforcement. Verify the actual TLS and HTTP behavior.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
