@@ -900,7 +900,7 @@ async function passkeySignIn() {
 function keepAccess(code) {
   const home = () => { location.hash = '#/'; route(); };
   if (!PASSKEYS) { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; return wireRecovery(code, home); }
-  app.innerHTML = '<main class="login">' + BRAND() + '<h2>Keep your way back in</h2><p>Save a passkey and you can sign in on any of your devices with your fingerprint, face or PIN: Windows Hello, Face ID, Microsoft Authenticator, Google or Apple passwords. Nothing to type or remember.</p>' +
+  app.innerHTML = '<main class="login">' + BRAND() + '<h2>Keep your way back in</h2><p>Save a passkey and you can sign in on any of your devices with your fingerprint, face or PIN: Windows Hello, Face ID, your phone’s fingerprint, or a password manager (Google, Apple, Microsoft in Edge). Nothing to type or remember.</p>' +
     '<button class="btn wide" id="save-passkey" type="button">Save a passkey</button><p id="login-error" class="note err" role="alert" hidden></p>' +
     '<button class="btn ghost wide" id="use-code" type="button">Use a recovery code instead</button></main>';
   document.getElementById('save-passkey').onclick = async e => {
