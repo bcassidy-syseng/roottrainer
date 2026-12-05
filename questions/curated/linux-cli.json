@@ -3,14 +3,14 @@
     "id": "cli-0001",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which command prints the full path of the directory you're in?",
+    "q": "A relative path points at the wrong directory. Which command confirms your current working directory?",
     "answers": [
       "pwd",
       "whoami",
       "ls -d",
       "cd -"
     ],
-    "explain": "pwd prints the working directory. cd - jumps back to the previous directory, and whoami prints your user name.",
+    "explain": "pwd shows the current working directory; relative paths are resolved from there. Before copying or deleting files, use pwd to verify you are in the intended location. In Bash, pwd -P resolves symbolic links.",
     "source": "https://man7.org/linux/man-pages/man1/pwd.1.html",
     "reviewed": true
   },
@@ -21,12 +21,12 @@
     "q": "What does this redirection do?",
     "code": "make 2>&1 | tee build.log",
     "answers": [
-      "Sends standard error to wherever standard output is going, so both reach tee",
-      "Writes the output to a file named 1",
-      "Runs make twice and keeps the second run",
-      "Sends standard output into standard error"
+      "Both stdout and stderr go to tee",
+      "Only stdout goes to tee; stderr stays on the terminal",
+      "Only stderr goes to tee; stdout goes to the terminal",
+      "Both streams are written directly to a file named 1"
     ],
-    "explain": "2>&1 duplicates file descriptor 2 (stderr) onto descriptor 1 (stdout), so errors go down the pipe too.",
+    "explain": "2>&1 duplicates descriptor 1 onto descriptor 2 after the pipeline connects stdout to tee. Both streams reach the terminal and log. The order matters: compare tool >out 2>&1 with tool 2>&1 >out.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Redirections",
     "reviewed": true
   },
@@ -37,12 +37,12 @@
     "q": "What happens to notes.txt here?",
     "code": "echo \"done\" >> notes.txt",
     "answers": [
-      "The line is added to the end, and the file is created if it doesn't exist",
-      "The file is replaced with just that line",
-      "Nothing, if the file doesn't already exist",
-      "The line is added to the start of the file"
+      "Appends the line, creating the file if absent",
+      "Replaces the file with the line, creating it if absent",
+      "Appends the line only if the file already exists",
+      "Inserts the line before existing content in the file"
     ],
-    "explain": ">> appends; a single > truncates the file first. Both create the file if it's missing.",
+    "explain": ">> opens the file for append, creating it when absent; > truncates an existing file. Use append for a running history, replacement for a fresh report, and remember neither operator adds a newline on its own.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Appending-Redirected-Output",
     "reviewed": true
   },
@@ -50,14 +50,14 @@
     "id": "cli-0004",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which grep option prints only the lines that do NOT match?",
+    "q": "You want to inspect a log but exclude lines matching a pattern. Which grep option selects nonmatching lines?",
     "answers": [
       "-v",
       "-n",
       "-l",
       "-c"
     ],
-    "explain": "-v (--invert-match) selects non-matching lines. -n adds line numbers, -l lists file names and -c counts matches.",
+    "explain": "grep -v inverts selection: it prints nonmatching lines. For example, grep -v '^#' config removes comment lines from the displayed output without modifying the file. -c counts selected lines rather than printing them.",
     "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
     "reviewed": true
   },
@@ -65,14 +65,14 @@
     "id": "cli-0005",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which ls option shows hidden files, the ones whose names start with a dot?",
+    "q": "A configuration file starts with a dot and is absent from ordinary ls output. Which option includes it?",
     "answers": [
       "-a",
       "-h",
       "-R",
       "-t"
     ],
-    "explain": "-a (--all) includes entries starting with a dot. -h makes sizes human-readable, -R recurses and -t sorts by time.",
+    "explain": "ls -a includes names starting with a dot, including the special entries '.' and '..'. Use ls -A for hidden entries without those two names. This is useful when checking configuration files such as .bashrc.",
     "source": "https://man7.org/linux/man-pages/man1/ls.1.html",
     "reviewed": true
   },
@@ -88,7 +88,7 @@
       "Prints the file in reverse order",
       "Fixes broken line endings in the file"
     ],
-    "explain": "-f (--follow) keeps the file open and prints lines as they're written. Ctrl+C stops it.",
+    "explain": "tail -f follows an open file and prints appended lines; Ctrl+C stops it. For logs that are rotated by renaming and recreating the file, GNU tail -F follows the name and retries opening it.",
     "source": "https://man7.org/linux/man-pages/man1/tail.1.html",
     "reviewed": true
   },
@@ -96,14 +96,14 @@
     "id": "cli-0007",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "In bash, what does $? hold?",
+    "q": "In Bash, what does $? tell you immediately after a foreground command or pipeline finishes?",
     "answers": [
-      "The exit status of the last command that finished",
-      "The process ID of the current shell",
-      "The number of arguments passed to the script",
-      "The process ID of the last background job"
+      "The exit status of that command or pipeline",
+      "The PID of the most recently started process",
+      "The number of commands executed in the pipeline",
+      "The number of arguments to the previous command"
     ],
-    "explain": "$? is the last exit status: 0 for success, anything else for failure. $$ is the shell's PID, $# the argument count and $! the last background job's PID.",
+    "explain": "$? is the most recent foreground pipeline's status. Zero conventionally indicates success, but a nonzero status can be a legitimate result (grep returns 1 for no match). Save it immediately before running another command.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
     "reviewed": true
   },
@@ -119,7 +119,7 @@
       "Always, after mkdir finishes",
       "At the same time as mkdir, in the background"
     ],
-    "explain": "&& runs the next command only when the previous one exits with 0. || runs it only on failure, and ; always runs it.",
+    "explain": "&& evaluates the right side only if the left succeeds. That prevents cd from running after mkdir fails. Use || for a fallback on nonzero status; a semicolon runs the next command regardless.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Lists",
     "reviewed": true
   },
@@ -134,7 +134,7 @@
       "free -h",
       "ls -i"
     ],
-    "explain": "du measures what files and directories use; -s gives one total per argument and -h makes it readable. df shows free space per filesystem.",
+    "explain": "du -sh summarizes allocated space for each expanded argument; * normally excludes hidden names. df -h instead measures space for whole filesystems, so open deleted files and filesystem overhead can explain differences.",
     "source": "https://man7.org/linux/man-pages/man1/du.1.html",
     "reviewed": true
   },
@@ -145,12 +145,12 @@
     "q": "What does this find command match?",
     "code": "find /var/log -name \"*.log\" -mtime +7",
     "answers": [
-      ".log files last modified more than 7 days ago",
-      ".log files modified in the last 7 days",
-      ".log files modified exactly 7 days ago",
-      ".log files last read more than 7 days ago"
+      ".log paths modified at least eight full 24-hour periods ago",
+      ".log paths modified within the last seven days",
+      ".log paths last accessed exactly seven days ago",
+      ".log paths created at least seven days ago"
     ],
-    "explain": "-mtime +7 means a modification age above 7 whole days (find rounds the age down, so in practice 8 or more full days). -atime is for last access.",
+    "explain": "GNU find rounds modification age down to whole 24-hour periods; -mtime +7 therefore means at least eight full days. Preview matching paths first if using the result for cleanup. -atime measures access time.",
     "source": "https://man7.org/linux/man-pages/man1/find.1.html",
     "reviewed": true
   },
@@ -166,7 +166,7 @@
       "Prints the changed text and leaves the file alone",
       "Deletes every line that contains foo"
     ],
-    "explain": "-i edits in place, and the g flag replaces every match on a line instead of just the first.",
+    "explain": "sed s/foo/bar/g replaces every matching occurrence on each line; -i writes the result back. Preview without -i before editing a configuration file, or use GNU sed -i.bak to retain a backup.",
     "source": "https://www.gnu.org/software/sed/manual/sed.html#The-_0022s_0022-Command",
     "reviewed": true
   },
@@ -182,7 +182,7 @@
       "Every a on every line",
       "Only lines that are exactly a"
     ],
-    "explain": "sed works line by line. Without g, s/// replaces the first match on each line.",
+    "explain": "sed processes each input line separately. Without g, substitution changes only its first match on that line, not just the first match in the entire file. Test on a short sample before editing in place.",
     "source": "https://www.gnu.org/software/sed/manual/sed.html#The-_0022s_0022-Command",
     "reviewed": true
   },
@@ -193,12 +193,12 @@
     "q": "What does this print?",
     "code": "awk -F: '{print $1}' /etc/passwd",
     "answers": [
-      "Every user name: the first colon-separated field of each line",
-      "The first line of /etc/passwd",
-      "Every line that contains a colon",
-      "The number of fields on each line"
+      "The first colon-separated field of every line",
+      "The complete first line of the passwd file",
+      "All lines containing at least one colon",
+      "The number of colon-separated fields on each line"
     ],
-    "explain": "-F: sets the field separator to a colon, and $1 is the first field, which in /etc/passwd is the user name.",
+    "explain": "awk -F: splits records at colons and $1 refers to the first field. This is why the command displays local passwd-file usernames; getent passwd is better when accounts may come from other identity sources.",
     "source": "https://www.gnu.org/software/gawk/manual/gawk.html#Field-Separators",
     "reviewed": true
   },
@@ -214,7 +214,7 @@
       "Everything except the second field",
       "The second line only"
     ],
-    "explain": "-d sets the delimiter and -f picks fields. cut doesn't understand quoted CSV, so commas inside quotes will split fields.",
+    "explain": "cut -d, -f2 selects the second delimiter-separated field. It does not implement CSV quoting, so a comma inside a quoted field still splits it. Use a CSV-aware parser for real CSV files.",
     "source": "https://man7.org/linux/man-pages/man1/cut.1.html",
     "reviewed": true
   },
@@ -230,7 +230,7 @@
       "sort removes the duplicates and uniq numbers the lines",
       "uniq -c needs alphabetical input to count characters"
     ],
-    "explain": "uniq compares each line with the one before it, so duplicates have to be adjacent. sort -u removes duplicates on its own but doesn't count them.",
+    "explain": "uniq only combines adjacent identical lines; sort puts matching values together first. sort access.log | uniq -c counts exact duplicate lines; extract the field you want before sorting if you need counts per IP or status.",
     "source": "https://man7.org/linux/man-pages/man1/uniq.1.html",
     "reviewed": true
   },
@@ -246,7 +246,7 @@
       "Lists what's inside backup.tar.gz",
       "Creates a bzip2-compressed archive of /etc"
     ],
-    "explain": "-c creates, -z filters through gzip and -f names the archive file. -x extracts, -t lists and -j uses bzip2.",
+    "explain": "tar -c creates, -z compresses with gzip, and -f names the archive. Use tar -tzf backup.tar.gz to inspect contents before restoring. Absolute input paths are normally stored without the leading slash by GNU tar.",
     "source": "https://www.gnu.org/software/tar/manual/tar.html",
     "reviewed": true
   },
@@ -261,7 +261,7 @@
       "ln releases/v2 current",
       "cp -s current releases/v2"
     ],
-    "explain": "ln -s TARGET LINK_NAME: the target comes first. Without -s, ln makes a hard link.",
+    "explain": "ln -s TARGET LINK_NAME creates a symbolic reference, not a copy. A relative target is resolved from the link's containing directory, which matters when moving deployment links. Without -s, ln creates a hard link.",
     "source": "https://man7.org/linux/man-pages/man1/ln.1.html",
     "reviewed": true
   },
@@ -276,7 +276,7 @@
       "-w",
       "-h"
     ],
-    "explain": "-o (--only-matching) prints just the matched text. -x needs the whole line to match, -w whole words, and -h hides file names.",
+    "explain": "grep -o emits only the matched portion, making it useful before counting or sorting extracted values. -w restricts matches to whole words; -x requires the whole line to match.",
     "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
     "reviewed": true
   },
@@ -292,7 +292,7 @@
       "How many TODOs each file under src/ has",
       "Files under src/ that don't contain TODO"
     ],
-    "explain": "-r searches directories recursively and -l lists matching file names instead of the lines. -L lists files with no match.",
+    "explain": "-r searches directories recursively and -l stops output at the filename level. This is useful for finding which configuration files mention a setting before inspecting their contents; -L instead lists files without a match.",
     "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
     "reviewed": true
   },
@@ -300,14 +300,14 @@
     "id": "cli-0020",
     "category": "linux-cli",
     "difficulty": 2,
-    "q": "What does !! do at a bash prompt?",
+    "q": "At an interactive Bash prompt with history expansion enabled, what does !! expand to?",
     "answers": [
       "Repeats the previous command",
       "Runs the previous command as root",
       "Negates the exit status of the previous command",
       "Clears the command history"
     ],
-    "explain": "!! is history expansion for the last command, which is why sudo !! re-runs it with sudo.",
+    "explain": "With Bash history expansion enabled, !! substitutes the previous command text before execution. Review what will run, especially before adding sudo; history expansion is normally disabled in noninteractive scripts.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Event-Designators",
     "reviewed": true
   },
@@ -323,7 +323,7 @@
       "Each pipe waits for the previous command to finish before starting",
       "Errors in the pipe are printed to standard output"
     ],
-    "explain": "Normally a pipeline's status is its last command's, so a failed curl is hidden by a successful jq. With pipefail, it's the rightmost non-zero status. set -e is what stops the script.",
+    "explain": "pipefail returns the rightmost nonzero pipeline status, or zero if every command succeeds. This prevents a successful downstream command from masking an upstream failure; use explicit status handling and note that set -e has exceptions.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin",
     "reviewed": true
   },
@@ -332,14 +332,14 @@
     "category": "linux-cli",
     "difficulty": 3,
     "q": "Why use -print0 and xargs -0 together?",
-    "code": "find . -name '*.tmp' -print0 | xargs -0 rm",
+    "code": "find . -name '*.tmp' -print0 | xargs -0 -r printf '%s\\n'",
     "answers": [
       "File names are separated by null characters, so names with spaces or newlines aren't split",
       "It deletes files without asking, even if they're read-only",
       "It makes xargs run one rm per file",
       "It skips empty files"
     ],
-    "explain": "xargs normally splits on whitespace. A null byte can't appear in a file name, so it's a safe separator.",
+    "explain": "Null delimiters preserve filenames containing spaces, tabs, newlines or quotes. Preview the paths before removing anything, and prefer find -exec ... {} + when it fits; GNU xargs -r avoids running a command on empty input.",
     "source": "https://man7.org/linux/man-pages/man1/xargs.1.html",
     "reviewed": true
   },
@@ -349,12 +349,12 @@
     "difficulty": 3,
     "q": "In a bash script, what does \"$@\" give you?",
     "answers": [
-      "Every argument as a separate word, keeping spaces inside each argument",
-      "All the arguments joined into one string",
-      "The number of arguments",
-      "The script's own name"
+      "Each argument as a separate word, preserving spaces",
+      "All arguments joined into one word using IFS",
+      "The count of arguments, excluding the script name",
+      "The command name followed by its arguments as one word"
     ],
-    "explain": "Quoted \"$@\" expands to \"$1\" \"$2\" …, so an argument like \"my file\" stays one word. \"$*\" joins them into one string and $# is the count.",
+    "explain": "Quoted \"$@\" expands each positional argument as its own word, preserving embedded spaces and empty arguments. Quoted \"$*\" joins them into one word. Use \"$@\" when forwarding arguments to another command.",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters",
     "reviewed": true
   },
@@ -370,7 +370,7 @@
       "+ includes directories; \\; includes only files",
       "They're the same; + is just newer syntax"
     ],
-    "explain": "With +, find builds command lines with as many names as fit, like xargs, so it's much faster on big trees.",
+    "explain": "With -exec ... {} +, find batches paths into as few invocations as practical; with \\; it invokes the command once for each match. Batching helps expensive process startup but does not imply parallel execution.",
     "source": "https://man7.org/linux/man-pages/man1/find.1.html",
     "reviewed": true
   },
@@ -378,14 +378,14 @@
     "id": "cli-0025",
     "category": "linux-cli",
     "difficulty": 3,
-    "q": "Which loop reads a file line by line without trimming leading spaces or treating backslashes as escapes?",
+    "q": "Which Bash loop preserves leading spaces and backslashes when reading newline-terminated records?",
     "answers": [
       "while IFS= read -r line; do …; done < file",
       "for line in $(cat file); do …; done",
       "while read line; do …; done < file",
       "cat file | while read line; do …; done"
     ],
-    "explain": "IFS= keeps leading and trailing whitespace, and -r stops backslashes being treated as escapes. for … in $(cat) splits on every space, not on lines.",
+    "explain": "IFS= prevents whitespace trimming, and read -r preserves backslashes. Redirect the file into the loop to avoid pipeline subshell surprises. To also process a final unterminated line, use read -r line || [ -n \"$line\" ].",
     "source": "https://www.gnu.org/software/bash/manual/bash.html#Bash-Builtins",
     "reviewed": true
   },
@@ -393,14 +393,14 @@
     "id": "cli-0026",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which command prints the resolved path of an executable found in PATH?",
+    "q": "A command runs a different executable than expected. Which command shows the shell's resolution for nginx?",
     "answers": [
       "command -v nginx",
       "whereis -m nginx",
       "pwd nginx",
       "readlink nginx"
     ],
-    "explain": "command -v reports how the shell resolves a command; for an external executable it normally reports its path.",
+    "explain": "command -v tells you how the current shell resolves a name, including aliases and builtins. For an external executable found through PATH, it reports its pathname. Use type -a to investigate shadowed commands.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
     "reviewed": true
   },
@@ -415,7 +415,7 @@
       "-u",
       "-f"
     ],
-    "explain": "Numeric sorting treats 10 as greater than 2 instead of sorting their textual representations.",
+    "explain": "sort -n compares numeric values instead of strings: 2 precedes 10 numerically. Add -r for descending order; -h handles human-readable suffixes such as K and M in GNU sort.",
     "source": "https://man7.org/linux/man-pages/man1/sort.1.html",
     "reviewed": true
   },
@@ -430,7 +430,7 @@
       "wc -l report.log",
       "cut -c 1-5 report.log"
     ],
-    "explain": "head selects the beginning of a file; tail selects its end.",
+    "explain": "head -n 5 selects the first five lines; tail -n 5 selects the last five. Inspect a sample of a large file before choosing a delimiter or building a pipeline.",
     "source": "https://man7.org/linux/man-pages/man1/head.1.html",
     "reviewed": true
   },
@@ -438,14 +438,14 @@
     "id": "cli-0029",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "What does wc -l count?",
+    "q": "A file may end without a final newline. What does wc -l actually count?",
     "answers": [
       "Newline characters",
       "Words separated by spaces",
       "Bytes in the input",
       "All nonempty records"
     ],
-    "explain": "wc -l counts newline characters, so an unterminated final line does not add to the count.",
+    "explain": "wc -l counts newline characters, not logical records; a final line without a newline is not counted. When counting application records, check whether the input format guarantees a newline terminator.",
     "source": "https://man7.org/linux/man-pages/man1/wc.1.html",
     "reviewed": true
   },
@@ -460,7 +460,7 @@
       "The archive format",
       "The source file"
     ],
-    "explain": "When cp receives a source and an existing destination directory, it copies the source into that directory.",
+    "explain": "With an existing destination directory, cp copies app.conf into that directory under its original name. Check destination existence and permissions first; an ordinary destination filename may be replaced.",
     "source": "https://man7.org/linux/man-pages/man1/cp.1.html",
     "code": "cp app.conf /etc/app/",
     "reviewed": true
@@ -476,7 +476,7 @@
       "ls -i current",
       "realpath --relative-to=. current"
     ],
-    "explain": "readlink without canonicalization prints the link's stored target, which may be relative.",
+    "explain": "readlink prints the target string stored in a symbolic link, which may be relative. readlink -f on GNU systems resolves the canonical path. Choose based on whether you need the link itself or its resolved destination.",
     "source": "https://man7.org/linux/man-pages/man1/readlink.1.html",
     "reviewed": true
   },
@@ -491,7 +491,7 @@
       "An empty line",
       "The current username"
     ],
-    "explain": "Single quotes prevent parameter expansion; the dollar sign is literal.",
+    "explain": "Single quotes preserve literal characters, including $. Double quotes permit parameter expansion while protecting the result from word splitting. Use printf '%s\\n' \"$HOME\" when you actually want the variable's value.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Single-Quotes.html",
     "code": "printf '%s\\n' '$HOME'",
     "reviewed": true
@@ -500,14 +500,14 @@
     "id": "cli-0033",
     "category": "linux-cli",
     "difficulty": 1,
-    "q": "Which tool compares two text files line by line?",
+    "q": "You need to review line-level changes between two configuration files. Which tool is appropriate?",
     "answers": [
       "diff",
       "cmp -s",
       "comm -12",
       "md5sum"
     ],
-    "explain": "diff describes line-level differences; cmp compares bytes and comm works on sorted lines.",
+    "explain": "diff compares text lines and reports insertions, deletions and changes. Use diff -u for context useful in reviewing configuration changes; exit status 1 means differences, not an execution error.",
     "source": "https://man7.org/linux/man-pages/man1/diff.1.html",
     "reviewed": true
   },
@@ -522,7 +522,7 @@
       "stat -c %i config.ini",
       "stat -c %s config.ini"
     ],
-    "explain": "The %a format reports permission bits in octal; %u is owner UID, %i inode and %s size.",
+    "explain": "GNU stat -c %a gives the octal permission bits; %u shows the owner UID, %i the inode, %s the size. Inspect actual metadata rather than inferring access from a filename or owner alone.",
     "source": "https://man7.org/linux/man-pages/man1/stat.1.html",
     "reviewed": true
   },
@@ -537,7 +537,7 @@
       "126",
       "127"
     ],
-    "explain": "timeout normally reports 124 when its time limit is reached; other statuses describe different execution failures.",
+    "explain": "GNU timeout normally returns 124 when the time limit expires without --preserve-status; it can return 137 if KILL is involved. Distinguish a deadline from an application failure before deciding whether to retry.",
     "source": "https://man7.org/linux/man-pages/man1/timeout.1.html",
     "code": "timeout 2 sleep 10",
     "reviewed": true
@@ -553,7 +553,7 @@
       "-B 2",
       "-m 2"
     ],
-    "explain": "-C supplies context on both sides; -A and -B select one side.",
+    "explain": "grep -C 2 prints two lines of context on each side of matching lines. -B selects preceding lines and -A following lines. Context is useful when a stack trace spans multiple log records.",
     "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
     "reviewed": true
   },
@@ -563,12 +563,12 @@
     "difficulty": 2,
     "q": "What does the following command print?",
     "answers": [
-      "The filename without its last extension",
-      "Only the extension",
-      "The entire path without its leading slash",
-      "The absolute path to the directory"
+      "config",
+      "config.yml",
+      "/srv/app/config",
+      "yml"
     ],
-    "explain": "basename removes directory components, then removes a matching suffix if supplied.",
+    "explain": "basename removes directory components, then removes the specified matching suffix: here config. It does not automatically remove arbitrary extensions. dirname is the complementary operation for the directory part.",
     "source": "https://man7.org/linux/man-pages/man1/basename.1.html",
     "code": "basename /srv/app/config.yml .yml",
     "reviewed": true
@@ -584,7 +584,7 @@
       "diff -q a.txt b.txt",
       "sort -u a.txt b.txt"
     ],
-    "explain": "comm has three columns; suppressing columns 1 and 2 leaves lines common to both.",
+    "explain": "comm compares sorted inputs using three columns: only first, only second, and both. -12 suppresses the first two. Sort both files using the same locale before comparison so the result is reliable.",
     "source": "https://man7.org/linux/man-pages/man1/comm.1.html",
     "reviewed": true
   },
@@ -599,7 +599,7 @@
       "NAME",
       "A fatal shell error"
     ],
-    "explain": "The :- operator substitutes the fallback for an unset or empty variable without assigning it.",
+    "explain": "${NAME:-guest} substitutes guest if NAME is unset or empty, without assigning it. ${NAME-guest} defaults only when unset; ${NAME:=guest} also assigns. Choose the behavior deliberately for configuration variables.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
     "code": "printf '%s\\n' \"${NAME:-guest}\"",
     "reviewed": true
@@ -615,7 +615,7 @@
       "Its path and inode number",
       "Its path and owning user"
     ],
-    "explain": "GNU find's %T@ is modification time in seconds since the epoch, and %p is the pathname.",
+    "explain": "GNU find -printf uses %p for the path and %T@ for modification time as seconds since the epoch. This is a read-only way to inspect freshness. Quote patterns so the shell does not expand them first.",
     "source": "https://man7.org/linux/man-pages/man1/find.1.html",
     "code": "find . -type f -printf '%p %T@\\n'",
     "reviewed": true
@@ -631,7 +631,7 @@
       "sort -r sizes.txt | head -n 10",
       "sort -u sizes.txt | tail -n 10"
     ],
-    "explain": "Numeric reverse order puts the largest numbers first, then head selects ten lines.",
+    "explain": "sort -nr orders numbers from largest to smallest, then head limits the output to ten lines. If ranking human-readable disk sizes, GNU sort -h rather than -n understands unit suffixes.",
     "source": "https://man7.org/linux/man-pages/man1/sort.1.html",
     "reviewed": true
   },
@@ -646,7 +646,7 @@
       "The file's MIME type and size",
       "Only exported shell functions"
     ],
-    "explain": "type -a lists all locations or definitions, including aliases, builtins and executable matches.",
+    "explain": "type -a reports all shell definitions and executable matches, rather than just the one that wins. This helps when an alias, builtin or earlier PATH directory shadows the command you intended to run.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
     "code": "type -a printf",
     "reviewed": true
@@ -662,7 +662,7 @@
       "The output file receives both streams regardless of order",
       "The command opens the file only after it exits"
     ],
-    "explain": "Bash applies redirections left to right; stderr duplicates the original stdout before stdout changes.",
+    "explain": "Redirections apply left to right: stderr first duplicates the terminal-bound stdout, then stdout is redirected to out.log. Reverse the redirections to tool >out.log 2>&1 to send both streams to the file.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
     "code": "tool 2>&1 >out.log",
     "reviewed": true
@@ -678,7 +678,7 @@
       "An empty line",
       "Both values on separate lines"
     ],
-    "explain": "Parentheses execute in a subshell, so the assignment does not persist in the parent.",
+    "explain": "Parentheses execute in a subshell; changes to its shell variables cannot alter the parent. The final printf therefore prints outer. Use braces when you need grouping in the current shell.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Command-Grouping.html",
     "code": "x=outer; (x=inner); printf '%s\\n' \"$x\"",
     "reviewed": true
@@ -694,7 +694,7 @@
       "/srv/app/config",
       "/config.yml"
     ],
-    "explain": "## removes the longest matching prefix; */ matches through the last slash.",
+    "explain": "${path##*/} removes the longest prefix matching */; it leaves config.yml. A single # removes the shortest match instead. This is useful for extracting the last path component without spawning a separate command.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
     "code": "path=/srv/app/config.yml\nprintf '%s\\n' \"${path##*/}\"",
     "reviewed": true

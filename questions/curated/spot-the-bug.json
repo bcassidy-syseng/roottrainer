@@ -10,7 +10,7 @@
       "Use grep -c",
       "Add grep -n"
     ],
-    "explain": "Without fixed-string mode the dot is a regular-expression wildcard; -F treats the pattern literally.",
+    "explain": "A dot is a wildcard in basic regular expressions; grep -F treats the entire pattern as fixed text. Quoting protects the shell's interpretation, not grep's regex semantics. Use fixed strings for literal searches.",
     "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
     "code": "grep 'a.b' app.log",
     "reviewed": true,
@@ -27,7 +27,7 @@
       "Use -iname instead of -name",
       "Move /var/log after -name"
     ],
-    "explain": "Unquoted, the shell expands *.log against the current directory first, so find receives -name a.log b.log. Quoting leaves the wildcard for find to match in /var/log.",
+    "explain": "The shell expands unquoted *.log before find sees it, so local filenames become unexpected arguments. Quote '*.log' to let find match names in /var/log. Preview matches before adding any mutating action.",
     "source": "https://man7.org/linux/man-pages/man1/find.1.html",
     "code": "find /var/log -name *.log",
     "reviewed": true,
@@ -37,16 +37,16 @@
     "id": "spot-the-bug-0003",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "What makes this cleanup line dangerous?",
+    "q": "In this synthetic cleanup example, what could happen if the staging path is empty? Do not execute the cleanup line.",
     "answers": [
       "If STAGING_DIR is empty, it becomes rm -rf /*",
       "The quotes stop * from expanding",
       "rm -rf skips files it can’t read",
       "$(...) runs in a subshell, so nothing is set"
     ],
-    "explain": "If get_staging_dir prints nothing, the line expands to rm -rf /*. Write \"${STAGING_DIR:?}\"/* so the shell aborts when the variable is unset or empty. The * sits outside the quotes, so it still expands.",
+    "explain": "Quoting an empty directory variable does not prevent the following slash and glob from targeting the filesystem root. Reject unset/empty values with ${STAGING_DIR:?}, verify an approved absolute staging path, and preview targets before cleanup.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
-    "code": "#!/bin/bash\nSTAGING_DIR=$(get_staging_dir)\nrm -rf \"$STAGING_DIR\"/*",
+    "code": "STAGING_DIR=$(get_staging_dir)\n# Unsafe example, intentionally commented out:\n# rm -rf \"$STAGING_DIR\"/*",
     "reviewed": true,
     "reviewedOn": "2026-12-04"
   },
@@ -61,7 +61,7 @@
       "-n",
       "-o"
     ],
-    "explain": "ss -l selects listening sockets; -n requests numeric addresses and ports.",
+    "explain": "ss without -l omits listeners by default; -l selects listening sockets. -t selects TCP and -n keeps endpoints numeric. Add -p with appropriate privileges if you need to identify the listening process.",
     "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
     "code": "ss -tn",
     "reviewed": true,
@@ -78,7 +78,7 @@
       "set -x",
       "trap 'exit 1' ERR"
     ],
-    "explain": "A pipeline’s exit status is the last command’s, and gzip happily compresses empty input, so set -e sees success and an empty backup is “complete”. With pipefail the pipeline fails when pg_dump does.",
+    "explain": "set -e sees the pipeline's final status by default, so successful gzip can hide failed pg_dump. pipefail propagates a nonzero upstream status; also write to a temporary file and publish only after validation to avoid replacing a valid backup with a partial one.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html",
     "code": "#!/bin/bash\nset -e\npg_dump appdb | gzip > /backups/appdb.sql.gz\necho \"backup complete\"",
     "reviewed": true,
@@ -95,7 +95,7 @@
       "Private keys need a symbolic mode like u=rw",
       "The remote umask is applied after mode"
     ],
-    "explain": "Unquoted 600 reaches Ansible as the decimal integer 600 (octal 1130), not 0600. Quote it with a leading zero, mode: '0600', or use a symbolic mode. ansible-lint flags this as risky-octal.",
+    "explain": "YAML parses bare 600 as a decimal integer, not octal 0600. Use mode: '0600' to express the intended permissions unambiguously. Verify installed metadata, particularly for private keys and other secrets.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
     "code": "- name: Install private key\n  ansible.builtin.copy:\n    src: app.key\n    dest: /etc/app/app.key\n    mode: 600",
     "reviewed": true,
@@ -112,7 +112,7 @@
       "List conditions are combined with XOR",
       "Only the first list element is evaluated"
     ],
-    "explain": "Ansible joins failed_when list entries with implicit AND; use an explicit OR expression for either condition.",
+    "explain": "Multiple failed_when list entries are implicitly ANDed. Use a single expression with or when either condition should fail the task. Test the four combinations of return code and output to confirm the desired behavior.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "failed_when:\n  - result.rc != 0\n  - \"'ERROR' in result.stdout\"",
     "reviewed": true,
@@ -122,14 +122,14 @@
     "id": "spot-the-bug-0008",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "The config file changes, but the service keeps running the old config. What’s missing from the task?",
+    "q": "Assume a suitable restart handler already exists. Which task field schedules it when the copied configuration changes?",
     "answers": [
       "notify",
       "register",
       "delegate_to",
       "ignore_errors"
     ],
-    "explain": "The notify field names handlers that should run when a task reports a change.",
+    "explain": "notify schedules a named handler when the task reports changed; the handler must exist and run at a flush. For a real service, first validate the candidate configuration, then install it and notify the appropriate reload or restart handler.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "code": "- name: Update configuration\n  ansible.builtin.copy:\n    src: demo.conf\n    dest: /etc/demo.conf",
     "reviewed": true,
@@ -139,14 +139,14 @@
     "id": "spot-the-bug-0009",
     "category": "spot-the-bug",
     "difficulty": 3,
-    "q": "Every run re-applies the migrations, yet the play reports no changes. What makes this task idempotent?",
+    "q": "Assume the migration writes a reliable marker only after successful completion. Which argument can skip a repeat run?",
     "answers": [
       "creates: a marker file the migration writes",
       "Keep changed_when: false; it already prevents re-runs",
       "Adding check_mode: true",
       "Switching to ansible.builtin.shell"
     ],
-    "explain": "changed_when only changes what’s reported: the command still runs every time. creates skips the task when that path exists (or have migrate report its state and base changed_when on the output).",
+    "explain": "changed_when: false hides change reporting but does not stop the migration from running. A reliable marker written after successful migration can make creates skip repeat runs. Prefer migration tooling that tracks actual schema versions over an unreliable marker.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
     "code": "- name: Run database migrations\n  ansible.builtin.command: /opt/app/bin/migrate --apply\n  changed_when: false",
     "reviewed": true,
@@ -163,7 +163,7 @@
       "ignore_errors: true",
       "check_mode: true"
     ],
-    "explain": "changed_when overrides the task's changed status, which determines whether it notifies handlers.",
+    "explain": "changed_when: result.rc == 2 describes the application's change contract, while failed_when rejects unexpected return codes. Keeping these independent preserves accurate failures and triggers a handler only for a real change.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- ansible.builtin.command: /usr/local/bin/check\n  register: result\n  failed_when: result.rc not in [0, 2]\n  notify: Refresh",
     "reviewed": true,
@@ -180,7 +180,7 @@
       "Handlers run only in check mode by default",
       "Ansible drops all notifications after the first task"
     ],
-    "explain": "Multiple notifications to the same handler normally result in one execution at the handler flush.",
+    "explain": "Notifications to the same handler are deduplicated per host until the next flush, avoiding redundant restarts. A later notification after a flush can run it again. Use handlers to consolidate related configuration changes.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "reviewed": true,
     "reviewedOn": "2026-12-04"
@@ -189,14 +189,14 @@
     "id": "spot-the-bug-0012",
     "category": "spot-the-bug",
     "difficulty": 3,
-    "q": "The developer expects ignore_errors to handle a host that cannot be contacted. What is the issue?",
+    "q": "A host cannot be contacted. Why does ignore_errors not handle that condition?",
     "answers": [
       "Unreachable isn’t failed: use ignore_unreachable",
       "It also needs any_errors_fatal: false on the play",
       "ignore_errors only works with shell",
       "Unreachable hosts are retried automatically"
     ],
-    "explain": "ignore_errors only covers a task that ran and returned failed. A host Ansible can’t connect to is UNREACHABLE, which ignore_errors doesn’t cover; ignore_unreachable: true does.",
+    "explain": "An unreachable host has a connection failure, not an ordinary failed task. ignore_unreachable can permit further attempts, but it does not repair network or authentication problems. Diagnose connectivity and use explicit recovery when appropriate.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- name: Check remote service\n  ansible.builtin.command: uptime\n  ignore_errors: true",
     "reviewed": true,
@@ -213,7 +213,7 @@
       "The newline escape disables wildcard expansion",
       "The shell treats .log as a variable"
     ],
-    "explain": "Unquoted pathname patterns expand before printf runs; quote the argument to preserve the text.",
+    "explain": "Unquoted *.log is subject to pathname expansion before printf receives its arguments. Quote it as '*.log' to preserve the literal string; the format string is a separate argument controlling output.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Filename-Expansion.html",
     "code": "printf '%s\\n' *.log",
     "reviewed": true
@@ -229,7 +229,7 @@
       "Add cp -r",
       "Remove the dollar sign"
     ],
-    "explain": "Double quoting prevents word splitting and pathname expansion of the variable's value.",
+    "explain": "Double quotes keep the expanded destination as a single argument, including spaces or wildcard characters. Use cp config.ini \"$dest\"; quote variable expansions by default when they represent single paths.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Word-Splitting.html",
     "code": "dest='/tmp/new config.ini'\ncp config.ini $dest",
     "reviewed": true
@@ -245,7 +245,7 @@
       "The closing bracket is a comment",
       "The test requires a regular expression"
     ],
-    "explain": "[ is a command and requires separate arguments; use [ \"$mode\" = prod ].",
+    "explain": "[ is a command whose operator and operands must be separate arguments. Without spaces, \"$mode\"=prod becomes one nonempty string and may test true unexpectedly. Use [ \"$mode\" = prod ] for portable equality.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html",
     "code": "if [ \"$mode\"=prod ]; then echo yes; fi",
     "reviewed": true
@@ -261,7 +261,7 @@
       "-E",
       "-H"
     ],
-    "explain": "-i ignores case distinctions; remove it for case-sensitive matching.",
+    "explain": "-i enables case-insensitive matching, so lowercase error can match ERROR. Remove -i while retaining -n if line numbers are useful; use -F too if the intended pattern is literal text.",
     "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
     "code": "grep -in 'ERROR' app.log",
     "reviewed": true
@@ -277,7 +277,7 @@
       "The command must run with sudo",
       "The variable must be written as ${exit}"
     ],
-    "explain": "$? describes the most recent pipeline's status, so save it before running another command.",
+    "explain": "$? changes after every foreground pipeline, including echo. Capture rc=$? immediately after some_check, or branch directly with if some_check; then ...; fi. Preserve status before logging.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Special-Parameters.html",
     "code": "some_check\necho 'finished'\nrc=$?",
     "reviewed": true
@@ -293,7 +293,7 @@
       "become: database",
       "connection: database"
     ],
-    "explain": "The hosts keyword selects the play's inventory pattern; name only labels it.",
+    "explain": "hosts selects the inventory target; name is only a descriptive label. Change hosts: database and use --list-hosts to verify the selected nodes before execution.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html",
     "code": "- name: database\n  hosts: all\n  tasks: []",
     "reviewed": true
@@ -309,7 +309,7 @@
       "The file module name",
       "The task indentation"
     ],
-    "explain": "state: directory ensures the directory exists; absent removes a path when present.",
+    "explain": "state: directory creates or ensures a directory rather than removing it. state: absent removes the path, including a directory tree. Verify the resolved path and preview with check mode before any removal.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
     "code": "- ansible.builtin.file:\n    path: /tmp/demo\n    state: directory",
     "reviewed": true
@@ -325,7 +325,7 @@
       "nft delete table inet filter",
       "nft reset counters"
     ],
-    "explain": "list ruleset displays the current rules; the other commands modify state.",
+    "explain": "nft list ruleset is a read-only inspection of the current rules. flush ruleset removes rules and can disrupt access or weaken protection; never use it as a diagnostic display command.",
     "source": "https://netfilter.org/projects/nftables/manpage.html",
     "code": "$ nft flush ruleset",
     "reviewed": true
@@ -334,14 +334,14 @@
     "id": "spot-the-bug-0021",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "This script expects the environment variable to be visible to an external child process. What is missing?",
+    "q": "Assume DEMO_MODE was not previously exported. What is missing if the child process must receive it?",
     "answers": [
       "export DEMO_MODE",
       "set -o pipefail",
       "readonly DEMO_MODE",
       "unset DEMO_MODE"
     ],
-    "explain": "Shell variables are not inherited by external child processes unless exported or supplied as command environment assignments.",
+    "explain": "A shell assignment alone is not necessarily exported to child processes. export DEMO_MODE or a per-command assignment such as DEMO_MODE=testing command supplies it to the child. Existing children keep their original environment.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Environment.html",
     "code": "DEMO_MODE=testing\n/usr/local/bin/demo",
     "reviewed": true
@@ -357,7 +357,7 @@
       "The shell converts all backslashes into newlines",
       "The command runs in a subshell"
     ],
-    "explain": "printf interprets escapes in its format string; use printf '%s' '\\n' to print the argument literally.",
+    "explain": "printf interprets backslash escapes in its format string even though the shell's single quotes preserve them. Use printf '%s' '\\n' to treat the second argument as literal data rather than formatting instructions.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
     "code": "printf '\\n'",
     "reviewed": true
@@ -366,14 +366,14 @@
     "id": "spot-the-bug-0023",
     "category": "spot-the-bug",
     "difficulty": 2,
-    "q": "The command should run with two separate arguments, including a path containing spaces. Which form avoids shell-like argument parsing?",
+    "q": "The executable tool should receive one argument containing a space. Which form supplies the argument boundaries explicitly?",
     "answers": [
       "Use command with argv: [tool, '/tmp/my file']",
       "Use command with cmd: tool /tmp/my file",
       "Use shell with cmd: tool /tmp/my file",
       "Use raw: tool /tmp/my file"
     ],
-    "explain": "The argv parameter supplies the argument vector explicitly, preventing unintended splitting of a path containing spaces.",
+    "explain": "argv explicitly separates the executable from its argument values. With command: tool /tmp/my file, the path splits into two arguments unless correctly quoted. argv: [tool, '/tmp/my file'] makes the boundary explicit.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
     "code": "- ansible.builtin.command: tool /tmp/my file",
     "reviewed": true
@@ -389,7 +389,7 @@
       "when requires an inventory group",
       "The variable name is reserved"
     ],
-    "explain": "Normalize or validate the variable type; a string is not a Boolean and newer Ansible versions enforce Boolean conditions.",
+    "explain": "'false' in quotes is a string, not YAML Boolean false. Older behavior may treat nonempty strings as truthy; newer Ansible versions can reject non-Boolean conditions. Use actual Boolean inputs or explicit validated conversion.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
     "code": "vars:\n  enabled: 'false'\n# Task condition:\nwhen: enabled",
     "reviewed": true
@@ -405,8 +405,8 @@
       "dest must be a relative pathname",
       "copy cannot copy files between paths on one host"
     ],
-    "explain": "remote_src tells copy to read the source from the managed node rather than from the controller.",
-    "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "explain": "copy normally reads src on the controller. remote_src: true selects an existing managed-node file; consult the installed module's mode/version requirements. Verify the source exists on the correct host and validate the destination.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
     "code": "- ansible.builtin.copy:\n    src: /tmp/generated.conf\n    dest: /etc/demo.conf",
     "reviewed": true
   },
@@ -421,7 +421,7 @@
       "ansible.builtin.set_fact",
       "ansible.builtin.stat"
     ],
-    "explain": "wait_for can test port availability rather than blindly sleeping for a fixed time.",
+    "explain": "wait_for can wait for a TCP port with a bounded timeout instead of sleeping for a guessed duration. Set the host and port for the intended vantage point; a successful TCP connection alone does not prove application readiness.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/wait_for_module.html",
     "code": "- ansible.builtin.pause:\n    seconds: 10",
     "reviewed": true
@@ -437,7 +437,7 @@
       "The template module never reports changes",
       "Handlers require run_once by default"
     ],
-    "explain": "The template module already reports meaningful changes; overriding changed_when to true causes unnecessary notifications.",
+    "explain": "The template module already compares desired and existing state. changed_when: true forces a changed result even when content is identical, causing needless restarts. Remove it and let the module report meaningful changes.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- ansible.builtin.template:\n    src: demo.j2\n    dest: /etc/demo.conf\n  changed_when: true\n  notify: Restart demo",
     "reviewed": true
@@ -453,7 +453,7 @@
       "ignore_errors: true",
       "failed_when: search.rc == 1"
     ],
-    "explain": "Explicit failure criteria preserve actual errors while allowing the documented negative-result status.",
+    "explain": "grep uses rc 0 for matches and 1 for no match; unexpected statuses indicate errors. failed_when: search.rc not in [0, 1] accepts both normal results while preserving failures. Since this is a read-only check, changed_when: false is also appropriate.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- ansible.builtin.command: grep -q ready status.txt\n  register: search",
     "reviewed": true
@@ -469,7 +469,7 @@
       "The while condition is evaluated only once",
       "The pipe passes variable assignments as strings"
     ],
-    "explain": "With default Bash pipeline semantics the loop runs in a subshell; feed the loop with input redirection to retain assignments.",
+    "explain": "Under default Bash pipeline behavior, the loop runs in a subshell and its count changes do not survive. Use input redirection or process substitution to run the loop in the current shell; lastpipe can change this behavior in some settings.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html",
     "code": "count=0\nprintf 'a\\nb\\n' | while read -r line; do ((count++)); done\nprintf '%s\\n' \"$count\"",
     "reviewed": true
@@ -478,14 +478,14 @@
     "id": "spot-the-bug-0030",
     "category": "spot-the-bug",
     "difficulty": 3,
-    "q": "The script must fail if a required variable is unset. Which option catches this mistake before invoking the command?",
+    "q": "In Bash, which shell option rejects expansion of an unset required variable?",
     "answers": [
       "set -u",
       "set -x",
       "set -C",
       "set -f"
     ],
-    "explain": "The nounset option treats expansion of most unset variables as an error, rather than silently expanding to an empty value.",
+    "explain": "set -u (nounset) makes expansion of most unset variables an error. It does not reject an explicitly empty value; use ${REQUIRED_ENV:?} if both missing and empty must fail, and validate the value before using it.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
     "code": "#!/bin/bash\nprintf '%s\\n' \"$REQUIRED_ENV\"",
     "reviewed": true
@@ -501,7 +501,7 @@
       "The double quotes around the expression",
       "The msg argument name"
     ],
-    "explain": "default supplies a value when the variable is undefined; explicitly assert that the required variable exists instead.",
+    "explain": "default('placeholder') hides an undefined required variable by substituting a value. Assert required_value is defined (and meets its constraints) before using it; defaults are for genuinely optional settings.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html",
     "code": "- ansible.builtin.debug:\n    msg: \"{{ required_value | default('placeholder') }}\"",
     "reviewed": true
@@ -517,7 +517,7 @@
       "Validation automatically rolls back prior restarts",
       "The handler always runs only at play end"
     ],
-    "explain": "flush_handlers executes pending handlers at that point; validate before installation or before triggering the restart.",
+    "explain": "flush_handlers executes pending handlers immediately, so validation afterward may discover a problem only after a restart. Validate a temporary candidate before installation or triggering handlers; verify service health afterward.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html",
     "code": "- ansible.builtin.meta: flush_handlers\n- ansible.builtin.command: /usr/local/bin/check-config",
     "reviewed": true

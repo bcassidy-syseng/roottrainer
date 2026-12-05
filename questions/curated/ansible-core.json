@@ -3,14 +3,14 @@
     "id": "ans-0001",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "Ansible is agentless. What does a Linux managed node normally need so Ansible can manage it?",
+    "q": "For a typical Linux host using Ansible's SSH connection and Python-based modules, what is needed?",
     "answers": [
       "SSH access and Python",
       "The Ansible agent running as a service",
       "Ansible installed on the node itself",
       "An open port for the Ansible web API"
     ],
-    "explain": "Ansible connects over SSH, copies small Python modules across, runs them and removes them. Nothing stays running on the node.",
+    "explain": "Ansible normally connects to Linux through SSH and executes modules using a remote Python interpreter; it does not require a persistent Ansible agent. The raw module can bootstrap Python on minimal hosts. Verify the connection and interpreter separately.",
     "source": "https://docs.ansible.com/ansible/latest/getting_started/index.html",
     "reviewed": true
   },
@@ -25,7 +25,7 @@
       "./hosts.yml",
       "/etc/hosts"
     ],
-    "explain": "/etc/ansible/hosts is the default. Most projects set inventory in ansible.cfg or pass -i instead.",
+    "explain": "The default inventory path is /etc/ansible/hosts unless configuration or command-line options override it. Prefer a project-specific inventory and inspect ansible-inventory --graph before targeting hosts.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
     "reviewed": true
   },
@@ -33,7 +33,7 @@
     "id": "ans-0003",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "What does this ad-hoc command actually test?",
+    "q": "Using the normal SSH connection, what does this ad-hoc command test?",
     "code": "ansible all -m ansible.builtin.ping",
     "answers": [
       "That Ansible can log in to each host and run Python there",
@@ -41,7 +41,7 @@
       "That each host can reach the internet",
       "That DNS resolves each host's name"
     ],
-    "explain": "The ping module isn't ICMP: it logs in, runs a tiny module and expects pong back, so it proves SSH and Python both work.",
+    "explain": "ansible.builtin.ping attempts the configured connection and executes a Python module returning pong. It is not an ICMP test. A host can respond to network ping but fail Ansible ping because of authentication or Python problems.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/ping_module.html",
     "reviewed": true
   },
@@ -56,7 +56,7 @@
       "ansible copy --help",
       "man ansible-copy"
     ],
-    "explain": "ansible-doc reads the documentation built into each module. ansible-doc -l lists every module you have installed.",
+    "explain": "ansible-doc reads documentation for the installed module version, including options and examples. Use the fully qualified name to avoid collection ambiguity; local docs are useful when online examples target a newer version.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-doc.html",
     "reviewed": true
   },
@@ -64,14 +64,14 @@
     "id": "ans-0005",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "In Ansible, what does idempotent mean?",
+    "q": "A playbook has already brought its targets to the desired state. What does idempotence imply about running it again?",
     "answers": [
-      "Running the same playbook again changes nothing if the system is already in the desired state",
-      "Every task runs on all hosts at exactly the same time",
-      "A failed task is retried until it succeeds",
-      "The playbook can only be run once per host"
+      "No additional changes are needed to reach the same state",
+      "Every task must be skipped without checking the current state",
+      "Every task must run again and report changed",
+      "The playbook reverses its previous changes before starting"
     ],
-    "explain": "Most modules check the current state first and only act if it differs, so a second run should report ok, not changed.",
+    "explain": "Idempotence means repeating an operation converges on the same desired state without unnecessary changes. Prefer state-aware modules and check the second run: changed tasks need investigation, rather than merely hiding their status.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/glossary.html",
     "reviewed": true
   },
@@ -86,7 +86,7 @@
       "-u root",
       "-K"
     ],
-    "explain": "-b turns on become, using sudo unless you choose another method. -K (--ask-become-pass) only asks for the password; it doesn't turn become on.",
+    "explain": "-b enables privilege escalation with the configured become plugin (sudo is the usual default). -K asks for a become password but does not enable escalation by itself. Distinguish the SSH login account from the escalated account.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
     "reviewed": true
   },
@@ -101,7 +101,7 @@
       "vars/webservers.yml",
       "inventory/webservers.vars"
     ],
-    "explain": "group_vars/<group> (a file or a directory) next to the inventory or the playbook holds a group's variables. host_vars/<host> is for one host.",
+    "explain": "Group variables belong in group_vars/webservers.yml (or a directory named webservers), loaded from supported inventory/playbook locations. host_vars is for per-host overrides. Inspect the resolved inventory when values conflict.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#organizing-host-and-group-variables",
     "reviewed": true
   },
@@ -109,7 +109,7 @@
     "id": "ans-0008",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "What does this ad-hoc command do?",
+    "q": "Assuming default sudo escalation and a working httpd service, what does this command do?",
     "code": "ansible webservers -m ansible.builtin.service -a \"name=httpd state=restarted\" -b",
     "answers": [
       "Restarts httpd, with sudo, on every host in the webservers group",
@@ -117,7 +117,7 @@
       "Shows whether httpd is running, without changing anything",
       "Restarts httpd on the control node only"
     ],
-    "explain": "-m picks the module, -a passes its arguments and -b uses become. state=restarted always restarts, so it reports changed every time.",
+    "explain": "The host pattern selects webservers, -m chooses the module, -a supplies arguments and -b enables escalation. state=restarted restarts every selected service, even if already running; use a change-triggered handler for configuration rollouts.",
     "source": "https://docs.ansible.com/ansible/latest/command_guide/intro_adhoc.html",
     "reviewed": true
   },
@@ -132,7 +132,7 @@
       "ansible.builtin.stat",
       "ansible.builtin.lineinfile"
     ],
-    "explain": "file with state: absent removes a file, link or whole directory tree. If the path is already gone, it reports ok.",
+    "explain": "file with state: absent removes the specified file, symbolic link or directory tree; an already absent path is normally unchanged. Validate the target variable and test with --check before deleting managed content.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
     "reviewed": true
   },
@@ -147,7 +147,7 @@
       "You need the task to be idempotent",
       "You need the command to run on Windows"
     ],
-    "explain": "command runs the program directly, with no shell, so |, <, >, ; and & don't work. (Since ansible-core 2.16 it does expand variables like $HOME itself.) No shell is also why command is the safer default.",
+    "explain": "command runs an executable directly, without interpreting shell pipelines or redirections. shell invokes a shell for those operators. Prefer command with argv when possible; ansible-core 2.16+ can expand argument variables itself, which is not shell parsing.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
     "reviewed": true
   },
@@ -163,7 +163,7 @@
       "prod's variables are copied down to the hosts",
       "prod runs after webservers and dbservers"
     ],
-    "explain": ":children lists groups, not hosts. Every host in webservers and dbservers is also in prod.",
+    "explain": ":children lists child groups, so prod contains the hosts in webservers and dbservers. A host can belong to multiple groups. Inspect --graph and resolved variables before running a task against a parent group.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
     "reviewed": true
   },
@@ -178,7 +178,7 @@
       "ansible.builtin.facts",
       "ansible.builtin.debug"
     ],
-    "explain": "setup runs automatically unless the play sets gather_facts: false. You can run it ad hoc too: ansible host -m setup.",
+    "explain": "setup gathers facts about the managed host, typically automatically at the start of a play. gather_facts: false skips that automatic step. Explicitly gather only needed facts when the cost of probing large inventories matters.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/setup_module.html",
     "reviewed": true
   },
@@ -186,14 +186,14 @@
     "id": "ans-0013",
     "category": "ansible-core",
     "difficulty": 2,
-    "q": "ANSIBLE_CONFIG isn't set. Both ./ansible.cfg and ~/.ansible.cfg exist. Which one does Ansible use?",
+    "q": "ANSIBLE_CONFIG is unset and the current directory is trusted (not world-writable). Both config files exist. Which is used?",
     "answers": [
       "./ansible.cfg, in the current directory",
       "~/.ansible.cfg, in your home directory",
       "Both, merged together",
       "/etc/ansible/ansible.cfg"
     ],
-    "explain": "The search order is ANSIBLE_CONFIG, ./ansible.cfg, ~/.ansible.cfg, then /etc/ansible/ansible.cfg, and the first one found wins: they're never merged. A world-writable current directory is skipped for safety.",
+    "explain": "Ansible selects the first eligible configuration file, rather than merging files: ANSIBLE_CONFIG, current directory, home directory, then /etc/ansible. A world-writable current directory is excluded. Check ansible --version for the active config path.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/config.html#the-configuration-file",
     "reviewed": true
   },
@@ -208,7 +208,7 @@
       "ansible all --list-groups",
       "ansible-doc --inventory"
     ],
-    "explain": "--graph shows the group hierarchy; --list prints everything as JSON, including variables. ansible all --list-hosts lists the matching hosts.",
+    "explain": "--graph displays group membership and hierarchy. --host web1 shows that inventory host's variables; --list-hosts previews a command's selected targets. Use these checks before any broad change.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-inventory.html",
     "reviewed": true
   },
@@ -224,7 +224,7 @@
       "Hosts in both webservers and staging",
       "Every host except webservers and staging"
     ],
-    "explain": "! excludes, & intersects, and : (or a comma) adds. The single quotes stop bash interpreting the !.",
+    "explain": "The exclamation point excludes staging members from webservers. & intersects groups and : or comma combines them. Quote patterns in the shell so metacharacters are passed to Ansible rather than interpreted first.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_patterns.html",
     "reviewed": true
   },
@@ -234,13 +234,13 @@
     "difficulty": 2,
     "q": "What does --check do when you run a playbook?",
     "answers": [
-      "Reports what would change without changing anything, for modules that support check mode",
-      "Checks the YAML syntax and stops",
-      "Runs the playbook, then checks it a second time",
-      "Checks every host can be reached before starting"
+      "Requests simulation for modules that support check mode",
+      "Guarantees no task can make any system change",
+      "Checks YAML only without evaluating tasks",
+      "Runs the play on a temporary copy of each remote host"
     ],
-    "explain": "Check mode is a dry run. Modules that don't support it report nothing and do nothing; command and shell only support it when given creates or removes. --syntax-check is the YAML check.",
-    "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html",
+    "explain": "--check requests a simulation for modules supporting it; unsupported tasks may be skipped and explicit check_mode: false can still execute changes. Treat it as a useful preview, not a guarantee. Use a test inventory before production.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html",
     "reviewed": true
   },
   {
@@ -254,7 +254,7 @@
       "A comparison with the last run's output",
       "Which hosts differ from the rest of their group"
     ],
-    "explain": "--diff shows what would change in files, and it pairs well with --check to preview a change safely.",
+    "explain": "--diff reports before/after information for modules that implement it. Pair with --check when previewing configuration changes. Disable diff for secret-bearing tasks because diffs can reveal sensitive contents.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html#using-diff-mode",
     "reviewed": true
   },
@@ -269,7 +269,7 @@
       "The role that provides the copy module",
       "The directory the module is copied to on the node"
     ],
-    "explain": "This is a fully qualified collection name: namespace.collection.module. The docs recommend always using FQCNs, so it's clear exactly which collection's module runs.",
+    "explain": "ansible.builtin is the collection containing copy; the full name is namespace.collection.module. Using it makes dependencies explicit and reduces ambiguity when several collections provide similarly named modules.",
     "source": "https://docs.ansible.com/ansible/latest/collections_guide/collections_using_playbooks.html",
     "reviewed": true
   },
@@ -284,7 +284,7 @@
       "ansible-galaxy role install community.general",
       "ansible-playbook --install community.general"
     ],
-    "explain": "Collections come from Ansible Galaxy (or Automation Hub) through ansible-galaxy collection install. You can list them in a requirements.yml too.",
+    "explain": "ansible-galaxy collection install community.general installs a collection into configured collection paths. Record the required version in requirements.yml for repeatable installs; ansible-core alone does not include every community module.",
     "source": "https://docs.ansible.com/ansible/latest/collections_guide/collections_installing.html",
     "reviewed": true
   },
@@ -300,7 +300,7 @@
       "The control node's own address",
       "The host that runs delegated tasks"
     ],
-    "explain": "The inventory name (web1) is what you target and see in output; ansible_host is where Ansible actually connects.",
+    "explain": "inventory_hostname is the logical name web1, while ansible_host supplies the connection destination. Keep stable inventory identities even if addresses change; check both when diagnosing connection failures.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#connecting-to-hosts-behavioral-inventory-parameters",
     "reviewed": true
   },
@@ -308,14 +308,14 @@
     "id": "ans-0021",
     "category": "ansible-core",
     "difficulty": 3,
-    "q": "By default, how many hosts does Ansible work on at once, and how do you change that?",
+    "q": "What is Ansible's default worker concurrency limit (forks), and how can you change it?",
     "answers": [
       "5, changed with -f (--forks)",
       "1, changed with serial",
       "All of them, changed with --limit",
       "10, changed with strategy: free"
     ],
-    "explain": "The forks setting defaults to 5 parallel processes. Raise it with -f or forks in ansible.cfg if the control node can cope.",
+    "explain": "The default forks setting is five workers, adjustable with -f or configuration. More forks can increase concurrency and load; serial and throttle may impose lower limits. Measure controller and target capacity before raising it.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
     "reviewed": true
   },
@@ -331,7 +331,7 @@
       "The task fails if /opt/app/.installed doesn't exist",
       "Ansible runs the script only in check mode"
     ],
-    "explain": "command can't tell whether a script already ran, so creates (or removes) gives it a file to check. The script itself has to make that file.",
+    "explain": "creates checks whether the marker path already exists and skips the command if it does. The script must create the marker only after successful work; a stale marker can hide a partial install. Prefer a state-aware module when available.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
     "reviewed": true
   },
@@ -346,7 +346,7 @@
       "copy can set permissions; template can't",
       "template copies from the managed node; copy copies to it"
     ],
-    "explain": "template fills in {{ variables }} and logic, then copies the result. Both can set owner, group and mode.",
+    "explain": "template renders Jinja expressions on the controller before transferring the result; ordinary copy transfers file content unchanged. Both can manage owner and mode. Use template validation for generated configuration.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html",
     "reviewed": true
   },
@@ -361,7 +361,7 @@
       "When ~/.ansible.cfg also exists",
       "When you run ansible-playbook as root"
     ],
-    "explain": "Anyone could drop a config file into a world-writable directory, so Ansible won't load one from there. Set ANSIBLE_CONFIG to use it deliberately.",
+    "explain": "Ansible avoids automatically loading ansible.cfg from a world-writable current directory because another user could supply malicious configuration. Fix directory permissions rather than blindly forcing a file with ANSIBLE_CONFIG.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/config.html#avoiding-security-risks-with-ansible-cfg-in-the-current-directory",
     "reviewed": true
   },
@@ -376,7 +376,7 @@
       "webservers:!staging",
       "webservers,staging"
     ],
-    "explain": "& is intersection. A plain : or comma is a union, so webservers:staging targets hosts in either group.",
+    "explain": "The & operator selects hosts present in both groups. In contrast, webservers:staging is their union. Pass a quoted pattern and use --list-hosts to verify the intersection before executing changes.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_patterns.html",
     "reviewed": true
   },
@@ -391,7 +391,7 @@
       "Set the remote shell",
       "Ignore unreachable hosts"
     ],
-    "explain": "-i supplies one or more inventory sources for the execution.",
+    "explain": "-i selects the inventory source for a run, not the playbook or a role. Use an explicit environment inventory for reproducibility; inspect it before running a deployment.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
     "reviewed": true
   },
@@ -406,7 +406,7 @@
       "--forks",
       "--start-at-task"
     ],
-    "explain": "--limit intersects the play's host selection with the supplied pattern.",
+    "explain": "--limit narrows the host pattern already selected by the play; it does not add hosts outside that pattern. Combine it with --list-hosts when starting a rollout with a canary host.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html",
     "reviewed": true
   },
@@ -421,7 +421,7 @@
       "The remote kernel hostname fact",
       "The username used for SSH"
     ],
-    "explain": "inventory_hostname is a special variable holding the inventory identifier, even when facts are disabled.",
+    "explain": "inventory_hostname is the inventory identifier, available even without gathered facts. It may differ from ansible_host and the operating system hostname. Use it for stable host-specific keys in automation.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/special_variables.html",
     "reviewed": true
   },
@@ -429,14 +429,14 @@
     "id": "ans-0029",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "Which module checks whether a remote file exists and returns metadata?",
+    "q": "Before deciding whether to create a remote configuration file, which module can inspect its existence and metadata?",
     "answers": [
       "ansible.builtin.stat",
       "ansible.builtin.find",
       "ansible.builtin.copy",
       "ansible.builtin.fetch"
     ],
-    "explain": "stat gathers metadata for one path, including whether it exists.",
+    "explain": "stat returns metadata such as stat.exists, mode and owner for a remote path without modifying it. Register the result and test stat.exists before reading fields that may not be present for missing files.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/stat_module.html",
     "reviewed": true
   },
@@ -451,7 +451,7 @@
       "localhost",
       "managed"
     ],
-    "explain": "Ansible creates all for every host and ungrouped for hosts without another group.",
+    "explain": "all implicitly includes every inventory host; ungrouped contains hosts with no other group besides all. Use a narrower group or --limit when testing tasks that should not touch the whole inventory.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
     "reviewed": true
   },
@@ -466,7 +466,7 @@
       "ansible.builtin.get_url",
       "ansible.builtin.template"
     ],
-    "explain": "fetch retrieves a remote file into the controller filesystem.",
+    "explain": "fetch transfers a remote file back to the controller. Its default destination layout keeps per-host paths separate, preventing collisions; copy normally transfers in the opposite direction. Avoid collecting secret-bearing files unnecessarily.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/fetch_module.html",
     "reviewed": true
   },
@@ -481,7 +481,7 @@
       "ansible-doc -l",
       "ansible-galaxy collection list"
     ],
-    "explain": "ansible-config dump reports effective configuration; --only-changed filters defaults.",
+    "explain": "ansible-config dump --only-changed shows effective settings differing from defaults. It helps diagnose unexpected inventory paths or forks, but does not replace inspecting per-host variables with ansible-inventory.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-config.html",
     "reviewed": true
   },
@@ -496,7 +496,7 @@
       "ansible.builtin.stat",
       "ansible.builtin.setup"
     ],
-    "explain": "The ansible.posix collection's mount module manages active mounts and persistent mount entries.",
+    "explain": "ansible.posix.mount manages mount state and fstab entries; it is a collection module, not part of ansible-core. Choose the desired state carefully: present records configuration while mounted also mounts it. Verify source devices first.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html",
     "reviewed": true
   },
@@ -504,14 +504,14 @@
     "id": "ans-0034",
     "category": "ansible-core",
     "difficulty": 2,
-    "q": "What does ansible_user specify in SSH inventory variables?",
+    "q": "SSH authentication works as deploy, but tasks need root privileges. What does ansible_user control?",
     "answers": [
       "The login account used for the connection",
       "The owner of every deployed file",
       "The local account running ansible-playbook",
       "The user selected after privilege escalation"
     ],
-    "explain": "ansible_user selects the connection account; become_user selects the escalation target.",
+    "explain": "ansible_user selects the connection login identity. become_user selects the account after escalation, and become must be enabled. Check which credential failed before changing SSH or sudo configuration.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
     "reviewed": true
   },
@@ -526,7 +526,7 @@
       "ansible.builtin.shell",
       "ansible.builtin.package"
     ],
-    "explain": "raw passes a command through the connection without the usual Python module subsystem.",
+    "explain": "raw sends a command through the connection without requiring the normal Python module subsystem. It can bootstrap Python before ordinary modules run. Disable automatic fact gathering for a bootstrap play and avoid needless raw commands afterward.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/raw_module.html",
     "reviewed": true
   },
@@ -541,7 +541,7 @@
       "Remove old versions without installing a package",
       "Only report the currently installed version"
     ],
-    "explain": "The package module delegates to the host package manager; latest requests its latest available version.",
+    "explain": "state: latest asks the package manager to install or upgrade to its latest available package version. It can change behavior between runs; pin versions when repeatability matters and review updates before rolling them out.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/package_module.html",
     "reviewed": true
   },
@@ -556,7 +556,7 @@
       "ansible-config view web1",
       "ansible-playbook --list-tasks web1"
     ],
-    "explain": "--host emits the inventory information for the given host.",
+    "explain": "ansible-inventory --host web1 shows resolved inventory variables for that name. It does not include every runtime variable introduced later by roles, facts or tasks; use it to narrow inventory precedence problems.",
     "source": "https://docs.ansible.com/ansible/latest/cli/ansible-inventory.html",
     "reviewed": true
   },
@@ -571,7 +571,7 @@
       "Tasks run through the host's default container",
       "Tasks are always delegated to every other host"
     ],
-    "explain": "The local connection plugin executes on the controller rather than via SSH.",
+    "explain": "The local connection runs tasks in the controller environment, not over SSH. A local host entry does not automatically turn a play into a single execution. Verify the target before running filesystem changes.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/local_connection.html",
     "reviewed": true
   },
@@ -586,7 +586,7 @@
       "ansible.builtin.slurp",
       "ansible.builtin.debug"
     ],
-    "explain": "get_url downloads to the target host, which therefore needs access to the URL.",
+    "explain": "get_url downloads a resource from the managed node's network environment. Check DNS, proxy, TLS trust and reachability from that host; use a checksum when the expected artifact is known.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/get_url_module.html",
     "reviewed": true
   },
@@ -601,7 +601,7 @@
       "An SSH file descriptor",
       "Its checksum without the contents"
     ],
-    "explain": "slurp reads the remote file into a result containing base64 content; it does not create a local file.",
+    "explain": "slurp returns file contents as base64 in a result; decode with b64decode if needed. It holds the data in memory and can be expensive for large files. fetch is often a better choice for copying a large file.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/slurp_module.html",
     "reviewed": true
   },
@@ -616,7 +616,7 @@
       "ansible_playbook_python",
       "ansible_connection"
     ],
-    "explain": "The interpreter variable overrides automatic Python interpreter discovery for module execution.",
+    "explain": "ansible_python_interpreter specifies the managed host's interpreter, overriding automatic discovery. Confirm the path exists on that host; the controller's Python version is a separate concern.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/interpreter_discovery.html",
     "reviewed": true
   },
@@ -631,7 +631,7 @@
       "The interpreter used by the remote login shell",
       "The executable of the current managed service"
     ],
-    "explain": "This special variable identifies the controller-side Python executable, not a target interpreter.",
+    "explain": "ansible_playbook_python identifies the interpreter running Ansible on the controller. It is useful for local delegated Python tasks; ansible_python_interpreter instead selects a managed node's module interpreter.",
     "source": "https://docs.ansible.com/ansible/latest/reference_appendices/special_variables.html",
     "reviewed": true
   },
@@ -646,7 +646,7 @@
       "Both values are always concatenated",
       "Ansible rejects the inventory as invalid"
     ],
-    "explain": "Inventory variables are flattened to hosts; child groups have higher precedence than their parents.",
+    "explain": "For inventory group variables, child groups override their parents before values are flattened to hosts. Other higher-precedence sources can still override both. Inspect the resolved host inventory rather than relying on group membership alone.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
     "reviewed": true
   },
@@ -661,7 +661,7 @@
       "It resets SSH keys and known_hosts",
       "It rolls back every change on that host"
     ],
-    "explain": "clear_host_errors clears host failure state for subsequent plays; it does not retry the current task.",
+    "explain": "meta: clear_host_errors clears failure state so affected hosts may be targeted in subsequent plays. It does not rerun the failed task or repair connectivity. Diagnose the original error before attempting another play.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/meta_module.html",
     "reviewed": true
   },
@@ -676,7 +676,7 @@
       "The :vars value is interpreted as a Python tuple",
       "Host-line variables are only available in check mode"
     ],
-    "explain": "INI inventory parses inline host values as literals, whereas group :vars values are interpreted as strings.",
+    "explain": "INI host-line assignments can be parsed as Python literals, while :vars values are strings. Explicitly convert values before numeric comparisons, or prefer YAML inventory with clear types to avoid subtle condition failures.",
     "source": "https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html",
     "reviewed": true
   }
