@@ -1338,5 +1338,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0081",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which directory is the shell currently in?",
+    "code": "$ pwd\n/home/sam/projects",
+    "answers": [
+      "/home/sam/projects",
+      "/home/sam",
+      "/projects",
+      "/home"
+    ],
+    "explain": "pwd prints the current working directory as a pathname.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/pwd.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0082",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is printed by this command?",
+    "code": "$ echo 'Hello $USER'",
+    "answers": [
+      "Hello $USER",
+      "Hello followed by the current username",
+      "Only the username",
+      "Only Hello"
+    ],
+    "explain": "Single quotes preserve the literal text inside them, including the dollar sign.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0083",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is the output of this pipeline?",
+    "code": "printf 'red\\nblue\\nred\\n' | grep blue",
+    "answers": [
+      "blue",
+      "red",
+      "red and blue",
+      "3"
+    ],
+    "explain": "printf supplies three lines; grep selects the line containing blue.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0084",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "How many words does this command report?",
+    "code": "printf 'one two three\\n' | wc -w",
+    "answers": [
+      "3",
+      "1",
+      "2",
+      "14"
+    ],
+    "explain": "wc -w counts whitespace-separated words, not lines or bytes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0085",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does this command print first, using the C locale?",
+    "code": "printf 'pear\\napple\\nbanana\\n' | LC_ALL=C sort",
+    "answers": [
+      "apple",
+      "pear",
+      "banana",
+      "3"
+    ],
+    "explain": "sort orders the input lines; in the C locale these lowercase words sort alphabetically.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/sort.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0086",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which text is printed by this command?",
+    "code": "printf 'alpha\\nbeta\\ngamma\\n' | tail -n 1",
+    "answers": [
+      "gamma",
+      "alpha",
+      "beta",
+      "1"
+    ],
+    "explain": "tail -n 1 selects the final line of the input.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0087",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does this ls output indicate about the entry?",
+    "code": "drwxr-xr-x 2 sam sam 4096 Dec  1 09:00 reports",
+    "answers": [
+      "It is a directory",
+      "It is a symbolic link",
+      "It is a regular executable file",
+      "It is a Unix socket"
+    ],
+    "explain": "The leading d indicates directory type; the remaining letters show permission bits.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0088",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command in this example runs only after mkdir succeeds?",
+    "code": "mkdir reports && cd reports",
+    "answers": [
+      "cd reports",
+      "mkdir reports",
+      "Both commands run in parallel",
+      "Neither command runs"
+    ],
+    "explain": "The && operator evaluates its right-hand command only if the left-hand command succeeds.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0089",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Assuming the file does not exist, what does this command create?",
+    "code": "echo hello > greeting.txt",
+    "answers": [
+      "A file containing hello and a newline",
+      "An empty directory named greeting.txt",
+      "A file named hello containing greeting.txt",
+      "A symbolic link to hello"
+    ],
+    "explain": "The shell redirects standard output into the named file. An existing file would normally be truncated.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0090",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What does the second command's output mean?",
+    "code": "$ true\n$ echo $?\n0",
+    "answers": [
+      "The preceding command succeeded",
+      "The preceding command was not found",
+      "The preceding command was interrupted",
+      "The preceding command is still running"
+    ],
+    "explain": "In Bash, $? expands to the previous command's exit status; zero conventionally indicates success.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
