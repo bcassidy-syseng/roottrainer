@@ -11,7 +11,7 @@
       "Owner reads and writes; group and others read",
       "Everyone reads; only the owner writes"
     ],
-    "explain": "Each digit is read (4) + write (2) + execute (1), for owner, group and others in that order: 6 = rw-, 4 = r--, 0 = ---.",
+    "explain": "Permission digits encode read=4, write=2 and execute=1 for owner, group and others. 640 is rw-r-----. Verify with ls -l or stat; ACLs and directory traversal can still affect effective access.",
     "source": "https://man7.org/linux/man-pages/man1/chmod.1.html",
     "reviewed": true
   },
@@ -26,7 +26,7 @@
       "chmod a+x deploy.sh",
       "chown +x deploy.sh"
     ],
-    "explain": "Symbolic mode changes only what you name: u is the owner, +x adds execute. A number like 700 replaces every permission, and a+x adds it for everyone.",
+    "explain": "Symbolic u+x adds owner execute without altering other bits. Numeric 700 replaces the ordinary permissions and a+x grants execute to everyone. Prefer the smallest change that meets the requirement.",
     "source": "https://man7.org/linux/man-pages/man1/chmod.1.html",
     "reviewed": true
   },
@@ -34,14 +34,14 @@
     "id": "adm-0003",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Where are local users' hashed passwords stored on a modern Linux system?",
+    "q": "On a Linux system using local shadow passwords, which file holds the password hashes?",
     "answers": [
       "/etc/shadow",
       "/etc/passwd",
       "/etc/group",
       "/etc/login.defs"
     ],
-    "explain": "/etc/passwd is readable by everyone, so the hashes moved to /etc/shadow, which only root can read. The x in passwd's second field points there.",
+    "explain": "Local shadow-password hashes and aging fields are in /etc/shadow, normally accessible only to privileged users or designated groups. /etc/passwd contains public account metadata; centralized accounts may be stored elsewhere.",
     "source": "https://man7.org/linux/man-pages/man5/shadow.5.html",
     "reviewed": true
   },
@@ -56,7 +56,7 @@
       "systemctl log sshd",
       "dmesg -u sshd"
     ],
-    "explain": "-u (--unit) filters by systemd unit; add -f to follow new lines. -k shows kernel messages only.",
+    "explain": "journalctl -u filters messages by systemd unit. Add -b to limit to the current boot or --since to bound the incident window. Check the actual unit name (ssh or sshd differs by distribution).",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
     "reviewed": true
   },
@@ -71,7 +71,7 @@
       "lsblk -f",
       "free -h"
     ],
-    "explain": "df reports filesystem usage and free space; -h makes the sizes readable. free is memory, not disk.",
+    "explain": "df -h reports capacity and availability at filesystem level. If a mount is nearly full, identify large directories with du and check df -i for inode exhaustion; available RAM is a separate resource.",
     "source": "https://man7.org/linux/man-pages/man1/df.1.html",
     "reviewed": true
   },
@@ -87,7 +87,7 @@
       "Every 15 hours",
       "On the 15th of every month"
     ],
-    "explain": "The fields are minute, hour, day of month, month and day of week. */15 in the minute field means every 15th minute: :00, :15, :30, :45.",
+    "explain": "The minute field */15 triggers at minutes 0, 15, 30 and 45 of each hour. It is a wall-clock schedule, not 15 minutes after the previous job finishes. Ensure overlapping runs are safe.",
     "source": "https://man7.org/linux/man-pages/man5/crontab.5.html",
     "reviewed": true
   },
@@ -102,7 +102,7 @@
       "~/.ssh/id_ed25519.pub",
       "/etc/ssh/ssh_config"
     ],
-    "explain": "sshd checks the target user's ~/.ssh/authorized_keys by default. known_hosts is the client's list of server keys, and ssh_config is client settings.",
+    "explain": "authorized_keys normally lists public keys accepted for a target account; the client holds the private key. known_hosts authenticates servers to clients. Inspect effective sshd configuration if the authorized key path has been customized.",
     "source": "https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT",
     "reviewed": true
   },
@@ -117,7 +117,7 @@
       "ss -a",
       "hostname -f"
     ],
-    "explain": "ip addr (or ip a) lists each interface and its addresses, replacing the older ifconfig. ip route shows the routing table.",
+    "explain": "ip addr shows interface addresses and prefix lengths. It does not establish end-to-end reachability: use ip link for link state and ip route get for the selected route to a destination.",
     "source": "https://man7.org/linux/man-pages/man8/ip-address.8.html",
     "reviewed": true
   },
@@ -125,7 +125,7 @@
     "id": "adm-0009",
     "category": "linux-admin",
     "difficulty": 2,
-    "q": "With this umask, what permissions do newly created files and directories get?",
+    "q": "Assuming no default ACL and ordinary requested modes (0666 for files, 0777 for directories), what does this umask produce?",
     "code": "umask 022",
     "answers": [
       "Files 644, directories 755",
@@ -133,7 +133,7 @@
       "Files 022, directories 022",
       "Files 600, directories 700"
     ],
-    "explain": "The umask removes bits from the default 666 for files and 777 for directories: 666 − 022 = 644, 777 − 022 = 755.",
+    "explain": "umask clears bits from requested creation modes: typical files request 0666, directories 0777, resulting in 0644 and 0755 with 022. It is a bit mask, not subtraction in general; default ACLs or application modes can alter the result.",
     "source": "https://man7.org/linux/man-pages/man2/umask.2.html",
     "reviewed": true
   },
@@ -149,7 +149,7 @@
       "-a applies the change to all users named alice",
       "-a makes the change take effect without logging out"
     ],
-    "explain": "-G alone sets the complete list of supplementary groups. -a appends instead. Either way, alice has to log in again to get the new group.",
+    "explain": "-G sets the entire supplementary group list, while -a appends. Verify the intended access with id alice; existing processes retain their credentials, so a fresh login is normally needed.",
     "source": "https://man7.org/linux/man-pages/man8/usermod.8.html",
     "reviewed": true
   },
@@ -159,12 +159,12 @@
     "difficulty": 2,
     "q": "Why edit sudoers with visudo instead of a normal editor?",
     "answers": [
-      "It locks the file and checks the syntax before saving, so a typo can't lock everyone out of sudo",
-      "It's the only editor that can open files owned by root",
-      "It encrypts the file after editing",
-      "It automatically restarts the sudo service"
+      "It locks the file and checks syntax before installation",
+      "It guarantees every sudo policy grants the correct access",
+      "It automatically restores deleted administrator accounts",
+      "It runs all sudo rules in a separate test container"
     ],
-    "explain": "A syntax error in sudoers can break sudo entirely. visudo refuses to save a broken file and stops two people editing it at once.",
+    "explain": "visudo locks the file and checks syntax before installation, reducing accidental lockouts; it can still be overridden deliberately and valid syntax can grant wrong access. Keep a recovery session and verify policy with sudo -l.",
     "source": "https://man7.org/linux/man-pages/man8/visudo.8.html",
     "reviewed": true
   },
@@ -172,7 +172,7 @@
     "id": "adm-0012",
     "category": "linux-admin",
     "difficulty": 2,
-    "q": "What does this do?",
+    "q": "For an ordinary installable service configured for a boot target, what does this command do?",
     "code": "systemctl enable nginx",
     "answers": [
       "Sets nginx to start at boot, without starting it now",
@@ -180,7 +180,7 @@
       "Starts nginx now, but not at boot",
       "Allows nginx through the firewall"
     ],
-    "explain": "enable creates the symlinks that start the unit at boot. Add --now to start it straight away as well.",
+    "explain": "enable installs the unit's configured enablement links, usually for a boot target, without starting it. start affects the current runtime; enable --now does both. Inspect is-enabled and is-active separately.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
     "reviewed": true
   },
@@ -195,7 +195,7 @@
       "systemctl reload-or-restart --all",
       "systemctl reenable --now"
     ],
-    "explain": "daemon-reload makes systemd re-read unit files. Without it, systemd keeps using the old definition and warns that the file changed on disk.",
+    "explain": "daemon-reload re-reads manager unit definitions and dependency information, but does not restart the service. Reload or restart the appropriate unit afterward if its running process needs the new configuration.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
     "reviewed": true
   },
@@ -203,7 +203,7 @@
     "id": "adm-0014",
     "category": "linux-admin",
     "difficulty": 2,
-    "q": "What does this show?",
+    "q": "Assuming the previous boot's journal is retained, what does this show?",
     "code": "journalctl -b -1",
     "answers": [
       "Logs from the previous boot",
@@ -211,7 +211,7 @@
       "Logs from one hour ago",
       "Logs at error priority and above"
     ],
-    "explain": "-b picks a boot: 0 is the current one, -1 the one before. It needs a persistent journal (/var/log/journal) to see earlier boots.",
+    "explain": "-b -1 selects the preceding boot in the available journal. Previous-boot evidence requires retained logs; check journalctl --list-boots rather than assuming missing output proves nothing happened.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
     "reviewed": true
   },
@@ -226,7 +226,7 @@
       "netstat -r",
       "lsof -d"
     ],
-    "explain": "ss -t is TCP, -l listening, -n numeric (no name lookups) and -p the process. It needs root to show other users' processes.",
+    "explain": "-t selects TCP, -l listeners, -n numeric endpoints and -p process information. Elevated privileges may be needed for other users' processes. A local listener does not prove a remote client can reach it through a firewall.",
     "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
     "reviewed": true
   },
@@ -242,7 +242,7 @@
       "SIGHUP, asking it to reload",
       "SIGSTOP, pausing it"
     ],
-    "explain": "The default is SIGTERM (15), which a program can catch to clean up. SIGKILL (9) can't be caught or ignored, so use it last.",
+    "explain": "kill sends SIGTERM by default, permitting a program to handle shutdown and cleanup. SIGKILL cannot be caught, so reserve it for cases where graceful shutdown fails. Verify the target PID before signaling it.",
     "source": "https://man7.org/linux/man-pages/man1/kill.1.html",
     "reviewed": true
   },
@@ -257,7 +257,7 @@
       "rpm -qa dig",
       "dnf info dig"
     ],
-    "explain": "dnf provides (also whatprovides) searches the repositories for the package containing a file. On RHEL it's bind-utils.",
+    "explain": "dnf provides searches package metadata for providers of a file or capability. On RHEL the dig executable is supplied by bind-utils. Check the matching repository/version before installing anything.",
     "source": "https://dnf.readthedocs.io/en/latest/command_ref.html#provides-command-label",
     "reviewed": true
   },
@@ -273,7 +273,7 @@
       "Every 2 hours on weekdays",
       "At 12:02 AM, Monday to Friday"
     ],
-    "explain": "Minute 0, hour 2, any day of month, any month, and day of week 1–5 (0 and 7 are Sunday).",
+    "explain": "The five schedule fields are minute, hour, day of month, month and day of week. This expression triggers at 02:00 Monday through Friday in the scheduler's time zone. Verify time zone and job logs when investigating missed runs.",
     "source": "https://man7.org/linux/man-pages/man5/crontab.5.html",
     "reviewed": true
   },
@@ -289,7 +289,7 @@
       "Copies the directory to the www-data user's home",
       "Makes www-data an administrator of the site"
     ],
-    "explain": "user:group sets both at once, and -R recurses through the whole tree.",
+    "explain": "chown -R changes ownership recursively through the selected tree under its symlink handling rules. Scope it narrowly and inspect existing ownership first; unintended changes can break service or security expectations.",
     "source": "https://man7.org/linux/man-pages/man1/chown.1.html",
     "reviewed": true
   },
@@ -305,7 +305,7 @@
       "Files run inside it run as the group",
       "The directory can't be renamed"
     ],
-    "explain": "On a directory, setgid makes new entries inherit its group (and new subdirectories inherit setgid), which is how shared team folders keep one group.",
+    "explain": "A setgid directory causes new entries to inherit its group; newly created subdirectories normally inherit setgid too. Combine this with suitable group permissions or default ACLs to support shared project access.",
     "source": "https://www.gnu.org/software/coreutils/manual/html_node/Directory-Setuid-and-Setgid.html",
     "reviewed": true
   },
@@ -313,7 +313,7 @@
     "id": "adm-0021",
     "category": "linux-admin",
     "difficulty": 3,
-    "q": "Why does /tmp have the sticky bit set?",
+    "q": "On a world-writable /tmp directory, why is the sticky bit set?",
     "code": "drwxrwxrwt  /tmp",
     "answers": [
       "Everyone can create files, but only the file's owner, the directory's owner or root can delete or rename it",
@@ -321,7 +321,7 @@
       "Files in it are deleted after ten days",
       "Only root can list its contents"
     ],
-    "explain": "On a world-writable directory, the sticky bit (the t) stops users deleting each other's files.",
+    "explain": "The sticky bit restricts deletion and rename in a writable directory to the entry owner, directory owner or appropriately privileged process. It does not prevent reading or modifying another user's file when its own permissions allow that.",
     "source": "https://man7.org/linux/man-pages/man7/inode.7.html",
     "reviewed": true
   },
@@ -337,7 +337,7 @@
       "The mount can never fail because errors are ignored",
       "The device is mounted read-only if it has errors"
     ],
-    "explain": "Without nofail, a missing disk can drop the system into emergency mode at boot. With it, systemd doesn't make boot wait on this mount succeeding.",
+    "explain": "nofail tells systemd the mount is not required for the boot target to succeed. That helps optional disks, but a service may write into the underlying mountpoint if the disk is absent. Require the mount for services that depend on it.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html",
     "reviewed": true
   },
@@ -347,12 +347,12 @@
     "difficulty": 3,
     "q": "What does it mean when systemctl shows a unit as masked?",
     "answers": [
-      "It's linked to /dev/null, so it can't be started at all, even by hand",
-      "It's disabled at boot but can still be started by hand",
-      "It failed its last start and is waiting to retry",
-      "It's hidden from systemctl list-units"
+      "The unit name is linked to /dev/null, preventing new activation",
+      "The service is stopped but still enabled at boot",
+      "The unit can start manually but not through dependencies",
+      "The unit is permanently deleted from the filesystem"
     ],
-    "explain": "mask is stronger than disable: nothing can start the unit until you run systemctl unmask.",
+    "explain": "mask links a unit name to /dev/null to prevent activation; disable only removes enablement links. Masking does not automatically stop an already running unit unless requested. Check why it was masked before unmasking.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
     "reviewed": true
   },
@@ -367,7 +367,7 @@
       "Turns SELinux off and relabels the filesystem",
       "Blocks all access that isn't explicitly allowed"
     ],
-    "explain": "In permissive mode SELinux logs denials but doesn't block them. The mode at boot comes from /etc/selinux/config.",
+    "explain": "setenforce 0 changes enforcing to permissive for the running system; denials are logged instead of enforced. It is not a permanent fix. Investigate audit denials and restore enforcing after authorized diagnosis.",
     "source": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/changing-selinux-states-and-modes_using-selinux",
     "reviewed": true
   },
@@ -382,7 +382,7 @@
       "free includes the cache; available doesn't",
       "They're the same number, rounded differently"
     ],
-    "explain": "Linux uses idle memory for the page cache, so free looks low on a healthy system. available is the better guide to how much memory is really left.",
+    "explain": "available estimates memory available without swapping, including reclaimable cache. Low free memory alone is normal; use available, swap activity and workload trends together before concluding the host is under pressure.",
     "source": "https://man7.org/linux/man-pages/man1/free.1.html",
     "reviewed": true
   },
@@ -390,14 +390,14 @@
     "id": "adm-0026",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which command lists block devices and their filesystem types?",
+    "q": "Before editing a mount configuration, which command identifies block devices, filesystem types and UUIDs?",
     "answers": [
       "lsblk -f",
       "df -i",
       "free -h",
       "ip link"
     ],
-    "explain": "lsblk -f reports filesystems and UUIDs associated with block devices.",
+    "explain": "lsblk -f shows block devices with filesystem types, labels, UUIDs and mount information. Use it to identify a device before modifying it; use findmnt to confirm the filesystem actually mounted at a path.",
     "source": "https://man7.org/linux/man-pages/man8/lsblk.8.html",
     "reviewed": true
   },
@@ -412,7 +412,7 @@
       "logname",
       "users"
     ],
-    "explain": "whoami reports the effective UID's user name, which can differ from the login user.",
+    "explain": "whoami reports the effective username, which may differ from the original login after sudo or another identity change. Use id to inspect effective UID and groups when debugging permissions.",
     "source": "https://man7.org/linux/man-pages/man1/whoami.1.html",
     "reviewed": true
   },
@@ -427,7 +427,7 @@
       "getent passwd root",
       "who"
     ],
-    "explain": "id displays UID, primary GID and supplementary groups when invoked without a user argument.",
+    "explain": "id without a username reports the current process credentials, including supplementary groups. id alice queries account information for Alice instead. A running service may still have old group membership after an account change.",
     "source": "https://man7.org/linux/man-pages/man1/id.1.html",
     "reviewed": true
   },
@@ -442,7 +442,7 @@
       "systemctl is-system-running",
       "systemctl show-environment"
     ],
-    "explain": "get-default resolves the configured default.target.",
+    "explain": "systemctl get-default reports the configured default boot target, such as multi-user.target or graphical.target. It does not say which units are currently running; use systemctl list-units to inspect runtime state.",
     "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
     "reviewed": true
   },
@@ -457,7 +457,7 @@
       "/etc/mtab.d",
       "/etc/profile"
     ],
-    "explain": "fstab records devices or other sources, mount points, filesystem types and options.",
+    "explain": "/etc/fstab describes intended mounts and options, not the live mount table. Compare it with findmnt before troubleshooting a mismatch, and validate edits before rebooting.",
     "source": "https://man7.org/linux/man-pages/man5/fstab.5.html",
     "reviewed": true
   },
@@ -465,14 +465,14 @@
     "id": "adm-0031",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which command prints the running kernel release?",
+    "q": "A new kernel package was installed. Which command confirms the kernel release actually running?",
     "answers": [
       "uname -r",
       "hostname -f",
       "lsb_release -a",
       "uptime -p"
     ],
-    "explain": "uname -r reports the release of the kernel actually running.",
+    "explain": "uname -r identifies the running kernel release, not the newest installed package. After a kernel update, compare the running version with installed versions to decide whether a reboot is still needed.",
     "source": "https://man7.org/linux/man-pages/man1/uname.1.html",
     "reviewed": true
   },
@@ -487,7 +487,7 @@
       "vmstat -s",
       "lsblk -d"
     ],
-    "explain": "swapon --show lists currently enabled swap devices and files.",
+    "explain": "swapon --show lists active swap devices or files and their sizes/usage. It does not show why memory pressure occurred; combine it with free and vmstat to inspect reclaim and swapping.",
     "source": "https://man7.org/linux/man-pages/man8/swapon.8.html",
     "reviewed": true
   },
@@ -502,7 +502,7 @@
       "systemctl start demo.service",
       "systemctl list-jobs demo.service"
     ],
-    "explain": "is-enabled reports installation/enablement state; it is separate from whether a unit is running.",
+    "explain": "is-enabled checks how a unit is configured for activation; is-active checks its current runtime state. A manually started disabled service can be active, and an enabled service can be failed.",
     "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
     "reviewed": true
   },
@@ -517,7 +517,7 @@
       "ls -ld /srv",
       "blkid /srv"
     ],
-    "explain": "findmnt -T resolves the mount containing the path and reports current mount options.",
+    "explain": "findmnt -T resolves the mount containing /srv and shows the live source, type and options. /etc/fstab only records intended configuration. This distinction is important when diagnosing read-only or missing mounts.",
     "source": "https://man7.org/linux/man-pages/man8/findmnt.8.html",
     "reviewed": true
   },
@@ -532,7 +532,7 @@
       "Disables the service until reboot",
       "Restarts the service unconditionally"
     ],
-    "explain": "reload invokes the service-specific reload mechanism, not the manager's daemon-reload.",
+    "explain": "systemctl reload asks a supporting service to re-read its configuration without a full stop/start. daemon-reload instead refreshes systemd unit definitions. Check the service's reload semantics and validate config before invoking it.",
     "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
     "code": "systemctl reload demo.service",
     "reviewed": true
@@ -541,14 +541,14 @@
     "id": "adm-0036",
     "category": "linux-admin",
     "difficulty": 2,
-    "q": "Which tool lists a file's access control list?",
+    "q": "A user's access differs from what ordinary mode bits suggest. Which tool displays file ACLs?",
     "answers": [
       "getfacl",
       "getcap",
       "lsattr",
       "getfattr"
     ],
-    "explain": "getfacl displays ACL entries and their effective permissions.",
+    "explain": "getfacl shows named user/group ACLs, the mask and effective permissions. A conventional mode listing alone can miss access restrictions; also check parent directory search permission when diagnosing access.",
     "source": "https://man7.org/linux/man-pages/man1/getfacl.1.html",
     "reviewed": true
   },
@@ -563,7 +563,7 @@
       "Its maximum memory to 10 MB",
       "Its scheduling class to real-time"
     ],
-    "explain": "renice changes the nice value used by normal scheduling policies.",
+    "explain": "renice changes the nice value, influencing scheduling weight for normal policies. A larger nice value usually means lower CPU priority; it is not a fixed CPU quota. Verify with ps and avoid changing unrelated services.",
     "source": "https://man7.org/linux/man-pages/man1/renice.1.html",
     "code": "renice 10 -p 412",
     "reviewed": true
@@ -579,7 +579,7 @@
       "ip neigh flush 192.0.2.25",
       "ss -tn 192.0.2.25"
     ],
-    "explain": "ip route get resolves a route for the destination rather than transmitting a packet.",
+    "explain": "ip route get resolves a destination using the kernel routing rules and reports the chosen path, source and interface when available. It does not send traffic; a valid route is necessary but not proof of connectivity.",
     "source": "https://man7.org/linux/man-pages/man8/ip-route.8.html",
     "reviewed": true
   },
@@ -594,7 +594,7 @@
       "journalctl --list-boots",
       "journalctl -p err"
     ],
-    "explain": "-k selects kernel messages; -b limits them to the specified boot, defaulting to the current one.",
+    "explain": "journalctl -k -b selects kernel messages from the current boot. Use it for OOM, device and driver evidence; use journalctl -u for application service output.",
     "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
     "reviewed": true
   },
@@ -609,7 +609,7 @@
       "dpkg -L /usr/bin/grep",
       "apt-cache policy /usr/bin/grep"
     ],
-    "explain": "dpkg -S searches installed package file lists for a matching pathname.",
+    "explain": "dpkg -S queries installed package file lists for ownership. It does not search all remote repositories or prove the file was never modified. On Debian, use package metadata and integrity checks for deeper investigation.",
     "source": "https://manpages.debian.org/bookworm/dpkg/dpkg.1.en.html",
     "reviewed": true
   },
@@ -624,7 +624,7 @@
       "The file is automatically compressed on each write",
       "The file is moved into a hidden directory"
     ],
-    "explain": "The i attribute prevents modification and removal; clearing it requires sufficient privilege.",
+    "explain": "On supporting filesystems, the immutable i attribute prevents writing, removal and rename even when ordinary mode bits allow them. Check lsattr when chmod seems ineffective; clear the attribute only after understanding why it was applied.",
     "source": "https://man7.org/linux/man-pages/man1/chattr.1.html",
     "code": "chattr +i /srv/config.ini",
     "reviewed": true
@@ -640,7 +640,7 @@
       "Supplementary groups to the file owner",
       "Login name to the parent process name"
     ],
-    "explain": "Setuid changes the effective UID when permitted; nosuid and other protections can suppress it.",
+    "explain": "setuid normally sets the effective UID to the executable's owner, subject to conditions such as nosuid or no_new_privs. This changes privilege, not the original login identity. Audit unexpected setuid binaries rather than enabling the bit casually.",
     "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
     "reviewed": true
   },
@@ -655,7 +655,7 @@
       "Setgid on the directory",
       "Sticky bit on the file"
     ],
-    "explain": "Path resolution needs search permission on every directory component.",
+    "explain": "Directory execute permission means search/traverse, while directory read permits listing names. A file can be readable but unreachable if a parent denies traversal; namei -l helps inspect each component.",
     "source": "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
     "reviewed": true
   },
@@ -670,7 +670,7 @@
       "It is automatically moved to lost+found",
       "All processes immediately lose their file descriptors"
     ],
-    "explain": "Unlink removes the name; the inode and contents persist while an open file reference remains.",
+    "explain": "unlink removes a directory entry; open file references keep its inode and data alive after the final link disappears. If disk space remains occupied after deleting a log, inspect open deleted files and coordinate safe closure.",
     "source": "https://man7.org/linux/man-pages/man2/unlink.2.html",
     "reviewed": true
   },
@@ -685,7 +685,7 @@
       "UUIDs guarantee the filesystem is clean",
       "Block device paths cannot mount ext4 filesystems"
     ],
-    "explain": "A filesystem UUID identifies a filesystem independently of changing device enumeration.",
+    "explain": "Device names can change as disks are detected in a different order. A filesystem UUID identifies the filesystem instead; verify uniqueness (clones can duplicate UUIDs) with lsblk -f or blkid before editing fstab.",
     "source": "https://man7.org/linux/man-pages/man5/fstab.5.html",
     "reviewed": true
   }
