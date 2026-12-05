@@ -383,7 +383,7 @@ function lessonState(account) {
   return lessonSessions.get(account);
 }
 function lessonEntry(id) {
-  return LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practising · 3 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
+  return LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practising · 6 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
 }
 async function lessonRoute(hash) {
   stopClock();
