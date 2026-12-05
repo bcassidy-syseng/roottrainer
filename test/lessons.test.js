@@ -29,7 +29,9 @@ test('each troubleshooting pathway has three distinct skill levels, valid exampl
 });
 test('lesson content is separate from the private scored question bank and lazy loaded',()=>{
  const data=readFileSync(new URL('../public/lessons.mjs',import.meta.url),'utf8');
- assert.doesNotMatch(data,/\bimport\s+(?:\{|\w|\()/);
+ assert.doesNotMatch(data,/^\s*import\b/m);
+ assert.doesNotMatch(data,/\bimport\s*\(/);
+ assert.doesNotMatch(data,/questions\/curated|src\/questions\.js/);
  assert.ok(app.includes("import('./lessons.mjs')"));
  assert.ok(app.includes("start('practice',e.currentTarget,l.category,undefined,l.tier)"));
 });
