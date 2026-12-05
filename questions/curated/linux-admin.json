@@ -1460,7 +1460,7 @@
     "category": "linux-admin",
     "difficulty": 1,
     "q": "Can a member of ops who is not alex write this file under these mode bits alone?",
-    "code": "$ ls -l r\n-rw-r----- 1 alex ops 1 Dec 1 9:00 r",
+    "code": "$ stat -c '%A %U %G %n' r\n-rw-r----- alex ops r",
     "answers": [
       "No; group has read only",
       "Yes; group has read and write",
@@ -1468,7 +1468,7 @@
       "No; group has no access"
     ],
     "explain": "The group bits are r--; owner rw- does not grant write to group members.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
