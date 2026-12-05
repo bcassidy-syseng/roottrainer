@@ -1678,5 +1678,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0101",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command changes only the owner of report.txt to alex while retaining its group?",
+    "answers": [
+      "chown alex report.txt",
+      "chgrp alex report.txt",
+      "chmod alex report.txt",
+      "chown alex:alex report.txt"
+    ],
+    "explain": "With an owner and no colon or group operand, chown requests an owner change while retaining group ownership. Appropriate privileges are required.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chown.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0102",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You want to grant the owning group read permission on a regular file without changing other mode bits. Which command requests that?",
+    "answers": [
+      "chmod g+r report.txt",
+      "chmod u+r report.txt",
+      "chmod o+r report.txt",
+      "chmod g-r report.txt"
+    ],
+    "explain": "Symbolic mode g+r adds group read permission. u refers to the owner and o to others.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0103",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which numeric mode gives an ordinary file owner read and write permissions and everyone else no permission?",
+    "answers": [
+      "600",
+      "644",
+      "755",
+      "400"
+    ],
+    "explain": "In octal permission modes, 4 means read, 2 write and 1 execute. Mode 600 grants the owner read and write only.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0104",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command removes group write permission from a file without changing its other mode bits?",
+    "answers": [
+      "chmod g-w report.txt",
+      "chmod u-w report.txt",
+      "chmod o-w report.txt",
+      "chmod g+w report.txt"
+    ],
+    "explain": "g-w subtracts write permission from the owning group's mode bits.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0105",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command checks whether an account named trainee exists in the configured user database?",
+    "answers": [
+      "getent passwd trainee",
+      "passwd trainee",
+      "useradd trainee",
+      "userdel trainee"
+    ],
+    "explain": "getent queries the configured account database. The other examples request account-related changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/getent.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0106",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which Ubuntu command lists installed and available package names matching nginx?",
+    "answers": [
+      "apt search nginx",
+      "apt install nginx",
+      "apt remove nginx",
+      "apt purge nginx"
+    ],
+    "explain": "apt search searches package metadata. It does not install or remove packages.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0107",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command requests removal of an installed package while normally retaining its package-managed configuration files?",
+    "answers": [
+      "sudo apt remove tree",
+      "sudo apt purge tree",
+      "sudo apt install tree",
+      "apt show tree"
+    ],
+    "explain": "APT remove normally retains package configuration files; purge also requests their removal. Review dependency changes and obtain authorization.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0108",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command lists the available upgrades using the current APT indexes?",
+    "answers": [
+      "apt list --upgradable",
+      "apt upgrade",
+      "apt update",
+      "apt autoremove"
+    ],
+    "explain": "Listing upgradable packages is observational. The available versions depend on the freshness of the local indexes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0109",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command checks the installed status of the package curl in dpkg's database?",
+    "answers": [
+      "dpkg -s curl",
+      "dpkg -L curl",
+      "apt install curl",
+      "apt search curl"
+    ],
+    "explain": "dpkg -s displays the package's local status and metadata. It does not request installation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0110",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command requests that a supported service start automatically at boot without also requesting immediate startup?",
+    "answers": [
+      "systemctl enable demo.service",
+      "systemctl start demo.service",
+      "systemctl enable --now demo.service",
+      "systemctl restart demo.service"
+    ],
+    "explain": "enable configures activation links. Adding --now would also request startup, so enable alone meets the narrower objective.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0111",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays units that failed without attempting to restart them?",
+    "answers": [
+      "systemctl --failed",
+      "systemctl reset-failed",
+      "systemctl reboot",
+      "systemctl daemon-reload"
+    ],
+    "explain": "--failed filters the unit listing to failed units. reset-failed changes recorded failure state and is not a diagnostic listing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0112",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command displays the installed unit file and its drop-ins for demo.service?",
+    "answers": [
+      "systemctl cat demo.service",
+      "systemctl stop demo.service",
+      "systemctl disable demo.service",
+      "systemctl reset-failed demo.service"
+    ],
+    "explain": "systemctl cat displays the backing files. Their on-disk contents may differ from the manager's loaded configuration after an edit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0113",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You want to find the available space on the filesystem containing /home. Which command checks that path?",
+    "answers": [
+      "df -h /home",
+      "du -h /home",
+      "ls -lh /home",
+      "free -h"
+    ],
+    "explain": "df reports filesystem space for the supplied path; du estimates space occupied by files under a path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0114",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "You need to determine the total disk usage of one directory rather than list each subdirectory. Which command summarizes it?",
+    "answers": [
+      "du -sh reports/",
+      "df -h reports/",
+      "ls -lh reports/",
+      "free -h"
+    ],
+    "explain": "du -s summarizes allocated usage and -h formats it readably. It may be incomplete when entries are inaccessible.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/du.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0115",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "Which command shows the processes belonging to the account sam in a standard procps ps implementation?",
+    "answers": [
+      "ps -u sam",
+      "id sam",
+      "whoami",
+      "groups sam"
+    ],
+    "explain": "ps -u selects processes by effective user. Other account commands report identity or group membership rather than processes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
