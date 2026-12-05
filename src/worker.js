@@ -105,7 +105,9 @@ async function route(request, env, url) {
     if (!out.ok) return json({error:out.error},out.status || 403);
     return json({ok:true,name:out.name,team:out.team},200,{'Set-Cookie':sessionCookie(out.token)});
   }
-  const site = { rpId: url.hostname, origin: url.origin };
+  // Passkeys are bound to one site. Pinned in config (wrangler.jsonc vars; .dev.vars for local), not taken from the
+  // request: wrangler dev rewrites the host to the production route, and a Host header shouldn't decide it anyway.
+  const site = { rpId: env.PASSKEY_RP_ID || url.hostname, origin: env.PASSKEY_ORIGIN || url.origin };
   if (p === '/api/auth/passkey/login/options' && request.method === 'POST') { const out = await auth('/auth/passkey/login/options', { ...site, ip: request.headers.get('CF-Connecting-IP') || 'local' }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); }
   if (p === '/api/auth/passkey/login' && request.method === 'POST') {
     const body = await readJson(request);
@@ -161,8 +163,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
   if (p === '/api/auth/link' && request.method === 'POST') return authed('/auth/link');
   if (p === '/api/auth/passkeys' && request.method === 'GET') return authed('/auth/passkeys');
-  if (p === '/api/auth/passkey/register/options' && request.method === 'POST') return authed('/auth/passkey/register/options', { rpId: url.hostname });
-  if (p === '/api/auth/passkey/register' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/register', { rpId: url.hostname, origin: url.origin, credential: b.credential, label: b.label }); }
+  if (p === '/api/auth/passkey/register/options' && request.method === 'POST') return authed('/auth/passkey/register/options', { rpId: env.PASSKEY_RP_ID || url.hostname });
+  if (p === '/api/auth/passkey/register' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/register', { rpId: env.PASSKEY_RP_ID || url.hostname, origin: env.PASSKEY_ORIGIN || url.origin, credential: b.credential, label: b.label }); }
   if (p === '/api/auth/passkey/remove' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/remove', { cred: b.cred }); }
   if (p === '/api/invites' && request.method === 'GET') return authed('/auth/invites');
   if (p === '/api/invites' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/create', { kind: b.kind, uses: b.uses, minutes: b.minutes }); }

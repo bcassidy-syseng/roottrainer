@@ -3,6 +3,10 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
+  "vars": {
+    "PASSKEY_RP_ID": "roottrainer.app",
+    "PASSKEY_ORIGIN": "https://roottrainer.app"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

@@ -151,3 +151,16 @@ test('removing a passkey, deleting the account, or retiring the team stops it wo
   assert.equal((await login(two)).status, 403, 'retired team');
   assert.ok(ADMIN);
 });
+
+test('the passkey site comes from config, not the request host', async () => {
+  const { env, join, call } = await world();
+  env.PASSKEY_RP_ID = 'example.test'; env.PASSKEY_ORIGIN = 'https://example.test';
+  const o = await join('Bryan');
+  const opts = await (await call('/api/auth/passkey/register/options', { body: {}, cookie: o.cookie })).json();
+  assert.equal(opts.publicKey.rp.id, 'example.test');
+  const auth = await authenticator('es256', { rpId: 'example.test', origin: 'https://example.test' });
+  assert.equal((await call('/api/auth/passkey/register', { body: { credential: await auth.create(opts.publicKey) }, cookie: o.cookie })).status, 200);
+  const lo = (await (await call('/api/auth/passkey/login/options', { body: {} })).json()).publicKey;
+  assert.equal(lo.rpId, 'example.test');
+  assert.equal((await call('/api/auth/passkey/login', { body: { credential: await auth.get(lo) } })).status, 200);
+});
