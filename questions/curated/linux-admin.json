@@ -1936,7 +1936,7 @@
   },
   {
     "id": "adm-0116",
-    "category": "A running process identifier",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "What does the number in a UID represent?",
     "answers": [
@@ -1953,7 +1953,7 @@
   },
   {
     "id": "adm-0117",
-    "category": "Yes; directory ownership is advisory",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "A directory has mode drwx------ and belongs to alex. Under these mode bits alone, can an unrelated ordinary user enter it?",
     "code": "drwx------ alex ops private",
@@ -1971,7 +1971,7 @@
   },
   {
     "id": "adm-0118",
-    "category": "600",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Which mode gives the owner read/write and group and others read-only access to an ordinary file?",
     "answers": [
@@ -1988,7 +1988,7 @@
   },
   {
     "id": "adm-0119",
-    "category": "chown",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Which command displays the current shell's file creation mask without setting a new one?",
     "answers": [
@@ -2005,7 +2005,7 @@
   },
   {
     "id": "adm-0120",
-    "category": "It becomes a separate copy",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Two directory entries refer to the same inode through hard links. If one name is removed, what happens to the other?",
     "answers": [
@@ -2022,7 +2022,7 @@
   },
   {
     "id": "adm-0121",
-    "category": "apt show /usr/bin/ls",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Which tool shows which installed package owns a recorded path such as /usr/bin/ls?",
     "answers": [
@@ -2039,7 +2039,7 @@
   },
   {
     "id": "adm-0122",
-    "category": "apt show ./demo.deb",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "A package is installed from a downloaded .deb file. Which APT command explicitly treats the local pathname as the install target?",
     "answers": [
@@ -2056,7 +2056,7 @@
   },
   {
     "id": "adm-0123",
-    "category": "dpkg -S curl",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Which dpkg command displays a list of packages and their recorded status in the local database?",
     "answers": [
@@ -2073,9 +2073,9 @@
   },
   {
     "id": "adm-0124",
-    "category": "nohup",
+    "category": "linux-admin",
     "difficulty": 1,
-    "q": "You want to inspect the previous command's execution time and resource statistics using Bash's timing keyword. Which prefix does that?",
+    "q": "Which Bash keyword reports elapsed and CPU time for a command or pipeline?",
     "answers": [
       "time",
       "nice",
@@ -2090,7 +2090,7 @@
   },
   {
     "id": "adm-0125",
-    "category": "kill",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "A process needs to be started with lower scheduling priority than the default, without changing another process. Which command is intended for this?",
     "answers": [
@@ -2107,7 +2107,7 @@
   },
   {
     "id": "adm-0126",
-    "category": "id",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Which command shows who is currently logged in according to login records?",
     "answers": [
@@ -2124,7 +2124,7 @@
   },
   {
     "id": "adm-0127",
-    "category": "systemctl reload demo.service",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "A service file was edited on disk. Which command asks systemd to reload its unit definitions without itself restarting that service?",
     "answers": [
@@ -2141,7 +2141,7 @@
   },
   {
     "id": "adm-0128",
-    "category": "Inspecting its saved logs",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "What does a masked systemd service normally prevent?",
     "answers": [
@@ -2158,7 +2158,7 @@
   },
   {
     "id": "adm-0129",
-    "category": "/etc",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Which directory normally exposes kernel and process information through a virtual filesystem?",
     "answers": [
@@ -2175,7 +2175,7 @@
   },
   {
     "id": "adm-0130",
-    "category": "du -sh /srv/data",
+    "category": "linux-admin",
     "difficulty": 1,
     "q": "Which command lists the filesystem type and mount options for the mount containing a known path?",
     "answers": [
