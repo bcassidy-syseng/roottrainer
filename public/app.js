@@ -1163,19 +1163,31 @@ function qrSheet(url, title, note, big) {
 async function loadInvites() {
   const box = document.getElementById('invites'); if (!box) return;
   try {
-    const r = await api('/invites');
+    const team = document.getElementById('invite-team')?.value;
+    if (team === '') return;
+    const requestId = (box.inviteRequestId || 0) + 1;
+    box.inviteRequestId = requestId;
+    const r = await api('/invites' + (team ? '?team=' + encodeURIComponent(team) : ''));
+    if (!box.isConnected || box.inviteRequestId !== requestId || document.getElementById('invite-team')?.value !== team) return;
     const label = { active: 'Active', used: 'Used', expired: 'Expired', cancelled: 'Cancelled' };
     box.innerHTML = r.invites.length ? '<h3>Recent invites</h3><ul class="invite-list">' + r.invites.map(i =>
       '<li><span><b>' + (i.kind === 'room' ? 'Room · ' + i.used + '/' + i.max : 'One person') + '</b> <span class="pill">' + label[i.status] + '</span><br><span class="muted small">' +
       (i.joined.length ? 'Joined: ' + i.joined.map(j => esc(j.name)).join(', ') : (i.status === 'active' ? 'Until ' + esc(clock(i.expires)) : 'Nobody joined')) + '</span></span>' +
       (i.status === 'active' ? '<button class="btn ghost small" data-cancel="' + esc(i.iid) + '">Cancel</button>' : '') + '</li>').join('') + '</ul>' : '';
-    box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await api('/invites/revoke', 'POST', { iid: b.dataset.cancel }); loadInvites(); } catch (e) { toast(e.message); } });
-  } catch { box.innerHTML = ''; }
+    box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await api('/invites/revoke', 'POST', { iid: b.dataset.cancel, ...(team ? { team } : {}) });
+        if (box.isConnected && document.getElementById('invite-team')?.value === team) loadInvites();
+      } catch (e) { if (box.isConnected) { b.disabled = false; toast(e.message); } }
+    });
+  } catch { if (box.isConnected) box.textContent = 'Could not load invitations. Refresh Account to try again.'; }
 }
 function accountView() {
-  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + '</p><p class="muted">Team: ' + esc(ACCOUNT.team) + '</p>' +
-    (ACCOUNT.owner ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Only you can invite. Each invite is a QR code and a link; nobody types a code.</p>' +
-      '<div class="row-btns"><button id="inv-one" class="btn">Invite one person</button><button id="inv-room" class="btn ghost">Room invite</button></div>' +
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Team: ' + esc(ACCOUNT.team) + '</p>' +
+    (ACCOUNT.owner || ACCOUNT.developer ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Each invite is a QR code and a link; nobody types a code.</p>' +
+      (ACCOUNT.developer ? '<label>Destination team<select id="invite-team" disabled><option value="">Loading teams…</option></select></label><p class="muted small">Invitations join the selected team only. Your own team does not change.</p>' : '') +
+      '<div class="row-btns"><button id="inv-one" class="btn"' + (ACCOUNT.developer ? ' disabled' : '') + '>Invite one person</button><button id="inv-room" class="btn ghost"' + (ACCOUNT.developer ? ' disabled' : '') + '>Room invite</button></div>' +
       '<div class="room-opts"><label>Seats <input id="room-uses" type="number" min="2" max="100" value="25"></label><label>Open for <select id="room-min"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>' +
       '<div id="invites" class="invites" aria-live="polite"></div></section>' : '') +
     (PASSKEYS ? '<section class="acct-sec"><h2>Passkeys</h2><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"></ul><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '') +
@@ -1199,19 +1211,39 @@ function accountView() {
     try { const r = await api('/auth/link', 'POST', {}); qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
     catch (e) { toast(e.message); }
   };
-  if (ACCOUNT.owner) {
+  if (ACCOUNT.owner || ACCOUNT.developer) {
+    const account = ACCOUNT, one = document.getElementById('inv-one'), many = document.getElementById('inv-room');
+    const selector = document.getElementById('invite-team'), box = document.getElementById('invites');
+    let busy = false;
+    const active = () => one.isConnected && ACCOUNT === account;
+    const buttons = () => { const disabled = busy || !!selector && !selector.value; one.disabled = many.disabled = disabled; if (selector) selector.disabled = busy || !selector.value; };
     const make = async room => {
+      if (busy || !active() || (selector && !selector.value)) return;
+      const team = selector?.value;
+      busy = true; buttons();
       try {
         const body = room ? { kind: 'room', uses: Number(document.getElementById('room-uses').value), minutes: Number(document.getElementById('room-min').value) } : { kind: 'personal' };
+        if (team) body.team = team;
         const r = await api('/invites', 'POST', body);
-        qrSheet(location.origin + '/#join=' + r.code, room ? 'Room invite' : 'Invite one person',
-          room ? 'Up to ' + r.invite.max + ' people can join until ' + clock(r.invite.expires) + '. Put it on screen or send the link.' : 'Works once, for 7 days. Send the link to one person, or let them scan it.', room);
+        if (!active()) return;
+        const destination = team ? 'Joins ' + team + ' only. ' : '';
+        qrSheet(location.origin + '/#join=' + r.code, (room ? 'Room invite' : 'Invite one person') + (team ? ' · ' + team : ''),
+          destination + (room ? 'Up to ' + r.invite.max + ' people can join until ' + clock(r.invite.expires) + '. Put it on screen or send the link.' : 'Works once, for 7 days. Send the link to one person, or let them scan it.'), room);
         loadInvites();
-      } catch (e) { toast(e.message); }
+      } catch (e) { if (active()) toast(e.message); }
+      finally { busy = false; if (active()) buttons(); }
     };
-    document.getElementById('inv-one').onclick = () => make(false);
-    document.getElementById('inv-room').onclick = () => make(true);
-    loadInvites();
+    one.onclick = () => make(false);
+    many.onclick = () => make(true);
+    if (selector) {
+      selector.onchange = () => { box.textContent = ''; buttons(); loadInvites(); };
+      api('/invites/teams').then(r => {
+        if (!active()) return;
+        selector.replaceChildren(...r.teams.map(team => new Option(team, team)));
+        selector.value = r.teams.includes(account.team) ? account.team : '';
+        buttons(); loadInvites();
+      }).catch(() => { if (active()) { selector.replaceChildren(new Option('Teams unavailable', '')); box.textContent = 'Could not load teams. Refresh Account to try again.'; } });
+    } else loadInvites();
   }
   document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { toast(e.message); } };
   document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { toast(e.message); } };

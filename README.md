@@ -23,9 +23,25 @@ Node 22. Run `npm install`, `npm test`. Create an untracked .dev.vars file with 
    ```
 6. Emergency switch: removing a team from `ROOTTRAINER_INVITES` (and redeploying the secret) signs everyone in that team out and blocks recovery, without deleting data. Putting it back restores access. A missing or malformed secret blocks everyone (fails closed). Changing a team's invite value only stops new joins with the old code.
 
+## Developer invitations (optional, one account)
+
+The existing admin bearer key can explicitly authorize one existing RootTrainer account to manage invitations for every configured team. This does not change its gameplay team, provide cross-team rankings or make it a member of other teams. Ordinary organizers remain limited to their own team. The privilege is not inherited, and deleting the account removes it.
+
+1. Use your private admin shell and the existing `H` header above. List your own team's members using `/api/admin/members?team=TEAM`; identify your existing account by its exact player ID. Do not paste the key into RootTrainer, a chat, a URL, or browser storage.
+2. Grant the role (substitute your actual team slug and player ID):
+   ```sh
+   curl --fail-with-body -sH "$H" -H 'Content-Type: application/json' \
+     -d '{"id":"PLAYER_ID","action":"grant"}' \
+     'https://roottrainer.app/api/admin/developer?team=TEAM'
+   ```
+   Granting another account replaces the previous authorization. Use `"action":"revoke"` with the authorized ID to remove it. Revocation is checked on subsequent server requests, even for already signed-in devices. Existing invitation links retain their usual expiry and can be cancelled separately.
+3. Reload RootTrainer, open **Account → Invite people**, choose the destination team, then generate a personal or room QR code. Recent invites and cancellation are scoped to the chosen team. Your existing account and team are unchanged.
+4. Add teams through the existing deployment configuration, keeping all current slugs and codes. The dropdown lists only configured teams; it does not create or delete teams. An invite into an empty team creates an ordinary member, not an organizer. The owner-only setup code or existing admin owner endpoint can assign an organizer if needed.
+5. Verify on two independent browser profiles that recipients join the intended teams and cannot discover the other group. Do not share production invitations until the smoke test passes.
+
 ## Accounts, privacy and limits
 
-- Joining: the team code in `ROOTTRAINER_INVITES` is used once, by you: the first person to use it becomes the team's **organizer**, and after that it no longer lets anyone join. Then only the organizer invites people from **Account → Invite people**: a QR code and link that works once for 7 days (one person), or a **room invite** for up to N people for 15 minutes to 4 hours (put it on screen in a meeting). Invites can be cancelled; the list shows who joined.
+- Joining: the team code in `ROOTTRAINER_INVITES` is used once, by you: the first person to use it becomes the team's **organizer**, and after that it no longer lets anyone join. Then the organizer (or explicitly authorized developer) invites people from **Account → Invite people**: a QR code and link that works once for 7 days (one person), or a **room invite** for up to N people for 15 minutes to 4 hours (put it on screen in a meeting). Invites can be cancelled; the list shows who joined.
 - **Passkeys** are the main way back in: right after joining, players are offered **Save a passkey** (Windows Hello, Face ID, a phone fingerprint, or Google, Apple or Microsoft Edge password managers), and the sign-in page has **Sign in with a passkey**. Verified in the Worker with WebCrypto (ES256/RS256, origin, site, one-time challenge, counter); only public keys are stored. Account lists and removes them.
 - Players sign in on another device with **Account → Link a device** (a one-time QR code that lasts 5 minutes). The recovery code is an optional fallback.
 - If the organizer deletes their account, the role is left vacant (never passed to someone else) and the team code works again. To assign it directly: `curl -sH "$H" -H 'Content-Type: application/json' -d '{"id":"PLAYER_ID"}' 'https://roottrainer.app/api/admin/owner?team=TEAM'`.

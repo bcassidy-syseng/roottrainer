@@ -10,7 +10,8 @@
  *   recovery:<hash>    the player id (older records hold { id, name, team })
  *   session:<hash>     { id, name, team, expires }
  *   team:<team>        [player ids] (for the admin's member list and the team size cap)
- *   owner:<team>       the owner's player id: the only one who can invite (RT-02b)
+ *   owner:<team>       the team's organizer id (or vacant)
+ *   developer:invites  one explicitly admin-authorized account id; invitation management only
  *   invite:<hash>      { iid, team, kind: personal|room, by, created, expires, max, used, joined, revoked }
  *   invites:<team>     [invite hashes], newest first
  *   link:<hash>        { id, expires }: a one-time, 5-minute code to sign in another device
@@ -89,9 +90,11 @@ export class Accounts {
       case '/auth/admin/members': return this.members(String(b.team || ''));
       case '/auth/admin/remove': return this.remove(String(b.id || ''));
       case '/auth/admin/owner': return this.setOwner(String(b.team || ''), String(b.id || ''));
-      case '/auth/invites': return this.listInvites(b.token);
+      case '/auth/admin/developer': return this.setDeveloper(b.team, b.id, b.action);
+      case '/auth/invites/teams': return this.inviteTeams(b.token);
+      case '/auth/invites': return this.listInvites(b.token, b.team);
       case '/auth/invites/create': return this.createInvite(b.token, b);
-      case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''));
+      case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''), b.team);
       case '/auth/link': return this.createLink(b.token);
       case '/auth/link/claim': return this.claimLink(b);
       case '/auth/passkeys': return this.passkeys(b.token);
@@ -210,18 +213,52 @@ export class Accounts {
     return { ok: true, team, owner: id };
   }
 
-  async ownerAcct(token) {
-    const acct = await this.me(token);
-    if (!acct) return { error: bad('Sign in to RootTrainer.', 401) };
-    if ((await this.ownerOf(acct.team)) !== acct.id) return { error: bad('Only the team organizer can invite people.', 403) };
-    return { acct };
+  /** Admin bearer authorization is checked by the Worker, never by a client role flag. */
+  async setDeveloper(team, id, action) {
+    if (typeof team !== 'string' || !TEAM.test(team) || typeof id !== 'string' || !PLAYER.test(id) || !['grant', 'revoke'].includes(action)) return bad('Team, player id and grant/revoke required.', 400);
+    if (action === 'revoke') {
+      const removed = await this.txn(async tx => {
+        if (await tx.get('developer:invites') !== id) return false;
+        await tx.delete('developer:invites'); return true;
+      });
+      return removed ? { ok: true } : bad('That account is not the developer.', 404);
+    }
+    const invites = readInvites(this.env);
+    const acct = await this.storage.get('acct:' + id);
+    if (!invites || !Object.hasOwn(invites, team) || !acct || acct.team !== team) return bad('That player is not in an active team.', 404);
+    await this.storage.put('developer:invites', id);
+    return { ok: true, id, team };
   }
 
-  /* ---------- invites (owner only) ---------- */
+  async inviteTeams(token) {
+    const me = await this.session(token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    if (!me.developer) return bad('Not allowed.', 403);
+    return { ok: true, teams: Object.keys(readInvites(this.env) || {}).sort() };
+  }
+
+  async inviteScope(token, requestedTeam) {
+    const me = await this.session(token);
+    if (!me.ok) return { error: bad('Sign in to RootTrainer.', 401) };
+    const team = requestedTeam === undefined ? me.team : requestedTeam;
+    // Do not reveal whether another team exists to a normal organizer.
+    if (!me.developer && (!me.owner || team !== me.team)) return { error: bad('Not allowed.', 403) };
+    const invites = readInvites(this.env);
+    if (typeof team !== 'string' || !TEAM.test(team) || !invites || !Object.hasOwn(invites, team)) return { error: bad('Team not available.', 404) };
+    return { acct: { id: me.id, team }, developer: !!me.developer };
+  }
+
+  /* ---------- invites (organizer or explicitly authorized developer) ---------- */
 
   async createInvite(token, b) {
-    const { acct, error } = await this.ownerAcct(token);
+    const { acct, developer, error } = await this.inviteScope(token, b.team);
     if (error) return error;
+    // A developer can invite into an empty team. Do not let its first invitee
+    // inherit organizer privileges via the legacy first-member migration.
+    if (developer) await this.txn(async tx => {
+      const key = 'owner:' + acct.team;
+      if (!(await tx.get(key)) && !((await tx.get('team:' + acct.team)) || []).length) await tx.put(key, 'vacant');
+    });
     const room = b.kind === 'room', now = this.now();
     const max = room ? Math.max(2, Math.min(ROOM_MAX_USES, Math.floor(Number(b.uses) || 25))) : 1;
     const ttl = room ? Math.max(5, Math.min(ROOM_MAX_MINUTES, Math.floor(Number(b.minutes) || 60))) * 60000 : PERSONAL_TTL;
@@ -244,16 +281,16 @@ export class Accounts {
     return { iid: inv.iid, kind: inv.kind, created: inv.created, expires: inv.expires, max: inv.max, used: inv.used, status, joined: (inv.joined || []).map(j => ({ name: j.name, at: j.at })) };
   }
 
-  async listInvites(token) {
-    const { acct, error } = await this.ownerAcct(token);
+  async listInvites(token, team) {
+    const { acct, error } = await this.inviteScope(token, team);
     if (error) return error;
     const out = [];
     for (const h of (await this.storage.get('invites:' + acct.team)) || []) { const v = await this.storage.get('invite:' + h); if (v) out.push(this.inviteView(v)); }
     return { ok: true, invites: out.slice(0, 30) };
   }
 
-  async revokeInvite(token, iid) {
-    const { acct, error } = await this.ownerAcct(token);
+  async revokeInvite(token, iid, team) {
+    const { acct, error } = await this.inviteScope(token, team);
     if (error) return error;
     for (const h of (await this.storage.get('invites:' + acct.team)) || []) {
       if (h.slice(0, 16) !== iid) continue;
@@ -338,7 +375,8 @@ export class Accounts {
     let renewed = false;
     if (s.expires - this.now() < RENEW_AFTER) { s.expires = this.now() + TTL; await this.storage.put(key, s); renewed = true; }
     const owner = (await this.ownerOf(s.team)) === s.id;
-    return { ok: true, id: s.id, name: s.name, team: s.team, ...(owner ? { owner: true } : {}), ...(renewed ? { renewed: true } : {}) };
+    const developer = (await this.storage.get('developer:invites')) === s.id;
+    return { ok: true, id: s.id, name: s.name, team: s.team, ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }
 
   async logout(token) {
@@ -395,7 +433,10 @@ export class Accounts {
     if ((await this.storage.get('owner:' + acct.team)) === acct.id) await this.storage.put('owner:' + acct.team, 'vacant');   // never hand invites to someone else silently
     if (acct.link) await this.storage.delete('link:' + acct.link);
     for (const p of acct.passkeys || []) await this.storage.delete('pk:' + p.cred);
-    await this.storage.delete('acct:' + acct.id);
+    await this.txn(async tx => {
+      if (await tx.get('developer:invites') === acct.id) await tx.delete('developer:invites');
+      await tx.delete('acct:' + acct.id);
+    });
     return { ok: true, id: acct.id, team: acct.team };
   }
 

@@ -121,3 +121,91 @@ test('the bundled QR encoder fits invite and device links', () => {
     assert.match(globalThis.RTQR.svg(url, 'Invite'), /^<svg class="qr"[^>]*aria-label="Invite"/);
   }
 });
+
+
+test('Developer invitations: explicit bearer grant, private destination, scoped list and cancellation', async () => {
+  const { call, join, cookieOf, env, playRound } = setup();
+  env.ROOTTRAINER_INVITES = JSON.stringify({ ...INVITES, friends: 'friends-secret-123456789' });
+  const owner = await join('Developer', 'alpha');
+  const coworker = await join('Coworker', 'alpha');
+  const other = await join('Other organizer', 'beta');
+  const headers = { Authorization: 'Bearer ' + ADMIN };
+  const members = await (await call('/api/admin/members?team=alpha', { headers })).json();
+  const id = members.members.find(m => m.name === 'Developer').id;
+  const grant = { id, action: 'grant' };
+  const admin = '/api/admin/developer?team=alpha';
+  assert.equal((await call(admin, { body: grant, cookie: owner.cookie })).status, 403);
+  assert.equal((await call(admin, { body: grant, headers: { Authorization: 'Bearer ' + 'x'.repeat(40) } })).status, 403);
+  assert.equal((await call('/api/admin/developer?team=beta', { body: grant, headers })).status, 404);
+  for (const actor of [owner, coworker, other]) {
+    assert.equal((await call('/api/invites/teams', { cookie: actor.cookie })).status, 403);
+    assert.equal((await call('/api/invites?team=friends', { cookie: actor.cookie })).status, 403);
+    assert.equal((await call('/api/invites', { cookie: actor.cookie, body: { kind: 'personal', team: 'friends', developer: true } })).status, 403);
+    assert.equal((await call('/api/invites/revoke', { cookie: actor.cookie, body: { team: 'friends', iid: 'fake' } })).status, 403);
+  }
+  assert.equal((await call('/api/invites/teams')).status, 401);
+  assert.equal((await call(admin, { body: grant, headers })).status, 200);
+  const me = await (await call('/api/auth/me', { cookie: owner.cookie })).json();
+  assert.equal(me.developer, true);
+  assert.equal(me.team, 'alpha');
+  assert.equal((await (await call('/api/auth/me', { cookie: other.cookie })).json()).developer, undefined);
+  const available = await (await call('/api/invites/teams', { cookie: owner.cookie })).json();
+  assert.deepEqual(available.teams, ['alpha', 'beta', 'friends']);
+  assert.ok(!JSON.stringify(available).includes(INVITES.alpha));
+  for (const team of ['unknown', 'constructor', '', null, []]) {
+    assert.equal((await call('/api/invites', { cookie: owner.cookie, body: { team } })).status, 404);
+  }
+  assert.equal((await call('/api/invites', { cookie: owner.cookie, body: { team: 'friends' }, origin: 'https://evil.example' })).status, 403);
+  const created = await call('/api/invites', { cookie: owner.cookie, body: { team: 'friends', kind: 'personal' } });
+  assert.equal(created.status, 200);
+  const inv = await created.json();
+  const joined = await call('/api/auth/join', { body: { name: 'Friend', invite: inv.code } });
+  assert.equal(joined.status, 201);
+  const friend = await joined.json(), friendCookie = cookieOf(joined);
+  assert.equal(friend.team, 'friends');
+  assert.equal(friend.owner, undefined);
+  const friendMe = await (await call('/api/auth/me', { cookie: friendCookie })).json();
+  assert.equal(friendMe.owner, undefined, 'first invitee does not inherit organizer rights');
+  assert.equal(friendMe.developer, undefined);
+  assert.equal((await call('/api/invites', { cookie: friendCookie, body: {} })).status, 403);
+  assert.equal((await call('/api/auth/join', { body: { name: 'Replay', invite: inv.code } })).status, 403);
+  await playRound(owner.cookie); await playRound(friendCookie);
+  const friendBoards = JSON.stringify(await (await call('/api/boards', { cookie: friendCookie })).json());
+  assert.ok(friendBoards.includes('Friend') && !friendBoards.includes('Developer'));
+  const devBoards = JSON.stringify(await (await call('/api/boards?team=friends', { cookie: owner.cookie })).json());
+  assert.ok(devBoards.includes('Developer') && !devBoards.includes('Friend'), 'developer invitation role does not change gameplay scope');
+  const room = await (await call('/api/invites', { cookie: owner.cookie, body: { team: 'friends', kind: 'room', uses: 3, minutes: 15 } })).json();
+  assert.equal(room.invite.max, 3);
+  const list = async team => (await (await call('/api/invites?team=' + team, { cookie: owner.cookie })).json()).invites;
+  assert.ok((await list('friends')).some(i => i.iid === room.invite.iid));
+  assert.ok(!(await list('alpha')).some(i => i.iid === room.invite.iid));
+  assert.equal((await call('/api/invites/revoke', { cookie: owner.cookie, body: { team: 'alpha', iid: room.invite.iid } })).status, 404);
+  assert.equal((await call('/api/invites/revoke', { cookie: owner.cookie, body: { team: 'friends', iid: room.invite.iid } })).status, 200);
+  assert.equal((await call('/api/auth/join', { body: { name: 'Cancelled', invite: room.code } })).status, 403);
+  assert.equal((await call(admin, { body: { id, action: 'revoke' }, headers })).status, 200);
+  assert.equal((await call('/api/invites/teams', { cookie: owner.cookie })).status, 403);
+  assert.equal((await call('/api/invites', { cookie: owner.cookie, body: { team: 'friends' } })).status, 403);
+  assert.equal((await call('/api/invites', { cookie: owner.cookie, body: {} })).status, 200, 'ordinary organizer permissions retained');
+});
+
+test('Developer grant is account-specific, survives device linking and is removed on deletion', async () => {
+  const { call, join, cookieOf, hubs } = setup();
+  const organizer = await join('Organizer');
+  const player = await join('Same name');
+  const headers = { Authorization: 'Bearer ' + ADMIN };
+  const list = await (await call('/api/admin/members?team=alpha', { headers })).json();
+  const id = list.members.find(m => m.name === 'Same name').id;
+  const admin = '/api/admin/developer?team=alpha';
+  assert.equal((await call(admin, { body: { id, action: 'grant' }, headers })).status, 200);
+  const role = async cookie => (await (await call('/api/auth/me', { cookie })).json()).developer;
+  assert.equal(await role(player.cookie), true);
+  assert.equal(await role(organizer.cookie), undefined);
+  const link = await (await call('/api/auth/link', { cookie: player.cookie, body: {} })).json();
+  const second = await call('/api/auth/link/claim', { body: { link: link.code } });
+  assert.equal(await role(cookieOf(second)), true);
+  assert.equal((await call('/api/auth/delete', { cookie: player.cookie, body: { confirm: 'Same name' } })).status, 200);
+  assert.equal((await call('/api/invites/teams', { cookie: cookieOf(second) })).status, 401);
+  assert.equal(await hubs.get('accounts:v1').accounts.storage.get('developer:invites'), undefined);
+  const replacement = await join('Same name');
+  assert.equal(await role(replacement.cookie), undefined);
+});
