@@ -346,10 +346,12 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   const catalog = [{ id: 'quiz', label: 'Scored quizzes' }, { id: 'practice', label: 'Practice and missed questions' }, { id: 'lessons', label: 'Lessons' }, { id: 'reference', label: 'Quick Reference' }, { id: 'daily', label: 'Daily challenge' }, { id: 'duels', label: 'Duels' }];
   const allFeatures = Object.fromEntries(catalog.map(f => [f.id, true]));
   let friendFeatures = { ...allFeatures };
-  const teamRows = () => [{ id: ownTeam, name: ownTeam, managed: false, active: true, features: allFeatures }, ...(created ? [{ id: managedId, name: 'Friends', managed: true, active: true, features: friendFeatures }] : [])];
+  let friendMode='collaborative';
+  const teamRows = () => [{ id: ownTeam, name: ownTeam, managed: false, active: true, features: allFeatures }, ...(created ? [{ id: managedId, name: 'Friends', managed: true, active: true, features: friendFeatures, competitionMode:friendMode }] : [])];
   await page.unroute('**/api/invites/teams');
   await page.route('**/api/invites/teams', route => route.fulfill({ json: { ok: true, teams: [ownTeam, target, ...(created ? [managedId] : [])], labels: created ? { [managedId]: 'Friends' } : {} } }));
   await page.route('**/api/teams', route => route.fulfill({ json: { ok: true, catalog, teams: teamRows() } }));
+  await page.route('**/api/teams/competition', route => { const body=route.request().postDataJSON(); expect(body).toEqual({team:managedId,mode:'friendly'}); friendMode=body.mode; return route.fulfill({json:{ok:true,competitionMode:friendMode}}); });
   await page.route('**/api/teams/features', route => {
     const body = route.request().postDataJSON();
     expect(body).toEqual({ team: managedId, enabled: ['practice','lessons'] });
@@ -378,6 +380,10 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   await expect(guest.locator('#team-create')).toHaveCount(0);
   await page.locator('#qr-done').click();
   const row = page.locator('.team-row').filter({ has: page.locator('[data-save-features="' + managedId + '"]') });
+  await row.getByLabel('Competition mode').selectOption('friendly');
+  await row.getByRole('button',{name:'Save competition mode'}).click();
+  await expect(page.locator('#team-status')).toHaveText('Competition mode saved.');
+  await expect(row.getByLabel('Competition mode')).toHaveValue('friendly');
   await row.getByText('Learning access', { exact: true }).click();
   for (const label of ['Scored quizzes', 'Quick Reference', 'Daily challenge', 'Duels']) await row.getByRole('checkbox', { name: label }).uncheck();
   await row.getByRole('button', { name: 'Save learning access' }).click();

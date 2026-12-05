@@ -31,7 +31,7 @@ test('the header initials link directly to Account with an accessible name', () 
 
 test('weekly leaderboard has a calendar and all leaderboard tabs have separate icon and label slots', () => {
   assert.ok(app.includes("['week', '📅', 'Week']"));
-  assert.ok(app.includes('class="tabs board-tabs"'));
+  assert.ok(app.includes('class="tabs board-tabs'));
   assert.ok(app.includes('class="board-tab-icon" aria-hidden="true"'));
   assert.ok(app.includes('class="board-tab-label"'));
   assert.ok(html.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));

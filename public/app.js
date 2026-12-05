@@ -2,6 +2,8 @@
 const API = '/api';
 let ACCOUNT = null;
 const canLearn = id => ACCOUNT?.features?.[id] !== false;
+const competition = () => ACCOUNT?.competitionMode === 'competitive' ? 'competitive' : ACCOUNT?.competitionMode === 'friendly' ? 'friendly' : 'collaborative';
+const boardLabel = () => competition() === 'collaborative' ? 'Team Progress' : 'Leaderboards';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sound = () => {};
@@ -42,7 +44,7 @@ function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
   return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
-    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + label + '</a>').join('') + '</nav>';
+    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
 function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
 /** Playing hides the app bar: just the round, like a lesson. */
@@ -115,6 +117,7 @@ async function home() {
   catch (e) { if (!ACCOUNT) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
   if (ACCOUNT !== account || location.hash !== hash) return;
   if (cats.features) account.features = cats.features;
+  if (cats.competitionMode) account.competitionMode = cats.competitionMode;
   CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
   const hasTopics = canLearn('quiz') || canLearn('practice') || canLearn('lessons');
   const ready = c => c.count >= 10;
@@ -138,9 +141,10 @@ async function home() {
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
     (canLearn('reference') ? '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
     (canLearn('daily') ? dailyCard(me) : '') +
+    '<div class="row-btns home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '👥 ' : '🏆 ') + boardLabel() + '</a></div>' +
     (canLearn('practice') && me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
     (hasTopics ? '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
-    '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
+    '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
@@ -157,8 +161,8 @@ function dailyCard(me) {
   let body;
   if (!d.played) body = '<p>Ten mixed questions, the same for everyone. One go: make it count.</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
   else if (!d.done) body = '<p>You’re partway through. Carry on whenever you like.</p><a class="btn gold wide" href="#/play">Carry on</a>';
-  else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div><div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div></div>' +
-    '<p class="muted" style="font-size:14px">Done for today. A new one at midnight. <a href="#/leaderboard">See the board ›</a></p>';
+  else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() !== 'collaborative' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
+    '<p class="muted" style="font-size:14px">Done for today. A new one at midnight. <a href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'See the board') + ' ›</a></p>';
   return '<section class="daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) +
     (d.streak ? ' · 🔥 ' + d.streak + '-day streak' : '') + '</span></span></div>' + body + '</section>';
 }
@@ -804,8 +808,8 @@ function renderDone() {
   const pills = [];
   if (f.duel) pills.push(f.duel.result ? '<span class="pill">' + (f.duel.result.outcome === 'won' ? '🏆 You won ' : f.duel.result.outcome === 'lost' ? esc(f.duel.opponent.name) + ' won ' : '🤝 A tie ') + f.duel.result.you.score.toLocaleString() + '–' + f.duel.result.them.score.toLocaleString() + '</span>'
     : '<span class="pill v">⚔️ Waiting for ' + esc(f.duel.opponent.name) + ': check Duels for the result</span>');
-  else if (f.daily) pills.push('<span class="pill">#' + f.daily.rank + ' of ' + f.daily.of + ' today</span>', '<span class="pill v">🔥 ' + f.daily.streak + '-day streak</span>');
-  else if (f.record) pills.push('<span class="pill">🏆 Category record!</span>');
+  else if (f.daily) { if (competition() !== 'collaborative' && f.daily.rank != null) pills.push('<span class="pill">#' + f.daily.rank + ' of ' + f.daily.of + ' today</span>'); pills.push('<span class="pill v">🔥 ' + f.daily.streak + '-day streak</span>'); }
+  else if (f.record && competition() === 'competitive') pills.push('<span class="pill">🏆 Category record!</span>');
   else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + f.previousBest.toLocaleString() + ')') + '</span>');
   showBare('<div class="final" role="alert"><div class="trophy" aria-hidden="true">' + trophy + '</div><h1>' + esc(title) + '</h1><p class="muted" style="margin:0">' + esc(name + (f.practice && f.tier && f.tier !== 'all' ? ' · ' + tierName(f.tier) : '')) + '</p>' +
       '<div class="tiles">' + tiles.map(([h, v, c]) => '<div class="tile" style="--c:' + c + '"><div class="h">' + esc(h) + '</div><div class="v">' + esc(v) + '</div></div>').join('') + '</div>' +
@@ -813,7 +817,7 @@ function renderDone() {
     (f.achievements && f.achievements.length ? '<div class="unlocked" role="status"><h2>🏅 Unlocked</h2>' + achList(f.achievements) + '</div>' : '') +
     '<div class="row-btns" style="margin-top:22px"><a class="btn ok wide" href="#/">Continue</a></div>' +
     '<div class="row-btns"><a class="btn ghost" href="#/review">Review answers</a>' +
-      (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">Today’s board</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practise again' : 'Play again') + '</button>') + '</div>');
+      (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'Today’s board') + '</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practise again' : 'Play again') + '</button>') + '</div>');
   const again = document.getElementById('again');
   if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; R = null; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
   if ((f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();
@@ -879,17 +883,29 @@ let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
 async function boardsView() {
   stopClock();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1><p class="muted" role="status">Loading…</p>');
+  const account=ACCOUNT, hash=location.hash;
+  const active=()=>ACCOUNT===account && location.hash===hash;
   let b;
   // Do not advertise other players' emblems to a viewer who has not discovered Prestige.
   let viewerUnlocked=false;
   try {
     const [boards, viewer] = await Promise.all([api('/boards'), api('/me').catch(()=>null)]);
-    b=boards;viewerUnlocked=hasPrestiged(viewer?.prestige);
+    if (!active()) return;
+    b=boards; account.competitionMode=b.competitionMode; viewerUnlocked=competition()==='competitive' && hasPrestiged(viewer?.prestige);
+    if (competition()==='collaborative') {
+      const progress=await api('/team-progress');
+      if (!active()) return;
+      show('<a href="#/">‹ RootTrainer</a><h1>Team Progress</h1><p class="muted">Learn together. Individual scores, achievements and progress are private. Participation is voluntary; RootTrainer scores are not employee performance measures.</p>' + (progress.available ? '<div class="tiles"><div class="tile"><div class="h">Questions answered</div><div class="v">'+esc(progress.answered.toLocaleString())+'</div></div><div class="tile"><div class="h">Rounds completed</div><div class="v">'+esc(progress.rounds.toLocaleString())+'</div></div><div class="tile"><div class="h">Topics explored</div><div class="v">'+esc(progress.topics)+'</div></div></div><p class="muted">Shared totals from completed scored rounds.</p>' : '<p class="note">Shared totals appear after at least three players have completed scored rounds.</p>') + '<a class="btn ghost wide" href="#/achievements">Your achievements</a>');
+      return;
+    }
     if (!CATS) CATS = Object.fromEntries((await api('/categories')).categories.map(c => [c.id, c]));
   }
-  catch (e) { show('<h1>Leaderboards</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  catch (e) { if (!active()) return; show('<h1>' + boardLabel() + '</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
   const draw = () => {
-    const tabs = [['today', '☀️', 'Today'], ['week', '📅', 'Week'], ['overall', '🏆', 'Overall'], ['cats', '🎲', 'Topics'], ['ach', '🏅', 'Awards']];
+    if (!active()) return;
+    const friendly=competition()==='friendly';
+    const tabs = [['today', '☀️', 'Today'], ['week', '📅', 'Week'], ['overall', '🏆', 'Overall'], ['cats', '🎲', 'Topics'], ['ach', '🏅', 'Awards']].filter(([k])=>!friendly||k==='today'||k==='week');
+    if (!tabs.some(([k])=>k===BOARD_TAB)) BOARD_TAB='today';
     let body = '';
     if (BOARD_TAB === 'today') {
       body = '<p class="muted" style="font-size:14px">Today’s daily challenge. Unfinished rounds count at their score so far.</p>' +
@@ -911,7 +927,7 @@ async function boardsView() {
         list(b.categories[BOARD_CAT] || [], r => r.right + '/10 right', 'No rounds in this topic yet.', undefined, viewerUnlocked);
     }
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
-      '<div class="tabs board-tabs" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k, icon, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '><span class="board-tab-icon" aria-hidden="true">' + icon + '</span><span class="board-tab-label">' + n + '</span></button>').join('') + '</div>' + body);
+      (friendly ? '<p class="muted">Short-term friendly competition. Other players are anonymous; these scores are not employee performance measures.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k, icon, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '><span class="board-tab-icon" aria-hidden="true">' + icon + '</span><span class="board-tab-label">' + n + '</span></button>').join('') + '</div>' + body);
     app.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { BOARD_TAB = x.dataset.tab; draw(); });
     app.querySelectorAll('[data-bcat]').forEach(x => x.onclick = () => { BOARD_CAT = x.dataset.bcat; draw(); });
   };
@@ -1080,6 +1096,7 @@ async function learningRoute(feature, render) {
     const me = await api('/auth/me');
     if (ACCOUNT !== account || location.hash !== hash) return;
     account.features = me.features;
+    account.competitionMode = me.competitionMode;
     if (canLearn(feature)) return render(hash);
     show('<h1>Not available</h1><p class="muted">This learning feature is not enabled for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');
   } catch (e) {
@@ -1250,7 +1267,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
   const lock = value => {
     busy = value;
     form.querySelectorAll('input,button').forEach(el => { el.disabled = value; });
-    list.querySelectorAll('button,input').forEach(el => { el.disabled = value || el.dataset.fixed === 'true'; });
+    list.querySelectorAll('button,input,select').forEach(el => { el.disabled = value || el.dataset.fixed === 'true'; });
   };
   const draw = async () => {
     const data = await api('/teams');
@@ -1259,6 +1276,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       (t.managed ? '<label>Rename team<input data-rename="' + esc(t.id) + '" maxlength="40" value="' + esc(t.name) + '"></label><div class="row-btns"><button class="btn ghost small" type="button" data-save-team="' + esc(t.id) + '">Save name</button>' +
         '<button class="btn ghost small" type="button" data-toggle-team="' + esc(t.id) + '" data-active="' + t.active + '"' + (t.id === account.team && t.active ? ' data-fixed="true" disabled' : '') + '>' + (t.active ? 'Disable' : 'Reactivate') + '</button></div>' :
         '<p class="muted small">Configured team — managed through the deployment secret.</p>') +
+      '<label>Competition mode<select data-competition="'+esc(t.id)+'">'+[['collaborative','Collaborative — private progress'],['friendly','Friendly — anonymous daily and weekly'],['competitive','Competitive — full rankings']].map(([id,label])=>'<option value="'+id+'"'+(id===(t.competitionMode||'competitive')?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button class="btn ghost small" type="button" data-save-competition="'+esc(t.id)+'">Save competition mode</button>' +
       '<details class="team-features"><summary>Learning access</summary><p class="muted small">Choose the learning activities this team can start. Current rounds can finish.</p>' +
       (data.catalog || []).map(f => '<label class="feature-choice"><input type="checkbox" data-learning-feature="' + esc(f.id) + '"' + (t.features?.[f.id] !== false ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>').join('') +
       '<button class="btn ghost small" type="button" data-save-features="' + esc(t.id) + '">Save learning access</button></details>' +
@@ -1274,6 +1292,11 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       const id = button.dataset.toggleTeam, active = button.dataset.active !== 'true';
       if (!active && !confirm('Disable this team? Members cannot sign in or play while it is disabled. Existing progress is kept.')) return;
       mutate('/teams/update', { team: id, active }, active ? 'Team reactivated.' : 'Team disabled.', active ? id : account.team);
+    });
+    list.querySelectorAll('[data-save-competition]').forEach(button => button.onclick = () => {
+      const mode=button.closest('.team-row').querySelector('[data-competition]').value;
+      if (mode==='competitive' && !confirm('Show named rankings and comparative records to this team?')) return;
+      mutate('/teams/competition',{team:button.dataset.saveCompetition,mode},'Competition mode saved.',selector.value);
     });
     list.querySelectorAll('[data-save-features]').forEach(button => button.onclick = () => {
       const enabled = [...button.closest('.team-features').querySelectorAll('[data-learning-feature]:checked')].map(el => el.dataset.learningFeature);
@@ -1302,6 +1325,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       status.textContent = message;
       // Creation selects the new team immediately; no extra account switch or deploy.
       if (path === '/teams/features' && body.team === account.team) account.features = result.features;
+      if (path === '/teams/competition' && body.team === account.team) { account.competitionMode=result.competitionMode; const nav=app.querySelector('.bottomnav a[href="#/leaderboard"]'); if(nav) nav.lastChild.textContent=competition()==='collaborative'?'Team':'Rankings'; }
       await refreshTeams(preferred || result.team?.id || account.team);
       if (panel.open) await draw();
       else loaded = false;
