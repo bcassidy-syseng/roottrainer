@@ -10,8 +10,17 @@
  *   recovery:<hash>    the player id (older records hold { id, name, team })
  *   session:<hash>     { id, name, team, expires }
  *   team:<team>        [player ids] (for the admin's member list and the team size cap)
+ *   owner:<team>       the owner's player id: the only one who can invite (RT-02b)
+ *   invite:<hash>      { iid, team, kind: personal|room, by, created, expires, max, used, joined, revoked }
+ *   invites:<team>     [invite hashes], newest first
+ *   link:<hash>        { id, expires }: a one-time, 5-minute code to sign in another device
  *   fail:<ip hash>     failed invite/recovery attempts in the current window
  *   joins:<ip hash>    accounts created from that address in the current window
+ *
+ * Joining (RT-02b): players join only through an invite the team owner makes (a QR code or link). The team code in
+ * ROOTTRAINER_INVITES only bootstraps a team: the first person to use it becomes the owner, then it stops
+ * working for sign-up. Personal invites work once and last 7 days; room invites take up to N people for a
+ * short window. Signed-in players can link another device with a one-time code that lasts 5 minutes.
  *
  * Fail-closed rules
  *   - A session is only valid while its team is still in ROOTTRAINER_INVITES. Removing a team from the
@@ -24,10 +33,14 @@ export const RENEW_AFTER = TTL / 2;                       // ...and slide forwar
 export const FAIL_LIMIT = 10, FAIL_WINDOW = 10 * 60 * 1000;
 export const JOIN_LIMIT = 30, JOIN_WINDOW = 60 * 60 * 1000;
 export const TEAM_MAX = 250, SESSIONS_MAX = 10;
+export const PERSONAL_TTL = 7 * 86400000, ROOM_MAX_USES = 100, ROOM_MAX_MINUTES = 240, LINK_TTL = 5 * 60 * 1000;
 const DAY = 86400000;
 
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+/** A short, URL- and QR-friendly 128-bit token. */
+const shortToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const SHORT = /^[A-Za-z0-9_-]{22}$/;
 const hash = async s => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
 const TOKEN = /^[a-f0-9]{64}$/;
 const TEAM = /^[a-z0-9-]{1,40}$/;
@@ -70,6 +83,12 @@ export class Accounts {
       case '/auth/delete': return this.deleteSelf(b.token);
       case '/auth/admin/members': return this.members(String(b.team || ''));
       case '/auth/admin/remove': return this.remove(String(b.id || ''));
+      case '/auth/admin/owner': return this.setOwner(String(b.team || ''), String(b.id || ''));
+      case '/auth/invites': return this.listInvites(b.token);
+      case '/auth/invites/create': return this.createInvite(b.token, b);
+      case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''));
+      case '/auth/link': return this.createLink(b.token);
+      case '/auth/link/claim': return this.claimLink(b);
       default: return bad('Not found', 404);
     }
   }
@@ -97,7 +116,7 @@ export class Accounts {
     if (this.swept === day || typeof this.storage.list !== 'function') return;
     this.swept = day;
     const now = this.now();
-    for (const prefix of ['fail:', 'joins:', 'limit:', 'session:']) {
+    for (const prefix of ['fail:', 'joins:', 'limit:', 'session:', 'link:']) {
       const stale = [];
       for (const [k, v] of await this.storage.list({ prefix, limit: 5000 })) if (!v || (v.until ?? v.expires ?? 0) <= now) stale.push(k);
       for (let i = 0; i < stale.length; i += 128) await this.storage.delete(stale.slice(i, i + 128));
@@ -108,7 +127,7 @@ export class Accounts {
 
   async join(b) {
     const name = typeof b.name === 'string' ? b.name.trim().replace(/\s+/g, ' ') : '';
-    if (!name || name.length > 32 || /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/.test(name)) return bad('Enter a name of 1–32 characters.', 400);
+    if (!name || name.length > 32 || /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(name)) return bad('Enter a name of 1–32 characters.', 400);
     if (typeof b.invite !== 'string' || !b.invite || b.invite.length > 256) return bad('Invalid invite.');
     await this.sweep();
     const ip = await this.ipKey(b.ip);
@@ -116,9 +135,19 @@ export class Accounts {
     if (!await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW)) return bad('Too many attempts. Try again later.', 429);
     const invites = readInvites(this.env);
     if (!invites) return bad('Invitations are not configured.', 503);
-    let team = '';
-    for (const [k, v] of Object.entries(invites)) if (await sameKey(b.invite, v)) team = k;
-    if (!team) return bad('Invalid invite.');
+    let team = '', consume = null;
+    const code = b.invite.trim();
+    // An owner-made invite (QR code or link) first; anything else may be a team code.
+    const invKey = SHORT.test(code) ? 'invite:' + await hash(code) : null, inv = invKey && await this.storage.get(invKey);
+    if (inv) {
+      if (inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !invites[inv.team]) return bad('That invite has expired or been used. Ask for a new one.');
+      team = inv.team; consume = invKey;
+    } else {
+      // A team code: only until the team has an owner.
+      for (const [k, v] of Object.entries(invites)) if (await sameKey(code, v)) team = k;
+      if (!team) return bad(invKey ? 'That invite has expired or been used. Ask for a new one.' : 'Invalid invite.');
+      if (await this.ownerOf(team)) { await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1); return bad('This team joins by invitation now. Ask the organizer for a QR code or link.'); }
+    }
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
     if (!await this.bump('joins:' + ip, JOIN_LIMIT, JOIN_WINDOW)) return bad('Too many new accounts from this network. Try again later.', 429);
     const members = (await this.storage.get('team:' + team)) || [];
@@ -126,12 +155,130 @@ export class Accounts {
     let id;
     do id = '1' + BigInt('0x' + hex(crypto.getRandomValues(new Uint8Array(8)))).toString().padStart(19, '0').slice(-19);
     while (await this.storage.get('acct:' + id));
+    if (consume) {
+      // Use a seat atomically: two people scanning the last seat at once can't both get it.
+      const ok = await this.txn(async tx => {
+        const inv = await tx.get(consume);
+        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max) return false;
+        inv.used++; inv.joined = [...(inv.joined || []), { id, name, at: this.now() }];
+        await tx.put(consume, inv); return true;
+      });
+      if (!ok) return bad('That invite has expired or been used. Ask for a new one.');
+    }
     const recovery = random(), recoveryHash = await hash(recovery);
     const acct = { id, name, team, recovery: recoveryHash, sessions: [], created: this.now() };
+    if (!consume) { acct.owner = true; await this.storage.put('owner:' + team, id); }
     await this.storage.put('recovery:' + recoveryHash, id);
     await this.storage.put('team:' + team, [...members, id]);
     const out = await this.issue(acct);
-    return { ...out, recovery };
+    return { ...out, recovery, ...(acct.owner ? { owner: true } : {}) };
+  }
+
+  txn(fn) { return typeof this.storage.transaction === 'function' ? this.storage.transaction(fn) : fn(this.storage); }
+
+  /**
+   * The team's owner. Teams made before owners existed: the earliest member becomes the owner (the first person
+   * to use the team code). If the owner deletes their account the role is vacant (team code works again) rather
+   * than passing to anyone. The admin key can reassign it (/api/admin/owner).
+   */
+  async ownerOf(team) {
+    const have = await this.storage.get('owner:' + team);
+    if (have === 'vacant') return null;   // the owner deleted their account: the team code works again until reclaimed
+    if (have) return have;
+    const first = ((await this.storage.get('team:' + team)) || [])[0];
+    if (!first) return null;
+    await this.storage.put('owner:' + team, first);
+    return first;
+  }
+
+  async setOwner(team, id) {
+    if (!TEAM.test(team) || !PLAYER.test(id)) return bad('Team and player id required.', 400);
+    const acct = await this.storage.get('acct:' + id);
+    if (!acct || acct.team !== team) return bad('That player is not in this team.', 404);
+    await this.storage.put('owner:' + team, id);
+    return { ok: true, team, owner: id };
+  }
+
+  async ownerAcct(token) {
+    const acct = await this.me(token);
+    if (!acct) return { error: bad('Sign in to RootTrainer.', 401) };
+    if ((await this.ownerOf(acct.team)) !== acct.id) return { error: bad('Only the team organizer can invite people.', 403) };
+    return { acct };
+  }
+
+  /* ---------- invites (owner only) ---------- */
+
+  async createInvite(token, b) {
+    const { acct, error } = await this.ownerAcct(token);
+    if (error) return error;
+    const room = b.kind === 'room', now = this.now();
+    const max = room ? Math.max(2, Math.min(ROOM_MAX_USES, Math.floor(Number(b.uses) || 25))) : 1;
+    const ttl = room ? Math.max(5, Math.min(ROOM_MAX_MINUTES, Math.floor(Number(b.minutes) || 60))) * 60000 : PERSONAL_TTL;
+    const code = shortToken(), h = await hash(code);
+    const inv = { iid: h.slice(0, 16), team: acct.team, kind: room ? 'room' : 'personal', by: acct.id, created: now, expires: now + ttl, max, used: 0, joined: [], revoked: false };
+    await this.storage.put('invite:' + h, inv);
+    const list = [h, ...((await this.storage.get('invites:' + acct.team)) || [])];
+    const keep = [];
+    for (const x of list) {
+      const v = x === h ? inv : await this.storage.get('invite:' + x);
+      if (v && keep.length < 100 && v.expires > now - 30 * 86400000) keep.push(x); else await this.storage.delete('invite:' + x);
+    }
+    await this.storage.put('invites:' + acct.team, keep);
+    return { ok: true, code, invite: this.inviteView(inv) };
+  }
+
+  inviteView(inv) {
+    const now = this.now();
+    const status = inv.revoked ? 'cancelled' : inv.used >= inv.max ? 'used' : inv.expires <= now ? 'expired' : 'active';
+    return { iid: inv.iid, kind: inv.kind, created: inv.created, expires: inv.expires, max: inv.max, used: inv.used, status, joined: (inv.joined || []).map(j => ({ name: j.name, at: j.at })) };
+  }
+
+  async listInvites(token) {
+    const { acct, error } = await this.ownerAcct(token);
+    if (error) return error;
+    const out = [];
+    for (const h of (await this.storage.get('invites:' + acct.team)) || []) { const v = await this.storage.get('invite:' + h); if (v) out.push(this.inviteView(v)); }
+    return { ok: true, invites: out.slice(0, 30) };
+  }
+
+  async revokeInvite(token, iid) {
+    const { acct, error } = await this.ownerAcct(token);
+    if (error) return error;
+    for (const h of (await this.storage.get('invites:' + acct.team)) || []) {
+      if (h.slice(0, 16) !== iid) continue;
+      const v = await this.storage.get('invite:' + h);
+      if (v) { v.revoked = true; await this.storage.put('invite:' + h, v); return { ok: true, invite: this.inviteView(v) }; }
+    }
+    return bad('No such invite.', 404);
+  }
+
+  /* ---------- link another device ---------- */
+
+  async createLink(token) {
+    const acct = await this.me(token);
+    if (!acct) return bad('Sign in to RootTrainer.', 401);
+    if (acct.link) await this.storage.delete('link:' + acct.link);   // one live code per account
+    const code = shortToken(), h = await hash(code);
+    await this.storage.put('link:' + h, { id: acct.id, expires: this.now() + LINK_TTL });
+    acct.link = h;
+    await this.storage.put('acct:' + acct.id, acct);
+    return { ok: true, code, expires: this.now() + LINK_TTL };
+  }
+
+  async claimLink(b) {
+    const ip = await this.ipKey(b.ip);
+    if (!await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW)) return bad('Too many attempts. Try again later.', 429);
+    const code = typeof b.link === 'string' ? b.link.trim() : '';
+    if (!SHORT.test(code)) return bad('That sign-in code has expired. Make a new one on your other device.');
+    const key = 'link:' + await hash(code);
+    const rec = await this.txn(async tx => { const r = await tx.get(key); if (r) await tx.delete(key); return r; });   // single use
+    if (!rec || rec.expires <= this.now()) return bad('That sign-in code has expired. Make a new one on your other device.');
+    const acct = await this.storage.get('acct:' + rec.id);
+    const invites = readInvites(this.env);
+    if (!acct || !invites || !invites[acct.team]) return bad('That sign-in code has expired. Make a new one on your other device.');
+    await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
+    if (acct.link === key.slice(5)) delete acct.link;
+    return this.issue(acct);
   }
 
   async recover(b) {
@@ -179,7 +326,8 @@ export class Accounts {
     if (!invites || !invites[s.team]) return { ok: false };
     let renewed = false;
     if (s.expires - this.now() < RENEW_AFTER) { s.expires = this.now() + TTL; await this.storage.put(key, s); renewed = true; }
-    return { ok: true, id: s.id, name: s.name, team: s.team, ...(renewed ? { renewed: true } : {}) };
+    const owner = (await this.ownerOf(s.team)) === s.id;
+    return { ok: true, id: s.id, name: s.name, team: s.team, ...(owner ? { owner: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }
 
   async logout(token) {
@@ -233,6 +381,8 @@ export class Accounts {
     if (acct.recovery) await this.storage.delete('recovery:' + acct.recovery);
     const members = (await this.storage.get('team:' + acct.team)) || [];
     await this.storage.put('team:' + acct.team, members.filter(x => x !== acct.id));
+    if ((await this.storage.get('owner:' + acct.team)) === acct.id) await this.storage.put('owner:' + acct.team, 'vacant');   // never hand invites to someone else silently
+    if (acct.link) await this.storage.delete('link:' + acct.link);
     await this.storage.delete('acct:' + acct.id);
     return { ok: true, id: acct.id, team: acct.team };
   }

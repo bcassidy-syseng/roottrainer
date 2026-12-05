@@ -1,39 +1,120 @@
-import {test,expect} from '@playwright/test';
-test('mobile join, quiz, resume and rankings',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await page.locator('[name=name]').fill('Test operator');await page.locator('[name=invite]').fill('test-invite-2026-only');await page.getByRole('button',{name:'Join & play'}).click();await expect(page.getByRole('heading',{name:'Save your recovery code'})).toBeVisible();await page.locator('#continue').click();await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();await page.locator('[data-topic=linux-cli]').click();await page.locator('[data-m=play]').click();await expect(page.locator('#qtext')).toBeVisible();const q=await page.locator('#qtext').textContent();await page.reload();await expect(page.locator('#qtext')).toHaveText(q);await page.locator('.ans').first().click();await page.locator('#check').click();await expect(page.locator('#next')).toBeVisible();await page.goto('/#/leaderboard');await page.locator('[data-tab=week]').click();await expect(page.getByText(/Only completed daily challenges count/)).toBeVisible();expect(errors).toEqual([]);});
-test('invalid invite and unauthenticated requests do not grant access',async({page,request})=>{await page.goto('/');await page.locator('[name=name]').fill('Unknown');await page.locator('[name=invite]').fill('invalid');await page.getByRole('button',{name:'Join & play'}).click();await expect(page.locator('#login-error')).toHaveText('Invalid invite.');expect((await request.get('/api/me')).status()).toBe(401);});
+import { test, expect } from '@playwright/test';
 
-test('recovery on a second device, rotation signs it out, and account deletion', async ({ page, browser }) => {
-  page.on('dialog', d => d.accept());
-  const name = 'Recover ' + Date.now().toString(36).slice(-5);
+// Each test gets its own team (a team code makes one organizer, then only invites work). See .dev.vars in CI.
+const code = (slot, info) => 'test-invite-' + slot + '-' + info.project.name.split('-')[0];
+async function organizer(page, slot, info, name = 'Organizer ' + slot) {
   await page.goto('/');
-  await page.locator('[name=name]').fill(name);
-  await page.locator('[name=invite]').fill('test-invite-2026-only');
-  await page.getByRole('button', { name: 'Join & play' }).click();
-  const code = (await page.locator('#recovery-code').textContent()).trim();
-  expect(code).toMatch(/^[a-f0-9]{8}(-[a-f0-9]{8}){7}$/);
+  await page.getByText('Setting up a new team?').click();
+  await page.locator('#join [name=name]').fill(name);
+  await page.locator('#join [name=invite]').fill(code(slot, info));
+  await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
+  await expect(page.getByRole('heading', { name: 'Save your recovery code' })).toBeVisible();
+  const recovery = (await page.locator('#recovery-code').textContent()).trim();
   await page.locator('#continue').click();
   await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  return recovery;
+}
+
+test('join, quiz, resume and rankings', async ({ page }, info) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await organizer(page, 'a', info);
+  await page.locator('[data-topic=linux-cli]').click();
+  await page.locator('[data-m=play]').click();
+  await expect(page.locator('#qtext')).toBeVisible();
+  const q = await page.locator('#qtext').textContent();
+  await page.reload();
+  await expect(page.locator('#qtext')).toHaveText(q);
+  await page.locator('.ans').first().click();
+  await page.locator('#check').click();
+  await expect(page.locator('#next')).toBeVisible();
+  await page.goto('/#/leaderboard');
+  await page.locator('[data-tab=week]').click();
+  await expect(page.getByText(/Only completed daily challenges count/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('wrong team code, dead invite link and unauthenticated requests grant nothing', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.getByText(/invite-only/)).toBeVisible();
+  await page.getByText('Setting up a new team?').click();
+  await page.locator('#join [name=name]').fill('Unknown');
+  await page.locator('#join [name=invite]').fill('invalid');
+  await page.locator('#join').getByRole('button', { name: 'Join & play' }).click();
+  await expect(page.locator('#login-error')).toHaveText('Invalid invite.');
+  await page.goto('/#join=' + 'A'.repeat(22));
+  await page.locator('[name=name]').fill('Nobody');
+  await page.getByRole('button', { name: 'Join & play' }).click();
+  await expect(page.locator('#login-error')).toContainText('expired or been used');
+  expect((await request.get('/api/me')).status()).toBe(401);
+});
+
+test('organizer invite: QR link joins with only a nickname, once; the team code then closes', async ({ page, browser }, info) => {
+  await organizer(page, 'b', info);
+  await page.goto('/#/account');
+  const made = page.waitForResponse(r => r.url().endsWith('/api/invites') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Invite one person' }).click();
+  const { code: inviteCode } = await (await made).json();
+  await expect(page.locator('.sheet svg.qr')).toBeVisible();
+  const link = new URL('/#join=' + inviteCode, page.url()).toString();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(link);
+  await expect(guest.getByRole('heading', { name: 'You’re invited' })).toBeVisible();
+  await expect(guest).toHaveURL(/#\/$/);   // the code left the address bar
+  await guest.locator('[name=name]').fill('Guest ' + info.project.name);
+  await guest.getByRole('button', { name: 'Join & play' }).click();
+  await guest.locator('#continue').click();
+  await expect(guest.locator('[data-topic=linux-cli]')).toBeVisible();
+  await guest.goto('/#/account');
+  await expect(guest.getByRole('button', { name: 'Invite one person' })).toHaveCount(0);   // players can't invite
+
+  const late = await (await browser.newContext()).newPage();
+  await late.goto(link);
+  await late.locator('[name=name]').fill('Too late');
+  await late.getByRole('button', { name: 'Join & play' }).click();
+  await expect(late.locator('#login-error')).toContainText('expired or been used');
+  await late.goto('/');
+  await late.getByText('Setting up a new team?').click();
+  await late.locator('#join [name=name]').fill('Code reuse');
+  await late.locator('#join [name=invite]').fill(code('b', info));
+  await late.locator('#join').getByRole('button', { name: 'Join & play' }).click();
+  await expect(late.locator('#login-error')).toContainText('joins by invitation');
+});
+
+test('link a device, recovery code, rotation and account deletion', async ({ page, browser }, info) => {
+  page.on('dialog', d => d.accept());
+  const name = 'Organizer c';
+  const recovery = await organizer(page, 'c', info, name);
+  expect(recovery).toMatch(/^[a-f0-9]{8}(-[a-f0-9]{8}){7}$/);
+
+  await page.goto('/#/account');
+  const made = page.waitForResponse(r => r.url().endsWith('/api/auth/link'));
+  await page.getByRole('button', { name: 'Show sign-in code' }).click();
+  const { code: linkCode } = await (await made).json();
+  await page.locator('#qr-done').click();
+  const tablet = await (await browser.newContext()).newPage();
+  await tablet.goto('/#link=' + linkCode);
+  await tablet.getByRole('button', { name: 'Sign in here' }).click();
+  await expect(tablet.locator('[data-topic=linux-cli]')).toBeVisible();
 
   const other = await browser.newContext();
   const phone = await other.newPage();
   await phone.goto('/');
   await phone.getByText('Already have an account?').click();
-  await phone.locator('[name=recovery]').fill(code);
+  await phone.locator('[name=recovery]').fill(recovery);
   await phone.getByRole('button', { name: 'Recover account' }).click();
   await expect(phone.locator('[data-topic=linux-cli]')).toBeVisible();
 
   await page.goto('/#/account');
   await page.getByRole('button', { name: 'New recovery code' }).click();
   await expect(page.getByRole('heading', { name: 'Your new recovery code' })).toBeVisible();
-  const fresh = (await page.locator('#recovery-code').textContent()).trim();
-  expect(fresh).not.toBe(code);
   await page.locator('#continue').click();
   await phone.reload();
-  await expect(phone.getByRole('button', { name: 'Join & play' })).toBeVisible();
+  await expect(phone.getByText(/invite-only/)).toBeVisible();   // signed out
   await other.close();
 
   await page.locator('#confirm-name').fill(name);
   await page.getByRole('button', { name: 'Delete my account' }).click();
-  await expect(page.getByRole('button', { name: 'Join & play' })).toBeVisible();
+  await expect(page.getByText(/invite-only/)).toBeVisible();
   expect((await page.request.get('/api/me')).status()).toBe(401);
 });

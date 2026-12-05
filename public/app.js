@@ -873,9 +873,54 @@ function route() {
   const dm = location.hash.match(/^#\/duel\/(d[0-9a-f]{20})$/); if (dm) return duelPage(dm[1]);
   return home();
 }
-function loginView(){
-  stopClock(); closeSheet(); app.innerHTML='<main class="login"><h1 class="brand">'+LOGO+'<span>Root<b>Trainer</b></span></h1><p class="sub">Train your brain. Elevate your privileges.</p><p class="muted">Daily challenges, duels and technical labs for your team: Linux, Ansible, networking, incidents and code review.</p><form id="join"><label>Display name<input name="name" maxlength="32" required autocomplete="nickname"></label><label>Team invite code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form><details><summary>Already have an account?</summary><form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details><p id="login-error" class="note err" role="alert" hidden></p><p class="muted">Voluntary play. Use a nickname. No employer credentials required.</p></main>';
-  for(const [id,endpoint] of [['join','join'],['recover','recover']])document.getElementById(id).onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button');btn.disabled=true;try{const response=await fetch('/api/auth/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to sign in.');ACCOUNT=data;if(data.recovery){const code=data.recovery;delete ACCOUNT.recovery;app.innerHTML='<main class="login">'+recoveryHtml(code,'Save your recovery code','I saved it — play')+'</main>';wireRecovery(code,()=>{location.hash='#/';route();});}else{location.hash='#/';route();}}catch(err){const el=document.getElementById('login-error');if(el){el.hidden=false;el.textContent=err.message;}btn.disabled=false;}};
+/** An invite or device-link code from the URL (#join=… / #link=…), taken out of the address bar on load. */
+const PENDING = {};
+function takePending() {
+  const m = location.hash.match(/^#(join|link)=([A-Za-z0-9_-]{22})$/);
+  if (!m) return;
+  PENDING[m[1]] = m[2];
+  history.replaceState(null, '', location.pathname + '#/');   // the code doesn't stay in history or the address bar
+}
+function signedIn(data) { ACCOUNT = data; if (data.recovery) { const code = data.recovery; delete ACCOUNT.recovery; app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, () => { location.hash = '#/'; route(); }); } else { location.hash = '#/'; route(); } }
+async function authPost(endpoint, body) {
+  const response = await fetch('/api/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Error(data.error || 'Unable to sign in.');
+  return data;
+}
+function wireForm(id, submit) {
+  const form = document.getElementById(id); if (!form) return;
+  form.onsubmit = async e => {
+    e.preventDefault(); const btn = form.querySelector('button'); btn.disabled = true;
+    try { signedIn(await submit(Object.fromEntries(new FormData(form)))); }
+    catch (err) { const el = document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
+  };
+}
+const BRAND = () => '<h1 class="brand">' + LOGO + '<span>Root<b>Trainer</b></span></h1><p class="sub">Train your brain. Elevate your privileges.</p>';
+const NAME_FIELD = '<label>Display name<input name="name" maxlength="32" required autocomplete="nickname" placeholder="A nickname is fine"></label>';
+const FOOT = '<p id="login-error" class="note err" role="alert" hidden></p><p class="muted small">Voluntary play. Use a nickname. No employer credentials required.</p>';
+function loginView() {
+  stopClock(); closeSheet();
+  if (PENDING.link) {
+    app.innerHTML = '<main class="login">' + BRAND() + '<h2>Sign in on this device?</h2><p class="muted">You scanned a sign-in code from RootTrainer on another device. It works once, for a few minutes.</p>' +
+      '<form id="link"><button class="btn wide">Sign in here</button></form>' + FOOT + '</main>';
+    const code = PENDING.link; delete PENDING.link;
+    return wireForm('link', () => authPost('link/claim', { link: code }));
+  }
+  if (PENDING.join) {
+    app.innerHTML = '<main class="login">' + BRAND() + '<h2>You’re invited</h2><p class="muted">Daily challenges, duels and technical labs with your team: Linux, Ansible, networking, incidents and code review. Pick a name and you’re in.</p>' +
+      '<form id="join">' + NAME_FIELD + '<button class="btn wide">Join &amp; play</button></form>' + FOOT + '</main>';
+    const code = PENDING.join;
+    return wireForm('join', f => authPost('join', { name: f.name, invite: code }).then(d => { delete PENDING.join; return d; }));
+  }
+  app.innerHTML = '<main class="login">' + BRAND() +
+    '<p>RootTrainer is invite-only. Scan the QR code or open the link your organizer sent you.</p>' +
+    '<details><summary>Already have an account?</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. No camera? Use your recovery code:</p>' +
+    '<form id="recover"><label>Recovery code<input name="recovery" required type="password" autocomplete="off"></label><button class="btn ghost wide">Recover account</button></form></details>' +
+    '<details><summary>Setting up a new team?</summary><p class="muted">The team code from your setup makes you the team’s organizer. After that, people join only by your invites.</p>' +
+    '<form id="join">' + NAME_FIELD + '<label>Team code<input name="invite" required type="password" autocomplete="off"></label><button class="btn wide">Join &amp; play</button></form></details>' + FOOT + '</main>';
+  wireForm('join', f => authPost('join', f));
+  wireForm('recover', f => authPost('recover', f));
 }
 /** Shows a recovery code once, grouped for reading, with a copy button. */
 function recoveryHtml(code, title, then) {
@@ -889,14 +934,61 @@ function wireRecovery(code, done) {
   if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; } catch { toast('Select the code and copy it.'); } };
   document.getElementById('continue').onclick = done;
 }
+/** A time today, or a date and time. */
+function clock(t) { const d = new Date(t), today = d.toDateString() === new Date().toDateString(); return d.toLocaleString([], today ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+/** A QR code with its link, copy button and (for rooms) a full-screen view. */
+function qrSheet(url, title, note, big) {
+  const sheet = openSheet('<h3>' + esc(title) + '</h3>' + RTQR.svg(url, title + ' QR code') + '<p class="muted">' + esc(note) + '</p>' +
+    '<div class="row"><button class="btn ghost" id="qr-copy" type="button">Copy link</button>' + (big ? '<button class="btn ghost" id="qr-full" type="button">Full screen</button>' : '') + '</div>' +
+    '<button class="btn wide" id="qr-done" type="button">Done</button>');
+  const q = id => sheet.querySelector('#' + id);
+  q('qr-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); q('qr-copy').textContent = 'Copied'; } catch { toast('Couldn’t copy. Long-press the code instead.'); } };
+  if (big) q('qr-full').onclick = () => { const el = sheet.querySelector('.qr'); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => el.classList.toggle('qr-big')); };
+  q('qr-done').onclick = closeSheet;
+}
+async function loadInvites() {
+  const box = document.getElementById('invites'); if (!box) return;
+  try {
+    const r = await api('/invites');
+    const label = { active: 'Active', used: 'Used', expired: 'Expired', cancelled: 'Cancelled' };
+    box.innerHTML = r.invites.length ? '<h3>Recent invites</h3><ul class="invite-list">' + r.invites.map(i =>
+      '<li><span><b>' + (i.kind === 'room' ? 'Room · ' + i.used + '/' + i.max : 'One person') + '</b> <span class="pill">' + label[i.status] + '</span><br><span class="muted small">' +
+      (i.joined.length ? 'Joined: ' + i.joined.map(j => esc(j.name)).join(', ') : (i.status === 'active' ? 'Until ' + esc(clock(i.expires)) : 'Nobody joined')) + '</span></span>' +
+      (i.status === 'active' ? '<button class="btn ghost small" data-cancel="' + esc(i.iid) + '">Cancel</button>' : '') + '</li>').join('') + '</ul>' : '';
+    box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await api('/invites/revoke', 'POST', { iid: b.dataset.cancel }); loadInvites(); } catch (e) { toast(e.message); } });
+  } catch { box.innerHTML = ''; }
+}
 function accountView() {
-  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b></p><p class="muted">Team: ' + esc(ACCOUNT.team) + '</p>' +
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.owner ? ' <span class="pill">Organizer</span>' : '') + '</p><p class="muted">Team: ' + esc(ACCOUNT.team) + '</p>' +
+    (ACCOUNT.owner ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Only you can invite. Each invite is a QR code and a link; nobody types a code.</p>' +
+      '<div class="row-btns"><button id="inv-one" class="btn">Invite one person</button><button id="inv-room" class="btn ghost">Room invite</button></div>' +
+      '<div class="room-opts"><label>Seats <input id="room-uses" type="number" min="2" max="100" value="25"></label><label>Open for <select id="room-min"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>' +
+      '<div id="invites" class="invites" aria-live="polite"></div></section>' : '') +
+    '<section class="acct-sec"><h2>Link a device</h2><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
     '<section class="acct-sec"><h2>Recovery code</h2><p class="muted">Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
-    '<section class="acct-sec"><h2>Sessions</h2><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Keep your recovery code before signing out: it’s the only way back in.</p></section>' +
+    '<section class="acct-sec"><h2>Sessions</h2><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Before signing out, make sure you can get back in: another signed-in device (Link a device) or your recovery code.</p></section>' +
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
   const out = () => { ACCOUNT = null; location.hash = '#/'; loginView(); };
+  document.getElementById('link-dev').onclick = async () => {
+    try { const r = await api('/auth/link', 'POST', {}); qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
+    catch (e) { toast(e.message); }
+  };
+  if (ACCOUNT.owner) {
+    const make = async room => {
+      try {
+        const body = room ? { kind: 'room', uses: Number(document.getElementById('room-uses').value), minutes: Number(document.getElementById('room-min').value) } : { kind: 'personal' };
+        const r = await api('/invites', 'POST', body);
+        qrSheet(location.origin + '/#join=' + r.code, room ? 'Room invite' : 'Invite one person',
+          room ? 'Up to ' + r.invite.max + ' people can join until ' + clock(r.invite.expires) + '. Put it on screen or send the link.' : 'Works once, for 7 days. Send the link to one person, or let them scan it.', room);
+        loadInvites();
+      } catch (e) { toast(e.message); }
+    };
+    document.getElementById('inv-one').onclick = () => make(false);
+    document.getElementById('inv-room').onclick = () => make(true);
+    loadInvites();
+  }
   document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { toast(e.message); } };
   document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { toast(e.message); } };
   document.getElementById('rotate').onclick = async () => {
@@ -909,8 +1001,20 @@ function accountView() {
     try { await api('/auth/delete', 'POST', { confirm: confirmName }); out(); toast('Your account was deleted.'); } catch (e) { toast(e.message); }
   };
 }
-async function boot(){try{const r=await fetch('/api/auth/me',{cache:'no-store'});if(r.ok)ACCOUNT=await r.json();}catch{}route();}
-window.addEventListener('hashchange',route);
+async function boot() {
+  takePending();
+  try { const r = await fetch('/api/auth/me', { cache: 'no-store' }); if (r.ok) ACCOUNT = await r.json(); } catch {}
+  if (ACCOUNT && (PENDING.join || PENDING.link)) { delete PENDING.join; delete PENDING.link; setTimeout(() => toast('You’re already signed in on this device.'), 300); }
+  route();
+}
+window.addEventListener('hashchange', () => {
+  // An invite or sign-in link opened in a tab that already has RootTrainer: only the hash changes, no reload.
+  if (/^#(join|link)=/.test(location.hash)) {
+    takePending();
+    if (ACCOUNT) { delete PENDING.join; delete PENDING.link; toast('You’re already signed in on this device.'); }
+  }
+  route();
+});
 boot();
 
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(()=>{});

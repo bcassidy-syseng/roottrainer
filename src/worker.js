@@ -97,11 +97,17 @@ async function route(request, env, url) {
     const body=await readJson(request);
     const out=await auth('/auth/join',{name:body.name,invite:body.invite,ip:request.headers.get('CF-Connecting-IP') || 'local'});
     if (!out.ok) return json({error:out.error},out.status || 403);
-    return json({ok:true,name:out.name,team:out.team,recovery:out.recovery},201,{'Set-Cookie':sessionCookie(out.token)});
+    return json({ok:true,name:out.name,team:out.team,recovery:out.recovery,...(out.owner?{owner:true}:{})},201,{'Set-Cookie':sessionCookie(out.token)});
   }
   if (p === '/api/auth/recover' && request.method === 'POST') {
     const body=await readJson(request);
     const out=await auth('/auth/recover',{recovery:body.recovery,ip:request.headers.get('CF-Connecting-IP') || 'local'});
+    if (!out.ok) return json({error:out.error},out.status || 403);
+    return json({ok:true,name:out.name,team:out.team},200,{'Set-Cookie':sessionCookie(out.token)});
+  }
+  if (p === '/api/auth/link/claim' && request.method === 'POST') {
+    const body=await readJson(request);
+    const out=await auth('/auth/link/claim',{link:body.link,ip:request.headers.get('CF-Connecting-IP') || 'local'});
     if (!out.ok) return json({error:out.error},out.status || 403);
     return json({ok:true,name:out.name,team:out.team},200,{'Set-Cookie':sessionCookie(out.token)});
   }
@@ -120,6 +126,7 @@ async function route(request, env, url) {
     const call = (path, body) => stub.fetch('https://hub' + path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then(r => r.json());
     if (p === '/api/admin/reports' && request.method === 'GET') return json(await call('/admin/reports'));
     if (p === '/api/admin/reports' && request.method === 'POST') { const b = await readJson(request); const out = await call('/admin/moderate', { id: b.id, action: b.action }); return json(out, out.error ? 400 : 200); }
+    if (p === '/api/admin/owner' && request.method === 'POST') { const b = await readJson(request); const out = await auth('/auth/admin/owner', { team, id: b.id }); return json(out, out.ok ? 200 : out.status || 400); }
     if (p === '/api/admin/members' && request.method === 'GET') { const out = await auth('/auth/admin/members', { team }); return json(out, out.ok ? 200 : out.status || 400); }
     if (p === '/api/admin/members/remove' && request.method === 'POST') {
       const b = await readJson(request);
@@ -142,7 +149,12 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,name:me.name,team:me.team});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,name:me.name,team:me.team,...(me.owner?{owner:true}:{})});
+  const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
+  if (p === '/api/auth/link' && request.method === 'POST') return authed('/auth/link');
+  if (p === '/api/invites' && request.method === 'GET') return authed('/auth/invites');
+  if (p === '/api/invites' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/create', { kind: b.kind, uses: b.uses, minutes: b.minutes }); }
+  if (p === '/api/invites/revoke' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/revoke', { iid: b.iid }); }
   if (p === '/api/auth/recovery' && request.method === 'POST') { const out = await auth('/auth/rotate', { token }); return json(out.ok ? { ok: true, recovery: out.recovery } : { error: out.error }, out.ok ? 200 : out.status || 400); }
   if (p === '/api/auth/logout-all' && request.method === 'POST') { await auth('/auth/logout-all', { token }); return json({ ok: true }, 200, { 'Set-Cookie': expiredCookie() }); }
   if (p === '/api/auth/delete' && request.method === 'POST') {
