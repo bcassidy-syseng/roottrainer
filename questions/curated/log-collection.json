@@ -1028,5 +1028,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0061",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is a journal entry in systemd?",
+    "answers": [
+      "A recorded message and associated metadata",
+      "A systemd service configuration file",
+      "A package installation dependency",
+      "A table of available IP addresses"
+    ],
+    "explain": "The journal stores entries containing fields such as MESSAGE, timestamps, unit associations and other metadata.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0062",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is log metadata?",
+    "answers": [
+      "Context attached to a recorded message",
+      "The original program's entire source code",
+      "A permanent repair for a logged error",
+      "The private key used to access a server"
+    ],
+    "explain": "Metadata can identify a message's source, time, priority or process. It provides context beyond the message text.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0063",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is a boot ID in the systemd journal?",
+    "answers": [
+      "An identifier for a particular system boot",
+      "The version of every installed package",
+      "A login name for the root account",
+      "A process ID shared by all services"
+    ],
+    "explain": "The journal's _BOOT_ID identifies the boot associated with an entry. It helps distinguish records across restarts.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0064",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is a log filter?",
+    "answers": [
+      "A rule that selects a subset of records",
+      "A command that permanently deletes all logs",
+      "A change to the service's executable",
+      "A new user identity for the logger"
+    ],
+    "explain": "Filtering narrows displayed records by criteria such as unit, priority or time. It does not necessarily remove stored records.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0065",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is a time window when collecting logs?",
+    "answers": [
+      "A selected start and end time",
+      "The total number of open terminal windows",
+      "The time zone of every remote client",
+      "A permanent limit on system uptime"
+    ],
+    "explain": "A time window bounds the records under investigation. Include adequate surrounding context and specify the relevant time zone.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0066",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is persistent journal storage?",
+    "answers": [
+      "Journal storage intended to survive a reboot",
+      "Journal records kept only in process memory",
+      "A display that can never be scrolled",
+      "A log filter that permanently changes severity"
+    ],
+    "explain": "Persistent storage can retain journal records across reboots, subject to configuration, capacity and retention policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0067",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is volatile journal storage?",
+    "answers": [
+      "Journal storage normally lost at reboot",
+      "An immutable archive retained forever",
+      "A remote server's encrypted home directory",
+      "A table of every installed kernel image"
+    ],
+    "explain": "Volatile journald storage uses runtime storage under /run/log/journal. It is not intended to survive a normal reboot.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0068",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is UTC useful for when comparing logs from different locations?",
+    "answers": [
+      "Represent times against a common reference",
+      "Automatically synchronize inaccurate system clocks",
+      "Remove every error caused by timeouts",
+      "Prove every event occurred in exact causal order"
+    ],
+    "explain": "UTC provides a common time reference, reducing time-zone ambiguity. Clock synchronization and timestamp accuracy still matter.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3339.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0069",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is a log retention policy?",
+    "answers": [
+      "Rules governing how long records are kept",
+      "Rules determining every service's process ID",
+      "A DNS configuration selecting record types",
+      "A command that repairs all missing log messages"
+    ],
+    "explain": "Retention controls how records are preserved or removed, often based on time or storage limits. Check the policy before relying on older records.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0070",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is log redaction?",
+    "answers": [
+      "Removing or masking sensitive information",
+      "Changing a message's actual occurrence time",
+      "Deleting all evidence from a failed service",
+      "Replacing every log with its severity level"
+    ],
+    "explain": "Redaction protects information such as tokens or personal data while retaining necessary context for authorized sharing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
