@@ -21,7 +21,7 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | Workstream | PR | Executed verification | Independent review | Deployment |
 |---|---|---|---|---|
 | RTUX-01 | [PR #66](https://github.com/bcassidy-syseng/roottrainer/pull/66) (merged) | 168 Node tests, 18 browser tests, dry-run bundle, workflow lint passed on PR head | No recorded Claude review; screenshot review found defects | Not deployed (last successful deploy e9501b8) |
-| RTUX-01B | [Visual defect remediation](https://github.com/bcassidy-syseng/roottrainer/tree/rtux/01b-visual-defect-remediation) | Prior artifact inspected; remediation CI pending | Claude review and fresh screenshot approval required | Not deployed |
+| RTUX-01B | [PR #67](https://github.com/bcassidy-syseng/roottrainer/pull/67) | Prior artifact inspected; remediation CI pending | Claude review and fresh screenshot approval required | Not deployed |
 | RTUX-02–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
