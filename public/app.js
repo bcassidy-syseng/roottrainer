@@ -138,9 +138,10 @@ async function home() {
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
     (canLearn('reference') ? '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
     (canLearn('daily') ? dailyCard(me) : '') +
+    '<div class="row-btns home-leaderboard"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a></div>' +
     (canLearn('practice') && me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
     (hasTopics ? '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
-    '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/leaderboard">🏆 Leaderboards</a><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
+    '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;

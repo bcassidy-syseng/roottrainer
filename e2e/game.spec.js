@@ -109,6 +109,13 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   if (originalViewport) await page.setViewportSize(originalViewport);
   await page.reload();
   await expect(page.locator('[data-topic=linux-cli] .ring')).toBeVisible();
+  // The full-width Leaderboards shortcut sits immediately after Daily; Awards and Duels stay below the topics.
+  const leaderboardShortcut = page.locator('main .home-leaderboard a');
+  await expect(leaderboardShortcut).toBeVisible();
+  await expect(leaderboardShortcut).toHaveAttribute('href','#/leaderboard');
+  await expect(page.locator('main a[href="#/leaderboard"]').filter({hasText:'Leaderboards'})).toHaveCount(1);
+  expect(await page.locator('.daily').evaluate(el=>el.nextElementSibling?.classList.contains('home-leaderboard'))).toBe(true);
+  expect(await page.locator('.home-leaderboard').evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.topics')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   // Duels is still accessible from the bottom navigation, but the Home card follows the topics and shortcuts.
   await expect(page.locator('.duelcard')).toBeVisible();
   expect(await page.locator('.duelcard').evaluate(el=>Boolean(Array.from(document.querySelectorAll('.topics')).at(-1)?.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
