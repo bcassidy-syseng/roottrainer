@@ -34,6 +34,24 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
     await expect(page.locator('[data-topic=ssh-troubleshooting] .seen')).toContainText(/^0\/\d+ seen$/);
   }
   if (originalViewport) await page.setViewportSize(originalViewport);
+  // The reference is usable without starting rounds and has copyable commands.
+  let referenceStarts = 0;
+  page.on('request', r => { if (r.url().endsWith('/api/rounds') && r.method() === 'POST') referenceStarts++; });
+  await page.getByRole('link',{name:/Quick Reference/}).click();
+  await expect(page.getByRole('heading',{name:'Quick Reference'})).toBeVisible();
+  await expect(page.locator('#ref-count')).toHaveText('51 of 51 commands');
+  await page.getByLabel('Category',{exact:true}).selectOption('logs');
+  await page.getByRole('searchbox').fill('journalctl');
+  await expect(page.locator('[data-ref-id=unit-journal]')).toBeVisible();
+  await expect(page.locator('[data-ref-id=syntax-check]')).toHaveCount(0);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__referenceCopied=value;}}});});
+  await page.locator('[data-ref-id=unit-journal] .ref-copy').click();
+  await expect.poll(()=>page.evaluate(()=>window.__referenceCopied)).toBe('journalctl -b -u demo.service -n 100 --no-pager');
+  await page.getByRole('searchbox').fill('nothing-matches-this');
+  await expect(page.locator('#ref-count')).toHaveText('0 of 51 commands');
+  expect(referenceStarts).toBe(0);
+  await page.getByRole('link',{name:'‹ All topics'}).click();
+  await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
   // Lessons are optional and never start a scored or practice round by themselves.
   let starts = 0;
   page.on('request', r => { if (r.url().endsWith('/api/rounds') && r.method() === 'POST') starts++; });
