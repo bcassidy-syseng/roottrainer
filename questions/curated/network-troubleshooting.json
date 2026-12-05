@@ -679,5 +679,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0041",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command displays addresses assigned to Linux interfaces in its ordinary detailed format?",
+    "answers": [
+      "ip address show",
+      "ip route show",
+      "ip neigh show",
+      "ip link set"
+    ],
+    "explain": "ip address show lists assigned protocol addresses; a route listing instead describes paths for packets.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0042",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command sends four ping requests to a test host and then stops, under normal Ubuntu iputils behavior?",
+    "answers": [
+      "ping -c 4 example.com",
+      "ping -i 4 example.com",
+      "ping -s 4 example.com",
+      "ping -W 4 example.com"
+    ],
+    "explain": "The -c option limits the number of echo requests. Use only appropriate authorized test destinations.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0043",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command commonly queries DNS records directly when the dnsutils tools are installed?",
+    "answers": [
+      "dig example.com",
+      "df example.com",
+      "id example.com",
+      "stat example.com"
+    ],
+    "explain": "dig sends a DNS query and displays the response. Its resolver path can differ from the application's name service path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dig.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0044",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does the file /etc/hosts normally contain?",
+    "answers": [
+      "Local hostname-to-address mappings",
+      "A list of every active TCP connection",
+      "The current user's password hashes",
+      "The full configuration of every network router"
+    ],
+    "explain": "The hosts file supplies local address mappings according to the system's configured name service policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/hosts.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0045",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command commonly looks up host addresses through the system's configured name services?",
+    "answers": [
+      "getent hosts example.com",
+      "ls -l example.com",
+      "ip link show example.com",
+      "hostname example.com"
+    ],
+    "explain": "getent hosts queries the hosts database through configured name services, unlike a direct DNS-only query.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/getent.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0046",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a listening TCP socket indicate?",
+    "answers": [
+      "A process or system facility is waiting for incoming connections",
+      "All remote users have authenticated successfully",
+      "The service has completed every possible request",
+      "The host's firewall allows traffic from everywhere"
+    ],
+    "explain": "A listener accepts connection attempts at its bound address and port. Reachability and application health need separate checks.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0047",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command lists listening TCP sockets using numeric addresses and ports?",
+    "answers": [
+      "ss -lnt",
+      "ss -nt",
+      "ip route show",
+      "ip address show"
+    ],
+    "explain": "In ss, -l selects listeners, -n avoids name resolution and -t selects TCP sockets.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0048",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a network connection timeout tell you by itself?",
+    "answers": [
+      "The operation did not complete within its allowed time",
+      "The destination's disk is certainly full",
+      "The remote user password is definitely wrong",
+      "The local DNS cache must be corrupted"
+    ],
+    "explain": "Timeouts indicate a missing timely result, not a unique cause. Identify the stage and compare path, filtering and endpoint evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0049",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is the purpose of the loopback interface on a Linux host?",
+    "answers": [
+      "Allow local network communication within the host",
+      "Provide physical Ethernet carrier to a switch",
+      "Assign external public addresses automatically",
+      "Forward every packet to a remote gateway"
+    ],
+    "explain": "Loopback supports local network communication without sending packets on a physical interface.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0050",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Why might an application work from the server itself but fail from a different machine?",
+    "answers": [
+      "The listener or network path may restrict remote access",
+      "The application necessarily has no installed package",
+      "Local tests always require public DNS resolution",
+      "Every remote failure proves the server is powered off"
+    ],
+    "explain": "Local success narrows the issue but does not prove remote reachability. Check binding, routing and filtering before changing policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

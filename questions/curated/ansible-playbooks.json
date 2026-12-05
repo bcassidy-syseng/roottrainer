@@ -1070,5 +1070,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0066",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What kind of YAML value is 8080 when written without quotes as an ordinary integer?",
+    "answers": [
+      "An integer",
+      "A list",
+      "A mapping",
+      "A Boolean"
+    ],
+    "explain": "YAML recognizes an unquoted integer scalar as a number; quoting it normally produces a string.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0067",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What kind of YAML value is true when written unquoted?",
+    "answers": [
+      "A Boolean",
+      "An integer",
+      "A list",
+      "A mapping"
+    ],
+    "explain": "Unquoted true represents a Boolean value in ordinary YAML; quoted 'true' is a string.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0068",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "In YAML, what does port: 8080 define?",
+    "answers": [
+      "A key named port with a numeric value",
+      "A sequence of eight thousand items",
+      "A shell command named port",
+      "A comment that is ignored"
+    ],
+    "explain": "A mapping associates a key with a value; here the key is port and the value is 8080.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0069",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does the YAML marker --- at the start of a file indicate?",
+    "answers": [
+      "The start of a YAML document",
+      "A command-line argument separator",
+      "The end of a Bash comment",
+      "An encrypted variable value"
+    ],
+    "explain": "The marker explicitly starts a YAML document. It is often optional for a single-document playbook.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0070",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which is a sensible descriptive name for a task installing nginx?",
+    "answers": [
+      "Install nginx package",
+      "hosts: all",
+      "state: present",
+      "ansible_user: deploy"
+    ],
+    "explain": "A descriptive task name explains the intended action in execution output, separate from module arguments.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0071",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "In a playbook, what is the usual purpose of become: true?",
+    "answers": [
+      "Request privilege escalation for execution",
+      "Create a new managed node",
+      "Turn every variable into a string",
+      "Skip the current play entirely"
+    ],
+    "explain": "become requests configured privilege escalation; authorization and the chosen method still determine success.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0072",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which keyword loads variables from external files at play level?",
+    "answers": [
+      "vars_files",
+      "hosts",
+      "serial",
+      "handlers"
+    ],
+    "explain": "vars_files specifies variable files to load for a play, helping separate data from tasks.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0073",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does a playbook task with ansible.builtin.debug and msg: Hello normally do?",
+    "answers": [
+      "Display the message Hello",
+      "Create a file named Hello",
+      "Set the remote hostname to Hello",
+      "Install a package named Hello"
+    ],
+    "explain": "debug displays a message in Ansible output. It does not create files or set system configuration.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/debug_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0074",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What is the purpose of tags on Ansible tasks?",
+    "answers": [
+      "Label tasks for selective execution",
+      "Set the Unix owner of a destination",
+      "Replace every task with a handler",
+      "Automatically encrypt module arguments"
+    ],
+    "explain": "Tags provide task-selection labels, allowing users to select or skip subsets subject to tag rules.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_tags.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0075",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does ok normally mean in an ordinary successful Ansible task result?",
+    "answers": [
+      "The task succeeded and reported no change",
+      "The host was unreachable over SSH",
+      "The task returned a fatal error",
+      "The task was skipped by a condition"
+    ],
+    "explain": "An ok result generally indicates successful execution without a reported change; changed and skipped are distinct statuses.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0076",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does unreachable mean in normal Ansible output?",
+    "answers": [
+      "Ansible could not establish or use the host connection",
+      "The requested package was already installed",
+      "A task changed a configuration file",
+      "A handler completed successfully"
+    ],
+    "explain": "Unreachable indicates a connection-level failure. Investigate inventory, transport and credentials before changing tasks.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0077",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command previews the inventory hosts matched by site.yml?",
+    "answers": [
+      "ansible-playbook site.yml --list-hosts",
+      "ansible-playbook site.yml --list-tags",
+      "ansible-playbook site.yml --syntax-check",
+      "ansible-playbook site.yml --version"
+    ],
+    "explain": "--list-hosts lists matching hosts without executing playbook tasks; confirm scope before a live run.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0078",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "What does a playbook's recap summarize at the end of execution?",
+    "answers": [
+      "Result counts for each host",
+      "The contents of every remote file",
+      "All passwords used during login",
+      "The DNS records for every target"
+    ],
+    "explain": "The recap reports counts such as ok, changed, unreachable, failed and skipped for each host.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0079",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which role directory normally holds Jinja template source files?",
+    "answers": [
+      "templates/",
+      "handlers/",
+      "defaults/",
+      "meta/"
+    ],
+    "explain": "Roles conventionally keep template sources in templates/; tasks can reference them via the template module.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0080",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which role directory normally contains handler definitions?",
+    "answers": [
+      "handlers/",
+      "files/",
+      "templates/",
+      "defaults/"
+    ],
+    "explain": "The handlers directory holds handler definitions, conventionally in handlers/main.yml.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

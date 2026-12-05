@@ -694,5 +694,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0043",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "How many bits are in an IPv4 address?",
+    "answers": [
+      "32",
+      "16",
+      "64",
+      "128"
+    ],
+    "explain": "IPv4 addresses contain 32 bits, normally written as four decimal octets.",
+    "source": "https://www.rfc-editor.org/rfc/rfc791.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0044",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "How many bits are in an IPv6 address?",
+    "answers": [
+      "128",
+      "32",
+      "48",
+      "64"
+    ],
+    "explain": "IPv6 uses 128-bit addresses, unlike the 32-bit addresses used by IPv4.",
+    "source": "https://www.rfc-editor.org/rfc/rfc8200.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0045",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which character separates the four decimal octets of a conventional IPv4 address?",
+    "answers": [
+      ".",
+      ":",
+      "/",
+      "-"
+    ],
+    "explain": "Dotted decimal notation separates four octets with periods, as in 192.0.2.10.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3986.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0046",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does the /24 in 192.0.2.10/24 indicate?",
+    "answers": [
+      "The first 24 address bits form the prefix",
+      "The address uses TCP port 24",
+      "The address expires after 24 hours",
+      "The interface supports 24 connections"
+    ],
+    "explain": "CIDR prefix length specifies the number of leading network-prefix bits.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4632.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0047",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which name conventionally resolves to the local loopback interface?",
+    "answers": [
+      "localhost",
+      "default",
+      "gateway",
+      "broadcast"
+    ],
+    "explain": "localhost is a special-use name associated with loopback addresses, not a remote server.",
+    "source": "https://www.rfc-editor.org/rfc/rfc6761.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0048",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a MAC address used for on an Ethernet network?",
+    "answers": [
+      "Link-layer identification",
+      "DNS record expiration",
+      "TCP service identification",
+      "Filesystem identification"
+    ],
+    "explain": "Ethernet uses link-layer addresses to identify source and destination interfaces on a local network.",
+    "source": "https://www.rfc-editor.org/rfc/rfc894.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0049",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which transport port is conventionally associated with ordinary DNS queries?",
+    "answers": [
+      "53",
+      "67",
+      "123",
+      "161"
+    ],
+    "explain": "Conventional DNS uses port 53 over UDP or TCP. Encrypted DNS transports can use other ports.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0050",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a DNS TXT record designed to contain?",
+    "answers": [
+      "Text data associated with a name",
+      "Only an IPv4 destination address",
+      "Only an IPv6 destination address",
+      "A complete TCP routing table"
+    ],
+    "explain": "TXT records carry text strings; protocols can define conventions for interpreting those strings.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0051",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is the purpose of a DNS PTR record in reverse address lookup?",
+    "answers": [
+      "Associate an address's reverse name with a domain name",
+      "Associate an email domain with a mail exchanger",
+      "Map a domain directly to an IPv4 address",
+      "Declare the main DNS server for a zone"
+    ],
+    "explain": "PTR records point to domain names and are used in reverse DNS namespaces.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0052",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which application protocol is used for transferring web resources?",
+    "answers": [
+      "HTTP",
+      "ARP",
+      "ICMP",
+      "DHCP"
+    ],
+    "explain": "HTTP defines request and response semantics for web resources; HTTPS protects HTTP communication using TLS.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

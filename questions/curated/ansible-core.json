@@ -1064,5 +1064,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0066",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which inventory name normally targets the controller itself when using Ansible's implicit local host?",
+    "answers": [
+      "localhost",
+      "all",
+      "ungrouped",
+      "remote"
+    ],
+    "explain": "Ansible can create an implicit localhost using a local connection when no explicit localhost is defined.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory/implicit_localhost.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0067",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does the inventory group ungrouped normally contain?",
+    "answers": [
+      "Hosts not in another explicit group",
+      "Every host in every group",
+      "Only hosts that failed a task",
+      "Only the Ansible control node"
+    ],
+    "explain": "Ansible creates ungrouped for hosts that belong to no group other than all.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0068",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What is an Ansible fact?",
+    "answers": [
+      "Information discovered about a managed system",
+      "A mandatory password for every playbook",
+      "A name assigned to an inventory file",
+      "A list of tasks that always fail"
+    ],
+    "explain": "Facts describe system properties such as operating system and interfaces; fact gathering can be configured.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_vars_facts.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0069",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module gathers system facts from a host?",
+    "answers": [
+      "ansible.builtin.setup",
+      "ansible.builtin.debug",
+      "ansible.builtin.copy",
+      "ansible.builtin.pause"
+    ],
+    "explain": "setup gathers facts, commonly at the beginning of a play.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/setup_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0070",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which Ansible inventory setting specifies the remote SSH login account?",
+    "answers": [
+      "ansible_user",
+      "inventory_hostname",
+      "ansible_port",
+      "ansible_connection"
+    ],
+    "explain": "ansible_user selects the remote login user; privilege escalation is a separate setting.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0071",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which option specifies a remote user for ansible-playbook?",
+    "answers": [
+      "-u deploy",
+      "-i deploy",
+      "-m deploy",
+      "-f deploy"
+    ],
+    "explain": "The -u option chooses the connection user; it does not itself request privilege escalation.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0072",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does an Ansible collection distribute?",
+    "answers": [
+      "Related automation content such as modules and roles",
+      "Only a list of physical network devices",
+      "Only Linux system password records",
+      "A copy of the controller's running memory"
+    ],
+    "explain": "Collections package reusable automation content under namespaces.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections_guide/index.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0073",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which command lists installed Ansible collections?",
+    "answers": [
+      "ansible-galaxy collection list",
+      "ansible-galaxy role list",
+      "ansible-inventory --graph",
+      "ansible-playbook --list-tasks site.yml"
+    ],
+    "explain": "The collection list command reports installed collections and versions in configured paths.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-galaxy.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0074",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module manages Linux user accounts?",
+    "answers": [
+      "ansible.builtin.user",
+      "ansible.builtin.group",
+      "ansible.builtin.file",
+      "ansible.builtin.hostname"
+    ],
+    "explain": "The user module manages accounts, including selected account properties. Group management has its own module.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/user_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0075",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module manages local groups on supported systems?",
+    "answers": [
+      "ansible.builtin.group",
+      "ansible.builtin.user",
+      "ansible.builtin.service",
+      "ansible.builtin.setup"
+    ],
+    "explain": "group manages group records; user manages user accounts and can configure membership.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/group_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0076",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module is intended to render a Jinja template into a destination file?",
+    "answers": [
+      "ansible.builtin.template",
+      "ansible.builtin.fetch",
+      "ansible.builtin.stat",
+      "ansible.builtin.find"
+    ],
+    "explain": "template renders variable expressions from a template and transfers the resulting text to the destination.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/template_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0077",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which copy-module argument identifies a local source file in a normal controller-to-host copy?",
+    "answers": [
+      "src",
+      "dest",
+      "owner",
+      "mode"
+    ],
+    "explain": "src specifies the source file; dest specifies the target path.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0078",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "What does enabled: true request in an Ansible service task for a service supporting enablement?",
+    "answers": [
+      "Configure the service to start at boot",
+      "Stop the service for the current session",
+      "Delete the service unit definition",
+      "Restart the service on every task run"
+    ],
+    "explain": "enabled configures service activation at boot; state controls whether it is running now.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/service_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0079",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module executes a command without a shell by default?",
+    "answers": [
+      "ansible.builtin.command",
+      "ansible.builtin.shell",
+      "ansible.builtin.script",
+      "ansible.builtin.debug"
+    ],
+    "explain": "command executes a program without shell interpretation of pipes and redirections.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ans-0080",
+    "category": "ansible-core",
+    "difficulty": 1,
+    "q": "Which built-in module can wait for a specified TCP port to become available?",
+    "answers": [
+      "ansible.builtin.wait_for",
+      "ansible.builtin.stat",
+      "ansible.builtin.copy",
+      "ansible.builtin.set_fact"
+    ],
+    "explain": "wait_for can wait for a port to become reachable from the host where the module executes.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/wait_for_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

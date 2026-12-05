@@ -678,5 +678,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0041",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option limits entries to the current boot when used without a boot offset?",
+    "answers": [
+      "-b",
+      "-u",
+      "-n",
+      "-o"
+    ],
+    "explain": "-b selects boot-related records; without an offset or identifier it selects the current boot.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0042",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command follows new systemd journal entries as they arrive?",
+    "answers": [
+      "journalctl -f",
+      "journalctl -r",
+      "journalctl -k",
+      "journalctl --list-boots"
+    ],
+    "explain": "The -f option follows incoming journal entries, similar to following a regular file with tail.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0043",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option controls how many recent entries are printed?",
+    "answers": [
+      "-n",
+      "-u",
+      "-p",
+      "-o"
+    ],
+    "explain": "The -n option selects a number of recent journal entries.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0044",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which tool allows you to scroll backward and forward through a text log?",
+    "answers": [
+      "less",
+      "mkdir",
+      "chmod",
+      "touch"
+    ],
+    "explain": "less is a pager that allows navigation without intentionally editing the file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/less.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0045",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "While reading a log in less, which key starts a forward text search?",
+    "answers": [
+      "/",
+      "q",
+      "G",
+      "h"
+    ],
+    "explain": "The slash begins a forward search in less; q exits the pager.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/less.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0046",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What does grep -i warning app.log do?",
+    "answers": [
+      "Matches warning without regard to letter case",
+      "Matches only lines that lack warning",
+      "Displays only the number of matching lines",
+      "Displays only the filename without searching"
+    ],
+    "explain": "The -i option makes matching case-insensitive, useful for different capitalization of log labels.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0047",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command adds line numbers to matching log lines?",
+    "answers": [
+      "grep -n ERROR app.log",
+      "grep -c ERROR app.log",
+      "grep -v ERROR app.log",
+      "grep -l ERROR app.log"
+    ],
+    "explain": "grep -n prefixes selected lines with their line numbers, helping locate evidence in the original file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0048",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is the main purpose of a log severity level such as debug?",
+    "answers": [
+      "Classify the reported importance of a message",
+      "Specify the ownership of the log file",
+      "Determine the host's IP prefix length",
+      "Identify the disk partition format"
+    ],
+    "explain": "Severity labels classify messages by reported priority. A debug entry is often detailed diagnostic information.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0049",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which utility commonly displays the current kernel message buffer on Linux, subject to access restrictions?",
+    "answers": [
+      "dmesg",
+      "hostname",
+      "df",
+      "id"
+    ],
+    "explain": "dmesg displays or controls the kernel ring buffer; current permissions may restrict access.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dmesg.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0050",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Why can a logfile show only recent events even though a service has run for months?",
+    "answers": [
+      "Older records may have rotated or expired",
+      "All timestamps necessarily start at midnight",
+      "Services never write logs while running",
+      "The file must contain only kernel messages"
+    ],
+    "explain": "Retention and rotation can remove or archive older records. Check available evidence before concluding no event occurred.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/logrotate.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
