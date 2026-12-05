@@ -1581,5 +1581,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0093",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A service receives 100 requests per second instead of its normal 20. Which monitoring signal directly measures that workload?",
+    "answers": [
+      "Traffic",
+      "Latency",
+      "Errors",
+      "Saturation"
+    ],
+    "explain": "Traffic measures demand such as request rate. Latency measures how long requests take.",
+    "source": "https://sre.google/sre-book/monitoring-distributed-systems/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0094",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Requests take longer than normal but continue succeeding. Which signal describes that symptom most directly?",
+    "answers": [
+      "Latency",
+      "Error rate",
+      "Traffic volume",
+      "Request count"
+    ],
+    "explain": "Latency measures request duration; error rate counts unsuccessful requests and may remain low during a slowdown.",
+    "source": "https://sre.google/sre-book/monitoring-distributed-systems/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0095",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A request queue grows because all workers are occupied. Which golden signal is most relevant?",
+    "answers": [
+      "Saturation",
+      "Traffic",
+      "Latency",
+      "Errors"
+    ],
+    "explain": "Saturation describes how full a constrained resource is. Traffic measures incoming demand, not how much capacity remains.",
+    "source": "https://sre.google/sre-book/monitoring-distributed-systems/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0096",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A web service handles 200 requests and returns 20 errors. What is the observed request error rate?",
+    "answers": [
+      "10 percent",
+      "20 percent",
+      "90 percent",
+      "180 percent"
+    ],
+    "explain": "20 divided by 200 is 0.10. Twenty is the error count, not the percentage.",
+    "source": "https://sre.google/sre-book/monitoring-distributed-systems/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0097",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What does an availability objective of 99.9% describe when measured by successful requests?",
+    "answers": [
+      "A target fraction of successful requests",
+      "The measured response time in seconds",
+      "The maximum number of incoming requests",
+      "A guarantee that every request succeeds"
+    ],
+    "explain": "An SLO specifies a target for an indicator, not a guarantee of perfect service or a measured latency.",
+    "source": "https://sre.google/sre-book/service-level-objectives/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0098",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Why investigate failed requests as well as slow successful requests?",
+    "answers": [
+      "Failures can have different timing behavior",
+      "Only successful requests contribute to traffic",
+      "Failed requests always take the longest time",
+      "A failed request proves the server is down"
+    ],
+    "explain": "Error latency can differ from success latency. Averaging them indiscriminately can obscure the user experience.",
+    "source": "https://sre.google/sre-book/monitoring-distributed-systems/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0099",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "One failing request includes a unique request ID. Why is that useful when several services handled it?",
+    "answers": [
+      "It can correlate related log records",
+      "It replaces timestamps on every host",
+      "It proves which service caused the failure",
+      "It establishes all requests have failed"
+    ],
+    "explain": "A correlation identifier can connect observations along a request path. It does not establish causal responsibility by itself.",
+    "source": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0100",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A working test host has the same application release as a failing host. What is a useful next investigation?",
+    "answers": [
+      "Compare their relevant configuration and environment",
+      "Assume the common release proves both are healthy",
+      "Upgrade both hosts before examining differences",
+      "Discard evidence from the working host"
+    ],
+    "explain": "Comparing known-good and failing examples can narrow hypotheses; the shared version alone does not prove equivalent runtime conditions.",
+    "source": "https://sre.google/sre-book/effective-troubleshooting/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0101",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A fix improves one metric but user-facing errors continue. What should determine whether the incident is resolved?",
+    "answers": [
+      "Recovery of the affected service behavior",
+      "The improvement of any internal metric",
+      "Completion of the first attempted fix",
+      "The disappearance of one warning message"
+    ],
+    "explain": "Black-box monitoring checks user-visible symptoms. An internal improvement is useful evidence but not necessarily service recovery.",
+    "source": "https://sre.google/sre-book/monitoring-distributed-systems/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0102",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A dashboard plots average response time only. Which extra view can reveal that a small fraction of requests is much slower?",
+    "answers": [
+      "High-percentile response latency",
+      "The total installed package count",
+      "The average number of service restarts",
+      "The lowest observed request latency"
+    ],
+    "explain": "High latency percentiles reveal slow-tail behavior that an arithmetic mean can hide; minimum latency describes the fastest observations.",
+    "source": "https://sre.google/workbook/monitoring/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
