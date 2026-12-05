@@ -1,0 +1,308 @@
+[
+  {
+    "id": "log-collection-0001",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command displays the last 50 journal entries?",
+    "answers": [
+      "journalctl -n 50",
+      "journalctl -f",
+      "journalctl -b 0",
+      "journalctl --list-boots"
+    ],
+    "explain": "-n limits the tail of the selection. Add unit or time filters to collect evidence relevant to the incident.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0002",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command follows new messages for demo.service?",
+    "answers": [
+      "journalctl -fu demo.service",
+      "journalctl -k",
+      "journalctl -n 50",
+      "systemctl list-units demo.service"
+    ],
+    "explain": "-f follows new entries; -u selects a unit. Ctrl+C stops following, not the service.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0003",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command lists boots with available journal entries?",
+    "answers": [
+      "journalctl --list-boots",
+      "systemctl list-jobs",
+      "uname -a",
+      "lastlog"
+    ],
+    "explain": "Boot IDs and timestamps identify available history. Check before assuming previous-boot logs exist.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0004",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which command gathers kernel messages from the current boot?",
+    "answers": [
+      "journalctl -k -b",
+      "journalctl -u systemd-journald",
+      "journalctl --user -b",
+      "systemctl status kernel"
+    ],
+    "explain": "-k selects kernel transport messages; -b scopes them to this boot. Use for driver, storage and OOM evidence.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0005",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which filter selects journal entries of error priority or more severe?",
+    "answers": [
+      "journalctl -p err",
+      "journalctl -p debug",
+      "journalctl -o cat",
+      "journalctl -n 10"
+    ],
+    "explain": "err includes emergency, alert, critical and error. Lower-priority context may still explain what caused the failure.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0006",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which tool displays time zone and system clock synchronization state?",
+    "answers": [
+      "timedatectl status",
+      "date +%s",
+      "uname -r",
+      "hwclock --show"
+    ],
+    "explain": "Clock and time zone information help correlate events across systems. A timestamp without its time reference can be misleading.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/timedatectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0007",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "Which command collects unit logs for a known failure around 14:05 UTC today?",
+    "answers": [
+      "journalctl -u demo --since '14:00 UTC' --until '14:10 UTC'",
+      "journalctl -u demo -n 10",
+      "journalctl -b -p emerg",
+      "systemctl status demo --no-pager"
+    ],
+    "explain": "Bound the interval around the incident. Include a full date for historical incidents and preserve messages before and after the error.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0008",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "Which journal output format is suitable for structured machine processing?",
+    "answers": [
+      "journalctl -o json",
+      "journalctl -o cat",
+      "journalctl -o short",
+      "journalctl -o short-monotonic"
+    ],
+    "explain": "JSON retains fields such as unit, boot ID and timestamps. Scope exports and review sensitive content before sharing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0009",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "After a reboot, journalctl -b -1 finds no previous boot. What is plausible?",
+    "answers": [
+      "Previous-boot records were not retained",
+      "The previous boot never took place",
+      "The machine has no systemd units",
+      "The previous boot used an invalid time zone"
+    ],
+    "explain": "Volatile storage or retention limits can remove earlier logs. Missing records do not prove an incident never happened.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-journald.service.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0010",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "Which command reports disk usage of active and archived journal files?",
+    "answers": [
+      "journalctl --disk-usage",
+      "du -sh /var/log/apt",
+      "df -i /var/log",
+      "systemctl show systemd-journald -p MemoryCurrent"
+    ],
+    "explain": "Inspect journal usage and retention before approved cleanup. Preserve incident evidence first.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0011",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "What does journalctl -o short-monotonic show?",
+    "answers": [
+      "Timestamps relative to a boot's monotonic clock",
+      "A wall clock synchronized across all hosts",
+      "Each process's complete namespace hierarchy",
+      "Cryptographic signatures for every log entry"
+    ],
+    "explain": "Monotonic timing helps order events during clock corrections. It cannot directly compare different boots or hosts.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0012",
+    "category": "log-collection",
+    "difficulty": 2,
+    "q": "If systemd-coredump is installed and collected a crash, which command reports its metadata?",
+    "answers": [
+      "coredumpctl info",
+      "journalctl --vacuum-time=1d",
+      "systemctl list-timers",
+      "dmesg --clear"
+    ],
+    "explain": "coredumpctl reads retained crash metadata. Raw dumps may contain secrets; restrict access and avoid unnecessary sharing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/coredumpctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0013",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "A service is healthy after restarting. Which evidence helps identify the earlier cause?",
+    "answers": [
+      "The unit journal covering the failure and restart",
+      "Only current MainPID and ActiveState",
+      "Only the newest successful health check",
+      "Current uptime without service timestamps"
+    ],
+    "explain": "Current status confirms recovery, not cause. Preserve original errors, timing and relevant system events.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0014",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "On a journal-backed server without rsyslog, why might /var/log/auth.log be absent?",
+    "answers": [
+      "Traditional text logs depend on logging configuration",
+      "Authentication events are never logged on Ubuntu",
+      "The SSH server must run inside a container",
+      "The kernel stops logging when a user logs in"
+    ],
+    "explain": "Journal-backed systems can retain authentication events without traditional files. Query the relevant service or identifier and check local configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-journald.service.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0015",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "Which journald setting explicitly stores journals in /run rather than persistent storage?",
+    "answers": [
+      "Storage=volatile",
+      "Storage=persistent",
+      "Storage=auto",
+      "Storage=none"
+    ],
+    "explain": "Volatile journals do not survive reboot. Persistent retention helps boot investigations but needs capacity and privacy planning.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/journald.conf.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0016",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "Which journal field identifies the boot that generated an entry?",
+    "answers": [
+      "_BOOT_ID",
+      "_PID",
+      "_UID",
+      "SYSLOG_IDENTIFIER"
+    ],
+    "explain": "_BOOT_ID distinguishes boots even when wall-clock timestamps overlap. Combine it with unit and time filters.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0017",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "Before sharing gathered support logs, what should you do?",
+    "answers": [
+      "Redact secrets from a scoped copy; preserve relevant context",
+      "Upload the entire journal and crash dump publicly",
+      "Strip all timestamps and unit names from every entry",
+      "Clear original logs immediately after exporting them"
+    ],
+    "explain": "Logs may contain tokens, names and command arguments. Keep originals securely and share a sanitized copy with enough context for diagnosis.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0018",
+    "category": "log-collection",
+    "difficulty": 3,
+    "q": "A log was rotated by rename. Which tail behavior follows the replacement filename?",
+    "answers": [
+      "Uppercase -F: follow by name and retry",
+      "Lowercase -f: follow the open descriptor by default",
+      "-n 50: select the last fifty lines once",
+      "-c 50: select the last fifty bytes once"
+    ],
+    "explain": "GNU tail -F combines --follow=name and --retry. Plain -f may remain attached to the renamed file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tail.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  }
+]

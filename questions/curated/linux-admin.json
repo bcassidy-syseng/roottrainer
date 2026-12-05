@@ -13,7 +13,8 @@
     ],
     "explain": "Permission digits encode read=4, write=2 and execute=1 for owner, group and others. 640 is rw-r-----. Verify with ls -l or stat; ACLs and directory traversal can still affect effective access.",
     "source": "https://man7.org/linux/man-pages/man1/chmod.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0002",
@@ -28,7 +29,8 @@
     ],
     "explain": "Symbolic u+x adds owner execute without altering other bits. Numeric 700 replaces the ordinary permissions and a+x grants execute to everyone. Prefer the smallest change that meets the requirement.",
     "source": "https://man7.org/linux/man-pages/man1/chmod.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0003",
@@ -43,22 +45,24 @@
     ],
     "explain": "Local shadow-password hashes and aging fields are in /etc/shadow, normally accessible only to privileged users or designated groups. /etc/passwd contains public account metadata; centralized accounts may be stored elsewhere.",
     "source": "https://man7.org/linux/man-pages/man5/shadow.5.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0004",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which command shows only the sshd unit's logs?",
+    "q": "On Ubuntu, which command shows journal messages for the standard OpenSSH service unit?",
     "answers": [
-      "journalctl -u sshd",
-      "journalctl -k sshd",
-      "systemctl log sshd",
-      "dmesg -u sshd"
+      "journalctl -u ssh.service",
+      "journalctl -k",
+      "systemctl list-jobs ssh.service",
+      "dmesg --level=err"
     ],
-    "explain": "journalctl -u filters messages by systemd unit. Add -b to limit to the current boot or --since to bound the incident window. Check the actual unit name (ssh or sshd differs by distribution).",
-    "source": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
-    "reviewed": true
+    "explain": "Ubuntu's standard unit is ssh.service. Add -b or --since to scope the investigation. On socket-activated installations inspect ssh.socket too; an inactive ssh.service alone is not an outage.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0005",
@@ -73,7 +77,8 @@
     ],
     "explain": "df -h reports capacity and availability at filesystem level. If a mount is nearly full, identify large directories with du and check df -i for inode exhaustion; available RAM is a separate resource.",
     "source": "https://man7.org/linux/man-pages/man1/df.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0006",
@@ -89,7 +94,8 @@
     ],
     "explain": "The minute field */15 triggers at minutes 0, 15, 30 and 45 of each hour. It is a wall-clock schedule, not 15 minutes after the previous job finishes. Ensure overlapping runs are safe.",
     "source": "https://man7.org/linux/man-pages/man5/crontab.5.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0007",
@@ -104,7 +110,8 @@
     ],
     "explain": "authorized_keys normally lists public keys accepted for a target account; the client holds the private key. known_hosts authenticates servers to clients. Inspect effective sshd configuration if the authorized key path has been customized.",
     "source": "https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0008",
@@ -119,7 +126,8 @@
     ],
     "explain": "ip addr shows interface addresses and prefix lengths. It does not establish end-to-end reachability: use ip link for link state and ip route get for the selected route to a destination.",
     "source": "https://man7.org/linux/man-pages/man8/ip-address.8.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0009",
@@ -135,7 +143,8 @@
     ],
     "explain": "umask clears bits from requested creation modes: typical files request 0666, directories 0777, resulting in 0644 and 0755 with 022. It is a bit mask, not subtraction in general; default ACLs or application modes can alter the result.",
     "source": "https://man7.org/linux/man-pages/man2/umask.2.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0010",
@@ -151,7 +160,8 @@
     ],
     "explain": "-G sets the entire supplementary group list, while -a appends. Verify the intended access with id alice; existing processes retain their credentials, so a fresh login is normally needed.",
     "source": "https://man7.org/linux/man-pages/man8/usermod.8.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0011",
@@ -166,7 +176,8 @@
     ],
     "explain": "visudo locks the file and checks syntax before installation, reducing accidental lockouts; it can still be overridden deliberately and valid syntax can grant wrong access. Keep a recovery session and verify policy with sudo -l.",
     "source": "https://man7.org/linux/man-pages/man8/visudo.8.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0012",
@@ -182,7 +193,8 @@
     ],
     "explain": "enable installs the unit's configured enablement links, usually for a boot target, without starting it. start affects the current runtime; enable --now does both. Inspect is-enabled and is-active separately.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0013",
@@ -197,7 +209,8 @@
     ],
     "explain": "daemon-reload re-reads manager unit definitions and dependency information, but does not restart the service. Reload or restart the appropriate unit afterward if its running process needs the new configuration.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0014",
@@ -213,7 +226,8 @@
     ],
     "explain": "-b -1 selects the preceding boot in the available journal. Previous-boot evidence requires retained logs; check journalctl --list-boots rather than assuming missing output proves nothing happened.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0015",
@@ -227,8 +241,9 @@
       "lsof -d"
     ],
     "explain": "-t selects TCP, -l listeners, -n numeric endpoints and -p process information. Elevated privileges may be needed for other users' processes. A local listener does not prove a remote client can reach it through a firewall.",
-    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0016",
@@ -244,22 +259,24 @@
     ],
     "explain": "kill sends SIGTERM by default, permitting a program to handle shutdown and cleanup. SIGKILL cannot be caught, so reserve it for cases where graceful shutdown fails. Verify the target PID before signaling it.",
     "source": "https://man7.org/linux/man-pages/man1/kill.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0017",
     "category": "linux-admin",
     "difficulty": 2,
-    "q": "On RHEL 9, which command finds the package that provides /usr/bin/dig?",
+    "q": "On Ubuntu, assuming apt-file is installed and its Contents indexes are current, which command finds repository packages containing /usr/bin/dig?",
     "answers": [
-      "dnf provides /usr/bin/dig",
-      "dnf search /usr/bin/dig",
-      "rpm -qa dig",
-      "dnf info dig"
+      "apt-file search /usr/bin/dig",
+      "apt-cache policy /usr/bin/dig",
+      "dpkg -L /usr/bin/dig",
+      "apt list --installed /usr/bin/dig"
     ],
-    "explain": "dnf provides searches package metadata for providers of a file or capability. On RHEL the dig executable is supplied by bind-utils. Check the matching repository/version before installing anything.",
-    "source": "https://dnf.readthedocs.io/en/latest/command_ref.html#provides-command-label",
-    "reviewed": true
+    "explain": "apt-file searches repository file indexes, including packages not installed locally; dpkg -S searches installed package file lists instead. Check the package and enabled repositories before installing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/apt-file.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0018",
@@ -275,7 +292,8 @@
     ],
     "explain": "The five schedule fields are minute, hour, day of month, month and day of week. This expression triggers at 02:00 Monday through Friday in the scheduler's time zone. Verify time zone and job logs when investigating missed runs.",
     "source": "https://man7.org/linux/man-pages/man5/crontab.5.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0019",
@@ -291,7 +309,8 @@
     ],
     "explain": "chown -R changes ownership recursively through the selected tree under its symlink handling rules. Scope it narrowly and inspect existing ownership first; unintended changes can break service or security expectations.",
     "source": "https://man7.org/linux/man-pages/man1/chown.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0020",
@@ -307,7 +326,8 @@
     ],
     "explain": "A setgid directory causes new entries to inherit its group; newly created subdirectories normally inherit setgid too. Combine this with suitable group permissions or default ACLs to support shared project access.",
     "source": "https://www.gnu.org/software/coreutils/manual/html_node/Directory-Setuid-and-Setgid.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0021",
@@ -323,7 +343,8 @@
     ],
     "explain": "The sticky bit restricts deletion and rename in a writable directory to the entry owner, directory owner or appropriately privileged process. It does not prevent reading or modifying another user's file when its own permissions allow that.",
     "source": "https://man7.org/linux/man-pages/man7/inode.7.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0022",
@@ -339,7 +360,8 @@
     ],
     "explain": "nofail tells systemd the mount is not required for the boot target to succeed. That helps optional disks, but a service may write into the underlying mountpoint if the disk is absent. Require the mount for services that depend on it.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0023",
@@ -354,22 +376,24 @@
     ],
     "explain": "mask links a unit name to /dev/null to prevent activation; disable only removes enablement links. Masking does not automatically stop an already running unit unless requested. Check why it was masked before unmasking.",
     "source": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0024",
     "category": "linux-admin",
     "difficulty": 3,
-    "q": "What does setenforce 0 do on a system where SELinux is enforcing?",
+    "q": "On Ubuntu, what does AppArmor complain mode do for a loaded profile's ordinary violations?",
     "answers": [
-      "Makes SELinux log denials without enforcing them, for now",
-      "Permanently disables SELinux at the next boot",
-      "Reloads SELinux policy and restores file labels",
-      "Enforces policy but suppresses denial messages"
+      "Reports violations rather than enforcing ordinary missing permissions",
+      "Unloads every AppArmor profile from the kernel",
+      "Enforces the profile without recording violations",
+      "Permanently disables mandatory access control at next boot"
     ],
-    "explain": "setenforce 0 changes enforcing to permissive for the running system; denials are logged instead of enforced. It is not a permanent fix. Investigate audit denials and restore enforcing after authorized diagnosis.",
-    "source": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/changing-selinux-states-and-modes_using-selinux",
-    "reviewed": true
+    "explain": "Complain mode normally logs policy violations instead of blocking them; explicit deny rules can still apply. Inspect AppArmor status and audit messages first, and avoid broadly weakening confinement as a fix.",
+    "source": "https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0025",
@@ -384,7 +408,8 @@
     ],
     "explain": "available estimates memory available without swapping, including reclaimable cache. Low free memory alone is normal; use available, swap activity and workload trends together before concluding the host is under pressure.",
     "source": "https://man7.org/linux/man-pages/man1/free.1.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0026",
@@ -398,8 +423,9 @@
       "ip link"
     ],
     "explain": "lsblk -f shows block devices with filesystem types, labels, UUIDs and mount information. Use it to identify a device before modifying it; use findmnt to confirm the filesystem actually mounted at a path.",
-    "source": "https://man7.org/linux/man-pages/man8/lsblk.8.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsblk.8.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0027",
@@ -413,8 +439,9 @@
       "users"
     ],
     "explain": "whoami reports the effective username, which may differ from the original login after sudo or another identity change. Use id to inspect effective UID and groups when debugging permissions.",
-    "source": "https://man7.org/linux/man-pages/man1/whoami.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/whoami.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0028",
@@ -428,8 +455,9 @@
       "who"
     ],
     "explain": "id without a username reports the current process credentials, including supplementary groups. id alice queries account information for Alice instead. A running service may still have old group membership after an account change.",
-    "source": "https://man7.org/linux/man-pages/man1/id.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/id.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0029",
@@ -443,8 +471,9 @@
       "systemctl show-environment"
     ],
     "explain": "systemctl get-default reports the configured default boot target, such as multi-user.target or graphical.target. It does not say which units are currently running; use systemctl list-units to inspect runtime state.",
-    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0030",
@@ -458,8 +487,9 @@
       "/etc/profile"
     ],
     "explain": "/etc/fstab describes intended mounts and options, not the live mount table. Compare it with findmnt before troubleshooting a mismatch, and validate edits before rebooting.",
-    "source": "https://man7.org/linux/man-pages/man5/fstab.5.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0031",
@@ -473,8 +503,9 @@
       "uptime -p"
     ],
     "explain": "uname -r identifies the running kernel release, not the newest installed package. After a kernel update, compare the running version with installed versions to decide whether a reboot is still needed.",
-    "source": "https://man7.org/linux/man-pages/man1/uname.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uname.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0032",
@@ -488,8 +519,9 @@
       "lsblk -d"
     ],
     "explain": "swapon --show lists active swap devices or files and their sizes/usage. It does not show why memory pressure occurred; combine it with free and vmstat to inspect reclaim and swapping.",
-    "source": "https://man7.org/linux/man-pages/man8/swapon.8.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/swapon.8.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0033",
@@ -503,8 +535,9 @@
       "systemctl list-jobs demo.service"
     ],
     "explain": "is-enabled checks how a unit is configured for activation; is-active checks its current runtime state. A manually started disabled service can be active, and an enabled service can be failed.",
-    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0034",
@@ -518,8 +551,9 @@
       "blkid /srv"
     ],
     "explain": "findmnt -T resolves the mount containing /srv and shows the live source, type and options. /etc/fstab only records intended configuration. This distinction is important when diagnosing read-only or missing mounts.",
-    "source": "https://man7.org/linux/man-pages/man8/findmnt.8.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0035",
@@ -533,9 +567,10 @@
       "Restarts the service unconditionally"
     ],
     "explain": "systemctl reload asks a supporting service to re-read its configuration without a full stop/start. daemon-reload instead refreshes systemd unit definitions. Check the service's reload semantics and validate config before invoking it.",
-    "source": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "code": "systemctl reload demo.service",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0036",
@@ -549,8 +584,9 @@
       "getfattr"
     ],
     "explain": "getfacl shows named user/group ACLs, the mask and effective permissions. A conventional mode listing alone can miss access restrictions; also check parent directory search permission when diagnosing access.",
-    "source": "https://man7.org/linux/man-pages/man1/getfacl.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/getfacl.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0037",
@@ -564,9 +600,10 @@
       "Its scheduling class to real-time"
     ],
     "explain": "renice changes the nice value, influencing scheduling weight for normal policies. A larger nice value usually means lower CPU priority; it is not a fixed CPU quota. Verify with ps and avoid changing unrelated services.",
-    "source": "https://man7.org/linux/man-pages/man1/renice.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/renice.1.html",
     "code": "renice 10 -p 412",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0038",
@@ -580,8 +617,9 @@
       "ss -tn 192.0.2.25"
     ],
     "explain": "ip route get resolves a destination using the kernel routing rules and reports the chosen path, source and interface when available. It does not send traffic; a valid route is necessary but not proof of connectivity.",
-    "source": "https://man7.org/linux/man-pages/man8/ip-route.8.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0039",
@@ -595,14 +633,15 @@
       "journalctl -p err"
     ],
     "explain": "journalctl -k -b selects kernel messages from the current boot. Use it for OOM, device and driver evidence; use journalctl -u for application service output.",
-    "source": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0040",
     "category": "linux-admin",
     "difficulty": 2,
-    "q": "On Debian, which command identifies the installed package that owns /usr/bin/grep?",
+    "q": "On Ubuntu, which command identifies the installed package that owns /usr/bin/grep?",
     "answers": [
       "dpkg -S /usr/bin/grep",
       "apt list --upgradable grep",
@@ -610,8 +649,9 @@
       "apt-cache policy /usr/bin/grep"
     ],
     "explain": "dpkg -S queries installed package file lists for ownership. It does not search all remote repositories or prove the file was never modified. On Debian, use package metadata and integrity checks for deeper investigation.",
-    "source": "https://manpages.debian.org/bookworm/dpkg/dpkg.1.en.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dpkg.1.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0041",
@@ -625,9 +665,10 @@
       "The file is moved into a hidden directory"
     ],
     "explain": "On supporting filesystems, the immutable i attribute prevents writing, removal and rename even when ordinary mode bits allow them. Check lsattr when chmod seems ineffective; clear the attribute only after understanding why it was applied.",
-    "source": "https://man7.org/linux/man-pages/man1/chattr.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chattr.1.html",
     "code": "chattr +i /srv/config.ini",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0042",
@@ -642,7 +683,8 @@
     ],
     "explain": "setuid normally sets the effective UID to the executable's owner, subject to conditions such as nosuid or no_new_privs. This changes privilege, not the original login identity. Audit unexpected setuid binaries rather than enabling the bit casually.",
     "source": "https://man7.org/linux/man-pages/man2/execve.2.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0043",
@@ -657,7 +699,8 @@
     ],
     "explain": "Directory execute permission means search/traverse, while directory read permits listing names. A file can be readable but unreachable if a parent denies traversal; namei -l helps inspect each component.",
     "source": "https://man7.org/linux/man-pages/man7/path_resolution.7.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0044",
@@ -672,7 +715,8 @@
     ],
     "explain": "unlink removes a directory entry; open file references keep its inode and data alive after the final link disappears. If disk space remains occupied after deleting a log, inspect open deleted files and coordinate safe closure.",
     "source": "https://man7.org/linux/man-pages/man2/unlink.2.html",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "adm-0045",
@@ -686,7 +730,8 @@
       "Block device paths cannot mount ext4 filesystems"
     ],
     "explain": "Device names can change as disks are detected in a different order. A filesystem UUID identifies the filesystem instead; verify uniqueness (clones can duplicate UUIDs) with lsblk -f or blkid before editing fstab.",
-    "source": "https://man7.org/linux/man-pages/man5/fstab.5.html",
-    "reviewed": true
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

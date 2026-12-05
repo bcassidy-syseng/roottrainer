@@ -11,10 +11,11 @@
       "Add grep -n"
     ],
     "explain": "A dot is a wildcard in basic regular expressions; grep -F treats the entire pattern as fixed text. Quoting protects the shell's interpretation, not grep's regex semantics. Use fixed strings for literal searches.",
-    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
     "code": "grep 'a.b' app.log",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0002",
@@ -28,10 +29,11 @@
       "Move /var/log after -name"
     ],
     "explain": "The shell expands unquoted *.log before find sees it, so local filenames become unexpected arguments. Quote '*.log' to let find match names in /var/log. Preview matches before adding any mutating action.",
-    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/find.1.html",
     "code": "find /var/log -name *.log",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0003",
@@ -48,7 +50,8 @@
     "source": "https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html",
     "code": "STAGING_DIR=$(get_staging_dir)\n# Unsafe example, intentionally commented out:\n# rm -rf \"$STAGING_DIR\"/*",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0004",
@@ -62,10 +65,11 @@
       "-o"
     ],
     "explain": "ss without -l omits listeners by default; -l selects listening sockets. -t selects TCP and -n keeps endpoints numeric. Add -p with appropriate privileges if you need to identify the listening process.",
-    "source": "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
     "code": "ss -tn",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0005",
@@ -82,7 +86,8 @@
     "source": "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html",
     "code": "#!/bin/bash\nset -e\npg_dump appdb | gzip > /backups/appdb.sql.gz\necho \"backup complete\"",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0006",
@@ -99,7 +104,8 @@
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
     "code": "- name: Install private key\n  ansible.builtin.copy:\n    src: app.key\n    dest: /etc/app/app.key\n    mode: 600",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0007",
@@ -116,7 +122,8 @@
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "failed_when:\n  - result.rc != 0\n  - \"'ERROR' in result.stdout\"",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0008",
@@ -133,7 +140,8 @@
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "code": "- name: Update configuration\n  ansible.builtin.copy:\n    src: demo.conf\n    dest: /etc/demo.conf",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0009",
@@ -150,7 +158,8 @@
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html",
     "code": "- name: Run database migrations\n  ansible.builtin.command: /opt/app/bin/migrate --apply\n  changed_when: false",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0010",
@@ -167,7 +176,8 @@
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- ansible.builtin.command: /usr/local/bin/check\n  register: result\n  failed_when: result.rc not in [0, 2]\n  notify: Refresh",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0011",
@@ -183,7 +193,8 @@
     "explain": "Notifications to the same handler are deduplicated per host until the next flush, avoiding redundant restarts. A later notification after a flush can run it again. Use handlers to consolidate related configuration changes.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0012",
@@ -200,7 +211,8 @@
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- name: Check remote service\n  ansible.builtin.command: uptime\n  ignore_errors: true",
     "reviewed": true,
-    "reviewedOn": "2026-12-04"
+    "reviewedOn": "2026-12-04",
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0013",
@@ -216,7 +228,8 @@
     "explain": "Unquoted *.log is subject to pathname expansion before printf receives its arguments. Quote it as '*.log' to preserve the literal string; the format string is a separate argument controlling output.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Filename-Expansion.html",
     "code": "printf '%s\\n' *.log",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0014",
@@ -232,7 +245,8 @@
     "explain": "Double quotes keep the expanded destination as a single argument, including spaces or wildcard characters. Use cp config.ini \"$dest\"; quote variable expansions by default when they represent single paths.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Word-Splitting.html",
     "code": "dest='/tmp/new config.ini'\ncp config.ini $dest",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0015",
@@ -248,7 +262,8 @@
     "explain": "[ is a command whose operator and operands must be separate arguments. Without spaces, \"$mode\"=prod becomes one nonempty string and may test true unexpectedly. Use [ \"$mode\" = prod ] for portable equality.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html",
     "code": "if [ \"$mode\"=prod ]; then echo yes; fi",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0016",
@@ -262,9 +277,10 @@
       "-H"
     ],
     "explain": "-i enables case-insensitive matching, so lowercase error can match ERROR. Remove -i while retaining -n if line numbers are useful; use -F too if the intended pattern is literal text.",
-    "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
     "code": "grep -in 'ERROR' app.log",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0017",
@@ -280,7 +296,8 @@
     "explain": "$? changes after every foreground pipeline, including echo. Capture rc=$? immediately after some_check, or branch directly with if some_check; then ...; fi. Preserve status before logging.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Special-Parameters.html",
     "code": "some_check\necho 'finished'\nrc=$?",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0018",
@@ -296,7 +313,8 @@
     "explain": "hosts selects the inventory target; name is only a descriptive label. Change hosts: database and use --list-hosts to verify the selected nodes before execution.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html",
     "code": "- name: database\n  hosts: all\n  tasks: []",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0019",
@@ -312,7 +330,8 @@
     "explain": "state: directory creates or ensures a directory rather than removing it. state: absent removes the path, including a directory tree. Verify the resolved path and preview with check mode before any removal.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html",
     "code": "- ansible.builtin.file:\n    path: /tmp/demo\n    state: directory",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0020",
@@ -328,7 +347,8 @@
     "explain": "nft list ruleset is a read-only inspection of the current rules. flush ruleset removes rules and can disrupt access or weaken protection; never use it as a diagnostic display command.",
     "source": "https://netfilter.org/projects/nftables/manpage.html",
     "code": "$ nft flush ruleset",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0021",
@@ -344,7 +364,8 @@
     "explain": "A shell assignment alone is not necessarily exported to child processes. export DEMO_MODE or a per-command assignment such as DEMO_MODE=testing command supplies it to the child. Existing children keep their original environment.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Environment.html",
     "code": "DEMO_MODE=testing\n/usr/local/bin/demo",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0022",
@@ -360,7 +381,8 @@
     "explain": "printf interprets backslash escapes in its format string even though the shell's single quotes preserve them. Use printf '%s' '\\n' to treat the second argument as literal data rather than formatting instructions.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html",
     "code": "printf '\\n'",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0023",
@@ -376,7 +398,8 @@
     "explain": "argv explicitly separates the executable from its argument values. With command: tool /tmp/my file, the path splits into two arguments unless correctly quoted. argv: [tool, '/tmp/my file'] makes the boundary explicit.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
     "code": "- ansible.builtin.command: tool /tmp/my file",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0024",
@@ -392,7 +415,8 @@
     "explain": "'false' in quotes is a string, not YAML Boolean false. Older behavior may treat nonempty strings as truthy; newer Ansible versions can reject non-Boolean conditions. Use actual Boolean inputs or explicit validated conversion.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html",
     "code": "vars:\n  enabled: 'false'\n# Task condition:\nwhen: enabled",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0025",
@@ -408,7 +432,8 @@
     "explain": "copy normally reads src on the controller. remote_src: true selects an existing managed-node file; consult the installed module's mode/version requirements. Verify the source exists on the correct host and validate the destination.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
     "code": "- ansible.builtin.copy:\n    src: /tmp/generated.conf\n    dest: /etc/demo.conf",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0026",
@@ -424,7 +449,8 @@
     "explain": "wait_for can wait for a TCP port with a bounded timeout instead of sleeping for a guessed duration. Set the host and port for the intended vantage point; a successful TCP connection alone does not prove application readiness.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/wait_for_module.html",
     "code": "- ansible.builtin.pause:\n    seconds: 10",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0027",
@@ -440,7 +466,8 @@
     "explain": "The template module already compares desired and existing state. changed_when: true forces a changed result even when content is identical, causing needless restarts. Remove it and let the module report meaningful changes.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- ansible.builtin.template:\n    src: demo.j2\n    dest: /etc/demo.conf\n  changed_when: true\n  notify: Restart demo",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0028",
@@ -456,7 +483,8 @@
     "explain": "grep uses rc 0 for matches and 1 for no match; unexpected statuses indicate errors. failed_when: search.rc not in [0, 1] accepts both normal results while preserving failures. Since this is a read-only check, changed_when: false is also appropriate.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html",
     "code": "- ansible.builtin.command: grep -q ready status.txt\n  register: search",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0029",
@@ -472,7 +500,8 @@
     "explain": "Under default Bash pipeline behavior, the loop runs in a subshell and its count changes do not survive. Use input redirection or process substitution to run the loop in the current shell; lastpipe can change this behavior in some settings.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html",
     "code": "count=0\nprintf 'a\\nb\\n' | while read -r line; do ((count++)); done\nprintf '%s\\n' \"$count\"",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0030",
@@ -488,7 +517,8 @@
     "explain": "set -u (nounset) makes expansion of most unset variables an error. It does not reject an explicitly empty value; use ${REQUIRED_ENV:?} if both missing and empty must fail, and validate the value before using it.",
     "source": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
     "code": "#!/bin/bash\nprintf '%s\\n' \"$REQUIRED_ENV\"",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0031",
@@ -504,7 +534,8 @@
     "explain": "default('placeholder') hides an undefined required variable by substituting a value. Assert required_value is defined (and meets its constraints) before using it; defaults are for genuinely optional settings.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_filters.html",
     "code": "- ansible.builtin.debug:\n    msg: \"{{ required_value | default('placeholder') }}\"",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   },
   {
     "id": "spot-the-bug-0032",
@@ -520,6 +551,7 @@
     "explain": "flush_handlers executes pending handlers immediately, so validation afterward may discover a problem only after a restart. Validate a temporary candidate before installation or triggering handlers; verify service health afterward.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html",
     "code": "- ansible.builtin.meta: flush_handlers\n- ansible.builtin.command: /usr/local/bin/check-config",
-    "reviewed": true
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

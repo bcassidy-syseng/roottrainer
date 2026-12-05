@@ -1,0 +1,309 @@
+[
+  {
+    "id": "network-troubleshooting-0001",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command gives a compact list of interfaces and assigned IP addresses?",
+    "answers": [
+      "ip -br addr",
+      "ip route show",
+      "ss -ltn",
+      "resolvectl statistics"
+    ],
+    "explain": "Addresses and interface state are starting evidence, not proof of end-to-end connectivity. Inspect routes and application ports next.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0002",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command resolves the route to a destination without sending packets?",
+    "answers": [
+      "ip route get 192.0.2.25",
+      "ip addr show",
+      "ss -ltn",
+      "ping -c 1 192.0.2.25"
+    ],
+    "explain": "The kernel resolves a route and may report interface and source address. A valid route does not prove reachability.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0003",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command shows active per-link DNS settings when systemd-resolved is used?",
+    "answers": [
+      "resolvectl status",
+      "ip neigh show",
+      "ss -lun",
+      "hostnamectl status"
+    ],
+    "explain": "The stub in resolv.conf is not the upstream server list. systemd-resolved can use link-specific servers and domains.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0004",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "An Ethernet interface has no address. Which first check distinguishes missing carrier from address configuration?",
+    "answers": [
+      "ip link show dev enp1s0",
+      "dig example.test",
+      "curl -I https://example.test",
+      "ss -ltnp"
+    ],
+    "explain": "Inspect link flags and operational state before DHCP or DNS. Missing carrier can prevent address configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0005",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Where do administrators normally place persistent Netplan YAML?",
+    "answers": [
+      "/etc/netplan/",
+      "/etc/network/interfaces.d/",
+      "/etc/sysconfig/network-scripts/",
+      "/etc/systemd/system/"
+    ],
+    "explain": "Netplan generates backend configuration from YAML. Review all relevant files and the chosen renderer.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0006",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A service works by IP but not by hostname. Which command tests systemd-resolved directly?",
+    "answers": [
+      "resolvectl query app.example.test",
+      "ip route show",
+      "ss -tn state established",
+      "ping -c 1 192.0.2.10"
+    ],
+    "explain": "A successful IP connection suggests basic reachability to that endpoint. Check resolver behavior and per-link DNS before changing configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0007",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "Which tool inspects a link managed by systemd-networkd?",
+    "answers": [
+      "networkctl status enp1s0",
+      "nmcli device wifi list",
+      "ss -ltnp",
+      "systemctl get-default"
+    ],
+    "explain": "networkctl reports networkd's view; for NetworkManager use nmcli. Confirm the renderer instead of assuming all Ubuntu hosts are identical.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/networkctl.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0008",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "Changing Netplan over SSH: what reduces remote lockout risk?",
+    "answers": [
+      "Use netplan try with console access; verify rollback",
+      "Run netplan apply and close the only active session",
+      "Flush all routes before applying the configuration",
+      "Replace resolv.conf and reboot without checking the link"
+    ],
+    "explain": "try applies a candidate with confirmation timeout and intended rollback. Limitations exist, so keep console access and verify recovery.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/netplan-try.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0009",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "Which command generates backend configuration without applying it to live interfaces?",
+    "answers": [
+      "sudo netplan generate",
+      "sudo netplan apply",
+      "sudo netplan try",
+      "sudo netplan set ethernets.enp1s0.dhcp4=true"
+    ],
+    "explain": "generate parses YAML and writes backend configuration without applying it. Review the candidate and use a controlled rollout.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0010",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "An address and default route exist, but the gateway neighbor entry is FAILED. What comes first?",
+    "answers": [
+      "Investigate local link reachability, VLAN and gateway IP",
+      "Reset the remote application's credentials",
+      "Change the DNS record's TTL and MX preference",
+      "Inspect the TLS certificate issuer on the gateway"
+    ],
+    "explain": "Neighbor resolution failed at the local next hop. Verify the correct segment and gateway; a route cannot overcome a broken link.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-neighbour.8.html",
+    "code": "$ ip neigh show\n192.0.2.1 dev enp1s0 FAILED",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0011",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "A URL works over IPv4 but stalls over IPv6. Which diagnostic isolates address families?",
+    "answers": [
+      "curl -4 and curl -6 against the same URL",
+      "dig MX and dig TXT against different domains",
+      "Flush neighbor entries followed by reboot",
+      "Globally disable IPv6 before testing the URL"
+    ],
+    "explain": "Compare address families to isolate routing, filtering or listener differences. Global IPv6 disablement hides evidence rather than fixing the path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/curl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0012",
+    "category": "network-troubleshooting",
+    "difficulty": 2,
+    "q": "Which command inspects UFW state and rules without changing them?",
+    "answers": [
+      "sudo ufw status verbose",
+      "sudo ufw reset",
+      "sudo ufw disable",
+      "sudo ufw default allow incoming"
+    ],
+    "explain": "If installed, UFW reports its active policy. Other nftables rules and network firewalls may also affect traffic; avoid disruptive changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0013",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "A VPN supplies a DNS server and route-only domain ~corp.example. What does resolved do with this domain?",
+    "answers": [
+      "Prefer the matching link for corp.example queries",
+      "Append corp.example to every unqualified name",
+      "Send all DNS queries to the VPN regardless of suffix",
+      "Interpret corp.example as an IP route prefix"
+    ],
+    "explain": "Route-only domains steer DNS by suffix; the tilde distinguishes them from search domains. Inspect per-link resolver configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0014",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "Which checks help explain policy routing across multiple tables?",
+    "answers": [
+      "ip rule show and ip route get DEST",
+      "ip link show and journalctl --disk-usage",
+      "ss -ltn and resolvectl statistics",
+      "netplan apply and ip neigh flush all"
+    ],
+    "explain": "Policy rules select tables using criteria such as source or mark. Include the relevant source or mark in route get when reproducing a flow.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-rule.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0015",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "Netplan refers to a device name absent after hardware replacement. What should you inspect?",
+    "answers": [
+      "Actual interface names and matching criteria",
+      "The remote DNS TTL and cache duration",
+      "The HTTP status code from the application",
+      "The SSH host-key fingerprint on the server"
+    ],
+    "explain": "Names can change after hardware or VM changes. Verify the actual device and match rules before generating and testing a candidate.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/netplan.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0016",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "Small requests work but large transfers stall through a tunnel. Which tool can investigate path MTU if installed?",
+    "answers": [
+      "tracepath DEST",
+      "resolvectl flush-caches",
+      "systemctl daemon-reload",
+      "ssh-keygen -lf ~/.ssh/id_ed25519.pub"
+    ],
+    "explain": "tracepath attempts path MTU discovery and can be affected by filtering. Compare tunnel MTU and ICMP evidence before changing settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/tracepath.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0017",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "A service works on 127.0.0.1 but not the host's assigned IP. What should you inspect?",
+    "answers": [
+      "Bind addresses with ss -ltnp and intended proxy design",
+      "Only the client's DNS cache and TTL",
+      "The user's SSH public key and permissions",
+      "The host's swap usage and memory capacity"
+    ],
+    "explain": "A loopback listener cannot accept direct remote connections. It may intentionally sit behind a proxy; inspect architecture before exposing it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0018",
+    "category": "network-troubleshooting",
+    "difficulty": 3,
+    "q": "After DHCP renewal, DNS is wrong on a networkd-managed server. Which evidence distinguishes lease DNS from an override?",
+    "answers": [
+      "networkctl status, resolvectl status and Netplan YAML",
+      "Only cat /etc/resolv.conf on a stub-managed host",
+      "Only ping to the current default gateway",
+      "Only systemctl status ssh.service"
+    ],
+    "explain": "Compare backend lease-derived settings to active resolver settings and declarative overrides. The stub file does not reveal upstream DNS origins.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  }
+]
