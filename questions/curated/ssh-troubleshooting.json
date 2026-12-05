@@ -1540,5 +1540,176 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0091",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which SSH client setting prevents password and host-key confirmation prompts in an unattended job?",
+    "answers": [
+      "BatchMode yes",
+      "IdentitiesOnly yes",
+      "ForwardAgent yes",
+      "Compression yes"
+    ],
+    "explain": "BatchMode disables interactive prompts. IdentitiesOnly restricts offered identities but does not make a session noninteractive.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0092",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does IdentitiesOnly yes tell the SSH client to do?",
+    "answers": [
+      "Limit offered identities to configured ones",
+      "Disable authentication with public keys",
+      "Trust all previously unknown host keys",
+      "Require every agent key to be offered"
+    ],
+    "explain": "IdentitiesOnly restricts identity selection even if an agent offers additional keys; it does not disable public-key authentication.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0093",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Why set ConnectTimeout for a client connecting to a lab host?",
+    "answers": [
+      "Bound connection and initial handshake waiting",
+      "Limit the remote shell's total running time",
+      "Limit the lifetime of its stored key",
+      "Choose how many login attempts succeed"
+    ],
+    "explain": "ConnectTimeout applies to connection establishment and initial SSH handshake, not the entire remote command lifetime.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0094",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which ssh option requests a pseudo-terminal for a remote command that needs one?",
+    "answers": [
+      "-t",
+      "-n",
+      "-q",
+      "-v"
+    ],
+    "explain": "-t requests a pseudo-terminal; -n redirects stdin from /dev/null, which does not allocate a terminal.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0095",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does ssh -V report on the local client?",
+    "answers": [
+      "The installed SSH client version",
+      "The remote server's package version",
+      "The chosen authentication key fingerprint",
+      "The configured server's current status"
+    ],
+    "explain": "-V displays the local client version and exits; it does not connect to inspect a remote daemon.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0096",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Why does this command normally remain a local configuration inspection instead of a remote login?",
+    "code": "ssh -G lab",
+    "answers": [
+      "The -G option prints evaluated settings",
+      "The -G option tests a remote password",
+      "The -G option starts the SSH daemon",
+      "The -G option copies a public key"
+    ],
+    "explain": "-G prints evaluated configuration and exits. Trusted configuration matters because Match exec may execute local commands.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0097",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does the PasswordAuthentication setting in sshd_config control?",
+    "answers": [
+      "Whether password authentication is allowed",
+      "Whether the client validates the host key",
+      "Whether private keys require a passphrase",
+      "Whether the daemon listens on TCP 22"
+    ],
+    "explain": "It controls the server's password authentication method; host key verification is a separate client-side trust check.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0098",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does AllowUsers in sshd_config restrict?",
+    "answers": [
+      "Which user names may authenticate",
+      "Which DNS servers the client may query",
+      "Which services may bind local ports",
+      "Which key algorithms the client supports"
+    ],
+    "explain": "AllowUsers restricts login by user patterns. Host-key algorithm selection is a different policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0099",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "The server is intentionally configured for key-only access. What should an authorized user check before attempting password recovery?",
+    "answers": [
+      "The intended public key and login account",
+      "The remote account's password expiry only",
+      "The local client's hostname suffix only",
+      "The server's configured default route only"
+    ],
+    "explain": "With public-key-only access, check the identity and authorized account rather than assuming the account password is the relevant credential.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0100",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which SSH client configuration file usually supplies system-wide defaults for all users?",
+    "answers": [
+      "/etc/ssh/ssh_config",
+      "/etc/ssh/sshd_config",
+      "~/.ssh/config",
+      "~/.ssh/known_hosts"
+    ],
+    "explain": "ssh_config supplies client defaults; sshd_config configures the server and ~/.ssh/config is per-user.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
