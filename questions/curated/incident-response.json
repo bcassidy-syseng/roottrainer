@@ -1071,5 +1071,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0063",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is an incident symptom?",
+    "answers": [
+      "An observable sign that something is wrong",
+      "A proven explanation of every failure",
+      "A permanent correction to a configuration",
+      "A backup of the affected operating system"
+    ],
+    "explain": "A symptom describes what is observed. It is evidence for investigation, not necessarily proof of the underlying cause.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0064",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is the root cause of a technical problem?",
+    "answers": [
+      "An underlying reason for the failure",
+      "The first error message in every log",
+      "The root user's current login session",
+      "The last command an operator entered"
+    ],
+    "explain": "A root cause explains why the failure occurred. An error message or a successful restart may provide clues without establishing it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0065",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a diagnostic hypothesis?",
+    "answers": [
+      "A possible explanation that can be tested",
+      "A confirmed finding that needs no evidence",
+      "A command that must always be executed",
+      "A permanent change to a production service"
+    ],
+    "explain": "A hypothesis guides evidence gathering. Treat it as provisional until relevant observations support or contradict it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0066",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is the purpose of a service health check?",
+    "answers": [
+      "Test whether expected service behavior works",
+      "Prove every future request will succeed",
+      "Erase old failure messages from logs",
+      "Ensure all packages have the newest version"
+    ],
+    "explain": "A health check tests a defined aspect of service behavior at a particular time. It cannot guarantee that all possible functions work.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0067",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a rollback?",
+    "answers": [
+      "A controlled return to a previous state",
+      "A routine search through application logs",
+      "A process of upgrading every dependency",
+      "A method for bypassing user permissions"
+    ],
+    "explain": "Rollback means restoring an earlier known state when appropriate. A safe rollback plan accounts for data and dependencies.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0068",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a workaround during an incident?",
+    "answers": [
+      "A temporary way to reduce or avoid impact",
+      "A proven permanent repair of the cause",
+      "A complete deletion of relevant evidence",
+      "A replacement for every monitoring alert"
+    ],
+    "explain": "A workaround can restore some functionality without fixing the cause. Record its limitations and investigate the underlying issue.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0069",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What does a read-only diagnostic action aim to do?",
+    "answers": [
+      "Gather evidence without intentionally changing state",
+      "Restart a service after reading its status",
+      "Rewrite configuration files to valid defaults",
+      "Remove packages that might be involved"
+    ],
+    "explain": "Read-only checks prioritize observation before intervention. Some observations still consume resources or expose sensitive information.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0070",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Why establish a baseline before diagnosing abnormal resource usage?",
+    "answers": [
+      "To compare current behavior with normal behavior",
+      "To make all hosts use identical configurations",
+      "To avoid collecting any current observations",
+      "To guarantee that no future failures occur"
+    ],
+    "explain": "A baseline provides context for interpreting measurements such as memory, CPU or disk usage. Normal values depend on workload.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/top.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0071",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is meant by reproducing a problem?",
+    "answers": [
+      "Observing the same failure under defined conditions",
+      "Repeating every production change without approval",
+      "Deleting logs and waiting for a new error",
+      "Treating a single report as proof of the cause"
+    ],
+    "explain": "Reproduction helps identify the conditions associated with a failure. Prefer safe, authorized tests that avoid worsening impact.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0072",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is a single point of failure?",
+    "answers": [
+      "A dependency whose failure can disable a larger system",
+      "A log entry containing exactly one error message",
+      "A user account with one group membership",
+      "A package containing only one executable"
+    ],
+    "explain": "A single point of failure can make a service unavailable if that dependency fails and no suitable alternative is available. Understand dependencies during diagnosis.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

@@ -1044,5 +1044,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0063",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a network protocol?",
+    "answers": [
+      "A set of rules for communication",
+      "A physical cable between two machines",
+      "A list of installed system packages",
+      "A user account on a network server"
+    ],
+    "explain": "Protocols define how communicating systems format, exchange and interpret information. IP, TCP and HTTP are examples.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1122.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0064",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is an IP packet?",
+    "answers": [
+      "A unit of data carried by IP",
+      "A software package installed by APT",
+      "A saved list of DNS names",
+      "A physical network adapter"
+    ],
+    "explain": "IP carries data in packets containing a header and payload. Routers use addressing information to forward packets.",
+    "source": "https://www.rfc-editor.org/rfc/rfc791.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0065",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a subnet?",
+    "answers": [
+      "A network identified by an address prefix",
+      "A single running network application",
+      "A list of public DNS record types",
+      "A physical disk shared across hosts"
+    ],
+    "explain": "An IP subnet groups addresses according to a shared network prefix, such as 192.0.2.0/24.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4632.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0066",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a socket in network programming?",
+    "answers": [
+      "An endpoint used for communication",
+      "A physical Ethernet cable connector",
+      "A DNS record containing a password",
+      "A dedicated file storing IP routes"
+    ],
+    "explain": "A socket is an operating system communication endpoint. Network sockets can be associated with addresses and ports.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/socket.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0067",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a network client?",
+    "answers": [
+      "A program that requests a service",
+      "A router that always forwards packets",
+      "A filesystem mounted on a server",
+      "A database of every network address"
+    ],
+    "explain": "Clients initiate requests to services. A web browser is an HTTP client; the same computer can run both clients and servers.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0068",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is an HTTP server responsible for?",
+    "answers": [
+      "Responding to HTTP requests",
+      "Assigning every client's IP address",
+      "Resolving every public domain name",
+      "Creating every client's operating system account"
+    ],
+    "explain": "An HTTP server processes requests and produces HTTP responses. It can serve resources or application-generated results.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0069",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is a fully qualified domain name?",
+    "answers": [
+      "A complete DNS name within the DNS hierarchy",
+      "Any nickname stored in a shell alias",
+      "A username followed by an SSH port",
+      "A numeric address without a prefix"
+    ],
+    "explain": "A fully qualified domain name specifies its place in the DNS hierarchy; a trailing dot explicitly denotes the DNS root.",
+    "source": "https://www.rfc-editor.org/rfc/rfc9499.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0070",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does a DNS cache store?",
+    "answers": [
+      "Previously obtained DNS information",
+      "Every file downloaded over HTTPS",
+      "The passwords used for SSH access",
+      "All packets sent through a router"
+    ],
+    "explain": "DNS caching reuses previously obtained information according to applicable TTL and cache rules, reducing repeated queries.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0071",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is an IP address lease in DHCP?",
+    "answers": [
+      "An address assignment with a limited lifetime",
+      "A permanent reservation of a TCP port",
+      "A certificate for a website's hostname",
+      "A password for a network administrator"
+    ],
+    "explain": "DHCP leases permit use of an assigned address for a negotiated period and can typically be renewed.",
+    "source": "https://www.rfc-editor.org/rfc/rfc2131.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0072",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What is network latency?",
+    "answers": [
+      "The time taken for data to travel",
+      "The maximum amount of disk storage",
+      "The number of installed network adapters",
+      "The maximum number of DNS names"
+    ],
+    "explain": "Latency concerns delay. Ping commonly reports round-trip time, while bandwidth describes a transfer rate rather than delay.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

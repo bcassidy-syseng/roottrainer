@@ -1029,5 +1029,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0061",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is authentication in an SSH login?",
+    "answers": [
+      "Verifying the claimed identity",
+      "Selecting a disk filesystem type",
+      "Assigning an IP address to an interface",
+      "Measuring the network's available bandwidth"
+    ],
+    "explain": "SSH authenticates the server to the client and authenticates the user to the server. These are distinct checks.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4251.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0062",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is authorization in the context of remote access?",
+    "answers": [
+      "Determining what an identity is permitted to do",
+      "Determining the IP address of a hostname",
+      "Encrypting every file on a remote disk",
+      "Choosing the speed of a network link"
+    ],
+    "explain": "Authentication establishes identity; authorization determines the access or actions permitted for that identity.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4251.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0063",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does encryption protect in an ordinary SSH connection?",
+    "answers": [
+      "The confidentiality of transmitted data",
+      "The availability of every remote service",
+      "The amount of free space on the remote disk",
+      "The correctness of every remote shell command"
+    ],
+    "explain": "SSH's encrypted transport protects data in transit. It does not guarantee that the server is healthy or that commands are correct.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4253.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0064",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an SSH key fingerprint?",
+    "answers": [
+      "A compact digest used to identify a key",
+      "A password stored inside every public key",
+      "The hostname of the server that generated a key",
+      "The port number used to transfer the key"
+    ],
+    "explain": "A fingerprint is a digest representation of key material. Verify a host fingerprint through a trusted channel before accepting it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0065",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an SSH agent used for?",
+    "answers": [
+      "Provide access to authentication key operations",
+      "Automatically install SSH server packages",
+      "Replace DNS with an encrypted resolver",
+      "Store the server's application log history"
+    ],
+    "explain": "ssh-agent holds authentication identities and can perform key operations for clients. It is distinct from the remote SSH daemon.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-agent.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0066",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a remote shell session?",
+    "answers": [
+      "A shell running on another system",
+      "A terminal that always executes locally",
+      "A copy of the remote filesystem on the client",
+      "A record of all commands in a DNS zone"
+    ],
+    "explain": "A remote shell allows commands to run on the remote system under the authenticated account. Confirm the target before changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0067",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an SSH host alias?",
+    "answers": [
+      "A convenient name for a client configuration entry",
+      "A different password for every login attempt",
+      "A public key generated by the remote kernel",
+      "A replacement for all network address records"
+    ],
+    "explain": "A Host entry in SSH client configuration can match an alias and supply the actual destination and other connection settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0068",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is SSH port forwarding used for?",
+    "answers": [
+      "Carry connections through an SSH channel",
+      "Change the DNS record type of a hostname",
+      "Increase the physical speed of a network link",
+      "Install packages directly into a remote kernel"
+    ],
+    "explain": "Port forwarding can carry selected TCP connections through SSH subject to client and server policy. Only use it with authorization.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0069",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an SSH session timeout?",
+    "answers": [
+      "A time limit associated with a connection or activity",
+      "A fixed lifetime of every public key",
+      "A DNS record's authoritative hostname",
+      "A limit on the size of a remote filesystem"
+    ],
+    "explain": "SSH and surrounding systems can impose time limits for connection establishment or activity. Diagnose the stage and configured policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0070",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is the difference between an SSH client and SSH server?",
+    "answers": [
+      "The client initiates; the server accepts connections",
+      "The server always initiates; the client only listens",
+      "The client stores every remote user's password",
+      "Both must be running on the same machine"
+    ],
+    "explain": "The ssh client initiates the connection, while sshd listens for and handles incoming SSH connections.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

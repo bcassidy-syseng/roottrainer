@@ -1508,5 +1508,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0091",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a software package on Ubuntu?",
+    "answers": [
+      "An installable unit of software and metadata",
+      "A running instance of an application",
+      "A physical partition on a disk",
+      "A list of logged-in system users"
+    ],
+    "explain": "A Debian package contains files and package metadata used by tools such as dpkg and APT.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/deb.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0092",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a package repository?",
+    "answers": [
+      "A source of packages and package metadata",
+      "A directory of active process IDs",
+      "A log of currently open network connections",
+      "A table of local user account passwords"
+    ],
+    "explain": "APT obtains packages and indexes from configured repositories, which may be remote or local.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sources.list.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0093",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a package dependency?",
+    "answers": [
+      "Another package needed by a package",
+      "A running process that owns a TCP port",
+      "A backup copy of the same executable",
+      "An optional hostname in a DNS zone"
+    ],
+    "explain": "Dependency metadata describes other packages required for correct installation or operation. Package managers resolve these relationships.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/deb-control.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0094",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a daemon in Linux terminology?",
+    "answers": [
+      "A process providing a background service",
+      "A command that must run interactively",
+      "A partition containing only kernel images",
+      "A file that stores login passwords"
+    ],
+    "explain": "A daemon commonly provides a service without requiring an interactive terminal. Systemd can supervise many such processes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/daemon.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0095",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a filesystem?",
+    "answers": [
+      "A structure for organizing stored files and directories",
+      "A list of all running systemd services",
+      "An account used to install packages",
+      "A protocol for resolving hostnames"
+    ],
+    "explain": "A filesystem organizes data and metadata so an operating system can access files and directories. Different types have different capabilities.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/filesystems.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0096",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a disk partition?",
+    "answers": [
+      "A defined region of a storage device",
+      "A backup of every user account",
+      "A running process's memory allocation",
+      "A network address assigned by DHCP"
+    ],
+    "explain": "A partition table describes regions of a disk. A partition can contain a filesystem or be used for other purposes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/fdisk.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0097",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a mountpoint?",
+    "answers": [
+      "A path where a filesystem is attached",
+      "A process ID used by the bootloader",
+      "A package's installed version number",
+      "An interface used for remote logins"
+    ],
+    "explain": "A mountpoint joins a filesystem to the directory hierarchy, making its contents accessible at that path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0098",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a file owner?",
+    "answers": [
+      "The user identity associated with a file",
+      "The most recent user to open a file",
+      "The process that currently reads a file",
+      "The package manager storing a file"
+    ],
+    "explain": "File ownership is metadata used in access-control decisions. It need not match the most recent reader or writer.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/inode.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0099",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is a Linux signal?",
+    "answers": [
+      "A notification delivered to a process",
+      "A packet carrying a DNS lookup",
+      "A record in the package repository",
+      "A file's permission mode in octal"
+    ],
+    "explain": "Signals notify processes of events or requests, such as termination. The process may handle some signals or use their default behavior.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/signal.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "adm-0100",
+    "category": "linux-admin",
+    "difficulty": 1,
+    "q": "What is an inode in a typical Linux filesystem?",
+    "answers": [
+      "A structure describing a filesystem object",
+      "The visible filename itself",
+      "The mountpoint of the root filesystem",
+      "The number of running system services"
+    ],
+    "explain": "Inodes hold metadata such as ownership, permissions and file size. Directory entries associate names with inode numbers.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/inode.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

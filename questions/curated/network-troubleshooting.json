@@ -1029,5 +1029,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0061",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is link carrier on a typical Ethernet interface?",
+    "answers": [
+      "An indication of underlying link connectivity",
+      "Proof that every website responds successfully",
+      "The name of a configured DNS search domain",
+      "The IP address of the default gateway"
+    ],
+    "explain": "Carrier indicates lower-layer connectivity. An active link does not by itself establish correct IP addressing, routing or application reachability.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0062",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an interface's administrative state?",
+    "answers": [
+      "Whether it has been configured up or down",
+      "Whether all remote websites can be accessed",
+      "Whether its DNS records have expired",
+      "Whether a remote account accepts a password"
+    ],
+    "explain": "Administrative state reflects whether the interface is enabled by configuration. Operational link state is a separate observation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0063",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a routing table?",
+    "answers": [
+      "A set of routes used for forwarding decisions",
+      "A list of every user's shell history",
+      "A filesystem's table of inode permissions",
+      "A DNS zone's authoritative record database"
+    ],
+    "explain": "A routing table contains destinations and next-hop or interface information used when selecting paths for IP packets.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0064",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a next hop in IP routing?",
+    "answers": [
+      "The next gateway or neighbor along a route",
+      "The final application listening on a TCP port",
+      "The next package in an installation queue",
+      "The next command in a shell script"
+    ],
+    "explain": "A next hop identifies where a packet is sent next toward its destination. Directly connected routes may not require a separate gateway.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0065",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a DNS resolver?",
+    "answers": [
+      "Software that obtains answers to DNS queries",
+      "A device that exclusively forwards Ethernet frames",
+      "A file containing every network user's password",
+      "An application that installs Linux kernel modules"
+    ],
+    "explain": "A resolver obtains DNS information, often using caching and other DNS servers. A local resolver and an authoritative server have different roles.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1034.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0066",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What does a static IP configuration mean?",
+    "answers": [
+      "Address settings are explicitly configured",
+      "A new address must be assigned on every packet",
+      "The host can communicate only through loopback",
+      "A firewall automatically permits every connection"
+    ],
+    "explain": "A static address is configured rather than dynamically leased. Prefix, routes and DNS settings may also require configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0067",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is packet loss?",
+    "answers": [
+      "Packets failing to arrive as expected",
+      "The time required to render a web page",
+      "The number of DNS records held in a cache",
+      "The amount of RAM used by network services"
+    ],
+    "explain": "Packet loss describes missing packets during a measurement. It can have many causes, and ICMP test loss need not match application traffic loss.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0068",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is an interface MTU?",
+    "answers": [
+      "The maximum transmission unit size for a link",
+      "The number of TCP listeners on the host",
+      "The time limit for DHCP address renewal",
+      "The total amount of memory used by a driver"
+    ],
+    "explain": "MTU limits the size of packets transmitted over an interface at the relevant layer. A path can contain links with different MTUs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0069",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a service bind address?",
+    "answers": [
+      "The local address associated with its socket",
+      "The password a remote user must provide",
+      "The domain name of the DNS root server",
+      "The maximum number of packets a router stores"
+    ],
+    "explain": "A service binds a socket to a local address and often a port. Binding to loopback differs from binding to an external interface or a wildcard.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/bind.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0070",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "What is a firewall rule?",
+    "answers": [
+      "A policy condition controlling selected traffic",
+      "A guarantee that a service process is running",
+      "A setting that assigns a hostname to a disk",
+      "A list of all successful SSH authentication keys"
+    ],
+    "explain": "Firewall rules match traffic and apply actions such as accepting or dropping it. Their effect depends on the active ruleset and traffic path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

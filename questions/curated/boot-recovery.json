@@ -1030,5 +1030,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0061",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a bootloader?",
+    "answers": [
+      "Software that helps load an operating system",
+      "A service that stores all system logs",
+      "A program used to create Linux accounts",
+      "A database of DNS record types"
+    ],
+    "explain": "A bootloader helps select and load an operating system or another boot stage. GRUB is a common Linux bootloader.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/bootup.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0062",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is userspace in Linux?",
+    "answers": [
+      "The environment where ordinary programs run",
+      "The privileged code of the kernel itself",
+      "The physical sectors of a boot partition",
+      "The firmware settings stored by a motherboard"
+    ],
+    "explain": "Userspace programs use kernel interfaces to access system resources. The kernel itself runs with different privileges.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man2/intro.2.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0063",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a device driver?",
+    "answers": [
+      "Software enabling the system to use hardware",
+      "A user's home directory on a mounted disk",
+      "A task that installs Ansible collections",
+      "A network hostname in the DNS hierarchy"
+    ],
+    "explain": "Drivers provide software support for hardware or device interfaces. Kernel modules can supply some drivers.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/modprobe.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0064",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a kernel module?",
+    "answers": [
+      "A component that can extend kernel functionality",
+      "A mandatory service configuration in YAML",
+      "A normal text file storing shell history",
+      "A package repository's index record"
+    ],
+    "explain": "Loadable kernel modules can provide functionality such as drivers or filesystem support without rebuilding the entire kernel.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/modprobe.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0065",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a systemd target?",
+    "answers": [
+      "A unit used to group or coordinate other units",
+      "A hardware disk address used by firmware",
+      "An IP address selected by the DNS resolver",
+      "A shell command's standard output file"
+    ],
+    "explain": "Targets provide grouping and synchronization points for systemd units. Boot targets help describe desired system states.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.target.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0066",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a service dependency during startup?",
+    "answers": [
+      "Another unit or resource related to service activation",
+      "The name of the user viewing service logs",
+      "The version of a text editor installed locally",
+      "The location of the service's package repository"
+    ],
+    "explain": "Dependencies describe relationships between units. Requirement relationships and ordering relationships are distinct.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.unit.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0067",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a device node such as /dev/vda?",
+    "answers": [
+      "A filesystem entry representing a device interface",
+      "A directory holding every user's account files",
+      "A service unit that controls DNS resolution",
+      "A text file containing the entire disk contents"
+    ],
+    "explain": "Device nodes allow programs to interact with device interfaces through the operating system. They are not ordinary copies of stored data.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/special.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0068",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a filesystem consistency check intended to inspect?",
+    "answers": [
+      "Whether filesystem structures are consistent",
+      "Whether every remote host responds to ping",
+      "Whether every package is the newest version",
+      "Whether all user passwords are still valid"
+    ],
+    "explain": "Filesystem checks inspect on-disk structures. Appropriate tools and safe mount conditions depend on the filesystem type.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/fsck.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0069",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a rescue target in systemd?",
+    "answers": [
+      "A limited system state for recovery tasks",
+      "A guarantee that every damaged disk is repaired",
+      "The ordinary graphical desktop login state",
+      "A remote backup of every mounted filesystem"
+    ],
+    "explain": "Rescue mode provides a limited recovery environment. It does not automatically repair the underlying fault.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.special.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0070",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is a boot entry in a bootloader menu?",
+    "answers": [
+      "A selectable configuration for starting a system",
+      "A record of every SSH authentication failure",
+      "A package dependency that cannot be removed",
+      "A list of installed users and their groups"
+    ],
+    "explain": "Boot entries identify possible startup configurations, such as different installed kernels or operating systems.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/grub-mkconfig.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

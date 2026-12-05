@@ -1073,5 +1073,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0063",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An operator says the terminal and Bash are always the same thing. Which statement corrects that idea?",
+    "answers": [
+      "A terminal can provide access to different shells",
+      "Every terminal is itself a Linux kernel",
+      "Bash can run only through one terminal program",
+      "A shell cannot interpret commands from files"
+    ],
+    "explain": "A terminal provides an interface for input and output; Bash is one possible shell that interprets commands.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0064",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A script author assumes a variable defined in Bash is automatically inherited by every child process. What is missing for an ordinary new shell variable?",
+    "answers": [
+      "Export it to the environment",
+      "Rename it to a lowercase name",
+      "Place its value in the PATH variable",
+      "Store it in the current working directory"
+    ],
+    "explain": "Ordinary shell variables need to be exported to become part of the environment inherited by child processes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0065",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A technician assumes a symbolic link is a separate copy of the target file. What is the correction?",
+    "answers": [
+      "It stores a reference to a pathname",
+      "It always stores the target's complete contents",
+      "It cannot point to a directory",
+      "It duplicates the target's inode and data"
+    ],
+    "explain": "A symbolic link refers to a pathname. It is not an independent backup of the target contents.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/symlink.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0066",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A teammate describes chmod as the normal tool for changing a file's owner. Which tool performs the ownership change?",
+    "answers": [
+      "chown",
+      "chmod",
+      "umask",
+      "stat"
+    ],
+    "explain": "chown changes ownership; chmod changes permission bits. Both can affect access, but they serve different purposes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chown.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0067",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A developer treats apt update as proof that every installed package was upgraded. What is the correction?",
+    "answers": [
+      "It refreshes package indexes",
+      "It upgrades every package without conditions",
+      "It changes the running kernel immediately",
+      "It removes packages with old versions"
+    ],
+    "explain": "Updating package metadata and installing upgrades are separate operations.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0068",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An operator treats a successful ping as proof that a website is healthy. What is missing?",
+    "answers": [
+      "A test of the expected HTTP service",
+      "A second listing of local user accounts",
+      "An inspection of the local disk partitions",
+      "A change to the server's package repository"
+    ],
+    "explain": "Ping tests ICMP reachability, not HTTP application behavior. Test the authorized service endpoint separately.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ping.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0069",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An inventory author assumes ansible_user: deploy makes all tasks run as root. Which setting requests privilege escalation instead?",
+    "answers": [
+      "become: true",
+      "gather_facts: true",
+      "state: present",
+      "register: root"
+    ],
+    "explain": "ansible_user selects the connection account. The become setting requests privilege escalation through the configured method.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0070",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A playbook author assumes the name of a task selects the target hosts. Which play keyword actually selects the inventory pattern?",
+    "answers": [
+      "hosts",
+      "name",
+      "tasks",
+      "vars"
+    ],
+    "explain": "Task names describe actions. The hosts keyword at play level selects target inventory hosts or groups.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0071",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A developer treats a YAML comment as an instruction to execute. What happens to an ordinary comment?",
+    "answers": [
+      "It is ignored by the YAML parser",
+      "It is executed on every managed host",
+      "It becomes a new inventory group",
+      "It is automatically evaluated as a variable"
+    ],
+    "explain": "Comments document the file for readers. They are not executable Ansible tasks.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/reference_appendices/YAMLSyntax.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0072",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An operator assumes that a service marked enabled must be running. What is the correct distinction?",
+    "answers": [
+      "Enablement and runtime state are separate",
+      "Enabled always means active and healthy",
+      "Disabled means the package is uninstalled",
+      "Running always means enabled at boot"
+    ],
+    "explain": "Enablement configures activation links, whereas runtime state reports whether a unit is active now.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
