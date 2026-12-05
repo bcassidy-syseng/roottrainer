@@ -1219,14 +1219,14 @@
     "id": "networking-dns-0073",
     "category": "networking-dns",
     "difficulty": 1,
-    "q": "A web address starts with http:// and has no explicit port. Which destination port is normally implied?",
+    "q": "A response is HTTP 302 Found with a Location header. What does it normally mean?",
     "answers": [
-      "80",
-      "443",
-      "22",
-      "53"
+      "The resource is temporarily at another URI",
+      "The resource moved permanently to a new URI",
+      "The request was accepted for later processing",
+      "The server could not parse the request"
     ],
-    "explain": "The HTTP scheme defaults to port 80. The HTTPS scheme defaults to port 443.",
+    "explain": "302 is a temporary redirect: keep using the original URI in future. 301 marks a permanent move, 202 accepts a request for later processing and 400 rejects a malformed one.",
     "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1272,12 +1272,12 @@
     "difficulty": 1,
     "q": "A browser receives HTTP 401. What should be checked first for a protected resource?",
     "answers": [
-      "Whether valid authentication credentials were supplied",
-      "Whether the local disk has available inodes",
-      "Whether the server uses IPv4 instead of IPv6",
-      "Whether the client has the newest kernel"
+      "Whether valid credentials were sent",
+      "Whether the URL path is spelled correctly",
+      "Whether the server is overloaded",
+      "Whether the resource moved elsewhere"
     ],
-    "explain": "401 indicates that the request lacks valid authentication credentials for the target resource.",
+    "explain": "401 means the request lacks valid authentication credentials for the resource. A wrong path gives 404, overload gives 503 and a move gives a 3xx redirect.",
     "source": "https://www.rfc-editor.org/rfc/rfc9110.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1374,10 +1374,10 @@
     "difficulty": 1,
     "q": "A client connects to TCP port 443. Does that alone establish that the service is using valid HTTPS?",
     "answers": [
-      "No, the application protocol and TLS identity must be checked",
-      "Yes, every TCP port enforces its standard protocol",
-      "Yes, provided the DNS record is an A record",
-      "No, because HTTPS never uses TCP"
+      "No; check TLS and HTTP behavior",
+      "Yes; port 443 enforces HTTPS",
+      "Yes; the A record proves it",
+      "No; HTTPS never uses TCP"
     ],
     "explain": "Port assignments are conventions, not protocol enforcement. Verify the actual TLS and HTTP behavior.",
     "source": "https://www.rfc-editor.org/rfc/rfc9110.html",

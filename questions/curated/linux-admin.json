@@ -1809,7 +1809,7 @@
       "apt update",
       "apt autoremove"
     ],
-    "explain": "Listing upgradable packages is observational. The available versions depend on the freshness of the local indexes.",
+    "explain": "Listing upgradable packages is observational. The versions shown depend on how fresh the local indexes are; apt also accepts the spelling --upgradeable.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1853,14 +1853,14 @@
     "id": "adm-0111",
     "category": "linux-admin",
     "difficulty": 1,
-    "q": "Which command displays units that failed without attempting to restart them?",
+    "q": "You have investigated a failed unit. Which command clears its recorded failed state?",
     "answers": [
+      "systemctl reset-failed demo.service",
+      "systemctl daemon-reload",
       "systemctl --failed",
-      "systemctl reset-failed",
-      "systemctl reboot",
-      "systemctl daemon-reload"
+      "systemctl disable demo.service"
     ],
-    "explain": "--failed filters the unit listing to failed units. reset-failed changes recorded failure state and is not a diagnostic listing.",
+    "explain": "reset-failed clears the unit's failed state and restart counter. It fixes and starts nothing, so investigate first; --failed only lists failed units and daemon-reload rereads unit files.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
