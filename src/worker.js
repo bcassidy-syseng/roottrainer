@@ -80,6 +80,21 @@ export default {
 };
 async function route(request, env, url) {
   const p = url.pathname;
+  const auth = (path, body) => env.HUB.get(env.HUB.idFromName('accounts:v1')).fetch('https://hub'+path,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
+  // Protected learning assets must run through this Worker before the assets binding.
+  const learningAsset = p === '/lessons.mjs' ? 'lessons' : p === '/reference.mjs' ? 'reference' : null;
+  if (learningAsset) {
+    const me = await auth('/auth/session', { token: readCookie(request) });
+    if (!me.ok) return json({ error: 'Sign in to RootTrainer.' }, 401);
+    if (!me.features?.[learningAsset]) return json({ error: 'This learning feature is disabled for your team.' }, 403);
+    if (!env.ASSETS) return json({ error: 'Not found' }, 404);
+    const response = await env.ASSETS.fetch(request);
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'private, no-store');
+    headers.set('Vary', 'Cookie');
+    headers.delete('ETag');
+    return new Response(response.body, { status: response.status, headers });
+  }
   if (p.startsWith('/api/') && request.method === 'POST') {
     const size=Number(request.headers.get('Content-Length')||0);
     if(size>MAX_BODY)return json({error:'Request too large.'},413);
@@ -92,7 +107,6 @@ async function route(request, env, url) {
   if (!p.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: 'Not found' }, 404);
   // CSRF: cookie-authenticated writes must come from this origin. Admin calls use a bearer key, not a cookie.
   if (request.method !== 'GET' && (request.method !== 'POST' || (!p.startsWith('/api/admin/') && request.headers.get('Origin') !== url.origin))) return json({error:'Invalid request origin or method.'},403);
-  const auth = (path, body) => env.HUB.get(env.HUB.idFromName('accounts:v1')).fetch('https://hub'+path,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
   if (p === '/api/auth/join' && request.method === 'POST') {
     const body=await readJson(request);
     const out=await auth('/auth/join',{name:body.name,invite:body.invite,ip:request.headers.get('CF-Connecting-IP') || 'local'});
@@ -164,7 +178,7 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
   if (p === '/api/auth/developer/activate' && request.method === 'POST') {
     const b = await readJson(request);
@@ -177,6 +191,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/auth/passkey/remove' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/remove', { cred: b.cred }); }
   if (p === '/api/teams' && request.method === 'GET') return authed('/auth/teams');
   if (p === '/api/teams/members' && request.method === 'GET') return authed('/auth/teams/members', { team: url.searchParams.get('team') });
+  if (p === '/api/teams/features' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/features', { team: b.team, enabled: b.enabled }); }
   if (p === '/api/teams/create' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/create', { name: b.name }); }
   if (p === '/api/teams/update' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/update', { team: b.team, name: b.name, active: b.active }); }
   if (p === '/api/invites/teams' && request.method === 'GET') return authed('/auth/invites/teams');
@@ -196,7 +211,9 @@ async function signedIn(request, env, url, p, token, me, auth) {
   const hub = (path, body) => env.HUB.get(env.HUB.idFromName('team:'+me.team)).fetch('https://hub' + path + (path.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(me.id) + '&name=' + encodeURIComponent(me.name || ''),
     body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then(r => r.json());
 
-  if (p === '/api/categories' && request.method === 'GET') return json(await hub('/categories'));
+  const denied = () => json({ error: 'This learning feature is disabled for your team.' }, 403);
+  const can = id => me.features?.[id] === true;
+  if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features });
   if (p === '/api/me' && request.method === 'GET') return json(await hub('/me'));
   if ((p === '/api/prestige/claim' || p === '/api/prestige/equip') && request.method === 'POST') {
     const body = await readJson(request);
@@ -210,6 +227,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   // Duels (NEX-199)
   if (p === '/api/duels' && request.method === 'GET') return json(await hub('/duels'));
   if (p === '/api/duels' && request.method === 'POST') {
+    if (!can('duels')) return denied();
     const body = await readJson(request);
     const out = await hub('/duel/new', { to: body.to, category: body.category, rematchOf: body.rematchOf });
     return json(out, out.error ? 400 : 201);
@@ -221,6 +239,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
   }
   if (p === '/api/rounds' && request.method === 'POST') {
     const body = await readJson(request);
+    const feature = body.category === 'practice' ? 'practice' : body.category === 'daily' ? 'daily' : body.category === 'duel' ? 'duels' : 'quiz';
+    if (!can(feature)) return denied();
     const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace, tier: body.tier });
     return json(out, out.error ? (out.played || out.resume || out.dailyOpen || out.conflict ? 409 : 400) : 201);
   }
