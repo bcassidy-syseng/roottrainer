@@ -53,7 +53,7 @@
     "id": "pb-0004",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "Which command selects tasks tagged config (subject to normal always/skip behavior)?",
+    "q": "Which command runs just the tasks tagged config (plus any tasks tagged always)?",
     "answers": [
       "ansible-playbook site.yml --tags config",
       "ansible-playbook site.yml --limit config",
@@ -248,7 +248,7 @@
     "id": "pb-0016",
     "category": "ansible-playbooks",
     "difficulty": 2,
-    "q": "With the normal local connection for localhost and no run_once or skip condition, what does this task keyword do?",
+    "q": "Assuming the task doesn't use run_once, what does this task keyword do?",
     "answers": [
       "Runs the task on the control node, once for each host in the play",
       "Runs the task only once, on the first host",
@@ -482,7 +482,7 @@
       "include_vars",
       "loop_control"
     ],
-    "explain": "A block groups tasks under shared directives such as become and when, with optional rescue and always sections. Conditions apply to enclosed tasks rather than a one-time evaluation of the whole block.",
+    "explain": "A block groups tasks so they share directives such as become and when, and it can add rescue and always sections for error handling. A when on a block is checked separately for each task inside it, not once for the whole block.",
     "source": "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"

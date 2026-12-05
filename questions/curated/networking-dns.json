@@ -465,7 +465,7 @@
     "id": "networking-dns-0029",
     "category": "networking-dns",
     "difficulty": 3,
-    "q": "An existing DNS name has no AAAA record. What response describes NODATA rather than NXDOMAIN?",
+    "q": "The name app.example.com exists but has no AAAA record. What does a resolver normally return for an AAAA query (a NODATA answer)?",
     "answers": [
       "NOERROR with no matching answer record",
       "NXDOMAIN because the entire name is missing",
@@ -499,12 +499,12 @@
     "difficulty": 3,
     "q": "What is the purpose of DNS negative caching?",
     "answers": [
-      "Reuse a bounded negative result to avoid repeated failed lookups",
+      "Remember a \"does not exist\" answer for a limited time",
       "Store all failed queries permanently",
       "Replace missing records with a default address",
       "Prevent authoritative servers from updating records"
     ],
-    "explain": "Negative caching reuses bounded NXDOMAIN or NODATA results; their lifetime is derived from the SOA information. A newly created record may remain unavailable to clients until the negative cache expires.",
+    "explain": "Negative caching lets a resolver reuse an NXDOMAIN or NODATA answer for a while instead of asking again. The time limit comes from the zone's SOA record (the lower of its TTL and its minimum field). So a record you just created can stay invisible to some clients until that negative cache entry expires.",
     "source": "https://datatracker.ietf.org/doc/html/rfc2308#section-5",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"

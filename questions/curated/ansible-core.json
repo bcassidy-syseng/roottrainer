@@ -3,7 +3,7 @@
     "id": "ans-0001",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "For a typical Linux host using Ansible's SSH connection and Python-based modules, what is needed?",
+    "q": "What does a typical Linux host need so Ansible can manage it over SSH with its normal Python-based modules?",
     "answers": [
       "SSH access and Python",
       "The Ansible agent running as a service",
@@ -156,7 +156,7 @@
       "You need the task to be idempotent",
       "You need the command to run on Windows"
     ],
-    "explain": "command runs an executable directly, without interpreting shell pipelines or redirections. shell invokes a shell for those operators. Prefer command with argv when possible; ansible-core 2.16+ can expand argument variables itself, which is not shell parsing.",
+    "explain": "command runs a program directly, without a shell, so pipes (|), redirection (>) and operators like && are passed as literal arguments. shell runs the line through /bin/sh, which interprets them. Prefer command when you don't need those features; it is safer with untrusted values.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/command_module.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -368,7 +368,7 @@
       "copy can set permissions; template can't",
       "template copies from the managed node; copy copies to it"
     ],
-    "explain": "template renders Jinja expressions on the controller before transferring the result; ordinary copy transfers file content unchanged. Both can manage owner and mode. Use template validation for generated configuration.",
+    "explain": "template renders Jinja expressions such as {{ port }} on the controller, then sends the result; copy sends the file content unchanged. Both can set owner and mode. For generated configuration, template's validate option can check the new file (for example with nginx -t) before it replaces the old one.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -608,7 +608,7 @@
       "Tasks run through the host's default container",
       "Tasks are always delegated to every other host"
     ],
-    "explain": "The local connection runs tasks in the controller environment, not over SSH. A local host entry does not automatically turn a play into a single execution. Verify the target before running filesystem changes.",
+    "explain": "With ansible_connection: local, tasks for that host run on the controller itself instead of over SSH. If several inventory hosts use the local connection, each task still runs once per host, all on the controller. Double-check the target before running filesystem changes.",
     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/local_connection.html",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -697,7 +697,7 @@
     "id": "ans-0044",
     "category": "ansible-core",
     "difficulty": 3,
-    "q": "What does meta: clear_host_errors allow after an unreachable host has been removed from the active set?",
+    "q": "A host failed or was unreachable, so Ansible stopped running tasks on it. What does meta: clear_host_errors allow?",
     "answers": [
       "It clears failed host state so subsequent plays may target it",
       "It retries the exact failed task immediately",
@@ -713,7 +713,7 @@
     "id": "ans-0045",
     "category": "ansible-core",
     "difficulty": 3,
-    "q": "In an INI inventory, why can web1 with port=8080 on a host line differ from port=8080 under a :vars section?",
+    "q": "In an INI inventory, port=8080 can be set on the host line (web1 port=8080) or under a [group:vars] section. Why might the two behave differently in a numeric comparison?",
     "answers": [
       "Host-line values are interpreted as Python literals; :vars values are strings",
       "Both are always integers regardless of placement",
