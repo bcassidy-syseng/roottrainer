@@ -864,5 +864,185 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0053",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which IP version does this address use?",
+    "code": "2001:db8::12",
+    "answers": [
+      "IPv6",
+      "IPv4",
+      "Neither; it is a MAC address",
+      "Neither; it is a DNS name"
+    ],
+    "explain": "IPv6 uses hexadecimal groups separated by colons; :: compresses consecutive zero groups.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4291.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0054",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which portion is the hostname in this URL?",
+    "code": "https://app.example.org:8443/status",
+    "answers": [
+      "app.example.org",
+      "https",
+      "8443",
+      "/status"
+    ],
+    "explain": "A URL separates the scheme, host, optional port and path.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3986.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0055",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which port is explicitly requested in this URL?",
+    "code": "https://example.org:8443/",
+    "answers": [
+      "8443",
+      "443",
+      "80",
+      "53"
+    ],
+    "explain": "An explicit port after the host overrides the scheme's usual default port.",
+    "source": "https://www.rfc-editor.org/rfc/rfc3986.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0056",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What IPv4 address does this synthetic DNS answer associate with the name?",
+    "code": "app.example.org.  300  IN  A  192.0.2.25",
+    "answers": [
+      "192.0.2.25",
+      "300",
+      "app.example.org",
+      "0.0.0.0"
+    ],
+    "explain": "An A record contains an IPv4 address; the preceding number is the TTL in seconds.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0057",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does the number 600 represent in this DNS record?",
+    "code": "example.org. 600 IN AAAA 2001:db8::1",
+    "answers": [
+      "TTL in seconds",
+      "TCP destination port",
+      "IPv6 address length",
+      "DNS response size"
+    ],
+    "explain": "The TTL describes how long the resource record may be cached.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0058",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What type of DNS record is shown here?",
+    "code": "www.example.org. 300 IN CNAME app.example.org.",
+    "answers": [
+      "An alias record",
+      "An IPv4 address record",
+      "A mail exchange record",
+      "A text record"
+    ],
+    "explain": "CNAME associates an alias with its canonical name.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0059",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which hostname is listed as the mail exchanger?",
+    "code": "example.org. 300 IN MX 10 mail.example.org.",
+    "answers": [
+      "mail.example.org",
+      "example.org",
+      "IN",
+      "MX"
+    ],
+    "explain": "The MX record gives a preference value followed by the mail exchanger's hostname.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0060",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What does this DNS response status indicate?",
+    "code": ";; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN",
+    "answers": [
+      "The queried name does not exist according to the response",
+      "The server returned a valid IPv4 address",
+      "The web application returned HTTP 404",
+      "The client established a TCP session"
+    ],
+    "explain": "NXDOMAIN is a DNS name error; it is distinct from an existing name lacking the requested record type.",
+    "source": "https://www.rfc-editor.org/rfc/rfc1035.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0061",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "Which address is the default gateway in this route listing?",
+    "code": "default via 192.0.2.1 dev eth0\n192.0.2.0/24 dev eth0 scope link",
+    "answers": [
+      "192.0.2.1",
+      "192.0.2.0",
+      "255.255.255.0",
+      "127.0.0.1"
+    ],
+    "explain": "The address after via in the default route identifies the next-hop gateway.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "networking-dns-0062",
+    "category": "networking-dns",
+    "difficulty": 1,
+    "q": "What kind of protocol is shown in this socket listing?",
+    "code": "Netid  State   Local Address:Port\ntcp    LISTEN  0.0.0.0:443",
+    "answers": [
+      "TCP",
+      "UDP",
+      "ICMP",
+      "ARP"
+    ],
+    "explain": "The Netid column identifies the transport; TCP and UDP sockets are distinct.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable; synthetic examples",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
