@@ -137,3 +137,79 @@ test('confirmed expiration of the current session still returns to sign-in', asy
   await expect(page.getByRole('heading', { name: 'Account', exact: true })).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
+
+const q = n => ({ n, of: 10, q: 'Fixture question ' + n, answers: ['First', 'Second', 'Third', 'Fourth'], category: 'linux-cli', categoryName: 'Linux Command Line', practice: true, combo: 0 });
+const feedback = { correct: true, right: 0, points: 0, score: 0, combo: 1, more: true, explain: 'Fixture feedback' };
+const openRound = { round: 'fixture-round', category: 'practice', practice: true, total: 10, score: 0 };
+async function openQuestion(page) {
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: openRound }));
+  await page.route('**/api/rounds/fixture-round/next', route => route.fulfill({ json: { question: q(0) } }));
+  await page.goto('/#/play');
+  await expect(page.locator('#qtext')).toHaveText(q(0).q);
+}
+async function submitAnswer(page) {
+  await page.locator('.ans').first().click();
+  await page.locator('#check').click();
+}
+test('late answer success does not replace Account; returning shows the receipt without resubmitting', async ({ page }) => {
+  const unexpected = await setup(page);
+  const gate = await delayFirst(page, 'rounds/fixture-round/answer', 'answer-late', { json: feedback });
+  try {
+    await openQuestion(page);
+    await submitAnswer(page);
+    await gate.entered;
+    await account(page);
+    await navigate(page, '#/play');
+    await expect(page.getByText('Loading your round…')).toBeVisible();
+  } finally { gate.release(); }
+  await gate.settled();
+  await expect(page.locator('.verdict')).toContainText('Fixture feedback');
+  await expect(page.locator('#qtext')).toHaveText(q(0).q);
+  expect(unexpected).toEqual([]);
+});
+test('late answer failure cannot alter Account or restart the old timer', async ({ page }) => {
+  const unexpected = await setup(page);
+  const gate = await delayFirst(page, 'rounds/fixture-round/answer', 'answer-error', { status: 503, json: { error: 'Delayed answer failure' } });
+  try {
+    await openQuestion(page);
+    await submitAnswer(page);
+    await gate.entered;
+    await account(page);
+  } finally { gate.release(); }
+  await gate.settled();
+  await stillAccount(page);
+  expect(unexpected).toEqual([]);
+});
+test('Continue in flight cannot force navigation; return waits for the next question', async ({ page }) => {
+  const unexpected = await setup(page);
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { ...openRound, feedback: { question: q(0), choice: 0, result: feedback } } }));
+  const gate = await delayFirst(page, 'rounds/fixture-round/next', 'next-late', { json: { question: q(1) } });
+  try {
+    await page.goto('/#/play');
+    await expect(page.locator('.verdict')).toBeVisible();
+    await page.locator('#next').click();
+    await gate.entered;
+    await account(page);
+    await navigate(page, '#/play');
+    await expect(page.getByText('Loading your round…')).toBeVisible();
+  } finally { gate.release(); }
+  await gate.settled();
+  await expect(page.locator('#qtext')).toHaveText(q(1).q);
+  await expect(page.locator('.verdict')).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+test('confirmed expiration during answer cannot revive the round or dereference cleared state', async ({ page }) => {
+  const unexpected = await setup(page), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const gate = await delayFirst(page, 'rounds/fixture-round/answer', 'answer-expired', { status: 401, json: { signIn: true, error: 'Sign in again' } });
+  try {
+    await openQuestion(page);
+    await submitAnswer(page);
+    await gate.entered;
+  } finally { gate.release(); }
+  await gate.settled();
+  await expect(page.getByText(/invite-only/)).toBeVisible();
+  await expect(page.locator('#qtext')).toHaveCount(0);
+  expect(errors).toEqual([]);
+  expect(unexpected).toEqual([]);
+});

@@ -110,7 +110,7 @@ function closeSheet() {
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && SHEET) { closeSheet(); return; }
-  if (location.hash !== '#/play' || SHEET || !R || R.done || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (location.hash !== '#/play' || SHEET || !R?.question || R.done || pendingRoundAction() || !app.querySelector('.playbar') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return;
   if (!R.result && /^[1-4]$/.test(e.key)) { pick(Number(e.key) - 1); e.preventDefault(); }
   else if (!R.result && /^[a-d]$/i.test(e.key)) { pick('abcd'.indexOf(e.key.toLowerCase())); e.preventDefault(); }
@@ -599,13 +599,38 @@ function topicSheet(id) {
 /** The phone's clock may not match the server's: count down from when the question arrived, by the time the server says is left. */
 const arrived = q => Object.assign(q, { until: q.practice || q.seconds == null ? null : Date.now() + (typeof q.left === 'number' ? q.left : q.seconds * 1000) });
 let R = null;   // { round, category, practice, total, score, combo, question, pick, result, final, done }
+// Do not cancel an in-flight server mutation: it may already have committed.
+// Serialize this account's round actions and wait before reopening a round.
+let ROUND_ACTION = null;
+const pendingRoundAction = () => ROUND_ACTION?.account === ACCOUNT ? ROUND_ACTION : null;
+function beginRoundAction() {
+  if (!ACCOUNT || pendingRoundAction()) return null;
+  let resolve;
+  const done = new Promise(r => { resolve = r; });
+  const action = { account: ACCOUNT, done, resolve };
+  ROUND_ACTION = action;
+  return action;
+}
+function finishRoundAction(action) {
+  if (ROUND_ACTION === action) ROUND_ACTION = null;
+  action.resolve();
+}
+async function waitForRoundAction(active) {
+  while (active() && pendingRoundAction()) await pendingRoundAction().done;
+  return active();
+}
 let CLOCK = null;
 function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
 
 async function start(category, btn, from, replace, tier = 'all') {
   const active = viewGuard();
   if (btn) btn.disabled = true;
+  let action;
+  const previous = R;
   try {
+    if (!await waitForRoundAction(active)) return;
+    action = beginRoundAction();
+    if (!action) return;
     let out;
     try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier } : {}) }, replace ? { replace } : {})); }
     catch (e) {
@@ -633,17 +658,24 @@ async function start(category, btn, from, replace, tier = 'all') {
       }
       throw e;
     }
-    if (!active()) return;
+    if (!active()) {
+      if (ACCOUNT === action.account && R === previous && out.round) R = null;
+      return;
+    }
     if (out.error) { toast(out.error); if (btn) btn.disabled = false; return; }
     R = { round: out.round, category, practice: !!out.practice, total: out.total, score: 0, combo: 0, question: arrived(out.question), pick: null, result: null };
     sound('shuffle');
     location.hash === '#/play' ? render() : (location.hash = '#/play');
-  } catch (e) { if (active()) toast(e.message); } finally { if (btn) btn.disabled = false; }
+  } catch (e) { if (active()) toast(e.message); } finally { if (action) finishRoundAction(action); if (btn) btn.disabled = false; }
 }
 
 /** #/play: the round in memory, or the open one on the server after a reload. */
 async function play() {
   const active = beginView();
+  if (pendingRoundAction()) {
+    showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
+    if (!await waitForRoundAction(active)) return;
+  }
   if (R && (R.question || R.result || R.done)) return render();
   showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
   try {
@@ -658,7 +690,11 @@ async function play() {
       resumed.result = Object.assign({}, f.result, { picked: resumed.pick, more: true }); resumed.combo = f.result.combo || 0;
       R = resumed; render(); return;
     }
-    const nx = await api('/rounds/' + open.round + '/next', 'POST');
+    const action = beginRoundAction();
+    if (!action) return;
+    let nx;
+    try { nx = await api('/rounds/' + open.round + '/next', 'POST'); }
+    finally { finishRoundAction(action); }
     if (!active()) return;
     resumed.question = arrived(nx.question); resumed.combo = nx.question.combo || 0;
     R = resumed; render();
@@ -740,7 +776,7 @@ function keepAnswersInView() {
 }
 
 function pick(i) {
-  if (R.result || SENDING) return;
+  if (!R || R.result || pendingRoundAction()) return;
   R.pick = R.pick === i ? null : i;
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
@@ -762,30 +798,47 @@ function tick() {
   CLOCK = requestAnimationFrame(tick);
 }
 
-let SENDING = false;
 async function answer(choice) {
-  if (SENDING || R.result) return;
-  SENDING = true; stopClock();
+  if (!R || R.result || pendingRoundAction()) return;
+  const active = viewGuard(), round = R, action = beginRoundAction();
+  if (!action) return;
+  stopClock();
   app.querySelectorAll('.ans').forEach(b => b.disabled = true);
   const ck = document.getElementById('check'); if (ck) ck.disabled = true;
   const gb = document.getElementById('guess'); if (gb) gb.disabled = true;
+  const current = () => ACCOUNT === action.account && R === round;
+  const visible = () => current() && active();
   try {
-    const out = await api('/rounds/' + R.round + '/answer', 'POST', { n: R.question.n, choice, guess: !!R.guess });
-    if (out.gone) { toast(out.error); R = null; location.hash = '#/'; return; }
-    if (out.error) { toast(out.error); return; }
-    R.score = out.score; R.combo = out.combo || 0;
-    R.result = { ...out, picked: choice };
-    if (out.done) R.final = out.done;
+    const out = await api('/rounds/' + round.round + '/answer', 'POST', { n: round.question.n, choice, guess: !!round.guess });
+    if (ACCOUNT !== action.account) return;
+    if (out.gone) {
+      if (visible()) { toast(out.error); R = null; location.hash = '#/'; }
+      else if (current()) R = null;
+      return;
+    }
+    if (out.error) throw new Error(out.error);
+    // A successful final receipt is useful even if the player left the round.
+    if (out.done) LAST = out.done;
+    if (!current()) return;
+    round.score = out.score; round.combo = out.combo || 0;
+    round.result = { ...out, picked: choice };
+    if (out.done) round.final = out.done;
+    if (!visible()) return;
     if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
     render();
-    if (out.correct && [3, 5, 10].includes(R.combo)) celebrate(R.combo);
+    if (out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
   } catch (e) {
+    if (!visible()) {
+      // A transport error may conceal a committed answer. Re-read on resume.
+      if (current()) R = null;
+      return;
+    }
     toast(e.message);
     app.querySelectorAll('.ans').forEach(b => b.disabled = false);
-    if (ck) ck.disabled = R.pick === null;
+    if (ck) ck.disabled = round.pick === null;
     if (gb) gb.disabled = false;
-    if (!R.result && !R.practice) tick();
-  } finally { SENDING = false; }
+    if (!round.result && !round.practice) tick();
+  } finally { finishRoundAction(action); }
 }
 
 /** 3, 5 and 10 in a row get a pop-up. */
@@ -800,14 +853,30 @@ function celebrate(n) {
 }
 
 async function next() {
-  if (R.final) { R.done = true; sound('trade-done'); location.hash === '#/play' ? render() : (location.hash = '#/play'); return; }
-  const btn = document.getElementById('next'); btn.disabled = true;
+  if (!R || pendingRoundAction()) return;
+  if (R.final) { R.done = true; sound('trade-done'); if (location.hash === '#/play') render(); return; }
+  const btn = document.getElementById('next');
+  if (!btn) return;
+  const active = viewGuard(), round = R, action = beginRoundAction();
+  if (!action) return;
+  btn.disabled = true;
+  const current = () => ACCOUNT === action.account && R === round;
+  const visible = () => current() && active();
   try {
-    const out = await api('/rounds/' + R.round + '/next', 'POST');
-    if (out.gone) { toast(out.error); R = null; location.hash = '#/'; return; }
-    R.question = arrived(out.question); R.result = null; R.pick = null; R.guess = false; LASTSEC = null;
-    render(); window.scrollTo(0, 0);
-  } catch (e) { toast(e.message); btn.disabled = false; }
+    const out = await api('/rounds/' + round.round + '/next', 'POST');
+    if (out.gone) {
+      if (visible()) { toast(out.error); R = null; location.hash = '#/'; }
+      else if (current()) R = null;
+      return;
+    }
+    if (!current()) return;
+    if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
+    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; LASTSEC = null;
+    if (visible()) { render(); window.scrollTo(0, 0); }
+  } catch (e) {
+    if (visible()) { toast(e.message); btn.disabled = false; }
+    else if (current()) R = null;
+  } finally { finishRoundAction(action); }
 }
 
 function quitSheet() {
