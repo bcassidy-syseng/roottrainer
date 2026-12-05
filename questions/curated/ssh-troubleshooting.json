@@ -313,7 +313,7 @@
     "q": "A server uses port 2222. Which client command targets that port?",
     "answers": [
       "ssh -p 2222 ops@host",
-      "ssh -P 2222 ops@host",
+      "ssh -o ConnectTimeout=2222 ops@host",
       "ssh -l 2222 ops@host",
       "ssh -i 2222 ops@host"
     ],
