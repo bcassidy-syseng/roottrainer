@@ -680,5 +680,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0041",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is firmware in the context of computer startup?",
+    "answers": [
+      "Low-level software that initializes hardware",
+      "An ordinary text file in a user's home",
+      "An Ansible inventory group name",
+      "A running application service unit"
+    ],
+    "explain": "Firmware starts hardware initialization and hands control to the boot path appropriate to the system.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/bootup.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0042",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is initramfs used for during Linux startup?",
+    "answers": [
+      "Provide an early userspace before the real root filesystem",
+      "Store every user's long-term application data",
+      "Serve network requests after all services start",
+      "Hold the permanent DNS record database"
+    ],
+    "explain": "An initial RAM filesystem provides early boot tools and drivers needed to reach the real root filesystem.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/initramfs-tools.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0043",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What is the root filesystem in a running Linux system?",
+    "answers": [
+      "The filesystem mounted at /",
+      "The directory named /root only",
+      "Every user's individual home directory",
+      "Only the partition containing GRUB"
+    ],
+    "explain": "The root filesystem anchors the directory hierarchy at /. The root account's home is commonly /root.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0044",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does the directory /root normally represent?",
+    "answers": [
+      "The root account's home directory",
+      "The mountpoint for every disk",
+      "The location of all user accounts",
+      "The same pathname as /"
+    ],
+    "explain": "/root is conventionally root's home directory; it is distinct from the filesystem root /.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/hier.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0045",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command displays filesystems currently mounted in a tree-like listing?",
+    "answers": [
+      "findmnt",
+      "mkdir",
+      "passwd",
+      "uname"
+    ],
+    "explain": "findmnt lists mount information and normally displays it in a tree format.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0046",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does a filesystem UUID provide?",
+    "answers": [
+      "An identifier associated with a filesystem",
+      "A password for an ordinary shell login",
+      "A number representing CPU utilization",
+      "A network port used by the bootloader"
+    ],
+    "explain": "Filesystem UUIDs help identify volumes independently of device names, though cloning can duplicate identifiers.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/blkid.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0047",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command reports how long the running system has been up?",
+    "answers": [
+      "uptime",
+      "hostname",
+      "whoami",
+      "lsblk"
+    ],
+    "explain": "uptime reports running time along with load averages and other information.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uptime.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0048",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which systemd command displays a summary of currently loaded units?",
+    "answers": [
+      "systemctl list-units",
+      "systemctl daemon-reload",
+      "systemctl reboot",
+      "systemctl poweroff"
+    ],
+    "explain": "list-units displays loaded units; the other examples request manager or system changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0049",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Why might a system offer an older kernel in its boot menu?",
+    "answers": [
+      "To boot an installed alternative kernel",
+      "To create a new local user account",
+      "To clear every filesystem's logs",
+      "To disable the machine's network interface"
+    ],
+    "explain": "Installed alternative kernels can provide a recovery option when a newer kernel has a problem.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/grub-mkconfig.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0050",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does a bootable recovery USB normally provide?",
+    "answers": [
+      "An alternative environment for diagnosis and recovery",
+      "A guaranteed repair of every damaged filesystem",
+      "A permanent substitute for all system backups",
+      "A method to recover every forgotten encryption key"
+    ],
+    "explain": "An authorized recovery environment can support inspection and repair, but data protection and encryption constraints still apply.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/mount.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
