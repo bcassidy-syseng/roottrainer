@@ -1212,7 +1212,7 @@
       "df -h"
     ],
     "explain": "The brief address listing shows interfaces and assigned addresses. Follow up with route and link checks.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-address.8.html",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1241,11 +1241,11 @@
     "q": "A DNS issue appears to affect only an application that uses the host's normal name service configuration. Which tool can query addresses through those configured services?",
     "answers": [
       "getent ahosts example.org",
-      "ip route show",
-      "ss -lnt",
-      "hostnamectl status"
+      "dig example.org",
+      "nslookup example.org",
+      "host example.org"
     ],
-    "explain": "getent ahosts uses configured name services through getaddrinfo, which may differ from direct DNS query tools.",
+    "explain": "getent ahosts resolves through the system's configured name services (nsswitch: /etc/hosts, then DNS), as most applications do. dig, nslookup and host query DNS servers directly and skip /etc/hosts.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/getent.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1446,12 +1446,12 @@
     "q": "The interface shows UP and NO-CARRIER together. What should you check first on a physical Ethernet link?",
     "code": "eth0: <NO-CARRIER,UP>",
     "answers": [
-      "Cable, switch port, and link negotiation",
-      "SSH authorized_keys permissions",
-      "APT package candidate versions",
-      "The application's HTTP request path"
+      "Cable, switch port and link settings",
+      "The interface's IP address and prefix",
+      "The default route and gateway",
+      "The DNS servers for the link"
     ],
-    "explain": "UP represents administrative state, while NO-CARRIER indicates missing lower-layer carrier. Application checks come later.",
+    "explain": "UP means the interface is administratively enabled; NO-CARRIER means no physical link was detected. Addresses, routes and DNS can't help until a link exists, so check the cable, switch port and speed/duplex first.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

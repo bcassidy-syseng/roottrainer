@@ -1767,12 +1767,12 @@
     "difficulty": 1,
     "q": "You want to choose a different package name for development and production without rewriting task logic. What should the task use?",
     "answers": [
-      "A variable supplied for each environment",
-      "A different SSH private key inside every task",
-      "A comment naming both environments",
-      "A handler that always changes the inventory"
+      "A variable set per environment",
+      "A separate playbook per environment",
+      "A when: condition on each task",
+      "A tag naming each environment"
     ],
-    "explain": "Variables separate configuration data from task logic, making it easier to reuse playbooks across environments.",
+    "explain": "Put the package name in a variable, for example in each environment's group_vars, and reuse one task. Copied playbooks or per-environment when: conditions repeat the logic you wanted to keep in one place.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1850,15 +1850,15 @@
     "id": "pb-0111",
     "category": "ansible-playbooks",
     "difficulty": 1,
-    "q": "You want to verify a required variable is defined before performing a deployment. Which module can assert that condition?",
+    "q": "A play should stop a host with a custom message when a check is not met. Which module fails a host deliberately?",
     "answers": [
-      "ansible.builtin.assert",
-      "ansible.builtin.copy",
-      "ansible.builtin.fetch",
-      "ansible.builtin.setup"
+      "ansible.builtin.fail",
+      "ansible.builtin.debug",
+      "ansible.builtin.pause",
+      "ansible.builtin.meta"
     ],
-    "explain": "assert checks expressions and fails when a required condition is false. Place validation before tasks that change systems.",
-    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/assert_module.html",
+    "explain": "fail ends the host's run with your message, usually guarded by when. debug only prints, pause waits, and meta runs special actions such as flushing handlers.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/fail_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
