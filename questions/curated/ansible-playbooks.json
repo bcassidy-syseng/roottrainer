@@ -1675,5 +1675,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0101",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "You want a playbook to install two packages using one apt task. Which argument can accept their names as a list?",
+    "answers": [
+      "name",
+      "state",
+      "update_cache",
+      "become"
+    ],
+    "explain": "The apt module accepts a list of package names through name. State describes the desired package condition.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0102",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "You need an automation task to run only when the variable deploy_enabled is Boolean true. Which task keyword expresses that condition?",
+    "answers": [
+      "when",
+      "notify",
+      "register",
+      "loop"
+    ],
+    "explain": "when controls task execution based on a condition. Use Boolean values with appropriate type handling.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0103",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which task field records a command's returned data under the variable result?",
+    "answers": [
+      "register: result",
+      "name: result",
+      "notify: result",
+      "tags: result"
+    ],
+    "explain": "register stores task return data for subsequent use, rather than naming a handler or execution label.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0104",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "You want to print the contents of a registered variable named result for debugging. Which module argument selects that variable directly?",
+    "answers": [
+      "var: result",
+      "dest: result",
+      "path: result",
+      "name: result"
+    ],
+    "explain": "ansible.builtin.debug supports var for displaying a variable. Avoid displaying credentials or other secrets.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/debug_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0105",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "A role needs to distribute a static file without rendering variables. Which conventional role directory holds those source files?",
+    "answers": [
+      "files/",
+      "templates/",
+      "handlers/",
+      "defaults/"
+    ],
+    "explain": "A role's files directory contains static files commonly used by copy; templates contains template sources.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0106",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "You want to choose a different package name for development and production without rewriting task logic. What should the task use?",
+    "answers": [
+      "A variable supplied for each environment",
+      "A different SSH private key inside every task",
+      "A comment naming both environments",
+      "A handler that always changes the inventory"
+    ],
+    "explain": "Variables separate configuration data from task logic, making it easier to reuse playbooks across environments.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0107",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "You want to run an existing playbook only on the lab group even though its hosts pattern is broader. Which command-line option restricts the run?",
+    "answers": [
+      "--limit lab",
+      "--tags lab",
+      "--syntax-check",
+      "--list-tasks"
+    ],
+    "explain": "--limit further restricts the matched inventory hosts. Preview the final target selection before execution.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0108",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "You need to skip tasks tagged maintenance during a run. Which option requests that?",
+    "answers": [
+      "--skip-tags maintenance",
+      "--tags maintenance",
+      "--limit maintenance",
+      "--list-tags"
+    ],
+    "explain": "--skip-tags excludes tasks carrying the specified tag under Ansible's tag-selection rules.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_tags.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0109",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command previews the tags defined in a playbook without running its tasks?",
+    "answers": [
+      "ansible-playbook site.yml --list-tags",
+      "ansible-playbook site.yml --tags all",
+      "ansible-playbook site.yml --check",
+      "ansible-playbook site.yml --force-handlers"
+    ],
+    "explain": "--list-tags lists available tags from statically discoverable content; dynamically included tasks may not be represented.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0110",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "A template changes the service configuration. You want a service reload only when a change is reported. Which mechanism is appropriate?",
+    "answers": [
+      "Notify a reload handler from the template task",
+      "Run an unconditional reload after every task",
+      "Set changed_when: false on the template",
+      "Set ignore_errors: true on the template"
+    ],
+    "explain": "Handlers are notified by tasks reporting changes, allowing a reload to be scheduled when needed.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0111",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "You want to verify a required variable is defined before performing a deployment. Which module can assert that condition?",
+    "answers": [
+      "ansible.builtin.assert",
+      "ansible.builtin.copy",
+      "ansible.builtin.fetch",
+      "ansible.builtin.setup"
+    ],
+    "explain": "assert checks expressions and fails when a required condition is false. Place validation before tasks that change systems.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/assert_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0112",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "A playbook must wait for a user to confirm something in an interactive lab. Which module provides an explicit pause?",
+    "answers": [
+      "ansible.builtin.pause",
+      "ansible.builtin.debug",
+      "ansible.builtin.stat",
+      "ansible.builtin.find"
+    ],
+    "explain": "pause can stop execution for a duration or prompt for input. Avoid indefinite interactive prompts in unattended automation.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/pause_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0113",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which play keyword lists reusable roles to be applied to its hosts?",
+    "answers": [
+      "roles",
+      "vars",
+      "hosts",
+      "gather_facts"
+    ],
+    "explain": "The roles keyword includes roles in a play. Role execution has defined ordering and variable behavior.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_reuse_roles.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0114",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command edits an existing Ansible Vault-encrypted file using the configured editor?",
+    "answers": [
+      "ansible-vault edit secrets.yml",
+      "ansible-vault view secrets.yml",
+      "ansible-vault encrypt secrets.yml",
+      "ansible-playbook secrets.yml"
+    ],
+    "explain": "vault edit decrypts for editing and re-encrypts on save. Protect the vault password and editor temporary data.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-vault.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "pb-0115",
+    "category": "ansible-playbooks",
+    "difficulty": 1,
+    "q": "Which command displays an existing Vault-encrypted file after authorized decryption without intentionally editing it?",
+    "answers": [
+      "ansible-vault view secrets.yml",
+      "ansible-vault edit secrets.yml",
+      "ansible-vault decrypt secrets.yml",
+      "ansible-vault rekey secrets.yml"
+    ],
+    "explain": "view displays decrypted contents without rewriting the encrypted file. Keep the output out of logs and shared terminals.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-vault.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
