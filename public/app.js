@@ -399,7 +399,7 @@ async function referenceView(hash) {
     if (ACCOUNT !== account || location.hash !== hash) return;
     show('<a class="lesson-back" href="#/">‹ All topics</a><h1>Quick Reference</h1>'+
       '<p class="muted">Ubuntu 24.04 LTS · Check installed Ansible versions</p>'+
-      '<p class="ref-safety">Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.</p>'+
+      '<p class="ref-copy-hint">Tap a command to copy it. Inspect for details.</p><p class="ref-safety">Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.</p>'+
       '<div class="ref-controls"><label for="ref-search">Search commands or tasks</label><input id="ref-search" type="search" placeholder="e.g. disk full, journalctl, SSH" autocomplete="off" spellcheck="false">'+
       '<label for="ref-category">Category</label><select id="ref-category"><option value="all">All categories</option>'+
       Object.entries(REFERENCE_GROUPS).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+
@@ -411,17 +411,35 @@ async function referenceView(hash) {
     const render = () => {
       const matches = findReferences(search.value, category.value);
       count.textContent = matches.length+' of '+REFERENCE_ENTRIES.length+' commands';
-      results.innerHTML = matches.length ? matches.map(entry=>
-        '<article class="ref-card" data-ref-id="'+esc(entry.id)+'"><div class="ref-meta"><span>'+esc(REFERENCE_GROUPS[entry.category])+'</span><span class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</span></div>'+
-        '<h2>'+esc(entry.title)+'</h2><p>'+esc(entry.description)+'</p>'+
-        codeBlock(entry.command)+'<p class="ref-note">'+esc(entry.note)+'</p>'+
-        '<div class="ref-actions"><button type="button" class="btn ghost ref-copy" data-copy-ref="'+esc(entry.id)+'" aria-label="Copy '+esc(entry.title)+' command">Copy command</button>'+
-        '<a href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">Documentation ↗</a></div></article>'
-      ).join('') : '<p>No matching commands. Try another term or category.</p>';
+      const row = entry => {
+        const id = esc(entry.id);
+        const caution = entry.kind === 'change';
+        return '<li class="ref-row" data-ref-id="'+id+'"><div class="ref-heading"><h3>'+esc(entry.title)+'</h3>'+
+          '<button type="button" class="ref-inspect" data-inspect-ref="'+id+'" aria-expanded="false" aria-controls="ref-detail-'+id+'" aria-label="Inspect '+esc(entry.title)+'"><span>Inspect</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></button></div>'+
+          '<button type="button" class="ref-command ref-copy" data-copy-ref="'+id+'" aria-label="Copy '+esc(entry.title)+' command"><code>'+esc(entry.command)+'</code>'+
+          '<span class="ref-copy-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="6" width="10" height="11" rx="2"/><path d="M13 3H5a2 2 0 0 0-2 2v8"/></svg></span></button>'+
+          (caution ? '<p class="ref-caution"><b>Changes state or may have side effects.</b> Inspect before running.</p>' : '')+
+          '<div class="ref-detail" id="ref-detail-'+id+'" hidden><p class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</p><p>'+esc(entry.description)+'</p><p class="ref-note">'+esc(entry.note)+'</p>'+
+          '<a href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">Documentation ↗</a></div></li>';
+      };
+      // One flat list per category; no repeated category labels or tall cards.
+      results.innerHTML = matches.length ? Object.entries(REFERENCE_GROUPS).map(([id,name])=>{
+        const group = matches.filter(entry=>entry.category===id);
+        return group.length ? '<section class="ref-group" aria-labelledby="ref-group-'+esc(id)+'"><h2 id="ref-group-'+esc(id)+'">'+esc(name)+'</h2><ul class="ref-list">'+group.map(row).join('')+'</ul></section>' : '';
+      }).join('') : '<p>No matching commands. Try another term or category.</p>';
     };
     search.addEventListener('input',render);
     category.addEventListener('change',render);
     results.addEventListener('click',async e=>{
+      const inspect = e.target.closest('[data-inspect-ref]');
+      if (inspect) {
+        const detail = document.getElementById(inspect.getAttribute('aria-controls'));
+        if (!detail) return;
+        const expanded = inspect.getAttribute('aria-expanded') === 'true';
+        inspect.setAttribute('aria-expanded', String(!expanded));
+        detail.hidden = expanded;
+        return;
+      }
       const button = e.target.closest('[data-copy-ref]');
       if (!button) return;
       const entry = REFERENCE_ENTRIES.find(r=>r.id===button.dataset.copyRef);
@@ -429,10 +447,16 @@ async function referenceView(hash) {
       try {
         if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
         await navigator.clipboard.writeText(entry.command);
-        if (button.isConnected) { status.textContent = 'Copied '+entry.title+' command.'; toast('Command copied'); }
+        if (button.isConnected) {
+          status.textContent = 'Copied '+entry.title+' command.';
+          button.classList.add('copied');
+          clearTimeout(button.copyTimer);
+          button.copyTimer = setTimeout(()=>button.classList.remove('copied'), 1400);
+          toast('Command copied');
+        }
       } catch(e) {
         if (!button.isConnected) return;
-        const code = button.closest('.ref-card').querySelector('code');
+        const code = button.querySelector('code');
         const selection = window.getSelection();
         if (selection && code) { const range = document.createRange(); range.selectNodeContents(code); selection.removeAllRanges(); selection.addRange(range); }
         status.textContent = 'Automatic copy unavailable. Select and copy the command manually.';
