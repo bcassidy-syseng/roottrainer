@@ -307,8 +307,9 @@ function prestigeVault(){
 }
 function prestigeSummary(id) {
   const p=prestigeCycle(id), c=cov(id);
-  // Keep this to two lines in a 320px tile with wide fonts (3-digit banks wrapped "this cycle" onto a third line).
-  if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+'<span class="sr"> this cycle</span> · P'+p.rank+(p.ready?' · Ready':'')+'</small>';
+  // Keep the count and prestige state on separate lines; natural wrapping of
+  // the combined label can create a third line and enlarge only one topic grid.
+  if(p?.rank>0) return '<small class="seen">'+p.seen+'/'+p.of+'<span class="sr"> this cycle</span><br>P'+p.rank+(p.ready?' · Ready':'')+'</small>';
   const total = c?.of ?? CATS?.[id]?.count;
   return Number.isFinite(total) ? '<small class="seen">'+(c?.seen ?? 0)+'/'+total+' seen</small>' : '';
 }
