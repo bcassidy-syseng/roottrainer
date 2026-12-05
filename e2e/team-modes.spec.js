@@ -1,0 +1,96 @@
+import { test, expect } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { installTeamFixture, otherPlayer } from './fixtures/team-modes.js';
+
+test.use({ locale: 'en-US', timezoneId: 'America/New_York', reducedMotion: 'reduce', serviceWorkers: 'block' });
+
+const widthsFor = info => info.project.name === 'mobile-chromium' ? [320, 360, 390, 412] : [768, 1024, 1280];
+const captureWidths = new Set([320, 390, 768, 1280]);
+
+async function layout(page, width) {
+  await page.setViewportSize({ width, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  const nav = await page.locator('.bottomnav a').evaluateAll(links => links.map(a => {
+    const r = a.getBoundingClientRect();
+    return { left: r.left, right: r.right, width: r.width, height: r.height };
+  }));
+  expect(nav.length).toBeGreaterThan(0);
+  expect(nav.every(r => r.left >= -1 && r.right <= width + 1 && r.width >= 44 && r.height >= 44)).toBe(true);
+}
+
+async function visual(page, info, name) {
+  await page.evaluate(() => document.fonts.ready);
+  const file = 'visual-' + name + '.png';
+  const baseline = info.snapshotPath(file);
+  const path = info.outputPath(file);
+  const png = await page.screenshot({ path, fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
+  // First run collects review candidates, never silently approves them.
+  // Once committed, every run compares against the repository baseline.
+  if (existsSync(baseline) || process.env.RT_REQUIRE_VISUAL_BASELINES === '1') {
+    expect(png).toMatchSnapshot(file, { maxDiffPixelRatio: 0.005 });
+  } else {
+    console.log('Visual baseline pending review: ' + baseline);
+  }
+  await info.attach(file, { path, contentType: 'image/png' });
+}
+
+for (const mode of ['collaborative', 'friendly', 'competitive']) {
+  test(mode + ': player Home and team view at supported widths', async ({ page }, info) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const unexpected = await installTeamFixture(page, mode);
+    await page.goto('/');
+    await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+    await expect(page.locator('.strip')).toContainText('3,450');
+    await expect(page.locator('.ref-entry')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Daily challenge' })).toBeVisible();
+    const collaborative = mode === 'collaborative';
+    await expect(page.locator('.home-leaderboard a')).toContainText(collaborative ? 'Team Progress' : 'Leaderboards');
+    await expect(page.locator('.bottomnav a[href="#/leaderboard"]')).toHaveText(collaborative ? 'Team' : 'Rankings');
+    await expect(page.locator('.daily .done')).toContainText('1,200');
+    await expect(page.locator('.daily .done')).toContainText('8/10');
+    if (collaborative) await expect(page.locator('.daily .done')).not.toContainText('#2');
+    else await expect(page.locator('.daily .done')).toContainText('#2');
+
+    for (const width of widthsFor(info)) {
+      await layout(page, width);
+      if (captureWidths.has(width)) await visual(page, info, mode + '-home-' + width);
+    }
+
+    await page.locator('.home-leaderboard a').click();
+    await expect(page.getByRole('heading', { name: collaborative ? 'Team Progress' : 'Leaderboards', exact: true })).toBeVisible();
+    if (collaborative) {
+      await expect(page.getByText('Questions answered', { exact: true })).toBeVisible();
+      await expect(page.getByText('Participation is voluntary', { exact: false })).toBeVisible();
+      await expect(page.locator('.tiles')).toContainText('90');
+      await expect(page.getByRole('tab')).toHaveCount(0);
+      await expect(page.locator('.lb')).toHaveCount(0);
+    } else {
+      await expect(page.getByRole('tab')).toHaveCount(mode === 'friendly' ? 2 : 5);
+      await expect(page.locator('.lb .nm').first()).toContainText(mode === 'friendly' ? 'Anonymous' : otherPlayer);
+      await expect(page.locator('.lb .nm').nth(1)).toContainText(mode === 'friendly' ? 'You' : 'Sample Engineer');
+      await page.getByRole('tab', { name: 'Week', exact: true }).click();
+      await expect(page.getByRole('tab', { name: 'Week', exact: true })).toHaveAttribute('aria-selected', 'true');
+      await expect(page.locator('.lb .nm').first()).toContainText(mode === 'friendly' ? 'Anonymous' : otherPlayer);
+      await page.getByRole('tab', { name: 'Today', exact: true }).click();
+      await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute('aria-selected', 'true');
+    }
+    if (mode !== 'competitive') await expect(page.locator('main')).not.toContainText(otherPlayer);
+    for (const width of widthsFor(info)) {
+      await layout(page, width);
+      if (captureWidths.has(width)) await visual(page, info, mode + '-team-' + width);
+    }
+    expect(unexpected).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Collaborative direct link: small team totals remain unavailable', async ({ page }) => {
+  const unexpected = await installTeamFixture(page, 'collaborative', { available: false });
+  await page.goto('/#/leaderboard');
+  await expect(page.getByRole('heading', { name: 'Team Progress', exact: true })).toBeVisible();
+  await expect(page.getByText('Shared totals appear after at least three players', { exact: false })).toBeVisible();
+  await expect(page.locator('.tiles, .lb, .board-tabs')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Your achievements' })).toBeVisible();
+  expect(unexpected).toEqual([]);
+});
