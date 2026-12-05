@@ -1943,5 +1943,262 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0116",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A script needs only the filename part of /srv/demo/report.txt. Which tool removes the leading directories?",
+    "answers": [
+      "basename",
+      "dirname",
+      "realpath",
+      "readlink"
+    ],
+    "explain": "basename returns the final path component; dirname returns its containing path.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/basename.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0117",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need the parent path of /srv/demo/report.txt without examining the file. Which tool returns it?",
+    "answers": [
+      "dirname",
+      "basename",
+      "realpath",
+      "stat"
+    ],
+    "explain": "dirname removes the last path component; basename returns that component instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dirname.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0118",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command reports the canonical absolute path of an existing file, resolving symbolic links?",
+    "answers": [
+      "realpath report.txt",
+      "basename report.txt",
+      "dirname report.txt",
+      "file report.txt"
+    ],
+    "explain": "realpath resolves the full path; basename only returns the final name.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/realpath.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0119",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A colon-separated line contains sam:1001:ops. How can you select only the middle field?",
+    "answers": [
+      "cut -d: -f2",
+      "cut -d: -f1",
+      "cut -d: -f3",
+      "cut -c 2"
+    ],
+    "explain": "cut uses : as the field delimiter and selects field two; -c 2 selects a character, not a field.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cut.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0120",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Two text files contain one column each. Which tool combines corresponding lines side by side?",
+    "answers": [
+      "paste",
+      "cat",
+      "sort",
+      "uniq"
+    ],
+    "explain": "paste merges corresponding lines; cat normally concatenates the files sequentially.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/paste.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0121",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A stream contains uppercase letters. Which tool can translate those characters to lowercase using character classes?",
+    "answers": [
+      "tr",
+      "cut",
+      "paste",
+      "uniq"
+    ],
+    "explain": "tr translates characters from one set to another; cut selects fields or character positions.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tr.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0122",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Why might uniq leave repeated lines in an unsorted file?",
+    "answers": [
+      "It compares adjacent lines",
+      "It compares only the first column",
+      "It ignores all repeated text",
+      "It compares lines by filename"
+    ],
+    "explain": "uniq collapses adjacent identical lines; separated repeats generally need grouping or sorting first.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uniq.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0123",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which Bash command displays the names and definitions of existing aliases?",
+    "answers": [
+      "alias",
+      "history",
+      "export",
+      "jobs"
+    ],
+    "explain": "alias without arguments lists shell aliases; history lists remembered commands.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0124",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You start sleep 30 & in an interactive Bash session. How do you list its job in that shell?",
+    "code": "sleep 30 &",
+    "answers": [
+      "jobs",
+      "history",
+      "alias",
+      "type"
+    ],
+    "explain": "jobs reports jobs known to that shell; history records commands, not their job states.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0125",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command waits for the current shell's background jobs to finish when called without operands?",
+    "answers": [
+      "wait",
+      "sleep",
+      "jobs",
+      "fg"
+    ],
+    "explain": "wait without operands waits for active background jobs; jobs merely reports them.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0126",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "What is the difference between a semicolon and && in this example?",
+    "code": "false; echo done",
+    "answers": [
+      "A semicolon runs the next command regardless of status",
+      "A semicolon runs it only after success",
+      "A semicolon runs it only after failure",
+      "A semicolon starts both commands concurrently"
+    ],
+    "explain": "A semicolon separates sequential commands without testing the first status; && requires success.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0127",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command saves both normal output and diagnostics from a simple command into one file?",
+    "answers": [
+      "tool > out.txt 2>&1",
+      "tool > out.txt",
+      "tool 2> out.txt",
+      "tool < out.txt"
+    ],
+    "explain": "2>&1 makes standard error a copy of standard output, which already points at out.txt, so both streams land there. > alone captures stdout only.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0128",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "A local filename literally starts with a dash. Which operand spelling prevents ordinary GNU rm from treating it as an option?",
+    "answers": [
+      "./-draft",
+      "-draft",
+      "'-draft'",
+      "\"-draft\""
+    ],
+    "explain": "The ./ prefix makes it a pathname that does not start with a dash; quoting alone does not stop option parsing. Verify the target before deletion.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/rm.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0129",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command makes a gzip-compressed copy of data.txt on standard output while retaining the original file?",
+    "answers": [
+      "gzip -c data.txt",
+      "gzip data.txt",
+      "gunzip data.txt",
+      "gzip -l data.txt"
+    ],
+    "explain": "gzip -c writes compressed data to stdout and keeps the input; ordinary gzip may replace the input.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/gzip.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0130",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to search for the literal text a.b rather than treat the dot as a regular-expression wildcard. Which grep option selects fixed strings?",
+    "answers": [
+      "-F",
+      "-E",
+      "-i",
+      "-v"
+    ],
+    "explain": "-F treats the pattern as literal text; -E uses extended regular expressions.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

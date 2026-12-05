@@ -1369,5 +1369,176 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0081",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which SSH option requests verbose diagnostics without changing the selected authentication method by itself?",
+    "answers": [
+      "-v",
+      "-i",
+      "-l",
+      "-p"
+    ],
+    "explain": "-v increases client diagnostics; -i selects an identity file and can change authentication selection.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0082",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What does the PreferredAuthentications client option control?",
+    "answers": [
+      "The order of attempted authentication methods",
+      "The server's preferred network interface",
+      "The list of trusted server host fingerprints",
+      "The remote user's allowed shell commands"
+    ],
+    "explain": "PreferredAuthentications selects authentication method order; known_hosts is involved in server identity trust.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0083",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH client should use a different username for a saved host alias. Which keyword is used in that alias block?",
+    "code": "Host lab\n  HostName 192.0.2.20",
+    "answers": [
+      "User",
+      "HostName",
+      "IdentityFile",
+      "Port"
+    ],
+    "explain": "User selects the remote account; HostName selects the destination machine.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0084",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Why is a public key's comment at the end of an authorized_keys line not a reliable account identity?",
+    "answers": [
+      "It is descriptive text, not an authentication control",
+      "It must match the current remote username",
+      "It is the private key's encrypted password",
+      "It identifies the SSH server's listening port"
+    ],
+    "explain": "The comment is informational. The actual key material and server policy determine whether key authentication succeeds.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0085",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command fetches a server's current public host key over the network?",
+    "answers": [
+      "ssh-keyscan lab.example.org",
+      "ssh-keygen -F lab.example.org",
+      "ssh-keygen -R lab.example.org",
+      "ssh-add -L"
+    ],
+    "explain": "ssh-keyscan asks the server for its host key. That doesn't make the key trustworthy: compare its fingerprint with one from a trusted channel before adding it to known_hosts.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keyscan.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0086",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "An SSH session is already open. What does exit entered in its remote shell normally do?",
+    "answers": [
+      "Ends that remote shell session",
+      "Stops the remote SSH service",
+      "Removes the remote login account",
+      "Removes the client's saved host key"
+    ],
+    "explain": "exit terminates the shell, generally ending that session; it does not stop sshd for other users.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0087",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command asks an SSH client to run hostname on an authorized remote server without opening an ordinary interactive shell?",
+    "answers": [
+      "ssh deploy@lab hostname",
+      "ssh hostname@lab deploy",
+      "scp deploy@lab hostname",
+      "ssh -l hostname lab"
+    ],
+    "explain": "A command after the destination is executed remotely; -l selects the login username instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0088",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Why might SSH reject a private key file with permissions that expose it to other users?",
+    "answers": [
+      "The client requires private key protection",
+      "The key must be readable by all users",
+      "The file's comment must name the server",
+      "The private key must be stored on the server"
+    ],
+    "explain": "OpenSSH checks private-key file protection. Broad readability is not necessary for using the key.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0089",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which client option selects an alternate SSH configuration file for a command?",
+    "answers": [
+      "ssh -F lab.conf lab",
+      "ssh -i lab.conf lab",
+      "ssh -p lab.conf lab",
+      "ssh -l lab.conf lab"
+    ],
+    "explain": "-F selects a configuration file; -i instead selects an identity file.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "ssh-troubleshooting-0090",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "What is the purpose of ServerAliveInterval on an SSH client?",
+    "answers": [
+      "Send encrypted keepalive requests after idle periods",
+      "Change the TCP destination port periodically",
+      "Retry a rejected private key indefinitely",
+      "Disable verification of the server's identity"
+    ],
+    "explain": "ServerAliveInterval requests a response through the encrypted channel when no data arrives; it does not bypass host verification.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

@@ -1368,5 +1368,177 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0081",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl option filters entries by matching a regular expression against the MESSAGE field?",
+    "answers": [
+      "--grep",
+      "--identifier",
+      "--unit",
+      "--priority"
+    ],
+    "explain": "--grep matches message text; --priority filters the structured severity value.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0082",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want messages whose SYSLOG_IDENTIFIER is demo, not necessarily from a unit named demo. Which filter matches the identifier?",
+    "answers": [
+      "journalctl -t demo",
+      "journalctl -u demo",
+      "journalctl -p demo",
+      "journalctl -b demo"
+    ],
+    "explain": "-t selects the syslog identifier, whereas -u matches records associated with a unit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0083",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which journalctl output format prints message text without the ordinary metadata prefix?",
+    "answers": [
+      "-o cat",
+      "-o json",
+      "-o verbose",
+      "-o short"
+    ],
+    "explain": "cat output prints messages without the usual prefix; verbose displays structured metadata fields.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0084",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You want to select text log lines containing the exact word failed, not failure or failedness. Which grep option selects whole words?",
+    "answers": [
+      "-w",
+      "-x",
+      "-v",
+      "-i"
+    ],
+    "explain": "-w matches whole words; -x requires the entire line to match.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0085",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A log message contains literal square brackets. Which grep mode treats those characters as text rather than regular-expression syntax?",
+    "answers": [
+      "grep -F '[WARN]' app.log",
+      "grep -E '[WARN]' app.log",
+      "grep -i '[WARN]' app.log",
+      "grep -v '[WARN]' app.log"
+    ],
+    "explain": "-F treats the pattern literally. In ordinary regex mode, brackets define a character class.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0086",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "What is the meaning of this journal field?",
+    "code": "_HOSTNAME=lab1",
+    "answers": [
+      "The hostname recorded for the entry",
+      "The name of the service's unit file",
+      "The numeric process identity",
+      "The boot identifier of the machine"
+    ],
+    "explain": "_HOSTNAME records the originating hostname; _SYSTEMD_UNIT identifies an associated systemd unit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0087",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "A journal record has _PID=842. Why should boot and time constraints be included when investigating an older process?",
+    "answers": [
+      "Process IDs may be reused",
+      "Process IDs are globally unique",
+      "Process IDs encode the boot time",
+      "Process IDs always name a service"
+    ],
+    "explain": "PIDs can be reused, even within a boot; time and boot filters help identify the relevant process instance.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.journal-fields.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0088",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Two journal filters specify different fields, such as _PID and _UID. Without a plus separator, how are they combined?",
+    "code": "journalctl _PID=842 _UID=1001",
+    "answers": [
+      "Both conditions must match",
+      "Either condition may match",
+      "Only the last condition is used",
+      "Neither condition can be applied"
+    ],
+    "explain": "journalctl combines matches on different fields with AND; alternatives for the same field are ORed.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0089",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "You need to identify all distinct values of a structured journal field. Which option lists values for that field?",
+    "answers": [
+      "journalctl -F _SYSTEMD_UNIT",
+      "journalctl -u _SYSTEMD_UNIT",
+      "journalctl -n _SYSTEMD_UNIT",
+      "journalctl -p _SYSTEMD_UNIT"
+    ],
+    "explain": "-F lists values of a named field; -u filters for a particular unit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "log-collection-0090",
+    "category": "log-collection",
+    "difficulty": 1,
+    "q": "Which tool sends a short authorized test message to the system logging facility with a specified tag?",
+    "answers": [
+      "logger -t demo 'test'",
+      "journalctl -t demo 'test'",
+      "tail -f demo.log",
+      "logrotate demo.log"
+    ],
+    "explain": "logger submits a message; journalctl reads or manages journal records. This test creates a log event.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/logger.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

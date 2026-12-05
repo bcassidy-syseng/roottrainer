@@ -1411,5 +1411,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0083",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Several engineers are independently making changes during one outage. What practice reduces conflicting actions?",
+    "answers": [
+      "Coordinate operational work through an incident lead",
+      "Let every engineer apply fixes independently",
+      "Assign each engineer a different status channel",
+      "Wait until recovery before recording changes"
+    ],
+    "explain": "Incident coordination assigns roles and manages actions; uncoordinated simultaneous changes can interfere with recovery.",
+    "source": "https://sre.google/sre-book/managing-incidents/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0084",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Who should keep stakeholders informed during a larger incident when roles are explicitly assigned?",
+    "answers": [
+      "The designated communications lead",
+      "Every engineer independently sending updates",
+      "Only the engineer running diagnostic commands",
+      "The postmortem reviewer after recovery"
+    ],
+    "explain": "A communications role keeps stakeholders informed while operations personnel work; separate unsynchronized updates can conflict.",
+    "source": "https://sre.google/sre-book/managing-incidents/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0085",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "When taking over an active incident, what should the incoming incident lead explicitly acknowledge?",
+    "answers": [
+      "The handoff and current incident responsibility",
+      "That all proposed fixes have been completed",
+      "That the root cause is already established",
+      "That the original incident record can be deleted"
+    ],
+    "explain": "An explicit acknowledged handoff preserves ownership and context; taking over does not mean resolution is complete.",
+    "source": "https://sre.google/sre-book/managing-incidents/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0086",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Why keep a shared incident status document outside a failing service where feasible?",
+    "answers": [
+      "Responders need access even during the outage",
+      "The document must replace diagnostic evidence",
+      "The failed service should store no records",
+      "An external document automatically fixes outages"
+    ],
+    "explain": "An incident document coordinates response and should remain reachable. Hosting it solely on the affected service risks losing access.",
+    "source": "https://sre.google/sre-book/managing-incidents/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0087",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What is the primary purpose of a blameless postmortem?",
+    "answers": [
+      "Understand contributing factors and improve systems",
+      "Determine which individual deserves punishment",
+      "Prove the first suspected cause was correct",
+      "Replace all existing operational procedures"
+    ],
+    "explain": "Blameless analysis focuses on conditions and learning, not assigning personal blame.",
+    "source": "https://sre.google/workbook/postmortem-culture/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0088",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "What makes a postmortem action item useful for future follow-up?",
+    "answers": [
+      "A clear task with an accountable owner",
+      "An unspecified goal to improve reliability",
+      "An assumption that no further work is needed",
+      "A repeated description of the original alert"
+    ],
+    "explain": "Specific action items and ownership support follow-through; vague intentions are difficult to verify.",
+    "source": "https://sre.google/workbook/postmortem-culture/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0089",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "An incident lead requests regular status updates while diagnosis continues. What should they distinguish?",
+    "answers": [
+      "Confirmed facts from untested hypotheses",
+      "Old log entries from new log entries",
+      "Successful requests from warnings",
+      "Affected systems from their owners"
+    ],
+    "explain": "Updates should describe known impact and progress without presenting guesses as established causes. A hypothesis still needs evidence.",
+    "source": "https://sre.google/workbook/incident-response/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0090",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Why record an action and its observed outcome during incident response?",
+    "answers": [
+      "It helps later responders understand what changed",
+      "It proves that the action was necessarily correct",
+      "It guarantees that the incident cannot recur",
+      "It makes retaining timestamps unnecessary"
+    ],
+    "explain": "A live incident record preserves decisions and observations; recording a change does not establish it was the correct fix.",
+    "source": "https://sre.google/sre-book/managing-incidents/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0091",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "A mitigation restores most users' access but a subset remains affected. What is the appropriate status?",
+    "answers": [
+      "Partial recovery with remaining impact recorded",
+      "Fully resolved because some requests now succeed",
+      "New incident with the earlier history discarded",
+      "No incident until every user reports a problem"
+    ],
+    "explain": "Incident updates should reflect actual impact and ongoing work; partial restoration is not full recovery.",
+    "source": "https://sre.google/workbook/incident-response/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "incident-response-0092",
+    "category": "incident-response",
+    "difficulty": 1,
+    "q": "Why separate the immediate restoration work from later causal analysis when possible?",
+    "answers": [
+      "Restoring service can precede deeper investigation",
+      "A successful mitigation proves the root cause",
+      "Causal analysis must precede every mitigation",
+      "A postmortem eliminates the need for recovery"
+    ],
+    "explain": "Mitigation reduces impact while causal investigation can continue; a workaround alone does not prove why the incident occurred.",
+    "source": "https://sre.google/workbook/incident-response/",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

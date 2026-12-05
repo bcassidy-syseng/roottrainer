@@ -1369,5 +1369,178 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0081",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A neighbor table entry has state FAILED. What is a reasonable interpretation?",
+    "code": "192.0.2.1 dev eth0 FAILED",
+    "answers": [
+      "Neighbor resolution did not succeed",
+      "The remote SSH password was rejected",
+      "The DNS query returned an alias",
+      "The remote HTTP request returned 500"
+    ],
+    "explain": "FAILED describes neighbor resolution failure, not application-level authentication or HTTP status.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-neighbour.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0082",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which ip command lists IPv6 routes instead of the default IPv4 route view?",
+    "answers": [
+      "ip -6 route show",
+      "ip -4 route show",
+      "ip -6 address show",
+      "ip -6 neigh show"
+    ],
+    "explain": "ip -6 route selects IPv6 routes; ip -6 address shows local addresses instead.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0083",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A local address begins with fe80::. What type of IPv6 address is it in ordinary IPv6 addressing?",
+    "answers": [
+      "Link-local address",
+      "Global unicast address",
+      "IPv6 multicast address",
+      "IPv4 loopback address"
+    ],
+    "explain": "fe80::/10 is reserved for IPv6 link-local unicast; it is not a globally routable address.",
+    "source": "https://www.rfc-editor.org/rfc/rfc4291.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0084",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command displays an interface's received and transmitted packet and error counters?",
+    "answers": [
+      "ip -s link show eth0",
+      "ip route show dev eth0",
+      "ip address show dev eth0",
+      "ip neigh show dev eth0"
+    ],
+    "explain": "ip -s link includes interface statistics; address and route listings describe configuration rather than these counters.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0085",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "The interface shows UP and NO-CARRIER together. What should you check first on a physical Ethernet link?",
+    "code": "eth0: <NO-CARRIER,UP>",
+    "answers": [
+      "Cable, switch port and link settings",
+      "The interface's IP address and prefix",
+      "The default route and gateway",
+      "The DNS servers for the link"
+    ],
+    "explain": "UP means the interface is administratively enabled; NO-CARRIER means no physical link was detected. Addresses, routes and DNS can't help until a link exists, so check the cable, switch port and speed/duplex first.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-link.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0086",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which curl option displays verbose connection and protocol diagnostics for an authorized HTTPS request?",
+    "answers": [
+      "-v",
+      "-I",
+      "-L",
+      "-o"
+    ],
+    "explain": "-v adds diagnostics; -I makes a HEAD request and -L follows redirects. Protect potentially sensitive verbose output.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/curl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0087",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "An HTTPS endpoint responds with a redirect. Which curl option follows redirects when that is intended?",
+    "answers": [
+      "-L",
+      "-I",
+      "-s",
+      "-o"
+    ],
+    "explain": "-L follows redirects; -I requests headers using HEAD and does not by itself follow a redirect.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/curl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0088",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command queries a specific authorized DNS server instead of the resolver's usual selection when dig is installed?",
+    "answers": [
+      "dig @192.0.2.53 example.org",
+      "dig example.org AAAA",
+      "dig example.org +short",
+      "dig example.org MX"
+    ],
+    "explain": "The @server argument selects the server; AAAA and MX select record types rather than server addresses.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/dig.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0089",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "A route lookup says the selected source address is 192.0.2.20. What does this describe?",
+    "code": "192.0.2.50 dev eth0\n    src 192.0.2.20",
+    "answers": [
+      "The local source chosen for the packet",
+      "The remote DNS server's address",
+      "The destination's next-hop address",
+      "The destination's listening TCP port"
+    ],
+    "explain": "The src field indicates a preferred local source; via instead identifies a gateway.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ip-route.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "network-troubleshooting-0090",
+    "category": "network-troubleshooting",
+    "difficulty": 1,
+    "q": "Which service can manage per-link DNS settings on an Ubuntu installation configured to use it?",
+    "answers": [
+      "systemd-resolved",
+      "systemd-journald",
+      "systemd-logind",
+      "systemd-timesyncd"
+    ],
+    "explain": "systemd-resolved manages name resolution; systemd-timesyncd synchronizes time and journald collects logs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-resolved.service.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
