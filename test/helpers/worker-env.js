@@ -38,7 +38,10 @@ export function setup(envOverrides = {}) {
     if (organizer[team]) invite = (await (await call('/api/invites', { body: { kind: 'personal' }, cookie: organizer[team] })).json()).code;
     let res;
     if (organizer[team]) res = await call('/api/auth/join', { body: { name, invite }, ip });
-    else {
+    else if (typeof env.TRIVIA_ADMIN_KEY === 'string' && env.TRIVIA_ADMIN_KEY.length >= 32) {
+      res = await call('/api/admin/bootstrap?team=' + team, { body: { name, invite }, ip, headers: { Authorization: 'Bearer ' + env.TRIVIA_ADMIN_KEY } });
+    } else {
+      // Tests of disabled admin auth need a pre-existing account; set up through the private DO only.
       const reply = await env.HUB.get('accounts:v1').fetch('https://hub/auth/admin/bootstrap', { method: 'POST', body: JSON.stringify({ team, name, invite, ip }) });
       const out = await reply.json();
       const { token, ...publicFields } = out;
