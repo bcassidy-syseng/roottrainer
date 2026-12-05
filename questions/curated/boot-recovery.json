@@ -1370,5 +1370,176 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0081",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "In a systemd system, what does PID 1 normally identify?",
+    "answers": [
+      "The system and service manager process",
+      "The first interactive user's shell",
+      "The bootloader's menu process",
+      "The most recently started service"
+    ],
+    "explain": "systemd normally runs as PID 1 on such a host; the bootloader has already handed control onward.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0082",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command reads the kernel command line used for the running boot?",
+    "answers": [
+      "cat /proc/cmdline",
+      "cat /etc/fstab",
+      "cat /etc/hostname",
+      "cat /etc/default/grub"
+    ],
+    "explain": "/proc/cmdline exposes actual boot parameters; /etc/default/grub contains configuration input for generating future GRUB settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/proc_cmdline.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0083",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "A kernel module is suspected to be loaded. Which command lists currently loaded kernel modules?",
+    "answers": [
+      "lsmod",
+      "modprobe",
+      "modinfo",
+      "lsblk"
+    ],
+    "explain": "lsmod displays loaded modules; modinfo describes module information and modprobe can request changes.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/lsmod.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0084",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need information about a kernel module's description and parameters without loading it. Which tool is intended for this?",
+    "answers": [
+      "modinfo",
+      "modprobe",
+      "insmod",
+      "rmmod"
+    ],
+    "explain": "modinfo displays module metadata; modprobe and insmod can load modules.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/modinfo.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0085",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which systemd target normally corresponds to a multi-user system without requiring a graphical login manager?",
+    "answers": [
+      "multi-user.target",
+      "graphical.target",
+      "rescue.target",
+      "emergency.target"
+    ],
+    "explain": "multi-user.target represents a non-graphical multi-user system; graphical.target adds graphical login services.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man7/systemd.special.7.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0086",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "An entry in fstab contains noauto. What does that normally mean for mount -a?",
+    "answers": [
+      "That entry is skipped by mount -a",
+      "That entry is always mounted first",
+      "That entry is mounted read-only",
+      "That entry is automatically reformatted"
+    ],
+    "explain": "noauto excludes the entry from automatic mount -a processing; ro is the read-only option.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0087",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does the swap entry in fstab describe when its filesystem type is swap?",
+    "answers": [
+      "An area configured for swap use",
+      "A normal ext4 mount for user files",
+      "An EFI boot partition by default",
+      "A directory for archived journal logs"
+    ],
+    "explain": "A swap entry describes paging storage rather than a normal mounted filesystem tree.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0088",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does a systemd unit's LoadState of not-found indicate?",
+    "code": "LoadState=not-found",
+    "answers": [
+      "No unit definition was found",
+      "A loaded service is necessarily running",
+      "A loaded service has exited successfully",
+      "A unit is enabled but not yet started"
+    ],
+    "explain": "not-found describes inability to locate the unit definition; runtime state is reported separately.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0089",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "You need to see unit files installed on disk, including those not currently loaded. Which command is intended for this?",
+    "answers": [
+      "systemctl list-unit-files",
+      "systemctl list-units",
+      "systemctl list-jobs",
+      "systemctl --failed"
+    ],
+    "explain": "list-unit-files reports installed unit files and enablement states; list-units reports units loaded by the manager.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "boot-recovery-0090",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does systemctl --failed show that systemctl list-jobs does not directly show?",
+    "answers": [
+      "Units currently in a failed state",
+      "Jobs waiting to start or stop a unit",
+      "Filesystems listed in fstab",
+      "All kernel modules loaded at startup"
+    ],
+    "explain": "--failed lists failed units; list-jobs lists pending manager operations, not the complete failed-unit state.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
