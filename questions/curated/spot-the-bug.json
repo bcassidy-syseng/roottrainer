@@ -1243,5 +1243,175 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0073",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A user runs ls Project Files but wants to list one directory named Project Files. What is the correction?",
+    "answers": [
+      "ls 'Project Files'",
+      "ls Project,Files",
+      "ls Project+Files",
+      "ls Project/Files"
+    ],
+    "explain": "Quote the pathname to keep its space within one argument.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0074",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A backup instruction uses cp docs backup, but docs is a directory and backup does not exist. Which command requests recursive copying?",
+    "answers": [
+      "cp -r docs backup",
+      "cp -i docs backup",
+      "cp -l docs backup",
+      "cp -u docs backup"
+    ],
+    "explain": "cp requires recursive behavior to copy directory contents. Verify the intended destination before running it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0075",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The intention is to count words in notes.txt, but the command uses wc -c. Which option should replace -c?",
+    "answers": [
+      "-w",
+      "-l",
+      "-m",
+      "--bytes"
+    ],
+    "explain": "wc -w counts words. -c and --bytes count bytes, -m counts characters and -l counts newlines.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0076",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A technician wants the newest files first but runs ls -lr, which reverses name sorting. Which command sorts by modification time?",
+    "answers": [
+      "ls -lt",
+      "ls -la",
+      "ls -lh",
+      "ls -lS"
+    ],
+    "explain": "The -t option selects modification-time sorting; -r reverses the chosen order.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0077",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A command uses chmod u-w report.txt to remove write access from the owning group. Which symbolic mode is intended?",
+    "answers": [
+      "g-w",
+      "o-w",
+      "u+w",
+      "g+w"
+    ],
+    "explain": "The g class refers to the owning group; u refers to the owner. Minus removes a permission bit.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/chmod.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0078",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A runbook uses apt purge tree but intends to retain the package's configuration files. Which operation better matches that intent?",
+    "answers": [
+      "apt remove tree",
+      "apt install tree",
+      "apt update",
+      "apt autoremove --purge"
+    ],
+    "explain": "remove normally retains package configuration files; purge requests removal of those files as well.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0079",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A teammate runs systemctl enable --now demo.service but intends only to configure future startup. Which command avoids requesting an immediate start?",
+    "answers": [
+      "systemctl enable demo.service",
+      "systemctl start demo.service",
+      "systemctl restart demo.service",
+      "systemctl reload demo.service"
+    ],
+    "explain": "Without --now, enable configures activation links rather than requesting immediate runtime activation.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0080",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "An Ansible copy task uses mode: '0644' where the author intends to set the destination owner's username. Which parameter is intended for ownership?",
+    "answers": [
+      "owner",
+      "group",
+      "src",
+      "dest"
+    ],
+    "explain": "owner names the destination user; mode sets permission bits. The two may be supplied independently.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0081",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "The playbook command uses --tags lab to restrict execution to hosts in the lab group. Which option actually restricts hosts?",
+    "answers": [
+      "--limit lab",
+      "--skip-tags lab",
+      "--list-tags",
+      "--syntax-check"
+    ],
+    "explain": "--limit restricts host selection, whereas --tags selects tasks by tag.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/cli/ansible-playbook.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "spot-the-bug-0082",
+    "category": "spot-the-bug",
+    "difficulty": 1,
+    "q": "A task uses ansible.builtin.fetch to send a local file to a remote host. Which module normally copies in that direction?",
+    "answers": [
+      "ansible.builtin.copy",
+      "ansible.builtin.fetch",
+      "ansible.builtin.stat",
+      "ansible.builtin.setup"
+    ],
+    "explain": "copy normally transfers controller files to managed hosts. fetch retrieves files from managed hosts to the controller.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/copy_module.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]

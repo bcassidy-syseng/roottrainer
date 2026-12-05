@@ -1688,5 +1688,260 @@
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0101",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to list files in a directory whose name contains a space. Which command treats it as one pathname?",
+    "answers": [
+      "ls 'Project Files'",
+      "ls Project Files",
+      "ls Project,Files",
+      "ls Project+Files"
+    ],
+    "explain": "Quotes preserve the space within a single shell argument. Without quotes, the two words are separate arguments.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0102",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to return to the previous working directory in Bash. Which command does that?",
+    "answers": [
+      "cd -",
+      "cd ..",
+      "cd /",
+      "cd ~"
+    ],
+    "explain": "cd - changes to the directory saved in OLDPWD, whereas cd .. moves to the parent directory.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0103",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command lists the contents of /etc with human-readable file sizes?",
+    "answers": [
+      "ls -lh /etc",
+      "ls -a /etc",
+      "ls -t /etc",
+      "ls -R /etc"
+    ],
+    "explain": "The -l option requests a detailed listing and -h formats sizes in human-readable units.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0104",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to find files named settings.conf somewhere below your home directory. Which command searches by name?",
+    "answers": [
+      "find \"$HOME\" -name settings.conf",
+      "grep settings.conf \"$HOME\"",
+      "ls settings.conf \"$HOME\"",
+      "cat \"$HOME/settings.conf\""
+    ],
+    "explain": "find recursively examines the specified directory tree; -name matches the basename.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/find.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0105",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to copy notes.txt into an existing directory called backup without renaming it. Which command does that?",
+    "answers": [
+      "cp notes.txt backup/",
+      "cp backup/ notes.txt",
+      "mv notes.txt backup/",
+      "touch backup/notes.txt"
+    ],
+    "explain": "When the destination is an existing directory, cp places a copy inside it using the source basename.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0106",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which cp option asks before overwriting an existing destination file?",
+    "answers": [
+      "-i",
+      "-r",
+      "-v",
+      "-p"
+    ],
+    "explain": "Interactive mode prompts before overwriting. Verify the destination and do not rely on the prompt as your only protection.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/cp.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0107",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command moves two files into an existing directory called archive?",
+    "answers": [
+      "mv a.txt b.txt archive/",
+      "mv archive/ a.txt b.txt",
+      "cp a.txt b.txt archive/",
+      "mkdir a.txt b.txt archive/"
+    ],
+    "explain": "mv accepts multiple sources followed by a destination directory. It moves rather than duplicates the entries.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/mv.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0108",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to display only the filename and its line count. Which command should you use?",
+    "answers": [
+      "wc -l notes.txt",
+      "wc -w notes.txt",
+      "wc -c notes.txt",
+      "cat -n notes.txt"
+    ],
+    "explain": "wc -l counts newline characters and shows the filename for a file operand.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/wc.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0109",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command lists files ordered by modification time, newest first?",
+    "answers": [
+      "ls -lt",
+      "ls -la",
+      "ls -lh",
+      "ls -lr"
+    ],
+    "explain": "ls -t sorts by modification time by default. Adding -l shows the detailed listing.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ls.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0110",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You need to compare two small text files without editing them. Which command produces line-by-line differences?",
+    "answers": [
+      "diff old.txt new.txt",
+      "sort old.txt new.txt",
+      "cat old.txt new.txt",
+      "wc old.txt new.txt"
+    ],
+    "explain": "diff reports differences between the two files. It does not normally modify them.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/diff.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0111",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command prints a date and time without changing the system clock?",
+    "answers": [
+      "date",
+      "date -s '12:00'",
+      "touch notes.txt",
+      "timedatectl set-time '12:00'"
+    ],
+    "explain": "With no setting option or operand, date displays the current date and time. Setting a clock requires separate options and authorization.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/date.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0112",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Which command creates a new compressed tar archive from a directory named reports?",
+    "answers": [
+      "tar -czf reports.tar.gz reports/",
+      "tar -tzf reports.tar.gz",
+      "tar -xzf reports.tar.gz",
+      "gzip -d reports.tar.gz"
+    ],
+    "explain": "tar -c creates an archive, -z uses gzip and -f names the archive. Confirm the destination does not overwrite valuable data.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tar.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0113",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "Before extracting a downloaded gzip-compressed tar archive, which command lists its entries without extracting?",
+    "answers": [
+      "tar -tzf backup.tar.gz",
+      "tar -xzf backup.tar.gz",
+      "tar -czf backup.tar.gz backup/",
+      "gzip -d backup.tar.gz"
+    ],
+    "explain": "tar -t lists archive contents. Inspect paths and provenance before extracting untrusted archives.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tar.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0114",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to display the first line of a text file only. Which command selects it?",
+    "answers": [
+      "head -n 1 notes.txt",
+      "tail -n 1 notes.txt",
+      "wc -l notes.txt",
+      "cat -n notes.txt"
+    ],
+    "explain": "head -n 1 prints the first line, if present; tail selects the end.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/head.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
+  },
+  {
+    "id": "cli-0115",
+    "category": "linux-cli",
+    "difficulty": 1,
+    "q": "You want to save the output of a command to a file while also seeing it on the terminal. Which utility can do both?",
+    "answers": [
+      "tee",
+      "grep",
+      "sort",
+      "cut"
+    ],
+    "explain": "tee copies standard input to standard output and to specified files. Use -a when you intend to append instead of replace.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/tee.1.html",
+    "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
+    "reviewed": true,
+    "platform": "Ubuntu 24.04 LTS baseline"
   }
 ]
