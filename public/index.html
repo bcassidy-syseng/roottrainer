@@ -48,8 +48,8 @@ main { max-width: 640px; margin: 0 auto; padding: 0 18px calc(env(safe-area-inse
 .appbar .home span { font: 24px/1 var(--cb-serif); }
 .appbar .crumb { color: var(--cb-muted); font: 22px/1 var(--cb-serif); margin-right: auto; white-space: nowrap; }
 .appbar .crumb a { color: var(--accent-hi); text-decoration: none; }
-.appbar .acct { width: 40px; height: 40px; border-radius: 50%; background: var(--cb-gold); color: var(--cb-on-gold); display: flex; align-items: center; justify-content: center; font-weight: 700;
-  border: 2px solid var(--nx-brass); box-shadow: var(--nx-shadow-brass); flex: none; }
+.appbar .acct { width: 44px; height: 44px; border-radius: 50%; background: var(--cb-gold); color: var(--cb-on-gold); display: flex; align-items: center; justify-content: center; font-weight: 700;
+  border: 2px solid var(--nx-brass); box-shadow: var(--nx-shadow-brass); flex: none; text-decoration: none; cursor: pointer; }
 @media (max-width: 380px) { .appbar .home span { display: none; } }
 
 h1 { font: 34px/1.1 var(--cb-serif); font-weight: 400; margin: 22px 0 6px; }
@@ -357,6 +357,9 @@ textarea { width: 100%; box-sizing: border-box; min-height: 76px; padding: 12px;
 .prestige-medal b{white-space:nowrap;overflow-wrap:normal}
 :root{--cb-frame:#101619;--cb-frame-2:#1c2529;--cb-frame-3:#26332f;--cb-line:#344640;--cb-line-hi:#52705f;--cb-parch:#e3eee8;--cb-muted:#afc0b7;--cb-gold:#e1b86d;--cb-gold-hi:#f6dca3;--cb-gold-lo:#8f7139;--cb-serif:system-ui,sans-serif;--cb-sans:system-ui,sans-serif;--cb-mottle:none;--nx-brass:#52705f;--nx-brass-deep:#344640;--nx-shadow-leather:0 2px 10px #0008;--nx-shadow-brass:none;}
 *{box-sizing:border-box}.appbar{background:#17231f;justify-content:space-between}.appbar .home{font-weight:800;font-size:22px;color:#60dca0}.appbar .acct{background:#26332f;color:#e3eee8}
+.appbar .acct[aria-current=page],.appbar .acct:active{border-color:var(--rt-green);color:var(--rt-green);background:#203c32}
+.appbar .acct:focus-visible{outline:2px solid var(--rt-green);outline-offset:3px}
+@media(hover:hover){.appbar .acct:hover{border-color:var(--rt-green);color:var(--rt-green)}}
 main{padding-bottom:100px}.bottomnav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:clamp(4px,2vw,24px);padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:#17231f;border-top:1px solid #344640;z-index:9}.bottomnav a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 5px;font-size:13px;text-decoration:none;color:#b5ecd2}
 .login{max-width:440px;padding-top:40px}.login form{display:grid;gap:16px;margin:20px 0}.login label{display:grid;gap:6px}.login input{font:inherit;min-height:48px;background:#1c2529;border:1px solid #52705f;color:#e3eee8;border-radius:8px;padding:10px;width:100%}.login details{padding:12px 0}.login .code{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
