@@ -19,6 +19,21 @@ async function organizer(page, slot, info, name = 'Organizer ' + slot) {
 test('join, quiz, resume and rankings', async ({ page }, info) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await organizer(page, 'a', info);
+  // Check real authenticated topic grids without creating another team fixture.
+  const originalViewport = page.viewportSize();
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({width,height:844});
+    const grids = await page.locator('.topics').evaluateAll(groups => groups.map(g => [...g.querySelectorAll('li:not(.wide) > .topic')].map(b => ({h:b.getBoundingClientRect().height,w:b.getBoundingClientRect().width, overflow:b.scrollWidth>b.clientWidth+1}))));
+    for (const group of grids) {
+      if (!group.length) continue;
+      expect(Math.max(...group.map(x=>x.h))-Math.min(...group.map(x=>x.h))).toBeLessThanOrEqual(1);
+      expect(Math.max(...group.map(x=>x.w))-Math.min(...group.map(x=>x.w))).toBeLessThanOrEqual(1);
+      expect(group.some(x=>x.overflow)).toBe(false);
+    }
+    await expect(page.locator('[data-topic=boot-recovery] .face svg')).toBeVisible();
+    await expect(page.locator('[data-topic=ssh-troubleshooting] .seen')).toContainText(/^0\/\d+ seen$/);
+  }
+  if (originalViewport) await page.setViewportSize(originalViewport);
   // Lessons are optional and never start a scored or practice round by themselves.
   let starts = 0;
   page.on('request', r => { if (r.url().endsWith('/api/rounds') && r.method() === 'POST') starts++; });
