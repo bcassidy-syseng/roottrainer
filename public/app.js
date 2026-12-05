@@ -1269,13 +1269,15 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       // Creation selects the new team immediately; no extra account switch or deploy.
       if (path === '/teams/features' && body.team === account.team) account.features = result.features;
       await refreshTeams(preferred || result.team?.id || account.team);
-      await draw();
+      if (panel.open) await draw();
+      else loaded = false;
+      if (path === '/teams/create') toast('Team created. Choose an invitation below.');
     } catch (e) { if (active()) status.textContent = e.message; }
     finally { if (active()) lock(false); }
   };
   form.onsubmit = event => {
     event.preventDefault();
-    mutate('/teams/create', { name: field.value }, 'Team created. Choose an invitation above.');
+    mutate('/teams/create', { name: field.value }, 'Team created. Choose an invitation below.');
   };
   panel.addEventListener('toggle', async () => {
     if (!panel.open || loaded || busy || !active()) return;
@@ -1292,12 +1294,12 @@ function accountView() {
     (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' :
       '<details id="developer-activation"><summary>Developer activation</summary><p class="muted small">For the site owner only. Activate invitation management for your signed-in account using the production admin key. Your gameplay team stays the same.</p>' +
       '<form id="developer-form" autocomplete="off"><label>Admin key<input id="developer-key" type="password" required maxlength="4096" autocomplete="off" spellcheck="false" autocapitalize="off"></label><button id="developer-submit" class="btn" type="submit">Activate Developer access</button><p class="muted small" id="developer-status" role="status" aria-live="polite"></p></form></details>') + '</details>' +
+    (ACCOUNT.developer ? '<section class="acct-sec developer-teams" id="developer-teams"><h2>Create a team</h2><p class="muted">Create a new private group. Your own team and progress stay the same.</p><form id="team-create"><label>New team name<input id="team-name" required maxlength="40" autocomplete="off" placeholder="e.g. Friends"></label><button type="submit" class="btn wide">Create team</button></form><p id="team-status" class="muted small" role="status" aria-live="polite"></p><details id="manage-teams"><summary>Manage existing teams</summary><div id="team-list"></div></details></section>' : '') +
     (ACCOUNT.owner || ACCOUNT.developer ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Each invite is a QR code and a link; nobody types a code.</p>' +
       (ACCOUNT.developer ? '<label>Destination team<select id="invite-team" disabled><option value="">Loading teams…</option></select></label><p class="muted small">Invitations join the selected team only. Your own team does not change.</p>' : '') +
       '<div class="row-btns"><button id="inv-one" class="btn"' + (ACCOUNT.developer ? ' disabled' : '') + '>Invite one person</button><button id="inv-room" class="btn ghost"' + (ACCOUNT.developer ? ' disabled' : '') + '>Room invite</button></div>' +
       '<div class="room-opts"><label>Seats <input id="room-uses" type="number" min="2" max="100" value="25"></label><label>Open for <select id="room-min"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>' +
       '<div id="invites" class="invites" aria-live="polite"></div></section>' : '') +
-    (ACCOUNT.developer ? '<details class="acct-sec" id="manage-teams"><summary>Manage teams</summary><p class="muted">Create a private team, then invite people. Your current team and progress stay the same.</p><form id="team-create"><label>New team name<input id="team-name" required maxlength="40" autocomplete="off" placeholder="Friends"></label><button type="submit" class="btn">Create team</button></form><p id="team-status" class="muted small" role="status" aria-live="polite"></p><div id="team-list"></div></details>' : '') +
     (PASSKEYS ? '<section class="acct-sec"><h2>Passkeys</h2><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"></ul><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '') +
     '<section class="acct-sec"><h2>Link a device</h2><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
     '<section class="acct-sec"><h2>Recovery code</h2><p class="muted">A backup for when you can’t use a passkey or another device. Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
