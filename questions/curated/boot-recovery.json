@@ -1,0 +1,292 @@
+[
+  {
+    "id": "boot-recovery-0001",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which sequence best describes typical Ubuntu Server boot with GRUB?",
+    "answers": [
+      "Firmware → bootloader → kernel/initramfs → systemd",
+      "systemd → firmware → bootloader → kernel",
+      "Kernel → firmware → systemd → bootloader",
+      "Bootloader → systemd → firmware → kernel"
+    ],
+    "explain": "Find the last successful stage. A firmware boot-entry failure needs different evidence than a failed userspace service.",
+    "source": "https://help.ubuntu.com/community/Grub2",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0002",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Ubuntu reaches console login but an application is unavailable. What comes first?",
+    "answers": [
+      "systemctl status demo.service",
+      "Reinstall GRUB",
+      "Rewrite the partition table",
+      "Disable Secure Boot"
+    ],
+    "explain": "A login establishes that major boot stages completed. Inspect the affected unit and logs before changing bootloader or disk configuration.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0003",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command lists failed systemd units after boot?",
+    "answers": [
+      "systemctl --failed",
+      "systemctl list-timers",
+      "systemctl get-default",
+      "systemctl list-sockets"
+    ],
+    "explain": "Failed units may explain incomplete boot or missing services. Inspect status and logs rather than restarting everything.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0004",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which file describes filesystems to mount at boot?",
+    "answers": [
+      "/etc/fstab",
+      "/etc/hosts",
+      "/etc/default/locale",
+      "/etc/systemd/journald.conf"
+    ],
+    "explain": "fstab entries generate mount units; incorrect identifiers or options can block boot. Compare entries with lsblk -f.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0005",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "Which command shows the kernel release that actually booted?",
+    "answers": [
+      "uname -r",
+      "apt list --upgradable",
+      "dpkg -l linux-image-generic",
+      "ls /boot"
+    ],
+    "explain": "Installed kernels and the running kernel are different evidence. Verify which kernel is active after a failed upgrade.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/uname.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0006",
+    "category": "boot-recovery",
+    "difficulty": 1,
+    "q": "What does emergency.target provide?",
+    "answers": [
+      "A minimal emergency environment for recovery",
+      "A normal multi-user environment with all services",
+      "A graphical login requiring network connectivity",
+      "A firmware setup menu before Linux starts"
+    ],
+    "explain": "Emergency mode minimizes dependencies and may leave filesystems read-only. Inspect why it was reached before changing anything.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.special.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0007",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "Boot waits for a missing device UUID. Which read-only checks compare available filesystems with intended mounts?",
+    "answers": [
+      "lsblk -f and cat /etc/fstab",
+      "apt update and apt upgrade",
+      "grub-install and update-grub",
+      "systemctl restart networking"
+    ],
+    "explain": "Find the missing or changed identifier before editing fstab. Decide whether the mount is optional or essential.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/fstab.5.html",
+    "code": "Timed out waiting for device /dev/disk/by-uuid/1111-2222",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0008",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "Which command gathers previous-boot kernel messages if retained?",
+    "answers": [
+      "journalctl -k -b -1",
+      "journalctl -k -b 0",
+      "journalctl -u ssh -b",
+      "systemctl --failed"
+    ],
+    "explain": "-1 selects the preceding boot. Check --list-boots; crashes can leave incomplete records.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0009",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "A new kernel fails but GRUB is accessible and an older installed kernel worked. What is a least-invasive recovery attempt?",
+    "answers": [
+      "Select the older kernel in GRUB Advanced options",
+      "Delete the new kernel files from /boot manually",
+      "Reformat the EFI system partition",
+      "Permanently disable kernel security protections"
+    ],
+    "explain": "Booting a known-good installed kernel can restore access without altering partitions. Record the failing version and diagnose before removing packages.",
+    "source": "https://help.ubuntu.com/community/Grub2",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0010",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "Which command summarizes startup timings when data is available?",
+    "answers": [
+      "systemd-analyze time",
+      "systemctl list-dependencies",
+      "journalctl --disk-usage",
+      "uptime -p"
+    ],
+    "explain": "Timing summarizes boot phases but does not identify the sole cause of delay. Use critical-chain and logs for deeper analysis.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0011",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "A kernel package upgrade failed because /boot is full. What is a useful first inspection?",
+    "answers": [
+      "findmnt -T /boot and df -h /boot",
+      "Remove all files in /boot manually",
+      "Run update-initramfs without checking space",
+      "Reinstall GRUB onto the first disk"
+    ],
+    "explain": "Identify the containing filesystem and capacity. Keep a working kernel and use package-managed cleanup rather than deleting files manually.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/findmnt.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0012",
+    "category": "boot-recovery",
+    "difficulty": 2,
+    "q": "An initramfs shell reports that the root UUID cannot be found. Which stage has been reached?",
+    "answers": [
+      "Kernel/initramfs, before normal root userspace",
+      "Firmware, before any bootloader runs",
+      "Normal multi-user systemd userspace",
+      "The desktop after a successful boot"
+    ],
+    "explain": "The kernel and initramfs ran but cannot locate root. Inspect device detection and root identifier; a normal service restart cannot help.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/initramfs-tools.8.html",
+    "code": "ALERT! UUID=1111-2222 does not exist.\nDropping to a shell!",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0013",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "What does systemd-analyze critical-chain help identify?",
+    "answers": [
+      "Time-critical ordering dependencies in startup",
+      "Every hardware fault before firmware started",
+      "The complete filesystem integrity report",
+      "All services sorted by CPU consumption"
+    ],
+    "explain": "Critical-chain highlights ordering paths and activation times. Parallel work and socket activation complicate interpretation; compare logs.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0014",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "A missing optional data disk delays boot. Which fstab option makes the mount nonessential to ordinary boot targets?",
+    "answers": [
+      "nofail",
+      "ro",
+      "noexec",
+      "nosuid"
+    ],
+    "explain": "nofail changes boot dependencies. Do not apply it blindly to required data mounts: services can write into the underlying mountpoint.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/systemd.mount.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0015",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "Before repairing an ext4 filesystem after boot corruption, what must you establish?",
+    "answers": [
+      "The correct device is identified and unmounted",
+      "The filesystem is mounted read-write and busy",
+      "The filesystem has been converted to another format",
+      "The running kernel is deleted from /boot"
+    ],
+    "explain": "Repairing a mounted active filesystem can corrupt data. Use an authorized recovery environment and verify device identity and backups.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/e2fsck.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0016",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "On UEFI Ubuntu with efibootmgr installed, which command lists firmware boot entries without changing them?",
+    "answers": [
+      "sudo efibootmgr -v",
+      "sudo grub-install /dev/sda",
+      "sudo update-grub",
+      "sudo efibootmgr -B"
+    ],
+    "explain": "Verbose output shows firmware entries and order. EFI files and GRUB configuration are different layers; avoid deleting entries during diagnosis.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/efibootmgr.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0017",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "Which command statically checks a suspected systemd unit definition without starting it?",
+    "answers": [
+      "systemd-analyze verify /etc/systemd/system/demo.service",
+      "systemctl start demo.service",
+      "systemctl enable demo.service",
+      "systemctl reset-failed demo.service"
+    ],
+    "explain": "verify checks syntax and dependencies. It cannot guarantee runtime success; inspect logs and test behavior afterward.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemd-analyze.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "boot-recovery-0018",
+    "category": "boot-recovery",
+    "difficulty": 3,
+    "q": "Boot is delayed by systemd-networkd-wait-online. What should you inspect before disabling it?",
+    "answers": [
+      "Required network links and dependent services",
+      "SSH keys stored in known_hosts",
+      "The default desktop login target only",
+      "The filesystem format of the EFI partition"
+    ],
+    "explain": "The unit reflects network readiness requirements. Verify renderer, required links and dependencies; disabling it may break network-dependent services.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/systemd-networkd-wait-online.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  }
+]

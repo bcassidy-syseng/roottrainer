@@ -1,0 +1,291 @@
+[
+  {
+    "id": "ssh-troubleshooting-0001",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which client command reveals the stages of a failing SSH connection?",
+    "answers": [
+      "ssh -v ops@host",
+      "ssh -q ops@host",
+      "ssh -N ops@host",
+      "ssh -T ops@host"
+    ],
+    "explain": "Verbose output separates DNS, TCP, host-key negotiation and authentication. Locate the failing stage before changing settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0002",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which Ubuntu package supplies the SSH server daemon?",
+    "answers": [
+      "openssh-server",
+      "openssh-client",
+      "ssh-import-id",
+      "ssl-cert"
+    ],
+    "explain": "The client initiates connections; openssh-server supplies sshd and systemd units. Check installed packages before reinstalling.",
+    "source": "https://ubuntu.com/server/docs/openssh-server/",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0003",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "On default socket-activated Ubuntu 24.04, what unit can listen while ssh.service is inactive?",
+    "answers": [
+      "ssh.socket",
+      "ssh.target",
+      "network-online.target",
+      "systemd-resolved.service"
+    ],
+    "explain": "The socket can start the daemon on demand. An inactive service alone does not establish an outage; inspect the socket and listener.",
+    "source": "https://documentation.ubuntu.com/release-notes/24.04/",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0004",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which layer failed here?",
+    "answers": [
+      "User authentication",
+      "DNS resolution",
+      "TCP connection setup",
+      "Server host-key verification"
+    ],
+    "explain": "The SSH transport was established and authentication rejected. Check the intended user, offered identity and server logs.",
+    "source": "https://ubuntu.com/server/docs/openssh-server/",
+    "code": "ops@192.0.2.10: Permission denied (publickey).",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0005",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which command checks SSH server configuration syntax before activation?",
+    "answers": [
+      "sudo sshd -t",
+      "sudo sshd -D",
+      "sudo systemctl restart ssh",
+      "sudo ssh-keygen -A"
+    ],
+    "explain": "sshd -t checks configuration and host key sanity. Keep a working session or console and test a new login before closing it.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0006",
+    "category": "ssh-troubleshooting",
+    "difficulty": 1,
+    "q": "Which client file normally records trusted remote host keys?",
+    "answers": [
+      "~/.ssh/known_hosts",
+      "~/.ssh/authorized_keys",
+      "~/.ssh/config",
+      "/etc/ssh/sshd_config"
+    ],
+    "explain": "known_hosts authenticates servers; authorized_keys on the server authenticates users. Verify unexpected key changes through a trusted channel.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0007",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "Which command shows actual listening TCP ports even when systemd owns the SSH socket?",
+    "answers": [
+      "sudo ss -ltnp",
+      "sudo ss -tan state established",
+      "ip route show",
+      "ssh-add -l"
+    ],
+    "explain": "The local socket listing shows bind addresses and ports, not whether external firewalls permit traffic.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0008",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "SSH warns that remote host identification changed after a rebuild. What is the safest next action?",
+    "answers": [
+      "Verify the new fingerprint through a trusted console",
+      "Delete every entry in known_hosts immediately",
+      "Disable host-key verification for the connection",
+      "Generate a new user key and retry the connection"
+    ],
+    "explain": "A legitimate rebuild and interception can produce the same warning. Compare trusted fingerprints before updating the specific entry.",
+    "source": "https://ubuntu.com/server/docs/openssh-server/",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0009",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "Which command selects a specific key and limits other agent identities?",
+    "answers": [
+      "ssh -o IdentitiesOnly=yes -i ~/.ssh/work ops@host",
+      "ssh -o BatchMode=yes -p 22 ops@host",
+      "ssh -o ForwardAgent=yes -t ops@host",
+      "ssh -o StrictHostKeyChecking=yes ops@host"
+    ],
+    "explain": "IdentitiesOnly restricts offered identities to configured ones, including the selected key. This helps when agent keys exhaust authentication attempts.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0010",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "The correct public key is rejected and the server reports bad ownership or modes. Which check comes first?",
+    "answers": [
+      "namei -l /home/ops/.ssh/authorized_keys",
+      "ssh-keygen -R 192.0.2.10",
+      "sudo ufw status numbered",
+      "ip route get 192.0.2.10"
+    ],
+    "explain": "StrictModes checks relevant ownership and permissions. Inspect the complete path before making narrow fixes rather than granting broad access.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0011",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "Which command displays effective client configuration for a Host alias without connecting?",
+    "answers": [
+      "ssh -G lab",
+      "ssh -v lab",
+      "ssh-keyscan lab",
+      "ssh-add -l"
+    ],
+    "explain": "ssh -G evaluates Host and Match configuration; inspect hostname, port, user and identityfile to catch unexpected overrides.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0012",
+    "category": "ssh-troubleshooting",
+    "difficulty": 2,
+    "q": "Which command collects the standard Ubuntu SSH service's messages from this boot?",
+    "answers": [
+      "sudo journalctl -b -u ssh.service",
+      "sudo journalctl -k -b",
+      "sudo journalctl -b -u systemd-resolved",
+      "sudo journalctl --list-boots"
+    ],
+    "explain": "Unit and boot filters scope server-side evidence. Inspect ssh.socket too when investigating activation failures.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0013",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "SSH times out from one subnet but works from another. What is justified?",
+    "answers": [
+      "Investigate path and filtering differences",
+      "Replace the target user's authorized_keys",
+      "Assume the server host key is compromised",
+      "Assume there is no listener on the server"
+    ],
+    "explain": "The working subnet proves some end-to-end reachability. Compare source-specific routing and filtering; timeout alone does not identify the failing device.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0014",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "How can you inspect effective server policy for a connection affected by Match User?",
+    "answers": [
+      "sudo sshd -T -C user=ops,host=client,addr=192.0.2.25",
+      "sudo sshd -t",
+      "ssh -G ops@server",
+      "sudo systemctl cat ssh.socket"
+    ],
+    "explain": "-T reports effective server configuration; -C supplies connection parameters for Match. Syntax validity alone does not establish which policy applies.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0015",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "On default Ubuntu 24.04 socket activation, Port changed in sshd_config but port 22 still listens. What should you inspect?",
+    "answers": [
+      "Socket settings, generator output and live listeners",
+      "Only the user's client-side ~/.ssh/config",
+      "Only the current SSH agent identities",
+      "The resolver cache and hostname configuration"
+    ],
+    "explain": "Noble uses a generator for SSH listening settings. Check socket drop-ins and ss output; plan any daemon-reload and socket restart with console access.",
+    "source": "https://documentation.ubuntu.com/release-notes/24.04/",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0016",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "Server logs report Failed publickey for invalid user deploy. What comes first?",
+    "answers": [
+      "Verify the intended account with getent passwd deploy",
+      "Change the client private key's permissions",
+      "Replace the server's default IPv6 route",
+      "Change the negotiated SSH cipher settings"
+    ],
+    "explain": "Invalid user points to account lookup, not proof of a wrong key. Check the identity before changing authorization.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0017",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "Too many authentication failures appears before the intended key is offered. What is a targeted remedy?",
+    "answers": [
+      "Select the intended key with IdentitiesOnly=yes",
+      "Increase MaxAuthTries globally for every user",
+      "Disable public-key authentication on the server",
+      "Remove the server host key and reconnect"
+    ],
+    "explain": "Agent keys may consume attempts before the intended key. Constrain the client before weakening authentication policy.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  },
+  {
+    "id": "ssh-troubleshooting-0018",
+    "category": "ssh-troubleshooting",
+    "difficulty": 3,
+    "q": "Which client option makes an automated SSH job fail rather than prompt interactively?",
+    "answers": [
+      "BatchMode=yes",
+      "RequestTTY=force",
+      "ForwardAgent=yes",
+      "ServerAliveInterval=30"
+    ],
+    "explain": "BatchMode disables interactive password and host-key confirmation prompts. Provision verified host trust and a suitable identity separately.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man5/ssh_config.5.html",
+    "version": "Ubuntu 24.04 LTS; verify local configuration and later-release differences",
+    "reviewed": true
+  }
+]
