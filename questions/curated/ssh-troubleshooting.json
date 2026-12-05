@@ -1258,11 +1258,11 @@
     "q": "You have an SSH session open and need to confirm which system you are about to modify. Which command is a useful initial check inside that shell?",
     "answers": [
       "hostname",
-      "ssh-keygen",
-      "ssh-add -D",
-      "scp -r"
+      "whoami",
+      "pwd",
+      "uname -r"
     ],
-    "explain": "hostname displays the configured name of the system executing it. Confirm the expected identity and environment before changing systems.",
+    "explain": "hostname names the machine your shell is running on. whoami shows the user, pwd the directory and uname -r the kernel; none of those tells you which server you are on.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/hostname.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1340,15 +1340,15 @@
     "id": "ssh-troubleshooting-0079",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Which command reads the SSH service's recent log messages on a standard Ubuntu Server systemd installation?",
+    "q": "An SSH session froze after a network drop and ignores typing. Which client escape sequence closes it?",
     "answers": [
-      "journalctl -u ssh.service -n 50",
-      "systemctl stop ssh.service",
-      "ssh-keygen -R lab",
-      "apt purge openssh-server"
+      "Press Enter, then type ~.",
+      "Press Ctrl+C several times",
+      "Type exit and press Enter",
+      "Press Ctrl+D on a new line"
     ],
-    "explain": "The journal query reads recent records associated with the SSH service. Logs may require appropriate permissions.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
+    "explain": "After a newline, ~. tells the local ssh client to disconnect. Ctrl+C, exit and Ctrl+D are sent to the remote side, which is no longer responding.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1357,15 +1357,15 @@
     "id": "ssh-troubleshooting-0080",
     "category": "ssh-troubleshooting",
     "difficulty": 1,
-    "q": "Before an approved SSH server configuration reload on an Ubuntu host, which command can check its configuration and host key sanity?",
+    "q": "Before connecting, you want to know whether known_hosts already holds a key for lab.example.org. Which command looks it up?",
     "answers": [
-      "sudo sshd -t",
-      "sudo systemctl restart ssh.service",
-      "ssh -G localhost",
-      "ssh-keygen -R localhost"
+      "ssh-keygen -F lab.example.org",
+      "ssh-keygen -R lab.example.org",
+      "ssh-keyscan lab.example.org",
+      "ssh -G lab.example.org"
     ],
-    "explain": "sshd -t tests server configuration and key sanity without restarting the daemon. Keep existing access and plan recovery before changes.",
-    "source": "https://manpages.ubuntu.com/manpages/noble/man8/sshd.8.html",
+    "explain": "ssh-keygen -F searches known_hosts, including hashed entries, and prints matches. -R deletes entries, ssh-keyscan fetches the server's current key over the network, and ssh -G prints client settings.",
+    "source": "https://manpages.ubuntu.com/manpages/noble/man1/ssh-keygen.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"

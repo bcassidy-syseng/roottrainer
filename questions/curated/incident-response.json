@@ -1248,12 +1248,12 @@
     "difficulty": 1,
     "q": "A shared application becomes slow after a scheduled deployment. Which comparison is useful first?",
     "answers": [
-      "Compare measurements and logs before and after the change",
-      "Compare unrelated user account names alphabetically",
-      "Remove the newest package without examining its purpose",
-      "Restart every managed host simultaneously"
+      "Before/after metrics and error logs",
+      "Current CPU usage on one host",
+      "The release's changelog text",
+      "The number of logged-in users"
     ],
-    "explain": "Time-correlated observations can help identify a change-related hypothesis without assuming that correlation proves causation.",
+    "explain": "Comparing measurements from before and after the change shows whether and where behavior shifted. A single current snapshot or a changelog can't show that; correlation suggests a hypothesis, not proof.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1282,12 +1282,12 @@
     "difficulty": 1,
     "q": "The service owner asks you to preserve the current state before an approved restart. Which pair of observations is especially useful?",
     "answers": [
-      "Service status and recent service journal entries",
-      "Current shell aliases and terminal font settings",
-      "Names of installed editors and their help pages",
-      "A list of unrelated DNS TXT records"
+      "Service status and recent journal entries",
+      "The unit file's last modified date",
+      "The list of installed packages",
+      "Free memory and CPU load averages"
     ],
-    "explain": "Collecting status and recent logs before a restart helps preserve evidence of the failed state.",
+    "explain": "Before an approved restart, capture what the restart will erase: the service's status (state, PID, exit code) and its recent journal entries. Package lists and file dates don't record the failed state.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1300,11 +1300,11 @@
     "q": "An application reports that port 8080 is already in use. Which observational tool can identify listening sockets?",
     "answers": [
       "ss -lntp",
-      "df -h",
-      "apt-cache policy",
-      "journalctl --list-boots"
+      "ss -s",
+      "ip -br address",
+      "ip route show"
     ],
-    "explain": "ss displays socket information. Process details may require permissions, and a bound non-listening socket can also occupy a port.",
+    "explain": "ss -lntp lists listening TCP sockets with their ports and, with enough privilege, the owning process. ss -s prints totals only, and the ip commands show addresses and routes, not sockets.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man8/ss.8.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1333,12 +1333,12 @@
     "difficulty": 1,
     "q": "A teammate says the service is healthy because systemctl reports enabled. What extra observation should you request?",
     "answers": [
-      "Current runtime status and a functional health check",
-      "The count of installed text editors",
-      "The ownership of an unrelated home directory",
-      "The date the package repository was created"
+      "Runtime status and a functional check",
+      "The unit's enablement at next boot",
+      "The installed package version",
+      "The unit file's dependency list"
     ],
-    "explain": "Enablement concerns startup configuration. Check runtime state and actual application behavior separately.",
+    "explain": "enabled only means the unit starts at boot. Check is-active or status for the running state, then a real request to confirm the application works.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/systemctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1350,10 +1350,10 @@
     "difficulty": 1,
     "q": "An Ansible rollout fails on one host with a permission error. Before repeating it everywhere, what should you inspect?",
     "answers": [
-      "The failed task, target identity and required privileges",
-      "Every other team's inventory passwords",
-      "The oldest kernel installed on the controller",
-      "The number of unrelated package repositories"
+      "The failing task, its user and privileges",
+      "The play's total runtime on other hosts",
+      "The controller's installed Ansible plugins",
+      "The inventory order of the other hosts"
     ],
     "explain": "Inspect the failing task and authorization context. Avoid expanding an unverified operation to unaffected hosts.",
     "source": "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_privilege_escalation.html",
@@ -1367,12 +1367,12 @@
     "difficulty": 1,
     "q": "A support report claims that DNS is broken because a hostname fails to resolve. What is a useful initial comparison?",
     "answers": [
-      "Test the intended name and inspect the active resolver configuration",
-      "Replace all configured name servers immediately",
-      "Remove all local host mappings without reviewing them",
-      "Restart unrelated application services"
+      "Test that name and check resolver settings",
+      "Replace the configured DNS servers",
+      "Restart the application service",
+      "Flush every host's ARP cache"
     ],
-    "explain": "Checking the failed name and active resolver state narrows the problem while preserving evidence.",
+    "explain": "Reproduce with the exact name (for example resolvectl query) and check which DNS servers and search domains are active. Replacing servers or restarting things changes state before you know the cause.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/resolvectl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1401,12 +1401,12 @@
     "difficulty": 1,
     "q": "A host reports a full filesystem after a log collection. Which action should come before deleting files?",
     "answers": [
-      "Identify the affected filesystem and determine what can safely be retained or removed",
-      "Delete all logs regardless of retention policy",
-      "Reformat the filesystem to recover its capacity",
-      "Clear every user's home directory"
+      "Find what uses the space and what must be kept",
+      "Delete the largest files in /var/log",
+      "Reformat the filesystem to reclaim space",
+      "Reboot to release space held by processes"
     ],
-    "explain": "Investigate usage and retention requirements before removing data. A full filesystem is a symptom, not authorization to delete arbitrary files.",
+    "explain": "A full filesystem is a symptom, not permission to delete. Find the space consumers (du), check retention needs, and remember deleted-but-open files keep space allocated.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/df.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,

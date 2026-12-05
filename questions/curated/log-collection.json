@@ -1254,14 +1254,14 @@
     "id": "log-collection-0074",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "You need to estimate whether journals are consuming significant disk space. Which command reports their usage without changing retention?",
+    "q": "You want the newest journal entries shown first. Which option reverses the order?",
     "answers": [
-      "journalctl --disk-usage",
-      "journalctl --vacuum-time=1d",
-      "journalctl --rotate",
-      "journalctl --flush"
+      "journalctl -r",
+      "journalctl -e",
+      "journalctl -f",
+      "journalctl -n"
     ],
-    "explain": "--disk-usage reports storage consumed by journal files. Vacuuming or rotating journals changes stored state.",
+    "explain": "-r (--reverse) shows the newest entries first. -e jumps to the end inside the pager but keeps oldest-first order, -f follows new entries and -n limits how many are shown.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1339,14 +1339,14 @@
     "id": "log-collection-0079",
     "category": "log-collection",
     "difficulty": 1,
-    "q": "You need to process journal records as structured objects in a script. Which output option selects JSON?",
+    "q": "Which journalctl option adds explanatory help text from the message catalog, where it exists?",
     "answers": [
-      "journalctl -o json",
-      "journalctl -o cat",
-      "journalctl -o short",
-      "journalctl -o short-monotonic"
+      "journalctl -x",
+      "journalctl -e",
+      "journalctl -r",
+      "journalctl -k"
     ],
-    "explain": "The json output mode writes structured journal entries as JSON objects, one per line. Protect sensitive fields when processing or sharing them.",
+    "explain": "-x (--catalog) adds explanation texts from the message catalog to log lines that have one. -e jumps to the end, -r reverses the order and -k shows kernel messages.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/journalctl.1.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1358,10 +1358,10 @@
     "difficulty": 1,
     "q": "A teammate wants to review errors in a text log without including DEBUG entries that merely mention the word error. What should you inspect before constructing a filter?",
     "answers": [
-      "The application's actual severity field or log format",
-      "The filesystem's UUID",
-      "The SSH port used for unrelated sessions",
-      "The installed kernel's release number"
+      "How the log records severity",
+      "Which user owns the log file",
+      "How large the log file is",
+      "When the log was last rotated"
     ],
     "explain": "A plain text search matches content, not necessarily structured severity. Understand the log format before relying on a filter.",
     "source": "https://manpages.ubuntu.com/manpages/noble/man1/grep.1.html",

@@ -1725,14 +1725,14 @@
     "id": "ans-0104",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "Which module is appropriate for ensuring a file has a specified owner without copying new contents?",
+    "q": "Which file module state creates a symbolic link?",
     "answers": [
-      "ansible.builtin.file",
-      "ansible.builtin.fetch",
-      "ansible.builtin.debug",
-      "ansible.builtin.ping"
+      "state: link",
+      "state: hard",
+      "state: touch",
+      "state: file"
     ],
-    "explain": "The file module manages filesystem attributes such as owner, group and mode.",
+    "explain": "state: link creates or updates a symbolic link to src; hard creates a hard link, touch creates an empty file and file only manages an existing file.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1742,15 +1742,15 @@
     "id": "ans-0105",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "You need to check whether /etc/demo.conf exists on a managed host. Which module can inspect it without creating it?",
+    "q": "A task must wait until TCP port 8080 accepts connections on the managed host. Which module waits for that?",
     "answers": [
-      "ansible.builtin.stat",
-      "ansible.builtin.copy",
-      "ansible.builtin.file",
-      "ansible.builtin.template"
+      "ansible.builtin.wait_for",
+      "ansible.builtin.wait_for_connection",
+      "ansible.builtin.pause",
+      "ansible.builtin.uri"
     ],
-    "explain": "stat gathers information about a filesystem path, including whether it exists. It is suitable for an observational check.",
-    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/stat_module.html",
+    "explain": "wait_for can wait for a port to become available. wait_for_connection waits for Ansible itself to reach the host, pause waits a fixed time and uri makes one HTTP request.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/wait_for_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
@@ -1813,11 +1813,11 @@
     "q": "Which module is specifically intended to add or update a line in a text configuration file?",
     "answers": [
       "ansible.builtin.lineinfile",
-      "ansible.builtin.fetch",
-      "ansible.builtin.setup",
-      "ansible.builtin.ping"
+      "ansible.builtin.blockinfile",
+      "ansible.builtin.replace",
+      "ansible.builtin.template"
     ],
-    "explain": "lineinfile manages individual lines. Use a template when you need to manage an entire structured configuration consistently.",
+    "explain": "lineinfile ensures one particular line is present or updated. blockinfile manages a marked block, replace rewrites every regex match and template renders a whole file.",
     "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/lineinfile_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
@@ -1827,15 +1827,15 @@
     "id": "ans-0110",
     "category": "ansible-core",
     "difficulty": 1,
-    "q": "Which built-in module is designed to download an authorized HTTP or HTTPS resource to a managed host's file?",
+    "q": "Which built-in module replaces every match of a regular expression throughout a file?",
     "answers": [
-      "ansible.builtin.get_url",
-      "ansible.builtin.fetch",
-      "ansible.builtin.debug",
-      "ansible.builtin.stat"
+      "ansible.builtin.replace",
+      "ansible.builtin.lineinfile",
+      "ansible.builtin.blockinfile",
+      "ansible.builtin.copy"
     ],
-    "explain": "get_url downloads a resource to a destination. Verify the source and expected checksum when available.",
-    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/get_url_module.html",
+    "explain": "replace substitutes all instances of a pattern in a file. lineinfile manages a single line, blockinfile manages one marked block, and copy replaces the whole file.",
+    "source": "https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/replace_module.html",
     "version": "Ubuntu 24.04 LTS baseline; check installed Ansible version where applicable",
     "reviewed": true,
     "platform": "Ubuntu 24.04 LTS baseline"
