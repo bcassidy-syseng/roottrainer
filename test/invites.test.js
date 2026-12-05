@@ -358,3 +358,61 @@ test('Managed teams: developer creates, invites, renames and disables without to
   assert.equal((await call('/api/admin/developer?team=alpha', { headers, body: { id: dev.id, action: 'revoke' } })).status, 200);
   assert.equal((await req('/api/teams/create', developer.cookie, { name: 'No' })).status, 403);
 });
+
+
+test('Learning access is team-scoped, developer-only, validated and applied to new activity', async () => {
+  const { call, join, cookieOf, env } = setup();
+  env.ASSETS = { fetch: async () => new Response('public teaching fixture', { headers: { 'Content-Type': 'text/javascript', 'Cache-Control': 'public, max-age=1000' } }) };
+  const dev = await join('Developer', 'alpha'), coworker = await join('Coworker', 'beta');
+  const req = (path, cookie, body) => call(path, { cookie, body });
+  const data = async (path, cookie, body) => (await req(path, cookie, body)).json();
+  const endpoint = '/api/teams/features';
+  const access = cookie => data('/api/auth/me', cookie);
+  assert.equal((await access(dev.cookie)).features.lessons, true);
+  assert.equal((await req(endpoint, '', { team: 'beta', enabled: [] })).status, 401);
+  assert.equal((await req(endpoint, coworker.cookie, { team: 'beta', enabled: [], developer: true })).status, 403);
+  assert.equal((await req('/api/auth/developer/activate', dev.cookie, { key: ADMIN })).status, 200);
+  for (const enabled of [null, {}, ['unknown'], ['quiz','quiz'], [true]]) {
+    assert.equal((await req(endpoint, dev.cookie, { team: 'beta', enabled })).status, 400);
+  }
+  assert.equal((await req(endpoint, dev.cookie, { team: 'unknown', enabled: [] })).status, 404);
+  assert.equal((await call(endpoint, { cookie: dev.cookie, body: { team: 'beta', enabled: [] }, origin: 'https://evil.example' })).status, 403);
+  const start = await data('/api/rounds', coworker.cookie, { category: 'linux-cli' });
+  assert.ok(start.round);
+  assert.equal((await req(endpoint, dev.cookie, { team: 'beta', enabled: ['practice'] })).status, 200);
+  const coworkerFeatures = (await access(coworker.cookie)).features;
+  assert.deepEqual(coworkerFeatures, { quiz: false, practice: true, lessons: false, reference: false, daily: false, duels: false });
+  assert.ok(Object.values((await access(dev.cookie)).features).every(Boolean));
+  assert.equal((await req('/api/teams', coworker.cookie)).status, 403);
+  assert.equal((await data('/api/categories', coworker.cookie)).features.quiz, false);
+  for (const category of ['linux-cli', 'mixed', 'daily', 'duel']) {
+    assert.equal((await req('/api/rounds', coworker.cookie, { category })).status, 403);
+  }
+  assert.equal((await req('/api/duels', coworker.cookie, { to: 'fake', category: 'mixed' })).status, 403);
+  assert.equal((await req('/api/rounds/' + start.round + '/answer', coworker.cookie, { n: 0, choice: 0 })).status, 200, 'existing round can finish');
+  for (const path of ['/lessons.mjs', '/reference.mjs']) {
+    assert.equal((await req(path, '')).status, 401);
+    assert.equal((await req(path, coworker.cookie)).status, 403);
+    const allowed = await req(path, dev.cookie);
+    assert.equal(allowed.status, 200);
+    assert.equal(allowed.headers.get('Cache-Control'), 'private, no-store');
+  }
+  const managed = (await data('/api/teams/create', dev.cookie, { name: 'Practice group' })).team.id;
+  assert.equal((await req(endpoint, dev.cookie, { team: managed, enabled: ['practice','lessons'] })).status, 200);
+  const invitation = await data('/api/invites', dev.cookie, { team: managed });
+  const joined = await call('/api/auth/join', { body: { name: 'Friend', invite: invitation.code } });
+  assert.equal(joined.status, 201);
+  const friend = cookieOf(joined);
+  assert.equal((await req('/api/rounds', friend, { category: 'practice', from: 'linux-cli' })).status, 201);
+  assert.equal((await req('/api/rounds', friend, { category: 'linux-cli' })).status, 403);
+  assert.equal((await req('/lessons.mjs', friend)).status, 200);
+  assert.equal((await req('/reference.mjs', friend)).status, 403);
+  await req('/api/teams/update', dev.cookie, { team: managed, name: 'Study group' });
+  assert.equal((await access(friend)).features.practice, true);
+  assert.equal((await access(friend)).features.quiz, false);
+  assert.equal((await req(endpoint, dev.cookie, { team: 'beta', enabled: [] })).status, 200);
+  assert.ok(Object.values((await access(coworker.cookie)).features).every(v => !v));
+  assert.equal((await req(endpoint, dev.cookie, { team: 'beta', enabled: ['quiz','practice','lessons','reference','daily','duels'] })).status, 200);
+  assert.equal((await req('/lessons.mjs', coworker.cookie)).status, 200);
+  assert.ok(Object.values((await access(coworker.cookie)).features).every(Boolean));
+});
