@@ -32,6 +32,7 @@
  */
 import { POOL, CATEGORY, CATEGORIES } from './questions.js';
 import { duelMethods } from './duels.js';
+import { privateTeamProgress } from './competition.js';
 import { blankRecord, noteAnswer, noteRound, award, live, shown, pointsOf, DEFS, BY_ID, POINTS, ANNOUNCE, SIX, blocked } from './achievements.js';
 
 /** Eastern time: the day (YYYY-MM-DD) of a moment. */
@@ -70,7 +71,7 @@ export const DAILY_MIN_TOPIC = 60;
 /** Report DMs to the moderator: at most this many a day, so a burst can't flood them. */
 export const REPORT_DMS_PER_DAY = 30;
 const DUEL_CLOSED = { error: 'That duel has finished.', closed: true, gone: true };
-const DAILY_CLOSED = { error: 'That daily challenge closed at midnight Eastern. Your score so far stays on that day’s board, but only finished dailies count toward the weekly ranking.', closed: true, gone: true };
+const DAILY_CLOSED = { error: 'That daily challenge closed at midnight Eastern. Your personal score so far is retained.', closed: true, gone: true };
 const DAILY_OPEN = { error: 'Finish today’s challenge first: you’re partway through it.', dailyOpen: true };
 export const REPORT_REASONS = { wrong: 'The answer is wrong', unclear: 'The question is unclear', outdated: 'It’s out of date', link: 'The source link is broken or doesn’t back it up', other: 'Something else' };
 
@@ -767,15 +768,8 @@ export class Hub {
   }
 
   /** Every board at once (the page's Leaderboards), each row marked when it's `me`. Discord ids stay here. */
-  // Aggregate only; no individual records, scores or names. Suppress small cohorts.
-  async teamProgress() {
-    const people = (await this.everyone()).filter(p => p.answered > 0);
-    if (people.length < 3) return { available:false, minimumContributors:3 };
-    const answered=people.reduce((sum,p)=>sum+(p.answered||0),0);
-    const rounds=people.reduce((sum,p)=>sum+(p.rounds||0),0);
-    const topics=new Set(people.flatMap(p=>Object.keys(p.best||{}).filter(id=>id!=='mixed'&&id!=='daily')));
-    return { available:true, answered, rounds, topics:topics.size };
-  }
+  // Compatibility endpoint: independent of every member's activity.
+  async teamProgress() { return privateTeamProgress(); }
 
   async boards(me) {
     const ach = await this.achPoints((await this.storage.get('players')) || []);
