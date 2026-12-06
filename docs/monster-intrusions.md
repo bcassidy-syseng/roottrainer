@@ -6,7 +6,7 @@ Stacked on PR #94. The weekly monster occasionally appears in an inline JRPG dia
 
 - Surviving monsters return in evolved form; a rematch uses adaptive health rather than punitive escalation.
 - Unique victory dialogue, victory streaks, redemption trophies, perfect-month rewards, and collectible Encounter Chronicle.
-- Magic item drops: one team-wide collectible unlock per defeated weekly encounter, recorded idempotently at defeat. A themed original magic item per monster, with rarity and cosmetic lore; variants for evolved/rematch victories. No purchase, random paid chance, gameplay advantage or individual contribution threshold. All current teammates share the unlocked trophy collection. Items remain earned after a loss; decide exact artwork, loot table and reward presentation in the encounter rewards PR. Display drop announcement in the JRPG encounter dialogue and add the item to the Chronicle, without interrupting learning. This is design only, not yet implemented.
+- Magic item drops: one team-wide collectible unlock per defeated weekly encounter, recorded idempotently at defeat. A themed original magic item per monster, with rarity and cosmetic lore; variants for evolved/rematch victories. No purchase, random paid chance, gameplay advantage or individual contribution threshold. All current teammates share the unlocked trophy collection. Items remain earned after a loss; decide exact artwork, loot table and reward presentation in the encounter rewards PR. Display drop announcement in the JRPG encounter dialogue and add the item to the Chronicle, without interrupting learning. The encounter rewards follow-up implements these rules; see docs/encounter-rewards.md.
 
 ## Verification
 
