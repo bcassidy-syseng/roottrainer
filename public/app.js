@@ -1555,6 +1555,30 @@ function reportSheet(id, text) {
 /* Reported questions are reviewed by the moderator in the Admin app (1 Dec 2026): the queue carries answers. */
 
 /* ---------- Leaderboards ---------- */
+/* Weekly Encounters: original pixel-grid sprites, inline JRPG dialogue; never a blocking modal. */
+const ENCOUNTER_MONSTERS=Object.freeze({
+ 'kernel-golem':{name:'The Kernel Golem',colors:['#304b43','#608678','#a2b4a0','#b9ff95'],lines:['The system stands. Prove what you know.','You have found the cracks in my defenses.','My core… is destabilizing.','The kernel yields. You worked as one.','I endure. Another challenge awaits.'],shape:['......333333......','.....32222223.....','....332444233.....','...33222222233....','..3333311333333...','.332223333322233..','.322223444322223..','33222334443322233.','33333333333333333.','33233.33333.33233.','33233.33333.33233.','.333..33333..333..','.....3322233......','.....3322233......','....333..3333.....','...3333..33333....']},
+ 'packet-wraith':{name:'The Packet Wraith',colors:['#24334e','#405c87','#759ac5','#b8f8ff'],lines:['Your packets must pass through me.','Your signals pierce the fog.','My routes are collapsing.','Connection established. You prevailed.','The network awaits another attempt.'],shape:['........33........','......332233......','.....33222233.....','....3324242333....','...332222222233...','..33332222233333..','.3322333333322333.','332223344433222233','333333344433333333','..33222222222233..','...332232232233...','....3332222333....','.....3322233......','...33322.22333....','..3332....23333...','..33.......33.....']},
+ 'automation-hydra':{name:'The Automation Hydra',colors:['#482f31','#99514d','#d58e6e','#ffdd92'],lines:['Every task is a trial. Begin.','Your solutions dismantle my routines.','My final task is failing.','All tasks complete. The hydra is defeated.','I remain online. Another week, another trial.'],shape:['..333.....333.....','.32223...32223....','.32423...32423....','..333.....333.....','...33.....33......','....33...33..333..','.....333333.32223.','....3322233332423.','...3324442333333..','..333244423333....','.332223333322233..','.332223333322233..','..3333333333333...','....333..333......','...3333..3333.....','..33333..33333....']},
+ 'incident-devourer':{name:'The Incident Devourer',colors:['#372947','#684c81','#ab85c0','#ffe1a1'],lines:['Chaos approaches. Bring your knowledge.','Your evidence weakens the chaos.','The incident is nearly contained.','Incident resolved. Your team stands together.','The chaos fades, but I shall return.'],shape:['...33........33...','..333........333..','..3333......3333..','...333333333333...','..33222222222233..','.332244222244233..','.332222222222233..','..332233332233....','.333322222233333..','332223344433222233','332233344433332233','.333333333333333..','...332222222233...','....333222333.....','.....333333.......','...333....333.....']}
+});
+let ENCOUNTER_LAST=null;
+function encounterSprite(monster,state,hit){
+ return '<svg class="encounter-sprite encounter-'+state+(hit?' encounter-hit':'')+'" viewBox="0 0 18 16" role="img" aria-label="'+esc(monster.name)+'" shape-rendering="crispEdges">'+monster.shape.map((row,y)=>[...row].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+monster.colors[Number(v)-1]+'"/>').join('')).join('')+'</svg>';
+}
+function encounterDialog(monster,line){
+ return '<div class="encounter-dialog" role="group" aria-label="'+esc(monster.name)+' dialogue"><span class="encounter-speaker">'+esc(monster.name)+'</span><p>'+esc(line)+'</p></div>';
+}
+function encounterHtml(encounter,unavailable=false){
+ if(!encounter?.enabled)return unavailable?'<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Encounter unavailable. Your learning progress is safe; reopen this page to try again.</p></section>':'';
+ const monster=ENCOUNTER_MONSTERS[encounter.monster];if(!monster)return '';
+ const ratio=Math.max(0,Math.min(1,encounter.hp/encounter.maxHp)),state=encounter.status==='defeated'?'defeated':ratio<=.25?'enraged':ratio<.75?'damaged':'idle';
+ const key=ACCOUNT?.id+':'+encounter.week,hit=ENCOUNTER_LAST?.key===key&&encounter.yourDamage>ENCOUNTER_LAST.damage&&state!=='defeated';
+ ENCOUNTER_LAST={key,damage:encounter.yourDamage};
+ const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0],number=v=>Number(v||0).toLocaleString();
+ return '<section class="encounter-card" aria-labelledby="encounter-title"><div class="encounter-heading"><h2 id="encounter-title">Weekly Encounter</h2><span class="muted small">Resets Monday · Eastern</span></div><div class="encounter-arena">'+encounterSprite(monster,state,hit)+'</div>'+encounterDialog(monster,line)+'<div class="encounter-hp-label"><b>'+ (state==='defeated'?'Defeated':'Remaining health')+'</b><span>'+number(encounter.hp)+' / '+number(encounter.maxHp)+' HP</span></div><div class="encounter-hp" role="progressbar" aria-label="Monster health" aria-valuemin="0" aria-valuemax="'+Number(encounter.maxHp)+'" aria-valuenow="'+Number(encounter.hp)+'"><i style="width:'+Math.round(ratio*100)+'%"></i></div><div class="encounter-totals"><span>Team damage <b>'+number(encounter.maxHp-encounter.hp)+'</b></span><span>Your damage <b>'+number(encounter.yourDamage)+'</b></span></div><p class="muted small">'+(state==='defeated'?'🏆 Your team earned this week’s trophy. Keep learning at your own pace.':'Correct answers and completed lessons help defeat this monster. No speed bonuses, penalties or damage rankings.')+'</p><details class="encounter-history"><summary>Encounter history</summary>'+(encounter.history.length?'<ul>'+encounter.history.map(r=>{const m=ENCOUNTER_MONSTERS[r.monster];return '<li><span aria-hidden="true">'+(r.status==='defeated'?'🏆':'◇')+'</span> <b>'+esc(m?.name||'Encounter')+'</b> <span class="muted small">'+esc(r.week)+' · '+(r.status==='defeated'?'Defeated':'Survived')+'</span></li>';}).join('')+'</ul>'+(encounter.history[0].status==='survived'&&ENCOUNTER_MONSTERS[encounter.history[0].monster]?encounterDialog(ENCOUNTER_MONSTERS[encounter.history[0].monster],ENCOUNTER_MONSTERS[encounter.history[0].monster].lines[4]):''):'<p class="muted small">Your first encounter is in progress.</p>')+'</details></section>';
+}
+
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
 async function boardsView(restoreTab=false,restoreCategory=false) {
   stopClock();
@@ -1571,8 +1595,8 @@ async function boardsView(restoreTab=false,restoreCategory=false) {
     if (competition()==='collaborative') {
       const tile = (label,value) => '<div class="tile"><div class="h">'+label+'</div><div class="v">'+esc(Number(value || 0).toLocaleString())+'</div></div>';
       show('<a href="#/">‹ RootTrainer</a><h1>Team Progress</h1><p class="muted">Learn together at your own pace. Participation is voluntary. Your learning activity and scores are private, not employee performance measures.</p>'+
-        '<h2>Your progress</h2>'+ (viewer ? '<div class="tiles team-progress-tiles">'+tile('Questions answered',viewer.answered)+tile('Rounds completed',viewer.rounds)+tile('Topics explored',Object.entries(viewer.coverage||{}).filter(([id,c])=>id!=='mixed'&&c.seen>0).length)+'</div>' : '<p class="note">Your progress is unavailable. Reopen this page to try again.</p>')+
-        '<p class="muted small">Only you can see these totals. Shared activity counts are not published, even for large teams.</p>'+
+        encounterHtml(b.encounter,b.encounterUnavailable)+'<h2>Your progress</h2>'+ (viewer ? '<div class="tiles team-progress-tiles">'+tile('Questions answered',viewer.answered)+tile('Rounds completed',viewer.rounds)+tile('Topics explored',Object.entries(viewer.coverage||{}).filter(([id,c])=>id!=='mixed'&&c.seen>0).length)+'</div>' : '<p class="note">Your progress is unavailable. Reopen this page to try again.</p>')+
+        '<p class="muted small">Only you can see these totals. '+(b.encounter?.enabled?'Only shared monster health and encounter history are published; no individual damage rankings.':'Shared activity counts are not published, even for large teams.')+'</p>'+
         '<h2>Learn at your own pace</h2><a class="btn ghost wide" href="#/">Explore topics</a>'+
         (canLearn('reference') ? '<a class="btn ghost wide" href="#/reference">Quick Reference</a>' : '')+
         '<a class="btn ghost wide" href="#/achievements">Your achievements</a>'+
@@ -1612,7 +1636,7 @@ async function boardsView(restoreTab=false,restoreCategory=false) {
         list(b.categories[BOARD_CAT] || [], r => r.right + '/10 right', 'No rounds in this topic yet.', undefined, viewerUnlocked);
     }
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
-      (friendly ? '<p class="muted">Names are hidden. Only completed challenges in groups of at least five are shown. Scores may still be recognizable. Participation is voluntary; do not use scores to assess coworkers.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k,icon,n])=>uiViewButton(k,n,k===BOARD_TAB,{board:true,icon,accessibleName:k==='ach'?'Achievements':''})).join('') + '</div>' + body);
+      encounterHtml(b.encounter,b.encounterUnavailable)+(friendly ? '<p class="muted">Names are hidden. Only completed challenges in groups of at least five are shown. Scores may still be recognizable. Participation is voluntary; do not use scores to assess coworkers.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k,icon,n])=>uiViewButton(k,n,k===BOARD_TAB,{board:true,icon,accessibleName:k==='ach'?'Achievements':''})).join('') + '</div>' + body);
     const controls=[...app.querySelectorAll('[data-tab]')];
     controls.forEach((x,i)=>{
       x.id='board-tab-'+x.dataset.tab;
@@ -2068,7 +2092,8 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       (t.managed ? '<label>Rename team<input data-rename="' + esc(t.id) + '" maxlength="40" value="' + esc(t.name) + '"></label><div class="row-btns"><button class="btn ghost small" type="button" data-save-team="' + esc(t.id) + '">Save name</button>' +
         '<button class="btn ghost small" type="button" data-toggle-team="' + esc(t.id) + '" data-active="' + t.active + '"' + (t.id === account.team && t.active ? ' data-fixed="true" disabled' : '') + '>' + (t.active ? 'Disable' : 'Reactivate') + '</button></div>' :
         '<p class="muted small">Configured team — managed through the deployment secret.</p>') +
-      '<p class="muted small">Collaborative publishes no team activity totals. Friendly hides names but cannot guarantee anonymity. Competitive shows named comparisons.</p><label>Competition mode<select data-competition="'+esc(t.id)+'">'+[['collaborative','Collaborative — private progress'],['friendly','Friendly — limited daily and weekly rankings'],['competitive','Competitive — full rankings']].map(([id,label])=>'<option value="'+id+'"'+(id===(t.competitionMode||'competitive')?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button class="btn ghost small" type="button" data-save-competition="'+esc(t.id)+'">Save competition mode</button>' +
+      '<p class="muted small">Collaborative publishes no team activity totals unless Weekly Encounters is enabled. Friendly hides names but cannot guarantee anonymity. Competitive shows named comparisons.</p><label>Competition mode<select data-competition="'+esc(t.id)+'">'+[['collaborative','Collaborative — private progress'],['friendly','Friendly — limited daily and weekly rankings'],['competitive','Competitive — full rankings']].map(([id,label])=>'<option value="'+id+'"'+(id===(t.competitionMode||'competitive')?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button class="btn ghost small" type="button" data-save-competition="'+esc(t.id)+'">Save competition mode</button>' +
+      '<details class="team-encounters"><summary>Weekly Encounters</summary><p class="muted small">Optional cooperative monster. Shared health changes can reveal activity in small teams; no individual damage is published.</p><label class="feature-choice"><input type="checkbox" data-encounter-enabled'+(t.encounters?' checked':'')+'><span>Enable Weekly Encounters</span></label><button class="btn ghost small" type="button" data-save-encounters="'+esc(t.id)+'">Save encounter setting</button></details>' +
       '<details class="team-features"><summary>Learning access</summary><p class="muted small">Choose the learning activities this team can start. Current rounds can finish.</p>' +
       (data.catalog || []).map(f => '<label class="feature-choice"><input type="checkbox" data-learning-feature="' + esc(f.id) + '"' + (t.features?.[f.id] !== false ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>').join('') +
       '<button class="btn ghost small" type="button" data-save-features="' + esc(t.id) + '">Save learning access</button></details>' +
@@ -2089,6 +2114,11 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       const mode=button.closest('.team-row').querySelector('[data-competition]').value;
       if (mode==='competitive' && !confirm('Show named rankings and comparative records to this team?')) return;
       mutate('/teams/competition',{team:button.dataset.saveCompetition,mode},'Competition mode saved.',selector.value);
+    });
+    list.querySelectorAll('[data-save-encounters]').forEach(button=>button.onclick=()=>{
+      const enabled=button.closest('.team-encounters').querySelector('[data-encounter-enabled]').checked;
+      if(enabled&&!confirm('Enable shared monster health for this team? Team members may infer activity from changes in health, especially in small groups. No individual damage rankings are shown.'))return;
+      mutate('/teams/encounters',{team:button.dataset.saveEncounters,enabled},'Encounter setting saved.',selector.value);
     });
     list.querySelectorAll('[data-save-features]').forEach(button => button.onclick = () => {
       const enabled = [...button.closest('.team-features').querySelectorAll('[data-learning-feature]:checked')].map(el => el.dataset.learningFeature);
@@ -2117,6 +2147,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       status.textContent = message;
       // Creation selects the new team immediately; no extra account switch or deploy.
       if (path === '/teams/features' && body.team === account.team) account.features = result.features;
+      if (path === '/teams/encounters' && body.team === account.team) account.encounters=result.encounters;
       if (path === '/teams/competition' && body.team === account.team) { POLICY_APPLIED=++POLICY_REQUEST; account.competitionMode=result.competitionMode; const nav=app.querySelector('.bottomnav a[href="#/leaderboard"]'); if(nav) nav.lastChild.textContent=competition()==='collaborative'?'Team':'Rankings'; }
       await refreshTeams(preferred || result.team?.id || account.team);
       if (panel.open) await draw();
@@ -2140,7 +2171,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
 
 const ACCOUNT_FEATURE_LABELS=[['quiz','Scored quizzes'],['practice','Practice and knowledge review'],['lessons','Lessons'],['reference','Quick Reference'],['daily','Daily challenge'],['duels','Duels']];
 const TEAM_MODE_COPY={
- collaborative:['Collaborative','Your personal learning records stay private. No team activity totals or named rankings. Optional duels are visible to participants.'],
+ collaborative:['Collaborative','Your personal learning records stay private. No named rankings. Optional Weekly Encounters shares monster health, and duels are visible to participants.'],
  friendly:['Friendly','Limited daily and weekly rankings use anonymous labels and minimum group sizes. Anonymity is not guaranteed. Optional duels are visible to participants.'],
  competitive:['Competitive','Named rankings and comparative records are available to teammates. Your personal learning dashboard stays private.']
 };
@@ -2246,7 +2277,7 @@ function accountView() {
       const current=await api('/auth/me');
       if(!active())return;
       if(current.id!==account.id||!current.features)throw Error('Account policy unavailable.');
-      account.features=current.features;account.developer=current.developer===true;account.owner=current.owner===true;
+      account.features=current.features;account.encounters=current.encounters===true;account.developer=current.developer===true;account.owner=current.owner===true;
       account.teamName=current.teamName||current.team;
       app.querySelector('#account-team-name').textContent=account.teamName;
       app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';
