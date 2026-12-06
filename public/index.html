@@ -696,6 +696,26 @@ a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px
 .personal-panel a:focus-visible,.personal-panel summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
 @media(max-width:360px){.personal-panel{padding:12px}.personal-metrics>div{gap:8px}.personal-metrics dt{font-size:14px}}
 
+
+/* RTUX-13: recent awards first, optional milestones and secondary catalog. */
+.award-total{font-size:14px;color:var(--rt-text-2);margin:12px 0}
+.award-total strong{color:var(--rt-text);font-size:20px;font-variant-numeric:tabular-nums}
+.award-tabs{margin:12px 0 20px}
+.award-tabs button{min-height:44px;white-space:normal;flex:1}
+.award-tabs button[aria-pressed=true]{color:var(--rt-green);border-color:var(--rt-green);background:var(--rt-surface)}
+.award-tabs button:focus-visible,.award-wing summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.award-section{margin:20px 0;min-width:0}
+.award-section h2{font:600 18px/1.4 var(--cb-sans);margin:0 0 10px}
+.award-section .ach,.award-wing .ach{min-width:0;overflow-wrap:anywhere}
+.award-section .ach .t,.award-wing .ach .t{min-width:0;flex:1}
+.award-section .btn{min-height:44px;height:auto;white-space:normal}
+.award-wing{margin:10px 0;padding:0 12px;border:1px solid var(--rt-border);border-radius:12px;background:var(--rt-surface);min-width:0}
+.award-wing summary{min-height:44px;padding:12px 0;cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+.award-wing summary small{float:right;color:var(--rt-text-2);font-variant-numeric:tabular-nums;margin-left:8px}
+.award-wing .achs{margin:4px 0 12px}
+.award-history{margin-top:16px}
+@media(max-width:360px){.award-tabs button{padding-inline:6px}.award-wing{padding-inline:10px}}
+
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
