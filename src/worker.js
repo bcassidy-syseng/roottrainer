@@ -211,6 +211,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/teams/features' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/features', { team: b.team, enabled: b.enabled }); }
   if (p === '/api/encounters/intrusion' && request.method === 'POST') {if(!me.encounters)return json({ok:true,intrusion:null});const b=await readJson(request);return authed('/auth/encounters/intrusion',{context:b.context});}
   if (p === '/api/encounters/intrusion/preference' && (request.method==='GET'||request.method==='POST')) {const b=request.method==='POST'?await readJson(request):{};if(request.method==='POST'&&typeof b.enabled!=='boolean')return json({error:'Choose a valid preference.'},400);return authed('/auth/encounters/intrusion/preference',{enabled:b.enabled});}
+  if (p === '/api/teams/monsters' && request.method === 'GET') return authed('/auth/teams/monsters');
+  if (p === '/api/teams/monsters' && request.method === 'POST') {const b=await readJson(request);if(!b.settings)return json({error:'Monster settings are required.'},400);return authed('/auth/teams/encounters',{team:b.team,enabled:b.enabled,settings:b.settings});}
   if (p === '/api/teams/encounters' && request.method === 'POST') { const b=await readJson(request);return authed('/auth/teams/encounters',{team:b.team,enabled:b.enabled}); }
   if (p === '/api/teams/competition' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/competition', { team: b.team, mode: b.mode }); }
   if (p === '/api/teams/create' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/create', { name: b.name }); }

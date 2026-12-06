@@ -1,5 +1,6 @@
 import {claimIntrusion,intrusionPreference,intrusionKey,CONTEXTS} from './monster-intrusions.js';
-import {relicSource,forgetSeal,encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
+import {validateMonsterSettings,monsterSettings,MONSTER_CATALOG} from './monster-catalog.js';
+import {encounterAdminSummary,relicSource,forgetSeal,encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
 import {playbookAction,deleteOwnedPlaybooks} from './playbooks.js';
 import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
 /*
@@ -131,6 +132,7 @@ export class Accounts {
       case '/auth/teams/features': return this.setTeamFeatures(b.token, b);
       case '/auth/teams/competition': return this.setTeamCompetition(b.token, b);
       case '/auth/teams/encounters': return this.setTeamEncounters(b.token,b);
+      case '/auth/teams/monsters': return this.monsterPortal(b.token);
       case '/auth/encounters/view': return this.encounter(b.token);
       case '/auth/encounters/credit': return this.encounter(b.token,b.event);
       case '/auth/relics': return this.relics(b.token,b.action);
@@ -260,11 +262,26 @@ export class Accounts {
     });
   }
 
+  async monsterPortal(token){
+    const me=await this.session(token);
+    if(!me.ok)return bad('Sign in to RootTrainer.',401);
+    if(!me.developer)return bad('Not allowed.',403);
+    const sessionKey='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const s=await tx.get(sessionKey),acct=await tx.get('acct:'+me.id);
+      if(!s||s.id!==me.id||s.expires<=this.now()||!acct||acct.team!==me.team||!await this.teamState(me.team,tx))return bad('Sign in to RootTrainer.',401);
+      if(await tx.get('developer:invites')!==me.id)return bad('Not allowed.',403);
+      const teams=(await this.teamRows(tx)).filter(t=>t.active);
+      return {ok:true,teams:await Promise.all(teams.map(async t=>({id:t.id,name:t.name,...await encounterAdminSummary(tx,t.id)}))),catalog:MONSTER_CATALOG};
+    });
+  }
   async setTeamEncounters(token,b){
     const me=await this.session(token);
     if(!me.ok)return bad('Sign in to RootTrainer.',401);
     if(!me.developer)return bad('Not allowed.',403);
     if(typeof b.team!=='string'||!TEAM.test(b.team)||typeof b.enabled!=='boolean')return bad('Select a valid encounter setting.',400);
+    const settings=b.settings===undefined?undefined:validateMonsterSettings(b.settings);
+    if(b.settings!==undefined&&!settings)return bad('Invalid monster settings. Choose a nonempty roster and valid health, damage and dialogue limits.',400);
     const sessionKey='session:'+await hash(token);
     return this.txn(async tx=>{
       const s=await tx.get(sessionKey),acct=await tx.get('acct:'+me.id);
@@ -272,8 +289,8 @@ export class Accounts {
       if(await tx.get('developer:invites')!==me.id)return bad('Not allowed.',403);
       if(!(await this.teamRows(tx)).some(t=>t.id===b.team))return bad('Team not found.',404);
       const key=encounterPolicyKey(b.team),prior=await tx.get(key);
-      if(enabledEncounter(prior)!==b.enabled)await tx.put(key,{enabled:b.enabled,since:this.now()});
-      return {ok:true,encounters:b.enabled};
+      if(enabledEncounter(prior)!==b.enabled||settings)await tx.put(key,{enabled:b.enabled,since:enabledEncounter(prior)===b.enabled&&Number.isFinite(prior?.since)?prior.since:this.now(),settings:settings||monsterSettings(prior)});
+      return {ok:true,encounters:b.enabled,...(settings?{settings}:{})};
     });
   }
   async encounter(token,event){

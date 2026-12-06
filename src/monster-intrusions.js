@@ -1,6 +1,9 @@
-import {encounterView} from './encounters.js';
+import {encounterView,encounterPolicyKey,enabledEncounter} from './encounters.js';
+import {monsterSettings} from './monster-catalog.js';
+import {NEW_TAUNTS} from './monster-taunts.js';
 // Original, authored technical banter. No player names, personal performance, or attendance references.
 export const TAUNTS=Object.freeze({
+  ...NEW_TAUNTS,
   "kernel-golem": {
     "intro": [
       "Another week. Another terminal at my gates.",
@@ -337,8 +340,10 @@ export function selectTaunt(encounter,context,saved,rng=Math.random){
 }
 export async function claimIntrusion(tx,acct,context,now,rng=Math.random){
  if(!CONTEXTS.includes(context))return {intrusion:null};
+ const policy=await tx.get(encounterPolicyKey(acct.team)),settings=monsterSettings(policy);
+ if(!enabledEncounter(policy)||!settings.taunts)return {intrusion:null};
  const saved=await load(tx,acct),day=intrusionDay(now),count=saved.day===day?saved.count:0;
- if(saved.enabled!==true||count>=INTRUSION_LIMIT||(saved.lastAt&&now-saved.lastAt<INTRUSION_COOLDOWN))return {intrusion:null};
+ if(saved.enabled!==true||count>=settings.dailyLimit||(saved.lastAt&&now-saved.lastAt<settings.cooldownMinutes*60000))return {intrusion:null};
  const encounter=await encounterView(tx,acct,now);
  if(!encounter.enabled)return {intrusion:null};
  const line=selectTaunt(encounter,context,saved,rng);
