@@ -41,7 +41,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) merged to main | Tests and browser/bundle passed on 3e77746 | Independent review and naming decision unverified | Deployment unverified |
 | RTUX-14 | [PR #84](https://github.com/bcassidy-syseng/roottrainer/pull/84) merged to main | Tests and browser/bundle passed on 6f8c604 | Independent review unverified | Deployment unverified |
 | RTUX-15 | [PR #85](https://github.com/bcassidy-syseng/roottrainer/pull/85) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
-| RTUX-16–18 | — | Not run | Pending | Not deployed |
+| RTUX-16 | [PR #86](https://github.com/bcassidy-syseng/roottrainer/pull/86) open | Unit checks passed; browser corrections pending | Claude and manual accessibility review required | Not deployed |
+| RTUX-17 | Current direct-to-main PR | Strict CI pending; local suite not run | Claude review required | Not deployed |
+| RTUX-18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -199,10 +201,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-17-A | Private opt-out prevents incoming challenges at the API. | TODO |
-| RTUX-17-B | Limit repeated unwanted challenges without punishing declines. | TODO |
-| RTUX-17-C | Decline is frictionless and voluntary. | TODO |
-| RTUX-17-D | Verify participant privacy and team-policy enforcement. | TODO |
+| RTUX-17-A | Private opt-out prevents incoming challenges at the API. | REVIEW |
+| RTUX-17-B | Limit repeated unwanted challenges without punishing declines. | REVIEW |
+| RTUX-17-C | Decline is frictionless and voluntary. | REVIEW |
+| RTUX-17-D | Verify participant privacy and team-policy enforcement. | REVIEW |
 
 ## Phase 4 — Offline capabilities (P3)
 
@@ -340,3 +342,11 @@ Recommended option: keep the existing numerical P1–P10+ rank and existing embl
 - Reuse existing native button variants and a shared view-button renderer for Leaderboards and Awards. Retain each view's established semantics and active styling; no new navigation destination or removal of existing roles. Existing focus and touch values are tokenized, not represented as a full accessibility audit (RTUX-16). Common icon registry preserves path geometry and viewBoxes, marks decorative icons aria-hidden/focusable=false, and keeps visible labels or explicit accessible names for navigation, copy and inspect actions. Topic artwork, Prestige emblems, emojis and QR graphics are unchanged.
 - Common loading/status, error/alert, empty and retry markup is reused across main learning, score, account administration and session routes. Failures remain distinct from genuine empty data; retry remains user-initiated and route-guarded. Keep existing error messages and retry IDs where relevant. Context-specific feedback, input forms and progress announcements remain specialized. No automatic action, policy change or new network call. A small amount of intentional state markup normalization is included; strict screenshot comparisons are not regenerated or loosened.
 - Tests: parse the complete browser script, assert single canonical root and effective palette/legacy border, and browser coverage of actual computed colors, accessible navigation/reference icons, selected views, loading/error/retry/empty distinctions and narrow widths. Existing strict browser and bundle CI unchanged; local full suite not executed. Independent review and CI acceptance remain pending. No new hosting services or dependencies.
+
+### RTUX-17 decision record — voluntary duel participation
+
+- Private account/team-scoped preference, default enabled to preserve existing participation. Turning it off prevents new challenges in either direction, including rematches, without cancelling existing invitations or completed records. Available in Account even if team Duels are disabled; linked devices read the same stored value. No public preference badge, roster filter, or decline reason. The generic unavailable response also covers cooldowns and unknown recipients; someone repeatedly probing a single target may still infer unavailability. Previously committed notifications cannot be recalled.
+- One open duel per unordered pair, maximum ten outgoing challenges in a rolling 24-hour window, and 24-hour directional cooldown after a decline or unanswered expiration. Declining does not prevent the recipient from initiating a challenge of their own. Existing open invitations are grandfathered; no retroactive cancellation. Successful invitation commits atomically check both preferences and limits; directional pointers preserve new-pair guards beyond visible history. Account deletion clears preference, sender window and pair pointers. No new service, job or dependency.
+- Decline from invitation list or detail in one tap without confirmation, explanation, loss, penalty or award mutation. Duplicate declines return the existing terminal state. Start, progress and terminal-state writes recheck current state to avoid stale writes reopening a declined invitation. Completed results and award rules retained. Existing in-progress round/session behavior remains governed by the existing round rules.
+- Current authenticated membership directory in all three competition modes; client-supplied identities ignored. History and decline are participant-only and remain available even when new team duels are disabled. New challenges and new rounds remain feature-gated. No new public duel announcements, and declined/unfinished opponents' scores are not exposed by declining. Competitive aggregate achievement rankings still follow existing team policy; individual duel results and participation preferences are not published. Generic error and directory do not disclose a person's opt-out.
+- Tests cover private preference persistence, linked sessions, CSRF, team/member isolation, one-open and cooldown guards, sender cap, idempotent declines, deletion, feature gates, mobile targets and failed-save UI. Full local suite not executed, CI and independent review required. RTUX-16 #86 remained unmerged with browser failures when this branch was opened; this PR targets the existing main independently and may need conflict resolution after #86 merges.
