@@ -275,8 +275,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
     return directory.ok && directory.team === me.team ? directory.members : null;
   };
   if (p === '/api/duels' && request.method === 'GET') {
-    const directory = can('duels') ? (mode === 'competitive' ? null : await duelDirectory()) : [];
-    if (mode !== 'competitive' && can('duels') && !directory) return denied();
+    const directory = can('duels') ? await duelDirectory() : [];
+    if (can('duels') && !directory) return denied();
     return json(await hub('/duels', { directory }));
   }
   // This is the caller's preference even when the team disables Duels.
@@ -293,7 +293,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
     const recipient=directory.find(member=>member.id===body.to);
     const unavailable={error:'This challenge is not available right now. Try another activity or come back later.'};
     if(!recipient)return json(unavailable,400);
-    const out=await hub('/duel/new',{to:recipient.id,category:body.category,rematchOf:body.rematchOf,recipient:mode==='competitive'?null:recipient});
+    const out=await hub('/duel/new',{to:recipient.id,category:body.category,rematchOf:body.rematchOf,recipient});
     return json(out,out.error?400:201);
   }
   const dm2 = p.match(/^\/api\/duels\/(d[0-9a-f]{20})(\/decline)?$/);
