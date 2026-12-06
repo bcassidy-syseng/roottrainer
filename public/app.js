@@ -290,9 +290,9 @@ async function home() {
   const stat = (value,label,title=label) => '<div title="' + esc(title) + '"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
   show('<h1 class="sr">RootTrainer</h1><div class="home-overview">' +
     '<div class="home-intro"><h2>Your learning</h2>' + (privateMode ? '<span class="muted">Private · voluntary</span>' : '') + '</div>' +
-    '<div class="strip home-summary" aria-label="Your personal progress">' +
+    '<a class="strip home-summary" href="#/progress" aria-label="Your personal progress — open dashboard" title="Open your personal progress dashboard">' +
       (privateMode ? stat(me.rounds || 0, 'Rounds') : stat(streak || 0, 'Day streak')) +
-      stat((me.points || 0).toLocaleString(), 'Points') + stat(pct, 'Correct', 'Answers right') + '</div>' +
+      stat((me.points || 0).toLocaleString(), 'Points') + stat(pct, 'Correct', 'Answers right') + '</a>' +
     recommendation +
     (canLearn('practice')&&me.retention?'<a class="ref-entry home-retention" href="#/retention"><span aria-hidden="true">↻</span><span><b>Knowledge review</b><small>'+esc(me.retention.resume?'Resume your review':me.retention.due>0?me.retention.due+' ready to revisit':'Private · at your pace')+'</small></span><span aria-hidden="true">›</span></a>':'')+
     (canLearn('reference') ? '<a class="ref-entry home-reference" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
@@ -1289,6 +1289,41 @@ async function retentionView(){
   const resumeBtn=app.querySelector('#resume-retention');if(resumeBtn)resumeBtn.onclick=()=>{R=null;};
 }
 
+/* ---------- Personal learning dashboard ---------- */
+async function progressView(){
+  stopClock();
+  const account=ACCOUNT,active=beginView();
+  show('<h1>My progress</h1><p class="muted" role="status">Loading your private learning records…</p>');
+  let data;
+  try{data=await api('/progress');if(!active())return;if(!data.scored||!data.coverage||!data.achievements||!data.features)throw Error('Progress response incomplete. Try again.');}
+  catch(e){if(active())retryView('My progress',e);return;}
+  account.features=data.features;
+  const n=value=>Number.isFinite(value)?Number(value).toLocaleString():'—';
+  const fraction=(a,b)=>n(a)+' / '+n(b);
+  const metric=(label,value)=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';
+  const score=data.scored,c=data.coverage,recall=data.retention,lessons=data.lessons,awards=data.achievements,prestige=data.prestige;
+  const rows=Array.isArray(c.topics)?c.topics:[];
+  const pct=score.answered>0?Math.round(score.correct/score.answered*100)+'%':'—';
+  const topicAllowed=id=>canLearn('quiz')||canLearn('practice')||(canLearn('lessons')&&LESSON_CATEGORIES.has(id));
+  const section=(id,title,body)=>'<section class="personal-panel" aria-labelledby="'+id+'"><h2 id="'+id+'">'+esc(title)+'</h2>'+body+'</section>';
+  const earned=Array.isArray(awards.recent)?awards.recent:[];
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>My progress</h1><p class="sub">Your own learning records. Private in every team mode. Not a measure of job performance.</p>'+
+    section('personal-coverage','Question coverage','<dl class="personal-metrics">'+metric('Recorded coverage',fraction(c.seen,c.of))+metric('Distinct scored-correct',n(c.right))+metric('Correct on first record',n(c.first))+'</dl>'+
+      '<p class="muted small">Coverage is based on recorded question history in the current active bank, including older exposure records. It is not recall or proof of mastery. Scored-correct counts distinct questions answered correctly in scored play.</p>'+
+      (rows.length?'<details class="personal-topics"><summary>Coverage by topic</summary><ul>'+rows.map(t=>{
+        const label=esc(t.name),count=esc(fraction(t.seen,t.of)),detail=esc(n(t.right)+' distinct scored-correct');
+        return '<li>'+(topicAllowed(t.id)?'<a href="'+esc(topicHref(t.id))+'"><span>'+label+'</span><span class="personal-topic-count">'+count+' ›</span></a>':'<div><span>'+label+'</span><span class="personal-topic-count">'+count+'</span></div>')+'<p class="muted small">'+detail+'</p></li>';
+      }).join('')+'</ul></details>':'<p class="muted">No active topics are available.</p>'))+
+    (canLearn('practice')&&recall?section('personal-recall','Knowledge retention','<dl class="personal-metrics">'+metric('Distinct answered',n(recall.tracked))+metric('Recalled when due',n(recall.recalled))+metric('Longer interval (7+ days)',n(recall.stable))+metric('Ready to review',n(recall.due))+'</dl><p class="muted small">Recall evidence begins with recorded answers after spaced review was introduced. Recalled when due means correct without marking Not sure. Longer intervals are current, not yet due. No mastery rank.</p><a class="btn ghost wide" href="#/retention">Open knowledge review</a>'):'')+
+    (canLearn('lessons')&&lessons?section('personal-lessons','Lessons','<dl class="personal-metrics">'+metric('Knowledge checks completed',fraction(lessons.completed,lessons.total))+metric('Started, not completed',n(lessons.started))+'</dl><p class="muted small">Saved lesson checks, separate from quiz scores.</p><ul class="personal-lesson-links">'+Object.entries(lessons.topics||{}).filter(([id])=>LESSON_CATEGORIES.has(id)).map(([id,t])=>'<li><a href="#/lessons/'+esc(id)+'"><span>'+esc(rows.find(r=>r.id===id)?.name||id.replaceAll('-',' '))+'</span><span>'+esc(fraction(t.completed,t.total))+' ›</span></a></li>').join('')+'</ul>'):'')+
+    section('personal-awards','Earned achievements','<p><strong>'+n(awards.count)+'</strong> earned</p>'+
+      (earned.length?'<ul class="personal-awards">'+earned.map(a=>'<li><b>'+esc(a.name)+'</b><small>'+esc(a.description)+'</small><small class="muted">'+esc(new Date(a.earned).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+(a.retired?' · Retired, yours to keep':'')+'</small></li>').join('')+'</ul>':'<p class="muted">No recorded awards yet. Explore at your own pace.</p>')+
+      '<a class="btn ghost wide" href="#/achievements">View achievements</a>')+
+    (prestige?.ranks?.length?section('personal-prestige','Prestige','<p>'+n(prestige.total)+' earned ranks across '+n(prestige.ranks.length)+' topics. Prestige reflects completed question cycles, not recall.</p><ul class="personal-prestige">'+prestige.ranks.map(r=>'<li>'+prestigeEmblem(r.id,r.rank)+'<span><b>'+esc(r.name)+'</b><small>Prestige '+n(r.rank)+' · '+esc(prestigeName(r.rank))+'</small></span></li>').join('')+'</ul><p class="muted small">Your earned ranks are unchanged. Manage emblems from the Prestige collection on Home.</p>'):'')+
+    '<details class="result-details personal-score"><summary>Personal score history</summary><dl class="personal-metrics">'+metric('Completed scored rounds',n(score.rounds))+metric('Answers in those rounds',n(score.answered))+metric('Correct in those rounds',pct)+metric('Lifetime scored points',n(score.points))+'</dl><p class="muted small">Completed category and daily rounds only; excludes Practice, knowledge review and Duels. Scores are historical personal records, not a team ranking.</p></details>'+
+    '<p class="muted small">There is no required target, deadline or comparison with other engineers.</p>');
+}
+
 /* ---------- The review ---------- */
 let LAST = null;
 async function review() {
@@ -1612,6 +1647,7 @@ function route() {
   if (/^#\/reference(?:\/[a-z0-9-]+\/[a-z0-9-]+)?$/.test(location.hash)) return learningRoute('reference', referenceView);
   if (location.hash === '#/play') return play();
   if (location.hash === '#/review') return review();
+  if (location.hash === '#/progress') return progressView();
   if (location.hash === '#/retention') return learningRoute('practice', retentionView);
   if (location.hash === '#/leaderboard') return boardsView();
     if (location.hash === '#/achievements') return achievementsView();
@@ -1858,6 +1894,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
 function accountView() {
   const account = ACCOUNT, active = beginView();
   show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.developer ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
+    '<a class="ref-entry account-progress" href="#/progress"><span aria-hidden="true">▤</span><span><b>My progress</b><small>Private learning records and earned awards</small></span><span aria-hidden="true">›</span></a>'+
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
     (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' : '') + '</details>' +
     (ACCOUNT.developer ? '<section class="acct-sec developer-teams" id="developer-teams"><h2>Create a team</h2><p class="muted">Create a new private group. Your own team and progress stay the same.</p><form id="team-create"><label>New team name<input id="team-name" required maxlength="40" autocomplete="off" placeholder="e.g. Friends"></label><button type="submit" class="btn wide">Create team</button></form><p id="team-status" class="muted small" role="status" aria-live="polite"></p><details id="manage-teams"><summary>Manage existing teams</summary><div id="team-list"></div></details></section>' : '') +
@@ -1987,7 +2024,7 @@ boot();
 // Revalidate sensitive pages on foreground return, not on a polling timer.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !ACCOUNT || SHEET) return;
-  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review'].includes(location.hash) || /^#\/(?:duel|topic|lessons)\//.test(location.hash)) route();
+  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review', '#/progress'].includes(location.hash) || /^#\/(?:duel|topic|lessons)\//.test(location.hash)) route();
   else if (location.hash === '#/play' && R?.done) {
     const account = ACCOUNT, active = viewGuard(), before = competition();
     api('/auth/me').then(() => { if (active() && ACCOUNT === account && competition() !== before && R?.done) render(); }).catch(() => {});
