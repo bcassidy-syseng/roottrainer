@@ -524,7 +524,7 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .topic-browser[data-topic-view=compact] .topic.prestige-rank { border-color:var(--pc); }
 .topic-browser[data-topic-view=compact] .topic.prestige-rank-8,.topic-browser[data-topic-view=compact] .topic.prestige-rank-9,.topic-browser[data-topic-view=compact] .topic.prestige-rank-10,.topic-browser[data-topic-view=compact] .topic.prestige-rank-11 { outline:none; }
 .topic-browser[data-topic-view=compact] .topic.prestige-rank:focus-visible { outline:2px solid var(--rt-blue); outline-offset:2px; }
-.topic-browser[data-topic-view=grid] .topic .txt { overflow-wrap:break-word; }
+/* Grid retains the original anywhere wrapping for long technical labels at 320px. */
 .topic-upcoming ul { list-style:none; margin:0; padding:0; }
 .topic-upcoming li { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid var(--rt-border-hi); font-size:14px; color:var(--rt-text-2); overflow-wrap:break-word; }
 .topic-upcoming small { font-size:12px; }

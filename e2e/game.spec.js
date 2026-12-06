@@ -52,7 +52,7 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
         return {
           groups: groups.map(g => [...g.querySelectorAll('li > .topic')].map(b => {
             const r=rect(b);
-            return {x:r.x,y:r.y,h:r.height,w:r.width,
+            return {id:b.dataset.topic,x:r.x,y:r.y,h:r.height,w:r.width,
               icon:offset(b.querySelector('.topic-icon'),r),
               title:offset(b.querySelector('.topic-title'),r),
               status:offset(b.querySelector('.topic-status'),r),
@@ -73,7 +73,7 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
         expect(Math.abs(group[i].y-group[i+1].y)).toBeLessThanOrEqual(1);
         expect(group[i+1].x).toBeGreaterThan(group[i].x);
       }
-      expect(tiles.some(t=>t.overflow)).toBe(false);
+      expect(tiles.filter(t=>t.overflow).map(t=>t.id), 'Topics with overflowing content at '+width+'px').toEqual([]);
       expect(layout.documentOverflow).toBe(false);
       expect(layout.nav.every(a=>a.left>=0&&a.right<=width+1&&a.w>=44)).toBe(true);
       if (width===390) await info.attach('topic-grid-'+label+'-390', {body:await page.screenshot({fullPage:true}),contentType:'image/png'});
