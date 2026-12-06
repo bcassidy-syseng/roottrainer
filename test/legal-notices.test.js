@@ -21,3 +21,17 @@ test('legal links are discoverable without adding an acceptance gate',()=>{
  assert.match(app,/href="\/legal\.html" target="_blank" rel="noopener noreferrer"/);
  assert.match(app,/Do not include credentials, customer data or confidential information/);
 });
+
+test('workplace-use restrictions remain discoverable without HR-style gameplay copy',()=>{
+ const page=read('public/legal.html'),app=read('public/app.js');
+ assert.match(page,/Participation is voluntary/);
+ assert.match(page,/Do not use learning scores to rank, discipline or evaluate employees/);
+ assert.match(page,/scores may still be recognizable/i);
+ assert.match(app,/Build your skills\. Take on challenges\. Grow stronger together\./);
+ assert.match(app,/Celebrate your milestones and discover your next challenge\./);
+ assert.doesNotMatch(app,/employee performance measures|measure of job performance|Participation is voluntary|assess coworkers|Private · voluntary/);
+ assert.match(app,/Names are hidden; rankings require at least five finishers\. Scores may still be recognizable\./);
+ assert.match(app,/Only you can see these totals\./);
+ assert.match(app,/Do not include credentials, customer data or confidential information/);
+ assert.match(app,/Type your display name to confirm/);
+});
