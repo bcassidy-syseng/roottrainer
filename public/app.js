@@ -101,6 +101,14 @@ function uiState(kind,message,{center=false}={}){
   if(kind==='loading')return '<p class="muted" role="status" data-ui-state="loading"'+(center?' style="margin-top:40px;text-align:center"':'')+'>'+esc(message)+'</p>';
   return '<p class="muted" data-ui-state="empty">'+esc(message)+'</p>';
 }
+// A single native button contract for selected views. Leaderboards retain
+// their existing tab roles; Awards retain pressed-button group semantics.
+function uiViewButton(key,label,selected,{board=false,icon='',accessibleName=''}={}){
+  const state=board?'role="tab" data-tab="':'data-atab="';
+  const aria=board?'aria-selected':'aria-pressed';
+  return '<button type="button" '+state+esc(key)+'" '+aria+'="'+Boolean(selected)+'"'+(accessibleName?' aria-label="'+esc(accessibleName)+'"':'')+'>'+
+    (board?'<span class="board-tab-icon" aria-hidden="true">'+esc(icon)+'</span><span class="board-tab-label">'+esc(label)+'</span>':esc(label))+'</button>';
+}
 function uiRetry(message,id='view-retry'){
   return uiState('error',message)+'<p><button class="btn ghost" type="button" id="'+esc(id)+'">Try again</button></p>';
 }
@@ -115,11 +123,11 @@ function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
 /** Playing hides the app bar: just the round, like a lesson. */
 function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; }
 // Retry reads only when requested. Keep the URL and never treat a failure as no data.
-function retryView(title, error, bare = false) {
-  const html = '<h1>' + esc(title) + '</h1>' + uiRetry(error.message) +
+function retryView(title, error, bare = false, retryId = 'view-retry') {
+  const html = '<h1>' + esc(title) + '</h1>' + uiRetry(error.message,retryId) +
     (bare ? '<p><a class="btn ghost" href="#/">Back to RootTrainer</a></p>' : '');
   (bare ? showBare : show)(html);
-  app.querySelector('#view-retry').onclick = () => route();
+  document.getElementById(retryId).onclick = () => route();
 }
 function roundRetry(message, retry, label = 'Try again') {
   let note = app.querySelector('#round-retry');
@@ -711,7 +719,7 @@ async function referenceView(hash) {
     render();
   } catch(e) {
     if (!active()) return;
-    retryView('Quick Reference',new Error('Could not load the reference. Try again when connected.'));
+    retryView('Quick Reference',new Error('Could not load the reference. Try again when connected.'),false,'ref-retry');
   }
 }
 
@@ -1474,7 +1482,7 @@ async function boardsView() {
         list(b.categories[BOARD_CAT] || [], r => r.right + '/10 right', 'No rounds in this topic yet.', undefined, viewerUnlocked);
     }
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
-      (friendly ? '<p class="muted">Names are hidden. Only completed challenges in groups of at least five are shown. Scores may still be recognizable. Participation is voluntary; do not use scores to assess coworkers.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k, icon, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '><span class="board-tab-icon" aria-hidden="true">' + icon + '</span><span class="board-tab-label">' + n + '</span></button>').join('') + '</div>' + body);
+      (friendly ? '<p class="muted">Names are hidden. Only completed challenges in groups of at least five are shown. Scores may still be recognizable. Participation is voluntary; do not use scores to assess coworkers.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k,icon,n])=>uiViewButton(k,n,k===BOARD_TAB,{board:true,icon,accessibleName:k==='ach'?'Achievements':''})).join('') + '</div>' + body);
     app.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { BOARD_TAB = x.dataset.tab; boardsView(); });
     app.querySelectorAll('[data-bcat]').forEach(x => x.onclick = () => { BOARD_CAT = x.dataset.bcat; boardsView(); });
   };
@@ -1557,7 +1565,7 @@ async function achievementsView() {
     }
     show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="sub">Recognize what you have learned, at your own pace. Achievements are not a measure of job performance.</p>'+
       '<p class="award-total"><strong>'+earned.length+'</strong> earned · including retired awards</p>'+
-      '<div class="tabs award-tabs" role="group" aria-label="Achievement views">'+[['overview','Overview'],['got','Earned'],['hall','Catalog']].map(([k,name])=>'<button type="button" data-atab="'+k+'" aria-pressed="'+(tab===k)+'">'+name+'</button>').join('')+'</div>'+body);
+      '<div class="tabs award-tabs" role="group" aria-label="Achievement views">'+[['overview','Overview'],['got','Earned'],['hall','Catalog']].map(([k,name])=>uiViewButton(k,name,tab===k)).join('')+'</div>'+body);
     const switchTab=next=>{tab=next;draw(true);};
     app.querySelectorAll('[data-atab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.atab));
     const all=app.querySelector('[data-award-view]');if(all)all.onclick=()=>switchTab(all.dataset.awardView);
@@ -1948,7 +1956,7 @@ async function adminView(){
   stopClock();
   const account=ACCOUNT,active=beginView();
   const back='<a class="review-back" href="#/account">‹ Account</a>';
-  show(back+'<h1>Team administration</h1><p role="status" class="muted">Verifying developer access…</p>');
+  show(back+'<h1>Team administration</h1>'+uiState('loading','Verifying developer access…'));
   try{
     // Never rely on a cached badge, URL, query string or client role. The existing
     // authenticated /teams API checks the current explicit developer grant.
@@ -2098,7 +2106,7 @@ async function boot() {
     else throw connectionError('Could not verify your session. Try again.');
   } catch (e) {
     AUTH_STATE = 'retry';
-    showBare('<h1>Connection unavailable</h1><p class="note err" role="alert">Could not verify your session. You have not been signed out.</p><button class="btn ghost" id="session-retry">Try again</button>');
+    showBare('<h1>Connection unavailable</h1>'+uiRetry('Could not verify your session. You have not been signed out.','session-retry'));
     app.querySelector('#session-retry').onclick = boot;
     return;
   }
