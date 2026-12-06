@@ -902,6 +902,43 @@ export class Hub {
   }
 
   /** A player's totals, personal bests, and today's challenge (played? score, rank, streak). */
+  // Private dashboard: read only the caller's records, with no peer lookup,
+  // lazy award grants, Prestige claims, score mutations or exposure backfill.
+  async personalProgress(player,includeRetention=false) {
+    const [p,ach,prestige,pulled]=await Promise.all([
+      this.storage.get('p:'+player),this.storage.get('ach:'+player),
+      this.prestigeLoad(this.storage,player),this.pulled()
+    ]);
+    const entries=ach?.q||{}, topics=[];
+    for(const [id,ids] of Object.entries(this.pool.byCategory)){
+      const active=ids.filter(q=>!pulled.has(q));
+      if(!active.length)continue;
+      let seen=0,right=0,first=0;
+      for(const q of active){
+        const e=entries[q];if(!e)continue;
+        seen++;if(e.ok)right++;if(e.f)first++;
+      }
+      topics.push({id,name:CATEGORY[id]?.name||id,of:active.length,seen,right,first});
+    }
+    const total=topics.reduce((sum,t)=>({of:sum.of+t.of,seen:sum.seen+t.seen,right:sum.right+t.right,first:sum.first+t.first}),{of:0,seen:0,right:0,first:0});
+    const liveIds=new Set(this.liveDefs.map(d=>d.id));
+    // Existing earned records only, including retired awards. Do not run
+    // award() on a dashboard visit and never return peer counts or identities.
+    const earned=Object.entries(ach?.earned||{}).filter(([id,at])=>Object.hasOwn(BY_ID,id)&&Number.isFinite(at)&&at>0)
+      .map(([id,at])=>{
+        const d=BY_ID[id];
+        return {id,name:d.name,description:d.description,rarity:d.rarity,earned:at,retired:!liveIds.has(id)};
+      }).sort((a,b)=>b.earned-a.earned||(a.id<b.id?-1:a.id>b.id?1:0));
+    const ranks=Object.entries(prestige?.categories||{}).filter(([id,c])=>Object.hasOwn(CATEGORY,id)&&Number.isSafeInteger(c?.rank)&&c.rank>0)
+      .map(([id,c])=>({id,name:CATEGORY[id].name,rank:c.rank})).sort((a,b)=>b.rank-a.rank||(a.id<b.id?-1:a.id>b.id?1:0));
+    const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+    const answered=count(p?.answered),correct=Math.min(answered,count(p?.right));
+    return {scored:{rounds:count(p?.rounds),answered,correct,points:count(p?.points)},coverage:{...total,topics},
+      achievements:{count:earned.length,recent:earned.slice(0,5)},
+      ...(ranks.length?{prestige:{total:ranks.reduce((sum,r)=>sum+r.rank,0),ranks}}:{}),
+      ...(includeRetention?{retention:await this.retention(player)}:{})};
+  }
+
   async me(player,includeRetention=false) {
     const p = (await this.storage.get('p:' + player)) || { rounds: 0, answered: 0, right: 0, points: 0, best: {} };
     const open = await this.storage.get('open:' + player);
