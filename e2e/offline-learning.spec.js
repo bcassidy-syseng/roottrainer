@@ -38,11 +38,6 @@ test('authorized offline shell, tab isolation, correct check and safe reconnect 
  await expect(page.getByRole('button',{name:'Sync completed checks'})).toBeDisabled();
  const saved=await page.evaluate(()=>OfflineStore.read());
  expect(saved.checks).toEqual([{lesson:lesson.id,choice:lesson.check.correct,version:lesson.version}]);
- // A new top-level browsing context has no downloaded private material.
- const other=await context.newPage();await other.goto('/');
- await expect(other.locator('#connection')).toContainText('Disconnected');
- await expect(other.locator('#library')).toBeHidden();
- await other.close();
  // A failed replay must preserve the exact pending completion.
  disconnected=false;await context.setOffline(false);
  // Online/visibility events can overlap; explicitly reload if necessary.
@@ -57,6 +52,14 @@ test('authorized offline shell, tab isolation, correct check and safe reconnect 
   await page.setViewportSize({width,height:720});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
+ // Test a fresh browsing context after replay so foreground changes cannot
+ // inadvertently trigger an additional automatic reconnect retry.
+ disconnected=true;await context.setOffline(true);
+ const other=await context.newPage();await other.goto('/');
+ await expect(other.locator('#connection')).toContainText('Disconnected');
+ await expect(other.locator('#library')).toBeHidden();
+ await other.close();
+ await expect(page.locator('#connection')).toContainText('Disconnected');
  await page.getByRole('button',{name:'Discard offline data'}).click();
  await expect(page.locator('#library')).toBeHidden();
  expect(await page.evaluate(()=>sessionStorage.getItem(OfflineStore.PACK))).toBeNull();
