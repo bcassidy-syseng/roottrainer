@@ -193,7 +193,10 @@ async function route(request, env, url) {
 
 async function signedIn(request, env, url, p, token, me, auth) {
   if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
-  const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error }, out.ok ? 200 : out.status || 400); };
+  const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error, ...(out.status===401?{signIn:true}:{}) }, out.ok ? 200 : out.status || 400); };
+  // Defense in depth for the administration surface. Accounts still rechecks
+  // the current grant on every operation; never accept a client-supplied role.
+  if ((p==='/api/teams'||p.startsWith('/api/teams/')||p==='/api/invites'||p.startsWith('/api/invites/')) && me.developer!==true) return json({error:'Not allowed.'},403);
   if (p === '/api/auth/developer/activate' && request.method === 'POST') return json({ error: 'Developer access is assigned privately by the site administrator.' }, 403);
   if (p === '/api/auth/link' && request.method === 'POST') return authed('/auth/link');
   if (p === '/api/auth/passkeys' && request.method === 'GET') return authed('/auth/passkeys');
