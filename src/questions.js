@@ -19,6 +19,7 @@ import log_collection from '../questions/curated/log-collection.json' with { typ
 import boot_recovery from '../questions/curated/boot-recovery.json' with { type: 'json' };
 import network_troubleshooting from '../questions/curated/network-troubleshooting.json' with { type: 'json' };
 import itil from '../questions/curated/itil.json' with { type: 'json' };
+import crucialConversations from '../questions/curated/crucial-conversations.json' with { type: 'json' };
 export const CATEGORIES = [
   { id: 'linux-cli', core: true, name: 'Linux Command Line', blurb: 'Shell, pipes, find, grep, sed, awk and the everyday tools' },
   { id: 'itil', name: 'ITIL', blurb: 'ITIL 4: service value, guiding principles, four dimensions, incidents and problems' },
@@ -31,9 +32,18 @@ export const CATEGORIES = [
   { id: 'ssh-troubleshooting', name: 'SSH Troubleshooting', blurb: 'Connection, host identity, authentication and socket activation', troubleshooting: true },
   { id: 'log-collection', name: 'Log Collection & Analysis', blurb: 'Journald, filtering, boot history and incident evidence', troubleshooting: true },
   { id: 'boot-recovery', name: 'Boot & Recovery', blurb: 'Firmware, GRUB, initramfs, mounts and systemd startup', troubleshooting: true },
-  { id: 'network-troubleshooting', name: 'Network Troubleshooting', blurb: 'Links, addressing, routes, Netplan, DNS and firewalls', troubleshooting: true }
+  { id: 'network-troubleshooting', name: 'Network Troubleshooting', blurb: 'Links, addressing, routes, Netplan, DNS and firewalls', troubleshooting: true },
+  { id: 'crucial-conversations', optIn: true, name: 'Crucial Conversations', blurb: 'Constructive dialogue, difficult feedback, shared purpose and clear commitments' }
 ];
 export const CATEGORY = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+export const DEFAULT_TOPIC_IDS = Object.freeze(CATEGORIES.filter(c => !c.optIn).map(c => c.id));
+export function topicIds(saved) {
+  if (saved === undefined) return [...DEFAULT_TOPIC_IDS];
+  return Array.isArray(saved) ? CATEGORIES.filter(c => saved.includes(c.id)).map(c => c.id) : [];
+}
+export function validTopicIds(ids) {
+  return Array.isArray(ids) && ids.length <= CATEGORIES.length && new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && Object.hasOwn(CATEGORY,id));
+}
 
 /**
  * Code (optional): a short snippet the question is about (a command, a task, a config line), shown in a
@@ -61,7 +71,7 @@ export function makePool(lists) {
   return { byId, byCategory };
 }
 
-export const POOL = makePool([linuxCli, itil, linuxAdmin, ansibleCore, ansiblePlaybooks, networking_dns, incident_response, spot_the_bug, ssh_troubleshooting, log_collection, boot_recovery, network_troubleshooting]);
+export const POOL = makePool([linuxCli, crucialConversations, itil, linuxAdmin, ansibleCore, ansiblePlaybooks, networking_dns, incident_response, spot_the_bug, ssh_troubleshooting, log_collection, boot_recovery, network_troubleshooting]);
 
 /** A short fingerprint of the question bank (ids and right answers), stamped on each round and daily for the record. */
 export function bankStamp(pool) {

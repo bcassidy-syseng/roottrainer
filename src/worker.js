@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Hub, easternDay } from './hub.js';
-import { POOL, BANK } from './questions.js';
+import { POOL, BANK, validTopicIds, topicIds } from './questions.js';
 import { Accounts, sessionCookie, readCookie, expiredCookie, sameKey } from './accounts.js';
 import { projectBoard, projectPersonal, privateTeamProgress } from './competition.js';
 import {lessonSummary} from './lesson-progress.js';
@@ -26,30 +26,36 @@ export class TriviaHub extends DurableObject {
     if (p.startsWith('/auth/')) return Response.json(await this.accounts.handle(p, body));
     await this.dailyTick();
     const who = url.searchParams.get('id') || '';
-    if (p === '/categories') return Response.json({ categories: this.hub.categories() });
-    if (p === '/me') return Response.json(await this.hub.me(who,body.retention===true));
-    if (p === '/progress') return Response.json(await this.hub.personalProgress(who,body.retention===true));
-    if (p === '/retention' && request.method==='GET') return Response.json(await this.hub.retention(who));
-    if (p === '/prestige/claim' && request.method === 'POST') return Response.json(await this.hub.claimPrestige(who, body.category, body.expectedRank));
-    if (p === '/prestige/equip' && request.method === 'POST') return Response.json(await this.hub.equipPrestige(who, body.category, body.rank));
-    if (p === '/boards') return Response.json(await this.hub.boards(who));
-    if (p === '/team-progress') return Response.json(await this.hub.teamProgress());
-    if (p === '/achievements') return Response.json(await this.hub.achievements(who));
-    if (p === '/morning') return Response.json(await this.hub.morning());
-    if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier, body.reviewRound));
-    if (p === '/last') return Response.json(await this.hub.lastResult(who));
-    if (p === '/duel/preference') return Response.json(await this.hub.duelPreference(who,body.enabled));
-    if (p === '/duels') return Response.json(await this.hub.duels(who, body.directory));
-    if (p === '/duel/new') return Response.json(await this.hub.createDuel(who, url.searchParams.get('name') || '', body.to, body.category, body.rematchOf, body.recipient));
-    if (p === '/duel/get') return Response.json(await this.hub.duel(who, String(body.id || '')));
-    if (p === '/duel/decline') return Response.json(await this.hub.declineDuel(who, String(body.id || '')));
-    if (p === '/report') return Response.json(await this.hub.report(who, url.searchParams.get('name') || '', String(body.id || ''), String(body.reason || ''), body.note));
-    if (p === '/forget' && request.method === 'POST') return Response.json(await this.hub.forget(body.id));
-    if (p === '/admin/reports') return Response.json(await this.hub.adminReports());
-    if (p === '/admin/moderate') return Response.json(await this.hub.moderate(body.id, String(body.action || '')));
-    if (p === '/ready') return Response.json(await this.hub.ready(who, String(body.round || '')));
-    if (p === '/open') return Response.json(await this.hub.resume(who));
-    if (p === '/answer') return Response.json(await this.hub.answer(who, String(body.round || ''), Number(body.n), body.choice === null || body.choice === undefined ? null : Number(body.choice), body.guess === true));
+    // Topic policy is supplied only by the authenticated Worker, not by a browser parameter.
+    const hub = Object.create(this.hub);
+    if (url.searchParams.has('topics')) {
+      const selected = JSON.parse(url.searchParams.get('topics'));
+      hub.topicIds = validTopicIds(selected) ? selected : [];
+    }
+    if (p === '/categories') return Response.json({ categories: hub.categories() });
+    if (p === '/me') return Response.json(await hub.me(who,body.retention===true));
+    if (p === '/progress') return Response.json(await hub.personalProgress(who,body.retention===true));
+    if (p === '/retention' && request.method==='GET') return Response.json(await hub.retention(who));
+    if (p === '/prestige/claim' && request.method === 'POST') return Response.json(await hub.claimPrestige(who, body.category, body.expectedRank));
+    if (p === '/prestige/equip' && request.method === 'POST') return Response.json(await hub.equipPrestige(who, body.category, body.rank));
+    if (p === '/boards') return Response.json(await hub.boards(who));
+    if (p === '/team-progress') return Response.json(await hub.teamProgress());
+    if (p === '/achievements') return Response.json(await hub.achievements(who));
+    if (p === '/morning') return Response.json(await hub.morning());
+    if (p === '/start') return Response.json(await hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier, body.reviewRound));
+    if (p === '/last') return Response.json(await hub.lastResult(who));
+    if (p === '/duel/preference') return Response.json(await hub.duelPreference(who,body.enabled));
+    if (p === '/duels') return Response.json(await hub.duels(who, body.directory));
+    if (p === '/duel/new') return Response.json(await hub.createDuel(who, url.searchParams.get('name') || '', body.to, body.category, body.rematchOf, body.recipient));
+    if (p === '/duel/get') return Response.json(await hub.duel(who, String(body.id || '')));
+    if (p === '/duel/decline') return Response.json(await hub.declineDuel(who, String(body.id || '')));
+    if (p === '/report') return Response.json(await hub.report(who, url.searchParams.get('name') || '', String(body.id || ''), String(body.reason || ''), body.note));
+    if (p === '/forget' && request.method === 'POST') return Response.json(await hub.forget(body.id));
+    if (p === '/admin/reports') return Response.json(await hub.adminReports());
+    if (p === '/admin/moderate') return Response.json(await hub.moderate(body.id, String(body.action || '')));
+    if (p === '/ready') return Response.json(await hub.ready(who, String(body.round || '')));
+    if (p === '/open') return Response.json(await hub.resume(who));
+    if (p === '/answer') return Response.json(await hub.answer(who, String(body.round || ''), Number(body.n), body.choice === null || body.choice === undefined ? null : Number(body.choice), body.guess === true));
     return new Response('Not found', { status: 404 });
   }
 }
@@ -193,7 +199,7 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,topics:me.topics,competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error, ...(out.status===401?{signIn:true}:{}) }, out.ok ? 200 : out.status || 400); };
   // Defense in depth for the administration surface. Accounts still rechecks
   // the current grant on every operation; never accept a client-supplied role.
@@ -206,6 +212,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/auth/passkey/remove' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/passkey/remove', { cred: b.cred }); }
   if (p === '/api/teams' && request.method === 'GET') return authed('/auth/teams');
   if (p === '/api/teams/members' && request.method === 'GET') return authed('/auth/teams/members', { team: url.searchParams.get('team') });
+  if (p === '/api/teams/topics' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/topics', { team: b.team, enabled: b.enabled }); }
   if (p === '/api/teams/features' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/features', { team: b.team, enabled: b.enabled }); }
   if (p === '/api/teams/competition' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/competition', { team: b.team, mode: b.mode }); }
   if (p === '/api/teams/create' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/create', { name: b.name }); }
@@ -224,14 +231,14 @@ async function signedIn(request, env, url, p, token, me, auth) {
     await env.HUB.get(env.HUB.idFromName('team:' + out.team)).fetch('https://hub/forget', { method: 'POST', body: JSON.stringify({ id: out.id }) });
     return json({ ok: true, deleted: true }, 200, { 'Set-Cookie': expiredCookie() });
   }
-  const hub = (path, body) => env.HUB.get(env.HUB.idFromName('team:'+me.team)).fetch('https://hub' + path + (path.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(me.id) + '&name=' + encodeURIComponent(me.name || ''),
+  const hub = (path, body) => env.HUB.get(env.HUB.idFromName('team:'+me.team)).fetch('https://hub' + path + (path.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(me.id) + '&name=' + encodeURIComponent(me.name || '') + '&topics=' + encodeURIComponent(JSON.stringify(topicIds(me.topics))),
     body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then(r => r.json());
 
   const mode = me.competitionMode;
   const personal = out => projectPersonal(mode, out);
   const denied = () => json({ error: 'This learning feature is disabled for your team.' }, 403);
   const can = id => me.features?.[id] === true;
-  if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, competitionMode: mode });
+  if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, topics: me.topics, competitionMode: mode });
   if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me',{retention:can('practice')})));
   if (p === '/api/progress' && request.method === 'GET') {
     const [progress,lessons]=await Promise.all([
@@ -241,7 +248,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
     // Recheck authenticated account and feature policy in the lesson read.
     // Never return a partial response containing private records to a revoked session.
     if(lessons&&!lessons.ok)return json({error:lessons.error,...(lessons.status===401?{signIn:true}:{})},lessons.status||400);
-    return json({...progress,features:me.features,competitionMode:mode,...(lessons?{lessons:lessonSummary(lessons.progress)}:{})});
+    return json({...progress,features:me.features,competitionMode:mode,...(lessons?{lessons:lessonSummary(lessons.progress,me.topics)}:{})});
   }
   if (p === '/api/retention' && request.method === 'GET') { if(!can('practice'))return denied(); return json(await hub('/retention')); }
   if(p==='/api/reference/favorites'){
