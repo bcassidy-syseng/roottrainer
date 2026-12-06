@@ -461,7 +461,7 @@ function prestigeVault(){
     const rank=i===10?p.rank:i+1;
     return '<button class="prestige-equip" data-equip-cat="'+esc(id)+'" data-equip-rank="'+rank+'" aria-pressed="'+(data.equipped?.category===id&&data.equipped?.rank===rank)+'">'+prestigeEmblem(id,rank)+'<span>'+prestigeName(rank)+'</span><small>P'+rank+'</small></button>';
   }).join('')+'</div>'+(p.rank>11?'<p>Hall of Fame ranks 11–'+p.rank+' share the same crest.</p><label>Equip Hall of Fame rank <input type="number" min="11" max="'+p.rank+'" value="'+p.rank+'" data-grand-rank="'+esc(id)+'"></label><button class="btn ghost" data-grand-equip="'+esc(id)+'">Equip rank</button>':'')).join('');
-  const sheet=openSheet('<h3>Prestige collection</h3>'+prestigeRecord(data)+rows+'<button class="btn ghost wide" id="vault-close">Close</button>','Prestige collection');
+  const sheet=openSheet('<h3>Prestige collection</h3><p class="muted small">These emblems recognize completed question cycles, not professional seniority or mastery.</p>'+prestigeRecord(data)+rows+'<button class="btn ghost wide" id="vault-close">Close</button>','Prestige collection');
   sheet.querySelector('#vault-close').onclick=closeSheet;
   async function equip(id,rank,button){
     if(PRESTIGE_BUSY)return;
@@ -488,7 +488,7 @@ let PRESTIGE_BUSY=false;
 function prestigeConfirm(id) {
   const p=prestigeCycle(id);if(!p?.ready)return;
   const next=p.rank+1,name=esc(CATS?.[id]?.name||id), first=!hasPrestiged(ME?.prestige);
-  const sheet=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>'+(first?'You completed a category!':'Enter Prestige '+next+'?')+'</h3><p>'+name+' · '+prestigeName(next)+'</p>'+(first?'<p>You discovered Prestige. Earn an emblem and begin a fresh question cycle.</p>':'')+'<p>Reset only this category’s cycle. Keep lifetime scores, achievements and missed questions.</p></div><button class="btn gold wide" id="prestige-confirm">Enter Prestige '+next+'</button><button class="btn ghost wide" id="prestige-later">Not now</button>','Confirm Prestige');
+  const sheet=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>'+(first?'You completed a category!':'Enter Prestige '+next+'?')+'</h3><p>'+name+' · '+prestigeName(next)+'</p>'+(first?'<p>You discovered Prestige. Earn an emblem and begin a fresh question cycle.</p>':'')+'<p>Reset only this category’s question cycle. Keep lifetime scores, achievements, recall evidence and missed questions. Prestige is optional and does not represent professional seniority.</p></div><button class="btn gold wide" id="prestige-confirm">Enter Prestige '+next+'</button><button class="btn ghost wide" id="prestige-later">Not now</button>','Confirm Prestige');
   sheet.querySelector('#prestige-later').onclick=closeSheet;
   const confirm=sheet.querySelector('#prestige-confirm');
   confirm.onclick=async()=>{
@@ -1471,67 +1471,72 @@ const WINGS = [['journey', 'First steps', 'Your first rounds'], ['skill', 'Skill
   ['mastery', 'Mastery', 'Topic by topic'], ['learning', 'Learning', 'Coming back to what you missed'], ['daily', 'Daily challenge', 'Every day’s ten'],
   ['duel', 'Duels', 'Head to head with a friend'], ['special', 'Special', 'Odd and rare feats'], ['legendary', 'Legendary', 'The very top'],
   ['survival', 'Survival', ''], ['party', 'Party', '']];
-let ACH_PLAYERS = 0;
-/** "Earned by 2 of 9": counts only, never names. */
-function whoHas(a) {
-  if (competition() !== 'competitive' || typeof a.by !== 'number' || ACH_PLAYERS < 2) return '';
-  if (a.earned) return a.by <= 1 ? 'Only you so far' : 'You and ' + (a.by - 1) + (a.by === 2 ? ' other' : ' others');
-  return a.by ? 'Earned by ' + a.by + ' of ' + ACH_PLAYERS : 'Nobody has this yet';
-}
-/** Achievement cards: earned ones with their date, the rest with a progress bar. */
-function achList(items) {
+/** Achievement cards: earned date, authored condition and measurable progress.
+ * The overview never adds comparisons or point totals to cards. Competitive
+ * comparisons, where enabled by policy, remain a secondary catalog detail. */
+function achList(items,{catalog=false,players=0}={}) {
   return '<ul class="achs">' + items.map(a => {
-    const [label, icon] = RARITY[a.rarity] || ['', '🏅'], pct = a.need ? Math.round(100 * (a.progress || 0) / a.need) : 0;
-    return '<li class="ach r-' + esc(a.rarity) + (a.earned ? ' got' : '') + '"><span class="gem" aria-hidden="true">' + icon + '</span><span class="t"><b>' + esc(a.name) + '</b><small>' + esc(a.description) + '</small>' +
+    const [label, icon] = RARITY[a.rarity] || ['', '🏅'];
+    const measured=Number.isFinite(a.progress)&&Number.isFinite(a.need)&&a.need>0;
+    const pct=measured?Math.round(100*Math.max(0,Math.min(a.progress,a.need))/a.need):0;
+    const compare=catalog&&competition()==='competitive'&&typeof a.by==='number'&&players>=2
+      ? (a.earned?(a.by<=1?'Only you so far':'You and '+(a.by-1)+(a.by===2?' other':' others')):(a.by?'Earned by '+a.by+' of '+players:'Nobody has this yet')):'';
+    return '<li class="ach r-' + esc(a.rarity) + (a.earned ? ' got' : '') + '" data-achievement-id="'+esc(a.id)+'"><span class="gem" aria-hidden="true">' + icon + '</span><span class="t"><b>' + esc(a.name) + '</b><small>' + esc(a.description) + '</small>' +
       (a.earned ? '<small>' + esc(label) + ' · earned ' + new Date(a.earned).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + (a.retired ? ' · retired, yours to keep' : '') + '</small>'
-        : a.progress !== null && a.need > 1 ? '<div class="bar" role="progressbar" aria-label="' + esc(a.name) + ' progress" aria-valuemin="0" aria-valuemax="' + a.need + '" aria-valuenow="' + (a.progress || 0) + '"><i style="width:' + pct + '%"></i></div><small>' + (a.progress || 0).toLocaleString() + ' of ' + a.need.toLocaleString() + '</small>' : '') +
-      (whoHas(a) ? '<small class="who">' + esc(whoHas(a)) + '</small>' : '') +
-      '</span><span class="pt">' + a.points + '</span></li>';
+        : a.available===false?'<small class="muted">Not currently available to earn with your team’s learning access.</small>':
+        measured ? '<div class="bar" role="progressbar" aria-label="' + esc(a.name) + ' progress" aria-valuemin="0" aria-valuemax="' + a.need + '" aria-valuenow="' + Math.max(0,Math.min(a.progress,a.need)) + '"><i style="width:' + pct + '%"></i></div><small>' + Math.max(0,Math.min(a.progress,a.need)).toLocaleString() + ' of ' + a.need.toLocaleString() + '</small>' : '') +
+      (compare ? '<small class="who">' + esc(compare) + '</small>' : '') +
+      '</span>'+(catalog?'<span class="pt">' + esc(a.points) + '</span>':'')+'</li>';
   }).join('') + '</ul>';
 }
-let ACH_TAB = 'hall';
 async function achievementsView() {
   stopClock();
   const active = beginView();
-  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="muted" role="status">Loading…</p>');
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="muted" role="status">Loading your achievements…</p>');
   let a;
-  try { a = await api('/achievements'); } catch (e) { if (!active()) return; retryView('Hall of Achievements', e); return; }
+  try { a = await api('/achievements'); if(!Array.isArray(a.list))throw Error('Achievement records unavailable. Try again.'); }
+  catch (e) { if (active()) retryView('Hall of Achievements', e); return; }
   if (!active()) return;
-  ACH_PLAYERS = a.players || 0;
-  const ratio = x => x.need ? (x.progress || 0) / x.need : 0;
-  const draw = () => {
-    if (!active()) return;
-    const got = a.list.filter(x => x.earned).sort((x, y) => y.earned - x.earned);
-    const left = a.list.filter(x => !x.earned && (competition() !== 'collaborative' || x.group !== 'duel'));
-    let body = '';
-    if (ACH_TAB === 'close') {
-      const close = left.filter(x => ratio(x) > 0).sort((x, y) => ratio(y) - ratio(x)).slice(0, 8);
-      const fresh = left.filter(x => !ratio(x)).slice(0, 8 - close.length);
-      body = '<p class="muted" style="font-size:14px">The ones you’re closest to. Every round counts, Practice included for its own.</p>' + achList(close.concat(fresh));
-    } else if (ACH_TAB === 'got') {
-      body = got.length ? achList(got) : '<p class="muted">None yet. Finish a round to earn your first.</p>';
-    } else {
-      // The Hall: every achievement by journey. Earned first (newest first), then the closest; progress is
-      // only drawn where it can be measured. Retired ones you earned stay in their wing.
-      const known = new Set(WINGS.map(w => w[0]));
-      const wings = WINGS.concat([['other', 'More', '']]).map(([g, name, blurb]) => [name, blurb, a.list.filter(x => g === 'other' ? !known.has(x.group) : x.group === g)]).filter(w => w[2].length);
-      body = wings.map(([name, blurb, xs]) => {
-        const n = xs.filter(x => x.earned).length, pct = Math.round(100 * n / xs.length);
-        xs.sort((x, y) => (y.earned ? 1 : 0) - (x.earned ? 1 : 0) || (y.earned || 0) - (x.earned || 0) || ratio(y) - ratio(x));
-        return '<section class="wing"><h2>' + esc(name) + ' <span class="muted" style="font-size:14px">' + n + ' of ' + xs.length + '</span></h2>' +
-          (blurb ? '<p class="muted wing-blurb">' + esc(blurb) + '</p>' : '') +
-          '<div class="bar wing-bar" role="progressbar" aria-label="' + esc(name) + ': ' + n + ' of ' + xs.length + ' earned" aria-valuemin="0" aria-valuemax="' + xs.length + '" aria-valuenow="' + n + '"><i style="width:' + pct + '%"></i></div>' +
-          achList(xs) + '</section>';
-      }).join('');
+  // Overview is the default on every visit, including linked devices and after
+  // a team-policy refresh. The full catalog remains available in one tap.
+  let tab='overview';
+  const ratio=x=>Number.isFinite(x.progress)&&x.need>0?x.progress/x.need:0;
+  const idOrder=(x,y)=>x.id<y.id?-1:x.id>y.id?1:0;
+  const earned=a.list.filter(x=>x.earned).sort((x,y)=>y.earned-x.earned||idOrder(x,y));
+  const milestoneIds=Array.isArray(a.milestones)?a.milestones.slice(0,3):[];
+  const milestones=milestoneIds.map(id=>a.list.find(x=>x.id===id)).filter(x=>x&&!x.earned&&x.available===true);
+  const section=(id,title,body)=>'<section class="award-section" aria-labelledby="'+id+'"><h2 id="'+id+'">'+title+'</h2>'+body+'</section>';
+  const draw=(focusTab=false)=>{
+    if(!active())return;
+    let body='';
+    if(tab==='overview'){
+      body=section('award-recent','Recently earned',earned.length?achList(earned.slice(0,5))+(earned.length>5?'<button class="btn ghost wide" data-award-view="got">See all earned achievements</button>':''):'<p class="muted">No achievements recorded yet. They will appear as you learn.</p>')+
+        section('award-milestones','Optional milestones','<p class="muted small">A few learning goals within reach. There is no deadline or required target.</p>'+
+          (milestones.length?achList(milestones):'<p class="muted">No suggested milestone right now. Continue learning at your own pace.</p>'))+
+        '<a class="btn ghost wide" href="#/progress">My learning progress</a>';
+    }else if(tab==='got'){
+      body=section('award-earned','Earned collection',earned.length?achList(earned):'<p class="muted">No achievements recorded yet.</p>');
+    }else{
+      const known=new Set(WINGS.map(w=>w[0]));
+      const wings=WINGS.concat([['other','More','']]).map(([g,name,blurb])=>[g,name,blurb,a.list.filter(x=>g==='other'?!known.has(x.group):x.group===g)]).filter(w=>w[3].length);
+      body='<p class="muted small">Browse the full available and retired collection. These are optional achievements, not professional qualifications.</p>'+
+        wings.map(([g,name,blurb,xs])=>{
+          xs.sort((x,y)=>Number(!!y.earned)-Number(!!x.earned)||(y.earned||0)-(x.earned||0)||ratio(y)-ratio(x)||idOrder(x,y));
+          const count=xs.filter(x=>x.earned).length;
+          return '<details class="award-wing" data-award-wing="'+esc(g)+'"><summary><span>'+esc(name)+'</span><small>'+count+' / '+xs.length+' earned</small></summary>'+
+            (blurb?'<p class="muted small">'+esc(blurb)+'</p>':'')+achList(xs,{catalog:true,players:a.players||0})+'</details>';
+        }).join('')+
+        '<details class="result-details award-history"><summary>Collection statistics</summary><p>'+esc(Number(a.points||0).toLocaleString())+' achievement points</p><p>'+earned.length+' earned, including retired achievements.</p></details>';
+      const soon=Object.entries(a.waiting||{}).filter(([k])=>MODES[k]).map(([k,n])=>n+' with '+MODES[k]).join(', ');
+      if(soon)body+='<p class="muted small">Future catalog entries: '+esc(soon)+'.</p>';
     }
-    const soon = Object.entries(a.waiting || {}).filter(([k]) => MODES[k]).map(([k, n]) => n + ' with ' + MODES[k]).join(', ');
-    const byRarity = Object.entries(RARITY).map(([r, [label, icon]]) => { const xs = a.list.filter(x => x.rarity === r); return xs.length ? '<span title="' + label + '">' + icon + ' ' + xs.filter(x => x.earned).length + '/' + xs.length + '</span>' : ''; }).join('');
-    show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Hall of Achievements</h1>' +
-      (competition() === 'collaborative' ? '<p class="muted small">Your achievements are private. Earn them at your own pace.</p>' : '') + '<div class="ach-sum"><div><b>' + a.points.toLocaleString() + '</b><span>points</span></div><div><b>' + a.earned + '</b><span>of ' + a.of + ' earned</span></div></div>' +
-      '<p class="ach-rar" aria-label="Earned by rarity">' + byRarity + '</p>' +
-      '<div class="tabs" role="tablist">' + [['hall', 'Hall'], ['close', 'Next up'], ['got', 'Earned']].map(([k, n]) => '<button role="tab" data-atab="' + k + '" aria-selected="' + (k === ACH_TAB) + '">' + n + '</button>').join('') + '</div>' + body +
-      (soon ? '<p class="fan">Coming later: ' + esc(soon) + '.</p>' : ''));
-    app.querySelectorAll('[data-atab]').forEach(x => x.onclick = () => { ACH_TAB = x.dataset.atab; draw(); });
+    show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="sub">Recognize what you have learned, at your own pace. Achievements are not a measure of job performance.</p>'+
+      '<p class="award-total"><strong>'+earned.length+'</strong> earned · including retired awards</p>'+
+      '<div class="tabs award-tabs" role="group" aria-label="Achievement views">'+[['overview','Overview'],['got','Earned'],['hall','Catalog']].map(([k,name])=>'<button type="button" data-atab="'+k+'" aria-pressed="'+(tab===k)+'">'+name+'</button>').join('')+'</div>'+body);
+    const switchTab=next=>{tab=next;draw(true);};
+    app.querySelectorAll('[data-atab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.atab));
+    const all=app.querySelector('[data-award-view]');if(all)all.onclick=()=>switchTab(all.dataset.awardView);
+    if(focusTab)app.querySelector('[data-atab="'+tab+'"]')?.focus();
   };
   draw();
 }
