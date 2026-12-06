@@ -6,7 +6,9 @@
     "test": "node --import ./test/stubs/register.js --test test/*.test.js",
     "dev": "wrangler dev --local",
     "test:browser": "playwright test",
-    "check:bundle": "wrangler deploy --dry-run --outdir .wrangler/dry-run"
+    "check:bundle": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "check:provenance": "node scripts/check-provenance.mjs",
+    "check:rights-release": "node scripts/check-provenance.mjs --release"
   },
   "devDependencies": {
     "wrangler": "4.160.1",

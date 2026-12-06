@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "baseline": "20fd15bf0e0f9e3098c8b3b9165fc8f7e6f0e7d4",
+  "banks": {
+    "ansible-core": {
+      "count": 135,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "ansible-playbooks": {
+      "count": 135,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "boot-recovery": {
+      "count": 100,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "incident-response": {
+      "count": 102,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "itil": {
+      "count": 50,
+      "rightsReview": "pending",
+      "sourceType": "third-party certification terminology and glossaries"
+    },
+    "linux-admin": {
+      "count": 140,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "linux-cli": {
+      "count": 140,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "log-collection": {
+      "count": 100,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "network-troubleshooting": {
+      "count": 100,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "networking-dns": {
+      "count": 102,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "spot-the-bug": {
+      "count": 102,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    },
+    "ssh-troubleshooting": {
+      "count": 100,
+      "rightsReview": "pending",
+      "sourceType": "technical documentation"
+    }
+  },
+  "publicMedia": {
+    "public/apple-touch-icon.png": {
+      "origin": "repository icon family",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/icon-192.png": {
+      "origin": "repository icon family",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/icon-512.png": {
+      "origin": "repository icon family",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/icon-maskable-192.png": {
+      "origin": "repository icon family",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/icon-maskable-512.png": {
+      "origin": "repository icon family",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/icon.svg": {
+      "origin": "repository icon family",
+      "rightsReview": "pending-owner-confirmation"
+    }
+  },
+  "pendingMedia": {
+    "public/assets/monsters/automation-hydra.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/bastion-behemoth.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/cache-mimic.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/deadlock-twins.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/incident-devourer.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/kernel-golem.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/log-lich.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/null-sovereign.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/packet-wraith.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/purrminator.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    },
+    "public/assets/monsters/root-revenant.webp": {
+      "origin": "PR #100; documented original character art",
+      "rightsReview": "pending-owner-confirmation"
+    }
+  },
+  "pendingCode": {
+    "public/sounds.js": {
+      "origin": "PR #101; documented original synthesized cues",
+      "rightsReview": "pending-owner-confirmation"
+    }
+  },
+  "dependencies": {
+    "lockfileVersion": 3,
+    "entries": 95,
+    "licenses": {
+      "MIT OR Apache-2.0": 3,
+      "Apache-2.0": 23,
+      "MIT": 52,
+      "LGPL-3.0-or-later": 10,
+      "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+      "Apache-2.0 AND LGPL-3.0-or-later": 3,
+      "CC0-1.0": 1,
+      "ISC": 1,
+      "0BSD": 1
+    },
+    "rightsReview": "pending-distribution-review"
+  }
+}
