@@ -104,7 +104,7 @@ let focusRoute=null,lastRoute=null;
 function focusNewView(){
   if(focusRoute!==location.hash)return;
   const main=app.querySelector('main');
-  if(!main||main.querySelector('.sk,[data-ui-state=loading]')||[...main.querySelectorAll('[role=status]')].some(el=>/^(Loading|Checking|Verifying)/.test(el.textContent.trim())))return;
+  if(!main||main.querySelector('.sk,:scope > [data-ui-state=loading]')||[...main.querySelectorAll(':scope > p[role=status]')].some(el=>/^(Loading|Checking|Verifying)/.test(el.textContent.trim())))return;
   focusRoute=null;
   if(document.activeElement!==document.body&&document.activeElement!==document.documentElement)return;
   const target=main.querySelector('h1')||main;
@@ -177,6 +177,7 @@ document.addEventListener('keydown', e => {
   if (location.hash !== '#/play' || SHEET || !R?.question || R.done || pendingRoundAction() || !app.querySelector('.playbar') || e.ctrlKey || e.metaKey || e.altKey) return;
   if(e.defaultPrevented||e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))return;
   if(e.key==='Enter'&&e.target?.closest?.('button,a[href],summary,[role=button]'))return;
+  if(/^[1-4a-d]$/i.test(e.key)&&!e.target?.closest?.('#qtext,.answers'))return;
   if (!R.result && /^[1-4]$/.test(e.key)) { pick(Number(e.key) - 1); e.preventDefault(); }
   else if (!R.result && /^[a-d]$/i.test(e.key)) { pick('abcd'.indexOf(e.key.toLowerCase())); e.preventDefault(); }
   else if (e.key === 'Enter' && !R.result && R.pick !== null) { check(); e.preventDefault(); }
@@ -1426,7 +1427,7 @@ function reportSheet(id, text) {
 
 /* ---------- Leaderboards ---------- */
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
-async function boardsView() {
+async function boardsView(restoreTab=false,restoreCategory=false) {
   stopClock();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1><p class="muted" role="status">Loading…</p>');
   const account=ACCOUNT, active=beginView();
@@ -1488,21 +1489,21 @@ async function boardsView() {
       x.id='board-tab-'+x.dataset.tab;
       x.tabIndex=x.dataset.tab===BOARD_TAB?0:-1;
       x.setAttribute('aria-controls','board-panel');
-      x.onclick=()=>{BOARD_TAB=x.dataset.tab;draw(true);};
+      x.onclick=()=>{BOARD_TAB=x.dataset.tab;boardsView(true);};
       x.onkeydown=e=>{
         const idx=e.key==='ArrowRight'?(i+1)%controls.length:e.key==='ArrowLeft'?(i+controls.length-1)%controls.length:e.key==='Home'?0:e.key==='End'?controls.length-1:-1;
-        if(idx<0)return;e.preventDefault();BOARD_TAB=controls[idx].dataset.tab;draw(true);
+        if(idx<0)return;e.preventDefault();BOARD_TAB=controls[idx].dataset.tab;boardsView(true);
       };
     });
     const tablist=app.querySelector('.board-tabs'),panel=document.createElement('section');
     panel.id='board-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','board-tab-'+BOARD_TAB);panel.tabIndex=0;
     while(tablist.nextSibling)panel.append(tablist.nextSibling);
     tablist.after(panel);
-    app.querySelectorAll('[data-bcat]').forEach(x=>x.onclick=()=>{BOARD_CAT=x.dataset.bcat;draw(false,true);});
+    app.querySelectorAll('[data-bcat]').forEach(x=>x.onclick=()=>{BOARD_CAT=x.dataset.bcat;boardsView(false,true);});
     if(focusTab)controls.find(x=>x.dataset.tab===BOARD_TAB)?.focus({preventScroll:true});
     if(focusCategory)[...app.querySelectorAll('[data-bcat]')].find(x=>x.dataset.bcat===BOARD_CAT)?.focus({preventScroll:true});
   };
-  draw();
+  draw(restoreTab,restoreCategory);
 }
 /** A ranked list: medal or rank, name (with a detail line), points. */
 function list(rows, detail, empty, key, viewerUnlocked=false) {
