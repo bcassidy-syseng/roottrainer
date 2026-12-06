@@ -30,6 +30,7 @@
  * right answer, why, the source). Anyone can report a question (wrong, unclear, out of date, bad
  * link); reports:<question id> keeps them, one per player, and the 'reports' list is the queue.
  */
+import {syncRelics,publicRelics,spendRelic,relicKey,ROUND_RELICS,RELIC_IDS} from './relics.js';
 import { POOL, CATEGORY, CATEGORIES } from './questions.js';
 import { duelMethods } from './duels.js';
 import { privateTeamProgress } from './competition.js';
@@ -88,7 +89,7 @@ export const bonusWindow = (q, scale = BONUS_SCALE) => {
   const original = Math.max(LEGACY_BONUS_MIN, Math.min(LEGACY_BONUS_MAX, Math.round(10 + chars / 15) + (q.code ? CODE_GRACE : 0)));
   return Math.round(original * scale);
 };
-const timeFor = (q, round) => round?.practice ? null : bonusWindow(q, round?.bonusScale === BONUS_SCALE ? BONUS_SCALE : 1);
+const timeFor = (q, round) => round?.practice&&!round.enchanted ? null : bonusWindow(q, round?.bonusScale === BONUS_SCALE ? BONUS_SCALE : 1)+(round?.enchanted&&round.relic?.item==='wraith-lantern'?15:0);
 const pts = (seconds, msLeft) => 100 + Math.round(BONUS * Math.max(0, Math.min(1, msLeft / (seconds * 1000))));
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 
@@ -299,13 +300,13 @@ export class Hub {
   }
 
   /** Starts a round. category 'daily' is today's challenge. replace: the open round's id, to throw it away. */
-  async start(player, name, category, from, replace, tier = 'all', reviewRound) {
+  async start(player, name, category, from, replace, tier = 'all', reviewRound, enchanted=false, relicsEnabled=false) {
     if (!PRACTICE_TIERS.includes(tier)) return { error: 'Pick a valid difficulty.' };
     if (tier !== 'all' && category !== 'practice') return { error: 'Difficulty selection is available in Practice only.' };
-    if (category === 'daily') return this.startDaily(player, name, replace);
+    if (category === 'daily') return this.startDaily(player, name, replace,relicsEnabled);
     if (category === 'duel') return this.startDuel(player, name, from, replace);
     if (await this.dailyOpen(player)) return DAILY_OPEN;
-    if (category === 'practice') return this.startPractice(player, name, from, replace, tier, reviewRound);
+    if (category === 'practice') return this.startPractice(player, name, from, replace, tier, reviewRound,enchanted&&relicsEnabled);
     if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a category.' };
     const day = easternDay(this.now()), dayKey = 'day:' + player + ':' + day;
     const today = (await this.storage.get(dayKey)) || 0;
@@ -328,7 +329,7 @@ export class Hub {
   }
 
   /** Today's challenge: one attempt each. Starting it uses the attempt (and counts toward the streak). */
-  async startDaily(player, name, replace) {
+  async startDaily(player, name, replace,relicsEnabled=false) {
     const day = easternDay(this.now());
     const scores = (await this.storage.get('dscore:' + day)) || {};
     if (scores[player]) {
@@ -347,9 +348,10 @@ export class Hub {
     scores[player] = { name: round.name, score: 0, right: 0, n: 0, done: false, at: this.now() };
     await this.storage.put('dscore:' + day, scores);
     // The streak: days in a row with the daily challenge played.
+    if(relicsEnabled)await this.freezeDaily(player,day);
     const p = await this.profile(player, round.name);
     p.daily = p.daily || { played: 0, streak: 0, best: 0, last: null, wins: 0 };
-    p.daily.streak = p.daily.last === dayBefore(day) ? p.daily.streak + 1 : 1;
+    p.daily.streak = p.daily.last === dayBefore(day)||(p.daily.freezeDay===dayBefore(day)&&p.daily.last===dayBefore(dayBefore(day))) ? p.daily.streak + 1 : 1;
     p.daily.best = Math.max(p.daily.best, p.daily.streak); p.daily.played++; p.daily.last = day;
     await this.storage.put('p:' + player, p);
     return { round: id, category: 'daily', total: ROUND, question: this.ask(round), streak: p.daily.streak };
@@ -415,10 +417,13 @@ export class Hub {
   }
 
   /** Practice: untimed, unscored; recent review and spaced-review queues use server-owned IDs. */
-  async startPractice(player, name, from, replace, tier = 'all', reviewRound) {
+  async startPractice(player, name, from, replace, tier = 'all', reviewRound,enchanted=false) {
     if (!PRACTICE_TIERS.includes(tier)) return { error: 'Pick a valid difficulty.' };
     if (await this.dailyOpen(player)) return DAILY_OPEN;
     from = String(from || PRACTICE_FROM);
+    if(enchanted&&['retention','review','missed'].includes(from))return {error:'Enchanted rounds are available for topic practice only.'};
+    const inventory=enchanted?syncRelics(await this.storage.get(relicKey(player)),{}):null;
+    if(enchanted&&!publicRelics(inventory,ROUND_RELICS).some(x=>x.owned))return {error:'Earn a personal round relic before starting an enchanted round.'};
     let ids;
     if (from === 'retention') {
       if(tier!=='all')return {error:'Knowledge review includes all difficulty levels.'};
@@ -450,12 +455,12 @@ export class Hub {
     const blocked = await this.guardOpen(player, replace);
     if (blocked) return blocked;
     const id = newId();
-    const round = { id, player, name: String(name || '').slice(0, 40), category: 'practice', from, practice: true, tier, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3])), ...(this.bank ? { bank: this.bank } : {}),
+    const round = { id, player, name: String(name || '').slice(0, 40), category: 'practice', from, practice: true, ...(enchanted?{enchanted:true,relicCombo:0,relicCharges:publicRelics(inventory,ROUND_RELICS)}:{}), tier, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3])), ...(this.bank ? { bank: this.bank } : {}),
       n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
     await this.hydrate(round);
     await this.storage.put('round:' + id, round);
     await this.storage.put('open:' + player, id);
-    return { round: id, category: 'practice', from, practice: true, tier, total: ids.length, question: this.ask(round) };
+    return { round: id, category: 'practice', from, practice: true, ...(enchanted?{enchanted:true}:{}), tier, total: ids.length, question: this.ask(round) };
   }
 
   /** The questions a player got wrong in scored rounds (newest first), and Practice clearing them. */
@@ -556,14 +561,68 @@ export class Hub {
     return p;
   }
 
+  // Inventory and manual effects commit in the team DO with the current question.
+  async relicInventory(player,loot,action){
+    const run=async tx=>{
+      const key=relicKey(player),r=syncRelics(await tx.get(key),loot,RELIC_IDS.filter(id=>id!=='devourer-seal'));
+      if(action){
+        if(!['kernel-crown','devourer-hourglass'].includes(action.id)||typeof action.enabled!=='boolean'||!r.seen[action.id])return {error:'Relic is unavailable.'};
+        r.equipped[action.id]=action.enabled;
+      }
+      await tx.put(key,r);
+      return {items:publicRelics(r,RELIC_IDS.filter(id=>id!=='devourer-seal'))};
+    };
+    return this.storage.transaction?this.storage.transaction(run):run(this.storage);
+  }
+  async freezeDaily(player,day){
+    const run=async tx=>{
+      const p=await tx.get('p:'+player),d=p?.daily;
+      if(!d||d.last!==dayBefore(dayBefore(day))||d.freezeDay===dayBefore(day)||!(d.streak>0))return;
+      const key=relicKey(player),r=syncRelics(await tx.get(key),{});
+      if(!r.equipped['devourer-hourglass']||!spendRelic(r,'devourer-hourglass','freeze:'+dayBefore(day)))return;
+      d.freezeDay=dayBefore(day);await tx.put('p:'+player,p);await tx.put(key,r);
+    };
+    return this.storage.transaction?this.storage.transaction(run):run(this.storage);
+  }
+  async activateRelic(player,id,n,item){
+    const run=async tx=>{
+      const key='round:'+id,round=await tx.get(key);
+      if(!round||round.player!==player||!round.enchanted||round.n!==n||round.asked===null||round.retry)return {error:'This enchanted question is no longer available.'};
+      if(!ROUND_RELICS.includes(item)||item==='kernel-crown')return {error:'Choose a valid question relic.'};
+      if(round.relic){return round.relic.item===item?{round:id,score:round.score,question:this.ask(round)}:{error:'One manual relic per question.'};}
+      const invKey=relicKey(player),r=syncRelics(await tx.get(invKey),{});
+      if(!(r.charges[item]>0))return {error:'No charge available.'};
+      const effect={item,n};
+      if(item==='wraith-compass'||item==='wraith-lantern'){
+        if(!spendRelic(r,item,id+':'+n+':'+item))return {error:'No charge available.'};
+        if(item==='wraith-compass')effect.eliminated=round.order[n].findIndex(x=>x!==0);
+      }
+      round.relic=effect;round.relicCharges=publicRelics(r,ROUND_RELICS);
+      await tx.put(invKey,r);await tx.put(key,round);
+      return {round:id,score:round.score,question:this.ask(round)};
+    };
+    return this.storage.transaction?this.storage.transaction(run):run(this.storage);
+  }
+  async spendRoundRelic(round,item){
+    const run=async tx=>{
+      const key=relicKey(round.player),r=syncRelics(await tx.get(key),{});
+      if(item==='kernel-crown'&&!r.equipped[item])return false;
+      const ok=spendRelic(r,item,round.id+':'+round.n+':'+item);
+      if(ok)await tx.put(key,r);
+      round.relicCharges=publicRelics(r,ROUND_RELICS);return ok;
+    };
+    return this.storage.transaction?this.storage.transaction(run):run(this.storage);
+  }
+
   /** What the phone sees of the current question: never which answer is right. Its clock is running. */
   ask(round) {
     const q = this.qAt(round);
     return { n: round.n, of: round.ids.length, category: q.category, categoryName: CATEGORY[q.category].name, ...(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 3 ? { difficulty: q.difficulty } : {}), ...(typeof q.version === 'string' && q.version.trim() ? { version: q.version } : {}), ...(round.daily ? { daily: round.daily } : {}), ...(round.duel ? { duel: round.duel } : {}),
       q: q.q, ...(q.code ? { code: q.code } : {}), answers: round.order[round.n].map(i => q.answers[i]),
-      ...(round.practice ? { practice: true, ...(round.from==='retention'?{retention:true}:{}), tier: round.tier || 'all', seconds: null, deadline: null, left: null }
-        : { seconds: timeFor(q, round), deadline: round.asked + timeFor(q, round) * 1000, left: Math.max(0, round.asked + timeFor(q, round) * 1000 - this.now()) }),
-      combo: round.combo || 0 };
+      ...(round.practice&&!round.enchanted ? { practice: true, ...(round.from==='retention'?{retention:true}:{}), tier: round.tier || 'all', seconds: null, deadline: null, left: null }
+        : { seconds: timeFor(q,round), deadline: round.asked + timeFor(q,round) * 1000, left: Math.max(0, round.asked + timeFor(q,round) * 1000 - this.now()) }),
+      ...(round.enchanted?{practice:true,enchanted:true,tier:round.tier||'all',relics:round.relicCharges||[],armed:round.relic?.item||null,eliminated:round.relic?.eliminated??null,retry:round.retry?{eliminated:round.retry.choice}:null}:{}),
+      combo: round.enchanted?round.relicCombo||0:round.combo || 0 };
   }
 
   /**
@@ -572,7 +631,7 @@ export class Hub {
    * Practice list (like a miss) and off seen:, so it comes back soon instead of counting as known.
    * In Practice, a right guess doesn't clear it from the list. Achievements count it as right.
    */
-  async answer(player, roundId, n, choice, guess = false) {
+  async answer(player, roundId, n, choice, guess = false,relicsEnabled=false) {
     const round = await this.storage.get('round:' + String(roundId));
     // Receipts (design review PR 3): the same answer sent again (a lost reply, a retry after reconnecting)
     // gets the same result back, never a second scoring, including for the round's last question.
@@ -588,35 +647,62 @@ export class Hub {
     if (n !== round.n || round.asked === null) return { error: 'That question was already answered.', n: round.n, score: round.score };
     if (await this.hydrate(round)) await this.storage.put('round:' + round.id, round);   // (a round from before snapshots)
     const q = this.qAt(round);
-    const now = this.now(), left = round.practice ? Infinity : round.asked + timeFor(q, round) * 1000 - now;
+    const now = this.now(), left = round.practice&&!round.enchanted ? Infinity : round.asked + timeFor(q,round) * 1000 - now;
     const order = round.order[round.n], rightShown = order.indexOf(0);
     const inTime = true, picked = Number.isInteger(choice) && choice >= 0 && choice < 4 ? choice : null;
-    const correct = inTime && picked === rightShown;
-    const guessed = !!guess && picked !== null;
-    const points = correct && !round.practice ? pts(timeFor(q, round), Math.max(0, left)) : 0;
+    if(round.enchanted&&picked!==null&&picked===round.relic?.eliminated)return {error:'Choose a remaining answer.'};
+    const item=round.relic?.item,allow=round.enchanted&&relicsEnabled;
+    let used=[],retryCorrect;
+    if(round.enchanted&&round.retry&&picked===round.retry.choice)return {retry:true,question:this.ask(round),score:round.score,correct:false};
+    if(allow&&!round.retry&&item==='hydra-grimoire'&&picked!==null&&picked!==rightShown&&await this.spendRoundRelic(round,item)){
+      // Persist the genuine first miss immediately; never reveal the answer before retry.
+      round.retry={choice:picked,guess:!!guess};
+      await this.missed(player,q.id,true);
+      await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct:false,guess:!!guess});
+      const rec=await this.achRecord(player);
+      await this.prestigeAnswer(player,q,false);
+      round.retry.unseen=noteAnswer(rec,{id:q.id,category:q.category,difficulty:q.difficulty||1,correct:false,scored:false,roundId:round.id,now});
+      await this.storage.put('ach:'+player,rec);
+      await this.storage.put('round:'+round.id,round);
+      return {retry:true,question:this.ask(round),score:round.score,correct:false};
+    }
+    const firstPicked=round.retry?round.retry.choice:picked;
+    const correct=inTime&&firstPicked===rightShown,guessed=round.retry?round.retry.guess:!!guess&&picked!==null;
+    if(round.retry){retryCorrect=picked===rightShown;used.push('hydra-grimoire');}
+    let points=correct&&!round.practice?pts(timeFor(q,round),Math.max(0,left)):0;
+    if(round.enchanted){
+      points=correct?100+Math.round(BONUS*Math.max(0,Math.min(1,left/(timeFor(q,round)*1000)))):retryCorrect?100:0;
+      if(allow&&!correct&&item==='kernel-heart'&&await this.spendRoundRelic(round,item)){points++;used.push(item);}
+      if(allow&&correct&&item==='hydra-staff'&&await this.spendRoundRelic(round,item))used.push(item);
+      if(['wraith-compass','wraith-lantern'].includes(item))used.push(item);
+      const protectedCombo=allow&&!correct&&round.relicCombo>0&&await this.spendRoundRelic(round,'kernel-crown');
+      if(protectedCombo)used.push('kernel-crown');
+      round.relicCombo=correct?(round.relicCombo||0)+1:protectedCombo?round.relicCombo:0;
+    }
     round.score += points; if (correct) round.right++;
     round.combo = correct ? (round.combo || 0) + 1 : 0; round.bestCombo = Math.max(round.bestCombo || 0, round.combo);
     const spaced=round.practice&&round.from==='retention';
     // Separate recall from exposure and earned progression. Duplicate receipts
     // cannot advance the scheduler twice, including after a lost response.
-    if(picked!==null)await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct,guess:guessed});
-    let unseen=false;
-    if(!spaced){
+    if(firstPicked!==null&&!round.retry)await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct,guess:guessed});
+    let unseen=round.retry?.unseen||false;
+    if(!spaced&&!round.retry){
       const rec = await this.achRecord(player);
       await this.prestigeAnswer(player, q, correct);
       unseen = noteAnswer(rec, { id: q.id, category: q.category, difficulty: q.difficulty || 1, correct, scored: !round.practice, roundId: round.id, now });
       await this.storage.put('ach:' + player, rec);
     }
-    round.answers.push({ id: q.id, correct, points, ...(guessed ? { guess: true } : {}), q: q.q, answer: q.answers[0], picked: picked === null ? null : q.answers[order[picked]],
+    round.answers.push({ id: q.id, correct, points, ...(guessed ? { guess: true } : {}), q: q.q, answer: q.answers[0], picked: firstPicked === null ? null : q.answers[order[firstPicked]],
       explain: q.explain || '', source: q.source || '', category: q.category, difficulty: q.difficulty || 1, unseen,
       ...(typeof q.code === 'string' && q.code.length ? {code:q.code} : {}),
       ...(typeof q.version === 'string' && q.version.trim() ? {version:q.version} : {}) });
-    if (!spaced && (round.practice ? correct && !guessed : !correct || guessed)) await this.missed(player, q.id, !correct || guessed);
+    if (!spaced && (round.enchanted || (round.practice ? correct && !guessed : !correct || guessed))) await this.missed(player, q.id, !correct || guessed);
     // Knowledge first (1 Dec 2026): a question you missed, or got right by guessing, comes back in your next rounds.
     if (!round.practice && (!correct || guessed)) await this.unsee(player, q.id);
     const shown = this.ask(round);   // the question as it was on their screen, for feedback after a reload
-    const result = { n, id: q.id, correct, ...(guessed ? { guess: true } : {}), late: !inTime, right: rightShown, points, score: round.score, combo: round.combo, explain: q.explain || '', source: q.source || '', ...(q.version ? { version: q.version } : {}), ...((correct||(round.daily&&n+1===round.ids.length))?{encounterEvent:{kind:'answer',at:now,question:q.id,difficulty:q.difficulty||1,correct,guess:guessed,recall:spaced,dailyComplete:!!round.daily&&n+1===round.ids.length,day:round.daily||null}}:{}) };
+    const result = { n, id: q.id, correct,...(round.enchanted?{enchanted:true,relicUsed:used,firstPicked,...(round.retry?{retryCorrect}:{}),relicCombo:round.relicCombo||0}:{}), ...(guessed ? { guess: true } : {}), late: !inTime, right: rightShown, points, score: round.score, combo: round.combo, explain: q.explain || '', source: q.source || '', ...(q.version ? { version: q.version } : {}), ...((correct||(round.daily&&n+1===round.ids.length))?{encounterEvent:{kind:'answer',at:now,question:q.id,difficulty:q.difficulty||1,correct,guess:guessed,recall:spaced,...(used.includes('hydra-staff')?{relicDouble:true}:{}),dailyComplete:!!round.daily&&n+1===round.ids.length,day:round.daily||null}}:{}) };
     round.n++;
+    if(round.enchanted){delete round.relic;delete round.retry;}
     if (round.daily) {   // the daily board shows scores as they're played
       const scores = (await this.storage.get('dscore:' + round.daily)) || {};
       scores[player] = { ...(scores[player] || {}), name: round.name, score: round.score, right: round.right, n: round.n, done: round.n >= round.ids.length, at: this.now() };
@@ -654,7 +740,7 @@ export class Hub {
     const achievements = round.practice&&round.from==='retention' ? [] : await this.achieveRound(round);
     if (round.practice) {
       const missed = ((await this.storage.get('miss:' + round.player)) || []).length;
-      return { achievements, practice: true, from: round.from, tier: round.tier || 'all', score: 0, right: round.right, of: round.ids.length, category: 'practice',
+      return { achievements, practice: true, ...(round.enchanted?{enchanted:true,enchantedScore:round.score}:{}), from: round.from, tier: round.tier || 'all', score: 0, right: round.right, of: round.ids.length, category: 'practice',
         categoryName: round.from === 'retention' ? 'Knowledge review' : round.from === 'review' ? 'Practice: recent review' : round.from === 'missed' ? 'Practice: your misses' : 'Practice: ' + (round.from === 'mixed' ? 'Mixed' : CATEGORY[round.from].name),
         bestCombo: round.bestCombo || 0, missed, recap: review, reviewRound: round.id };
     }
@@ -943,17 +1029,18 @@ export class Hub {
       ...(includeRetention?{retention:await this.retention(player)}:{})};
   }
 
-  async me(player,includeRetention=false) {
+  async me(player,includeRetention=false,relicsEnabled=false) {
+    if(relicsEnabled)await this.freezeDaily(player,easternDay(this.now()));
     const p = (await this.storage.get('p:' + player)) || { rounds: 0, answered: 0, right: 0, points: 0, best: {} };
     const open = await this.storage.get('open:' + player);
     const today = easternDay(this.now()), board = await this.dailyBoard(today), mine = board.find(r => r.id === player);
     const d = p.daily || { played: 0, streak: 0, best: 0, last: null, wins: 0 };
-    const streak = d.last === today || d.last === dayBefore(today) ? d.streak : 0;   // a missed day breaks it
+    const streak = d.last === today || d.last === dayBefore(today) || (d.freezeDay===dayBefore(today)&&d.last===dayBefore(dayBefore(today))) ? d.streak : 0;   // a missed day breaks it
     const ready = !!(await this.storage.get('daily:' + today)) || Object.values(this.pool.byCategory).flat().length >= ROUND;
     const missed = ((await this.storage.get('miss:' + player)) || []).filter(id => this.pool.byId[id]).length;
     return { rounds: p.rounds, answered: p.answered, right: p.right, points: p.points, best: p.best, open: open || null, missed,
       daily: { today, ready, played: !!mine, done: mine ? mine.done : false, score: mine ? mine.score : null, right: mine ? mine.right : null, rank: mine ? mine.rank : null, of: board.length,
-        streak, bestStreak: d.best || 0, wins: d.wins || 0 },
+        streak, ...(d.freezeDay===dayBefore(today)?{freezeDay:d.freezeDay}:{}), bestStreak: d.best || 0, wins: d.wins || 0 },
       duels: await this.duelSummary(player), coverage: await this.coverage(player), prestige: await this.prestige(player), ...(includeRetention?{retention:await this.retention(player)}:{}) };
   }
 
@@ -1002,7 +1089,7 @@ export class Hub {
     const GONE = 'Former player';
     const open = await this.storage.get('open:' + player);
     if (open) await this.storage.delete('round:' + open);
-    for (const k of ['p:', 'ach:', 'prestige:', 'seen:', 'miss:', 'open:', 'last:', 'duels:', 'duel-pref:', 'duel-sent:']) await this.storage.delete(k + player);
+    for (const k of ['p:', 'ach:', 'prestige:', 'seen:', 'miss:', 'open:', 'last:', 'duels:', 'duel-pref:', 'duel-sent:', 'relics:']) await this.storage.delete(k + player);
     if (typeof this.storage.list === 'function') {
       for (const prefix of ['day:' + player + ':', 'duelDms:' + player + ':', 'recall:' + player + ':', 'duel-pair:' + player + ':', 'duel-last:' + player + ':']) {
         const keys = [...(await this.storage.list({ prefix })).keys()];

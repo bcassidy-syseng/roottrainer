@@ -16,7 +16,9 @@ const competition = () => ACCOUNT?.competitionMode === 'competitive' ? 'competit
 const boardLabel = () => competition() === 'collaborative' ? 'Team Progress' : 'Leaderboards';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sound = () => {};
+const sound = (name,once) => globalThis.RootTrainerAudio?.play(name,once);
+// Intentional navigation only; passive focus, loading and rendering stay silent.
+document.addEventListener('click',e=>{if(!e.isTrusted||e.defaultPrevented)return;const el=e.target?.closest?.('.bottomnav a[href], .appbar .acct, a.review-back, a.lesson-back');if(el&&el.getAttribute('href')!==location.hash)sound('menu');});
 // Device-level sensory preference: independent of sound and OS motion.
 // Default preserves previous behavior. No identifiers or server writes.
 const HAPTIC_KEY='roottrainer:haptics:v1';
@@ -82,13 +84,13 @@ async function api(path, method, body) {
     if (ACCOUNT === requestAccount && requestAccount) {
       globalThis.OfflineStore?.invalidate();
       EXPIRED_ACCOUNT = { id: requestAccount.id, hash: location.hash };
-      ACCOUNT = null; VIEW_REVISION++; CATS = null; ME = null; R = null; LAST = null;
+      dismissIntrusion(); ACCOUNT = null; VIEW_REVISION++; CATS = null; ME = null; R = null; LAST = null;
       AUTH_STATE = 'ready';
       queueMicrotask(() => { if (!ACCOUNT) loginView(); });
     }
     throw new Error(out.error || 'Sign in again.');
   }
-  if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount)globalThis.OfflineStore?.observe(out);
+  if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount){globalThis.OfflineStore?.observe(out);if(requestAccount){requestAccount.encounters=out.encounters===true;if(!requestAccount.encounters)dismissIntrusion();}}
   const policy = res.headers.get('X-RootTrainer-Competition-Mode') || (['/boards','/categories','/auth/me'].includes(path) ? out.competitionMode : null);
   if (requestAccount && ACCOUNT === requestAccount && policyRequest >= POLICY_APPLIED && ['collaborative','friendly','competitive'].includes(policy)) {
     POLICY_APPLIED = policyRequest; requestAccount.competitionMode = policy;
@@ -133,10 +135,12 @@ function uiRetry(message,id='view-retry'){
   return uiState('error',message)+'<p><button class="btn ghost" type="button" id="'+esc(id)+'">Try again</button></p>';
 }
 
+const quickSound=()=>globalThis.RootTrainerAudio?.quickMarkup()||'';
+const quickSoundBar=()=>'<div class="bare-soundbar">'+quickSound()+'</div>';
 function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
-  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
+  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><div class="header-actions">'+quickSound()+'<a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></div></header><main>' + inner + '</main>' +
     '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => (h !== '#/duels' || canLearn('duels')) && (h !== '#/playbooks' || canLearn('reference'))).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
 // Move focus to the new view once, after loading completes, without
@@ -151,9 +155,9 @@ function focusNewView(){
   const target=main.querySelector('h1')||main;
   target.tabIndex=-1;target.focus({preventScroll:true});
 }
-function show(inner) { closeSheet(); app.innerHTML = frame(inner); focusNewView(); }
+function show(inner) { dismissIntrusion(); closeSheet(); app.innerHTML = frame(inner); focusNewView(); considerIntrusion(); }
 /** Playing hides the app bar: just the round, like a lesson. */
-function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; focusNewView(); }
+function showBare(inner) { dismissIntrusion(); closeSheet(); app.innerHTML = '<main>' + (inner.startsWith('<div class="playbar">')?'':quickSoundBar()) + inner + '</main>'; focusNewView(); }
 // Retry reads only when requested. Keep the URL and never treat a failure as no data.
 function retryView(title, error, bare = false, retryId = 'view-retry') {
   const html = '<h1>' + esc(title) + '</h1>' + uiRetry(error.message,retryId) +
@@ -162,6 +166,7 @@ function retryView(title, error, bare = false, retryId = 'view-retry') {
   document.getElementById(retryId).onclick = () => route();
 }
 function roundRetry(message, retry, label = 'Try again') {
+  sound('error');
   let note = app.querySelector('#round-retry');
   if (!note) { note = document.createElement('div'); note.id = 'round-retry'; note.className = 'note err'; app.querySelector('.qtext').before(note); }
   note.innerHTML = '<p role="alert">' + esc(message) + '</p><button class="btn ghost" type="button">' + esc(label) + '</button>';
@@ -180,7 +185,7 @@ function toast(text) {
 /** A bottom sheet over the page. Escape or the scrim closes it. Returns the sheet element. */
 let SHEET = null;
 function openSheet(html, label) {
-  closeSheet();
+  dismissIntrusion(); closeSheet();
   const scrim = document.createElement('div'), sheet = document.createElement('div');
   scrim.className = 'scrim'; sheet.className = 'sheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', label || 'Options');
@@ -395,7 +400,7 @@ function dailyCard(me) {
   else if (!d.done) body = '<p class="muted">In progress · resume at your own pace</p><a class="btn gold wide" href="#/play">Resume daily challenge</a>';
   else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() === 'competitive' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
     '<p class="muted home-daily-status">Completed · new challenge at midnight Eastern</p>';
-  return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) + '</span></span></div>' + body + '</section>';
+  return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) + '</span></span></div>' + (d.freezeDay?'<p class="muted small">❄ Hourglass protected your streak. The missed day was not counted as played.</p>':'') + body + '</section>';
 }
 
 /** Topic coverage (TR-14): of this topic's questions, how many you've seen, got right, and got right first time. */
@@ -540,7 +545,7 @@ function prestigeVault(){
   async function equip(id,rank,button){
     if(PRESTIGE_BUSY)return;
     PRESTIGE_BUSY=true;button.disabled=true;const active=viewGuard();
-    try{const out=await api('/prestige/equip','POST',{category:id,rank});if(!active()||!sheet.isConnected)return;if(!out.ok||!out.prestige)throw Error(out.error||'Emblem not equipped.');if(ME)ME.prestige=out.prestige;prestigeVault();toast('Emblem equipped.');}
+    try{const out=await api('/prestige/equip','POST',{category:id,rank});if(!active()||!sheet.isConnected)return;if(!out.ok||!out.prestige)throw Error(out.error||'Emblem not equipped.');if(ME)ME.prestige=out.prestige;sound('save');prestigeVault();toast('Emblem equipped.');}
     catch(e){if(active()&&sheet.isConnected){toast(e.message);button.disabled=false;}}finally{PRESTIGE_BUSY=false;}
   }
   sheet.querySelectorAll('[data-equip-cat]').forEach(b=>b.onclick=()=>equip(b.dataset.equipCat,Number(b.dataset.equipRank),b));
@@ -580,7 +585,7 @@ function prestigeConfirm(id) {
       }else if(location.hash==='#/play'){location.hash='#/';toast('Prestige '+next+' earned!');return;}
       else{const topic=location.hash.match(/^#\/topic\/([a-z0-9-]+)$/);const refresh=topic?topicRoute(topic[1]):home(), refreshed=viewGuard();await refresh;if(!refreshed())return;}
       if(out.repeat){closeSheet();toast('Prestige '+next+' earned!');return;}
-      sound('unlock');if(!calm())confetti();
+      sound('prestige','prestige:'+ACCOUNT.id+':'+id+':'+next);if(!calm())confetti();
       const reveal=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>Prestige '+next+' earned</h3><p>'+prestigeName(next)+' · '+name+'</p><p>Your next cycle has begun.</p>'+(first?'<p>Your Prestige collection is now available on the RootTrainer home screen.</p>':'')+'<button class="btn gold wide" id="prestige-done">Continue</button></div>','Prestige earned');
       reveal.querySelector('#prestige-done').onclick=closeSheet;
     }catch(e){if(active()&&sheet.isConnected){toast(e.message);confirm.disabled=false;}}finally{PRESTIGE_BUSY=false;}
@@ -707,10 +712,10 @@ async function referenceView(hash) {
           if(!active())return;
           if(!Array.isArray(out.favorites))throw Error('Invalid favorites response');
           favorites=new Set(out.favorites);
-          favoriteStatus.textContent=desired?'Favorite saved.':'Favorite removed.';
+          favoriteStatus.textContent=desired?'Favorite saved.':'Favorite removed.';sound(desired?'favorite':'remove');
           if(favoriteFilter.checked&&!favorites.has(id)){favoriteBusy=false;render();favoriteFilter.focus();}
           else results.querySelectorAll('[data-favorite-ref]').forEach(b=>{const saved=favorites.has(b.dataset.favoriteRef);b.setAttribute('aria-pressed',String(saved));b.firstElementChild.textContent=saved?'★':'☆';});
-        }catch(err){if(active())favoriteStatus.textContent='Could not confirm favorite. Reopen Quick Reference to refresh, or try again.';}
+        }catch(err){if(active()){sound('error');favoriteStatus.textContent='Could not confirm favorite. Reopen Quick Reference to refresh, or try again.';}}
         finally{favoriteBusy=false;if(active())results.querySelectorAll('[data-favorite-ref]').forEach(b=>b.disabled=false);}
         return;
       }
@@ -720,7 +725,7 @@ async function referenceView(hash) {
         if (!detail) return;
         const expanded = inspect.getAttribute('aria-expanded') === 'true';
         inspect.setAttribute('aria-expanded', String(!expanded));
-        detail.hidden = expanded;
+        detail.hidden = expanded;sound(expanded?'back':'menu');
         return;
       }
       const button = e.target.closest('[data-copy-ref]');
@@ -738,7 +743,7 @@ async function referenceView(hash) {
           button.classList.add('copied');
           clearTimeout(button.copyTimer);
           button.copyTimer = setTimeout(()=>button.classList.remove('copied'), 1400);
-          toast('Command copied');
+          sound('copy');toast('Command copied');
         }
       } catch(e) {
         if (!button.isConnected) return;
@@ -746,7 +751,7 @@ async function referenceView(hash) {
         const selection = window.getSelection();
         if (selection && code) { const range = document.createRange(); range.selectNodeContents(code); selection.removeAllRanges(); selection.addRange(range); }
         status.textContent = 'Automatic copy unavailable. Select and copy the command manually.';
-        toast('Copy unavailable. Select the command to copy.');
+        sound('error');toast('Copy unavailable. Select the command to copy.');
       }
     };
     results.addEventListener('click',handleClick);
@@ -773,8 +778,8 @@ async function playbooksView(hash) {
     function wireCopy(){
       app.querySelectorAll('[data-pb-copy]').forEach(button=>button.onclick=async()=>{
         const command=button.querySelector('code');
-        try{await navigator.clipboard.writeText(command.textContent);if(active())toast('Command copied');}
-        catch{if(!active())return;const range=document.createRange();range.selectNodeContents(command);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);toast('Select and copy the command manually.');}
+        try{await navigator.clipboard.writeText(command.textContent);if(active()){sound('copy');toast('Command copied');}}
+        catch{if(!active())return;const range=document.createRange();range.selectNodeContents(command);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);sound('error');toast('Select and copy the command manually.');}
       });
     }
     const id=hash.split('/')[2];
@@ -795,7 +800,7 @@ async function playbooksView(hash) {
       wireCopy();
       const edit=app.querySelector('#pb-edit');if(edit)edit.onclick=()=>editPlaybook(p,REFERENCE_ENTRIES,active);
       const fork=app.querySelector('#pb-fork');if(fork)fork.onclick=()=>editPlaybook({title:p.title,description:p.description,stop:p.stop,steps:p.steps,visibility:'private'},REFERENCE_ENTRIES,active);
-      const remove=app.querySelector('#pb-delete');if(remove)remove.onclick=async()=>{if(!confirm('Delete this playbook for everyone who can access it?'))return;remove.disabled=true;try{await api('/playbooks','POST',{action:'delete',id:p.id,revision:p.revision});if(active())location.hash='#/playbooks';}catch(e){if(active()){remove.disabled=false;toast(e.message);}}};
+      const remove=app.querySelector('#pb-delete');if(remove)remove.onclick=async()=>{if(!confirm('Delete this playbook for everyone who can access it?'))return;remove.disabled=true;try{await api('/playbooks','POST',{action:'delete',id:p.id,revision:p.revision});if(active()){sound('remove');location.hash='#/playbooks';}}catch(e){if(active()){remove.disabled=false;toast(e.message);}}};
       return;
     }
     let data=null;
@@ -844,7 +849,7 @@ function editPlaybook(existing,entries,active){
     try{
       await api('/playbooks','POST',{action:'save',id,revision:p.revision||0,title:data.get('title'),description:data.get('description'),stop:data.get('stop'),visibility,steps:read()});
       if(!active()||!sheet.isConnected)return;
-      closeSheet();toast('Playbook saved.');
+      closeSheet();sound('save');toast('Playbook saved.');
       if(location.hash==='#/playbooks/'+id)route();else location.hash='#/playbooks/'+id;
     }catch(e){if(active()&&sheet.isConnected){error.textContent=e.message;submit.disabled=false;}}
   };
@@ -921,10 +926,12 @@ async function lessonRoute(hash) {
       busy=true; pending=action; retry.hidden=true;
       buttons.forEach(b=>b.disabled=true); status.textContent='Saving progress…';
       try {
+        const wasCompleted=saved?.completed===true;
         const out = await api('/lessons/progress','POST',action);
         if (!active()) return;
         saved = out.progress?.lessons?.[l.id] || null;
         pending=null;
+        if(action.action==='answer'&&!out.conflict){const cue=battleCue(out.battle);sound(cue||(action.choice===l.check.correct?(saved?.completed&&!wasCompleted?'lesson-complete':'correct'):'miss'));}
         if (action.action==='answer' && saved?.completed && action.choice!==l.check.correct) {
           paint(action.choice); status.textContent='Your previously completed check remains saved.';
         } else {
@@ -933,7 +940,7 @@ async function lessonRoute(hash) {
         }
       } catch(e) {
         if (!active()) return;
-        status.textContent='Progress not confirmed. Retry to save it to your account.';
+        sound('error');status.textContent='Progress not confirmed. Retry to save it to your account.';
         retry.hidden=false;
       } finally {
         busy=false;
@@ -1027,7 +1034,7 @@ async function topicRoute(id) {
 
 /* ---------- A round ---------- */
 /** The phone's clock may not match the server's: count down from when the question arrived, by the time the server says is left. */
-const arrived = q => Object.assign(q, { until: q.practice || q.seconds == null ? null : Date.now() + (typeof q.left === 'number' ? q.left : q.seconds * 1000) });
+const arrived = q => Object.assign(q, { until: q.seconds == null ? null : Date.now() + (typeof q.left === 'number' ? q.left : q.seconds * 1000) });
 let R = null;   // { round, category, practice, total, score, combo, question, pick, result, final, done }
 // Do not cancel an in-flight server mutation: it may already have committed.
 // Serialize this account's round actions and wait before reopening a round.
@@ -1062,7 +1069,7 @@ async function waitForRoundAction(active) {
 let CLOCK = null;
 function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
 
-async function start(category, btn, from, replace, tier = 'all', reviewRound) {
+async function start(category, btn, from, replace, tier = 'all', reviewRound, enchanted=false) {
   const active = viewGuard();
   if (btn) btn.disabled = true;
   let action;
@@ -1072,7 +1079,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
     action = beginRoundAction();
     if (!action) return;
     let out;
-    try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier, ...(from === 'review' ? {reviewRound} : {}) } : {}) }, replace ? { replace } : {})); }
+    try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier, ...(enchanted?{enchanted:true}:{}), ...(from === 'review' ? {reviewRound} : {}) } : {}) }, replace ? { replace } : {})); }
     catch (e) {
       if (!active()) return;
       if (e.body && e.body.resume) { R=null; if(location.hash==='#/play')play();else location.hash='#/play'; return; }
@@ -1085,7 +1092,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
           (o.practice ? '' : ', ' + Number(o.score || 0).toLocaleString() + ' points so far') + '. Starting something new throws it away.</p>' +
           '<div class="row-btns"><a class="btn ok" href="#/play" id="carry">Carry on</a><button class="btn ghost" id="fresh">Start new</button></div>', 'Finish your round first?');
         sheet.querySelector('#carry').onclick = () => { closeSheet(); R = null; if(location.hash==='#/play')play(); };
-        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round, tier, reviewRound); };
+        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round, tier, reviewRound,enchanted); };
         return;
       }
       if (e.body && e.body.dailyOpen) {
@@ -1105,7 +1112,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
     }
     if (out.error) { toast(out.error); if (btn) btn.disabled = false; return; }
     R = { round: out.round, category, practice: !!out.practice, total: out.total, score: 0, combo: 0, question: arrived(out.question), pick: null, result: null };
-    sound('shuffle');
+    sound('round-start');
     location.hash === '#/play' ? render() : (location.hash = '#/play');
   } catch (e) {
     if (e.connection && action && ACCOUNT === action.account && R === previous) R = null;
@@ -1148,7 +1155,7 @@ async function play() {
     // Between questions (design review PR 3): show the last answer's feedback again, then Next as usual.
     if (open.feedback) {
       const f = open.feedback;
-      resumed.question = Object.assign(f.question, { until: null }); resumed.pick = f.choice === undefined ? null : f.choice;
+      resumed.question = Object.assign(f.question, { until: null }); resumed.pick = f.result.enchanted ? f.result.firstPicked : f.choice === undefined ? null : f.choice;
       resumed.result = Object.assign({}, f.result, { picked: resumed.pick, more: true }); resumed.combo = f.result.combo || 0;
       R = resumed; render(); return;
     }
@@ -1169,36 +1176,36 @@ const catName = id => (CATS && CATS[id] && CATS[id].name) || '';
 function render() {
   stopClock();
   if (R.done) return renderDone();
-  const q = R.question, res = R.result;
+  const q = R.question, res = R.result, enchanted=q.enchanted===true, untimed=R.practice&&!enchanted;
   const done = q.n + (res ? 1 : 0);
   const keys = ['A', 'B', 'C', 'D'];
   const [e] = look(q.category);
   const subject = q.categoryName || catName(q.category) || q.category || 'Not specified';
-  const mode = q.daily ? 'Daily' : q.duel ? 'Duel' : q.retention ? 'Knowledge review' : R.practice ? 'Practice' : 'Quiz';
+  const mode = q.daily ? 'Daily' : q.duel ? 'Duel' : q.retention ? 'Knowledge review' : enchanted ? 'Enchanted' : R.practice ? 'Practice' : 'Quiz';
   const context = '<footer class="question-context" aria-label="Question details"><span>Subject: <b><span aria-hidden="true">'+esc(e)+'</span> '+esc(subject)+'</b></span>' +
     '<span>Difficulty: <b>'+esc([1,2,3].includes(q.difficulty) ? tierName(['','foundation','applied','advanced'][q.difficulty]) : 'Not specified')+'</b></span>' +
     (typeof (q.version || res?.version) === 'string' && (q.version || res?.version).trim() ? '<span>Version: <b>'+esc(q.version || res.version)+'</b></span>' : '') + '</footer>';
-  showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' +
+  showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' + quickSound() +
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
-      '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
-    '<div class="qmeta"><div class="question-status">'+(R.practice ? '<span class="muted small">'+esc(mode)+' · No time limit</span>' : '<span class="score" aria-label="Score so far">'+R.score.toLocaleString()+' pts</span>')+'</div><div class="question-timer-slot">' +
-      (R.practice ? '<span class="timer off" id="timer" role="img" title="Untimed practice" aria-label="No time limit"><span>∞</span></span>'
+      '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="'+(enchanted?'Enchanted combo (may be protected)':'Right answers in a row')+'"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
+    '<div class="qmeta"><div class="question-status">'+(untimed ? '<span class="muted small">'+esc(mode)+' · No time limit</span>' : '<span class="score" aria-label="Score so far">'+(enchanted?'Enchanted · ':'')+R.score.toLocaleString()+' pts'+'</span>')+'</div><div class="question-timer-slot">' +
+      (untimed ? '<span class="timer off" id="timer" role="img" title="Untimed practice" aria-label="No time limit"><span>∞</span></span>'
         : res ? '' : '<span class="timer" id="timer" role="img" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>') + '</div></div>' +
     '<h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
     codeBlock(q.code) +
     '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
       const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
       const mark = !res ? '' : i === res.right ? '<span class="mark" aria-label="Right answer">✓</span>' : i === res.picked ? '<span class="mark" aria-label="Your answer">✗</span>' : '';
-      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + mark + '</button>';
+      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res || (!res&&enchanted&&(i===q.eliminated||i===q.retry?.eliminated)) ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + (!res&&enchanted&&(i===q.eliminated||i===q.retry?.eliminated)?'<span class="muted small">Eliminated</span>':'') + mark + '</button>';
     }).join('') + '</div>' +
     (res ? verdict(res)
-      : '<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
+      : (enchanted?questionRelicsHtml(q):'')+'<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
         '<div class="confidence-options"><label class="confidence-choice"><input type="radio" name="confidence" id="confident"' + (R.confidence === 'confident' ? ' checked' : '') + '> <span>Confident</span></label>' +
         '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
-        '<p id="confidence-help" class="muted small">'+(q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
+        '<p id="confidence-help" class="muted small">'+(q.enchanted?'Your first answer is used for learning records. Relic points are personal and unranked.':q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
         '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
-        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>') + context);
+        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : untimed ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>') + context);
   document.getElementById('quit').onclick = quitSheet;
   if (res) {
     const go = document.getElementById('next'); go.onclick = next;
@@ -1214,16 +1221,17 @@ function render() {
   if(document.activeElement===document.body)document.getElementById('qtext').focus({preventScroll:true});
   app.querySelectorAll('.ans').forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
   document.getElementById('check').onclick = check;
+  if(enchanted)app.querySelectorAll('[data-question-relic]').forEach(b=>b.onclick=()=>activateQuestionRelic(b.dataset.questionRelic));
   app.querySelectorAll('input[name="confidence"]').forEach(input => input.onchange = () => {
     if (!input.checked || !R || R.pendingAnswer || pendingRoundAction()) return;
     R.guess = input.id === 'guess';
-    R.confidence = R.guess ? 'unsure' : 'confident';
+    R.confidence = R.guess ? 'unsure' : 'confident';sound('select');
   });
   if (R.pendingAnswer) {
     const pending = R.pendingAnswer;
     app.querySelectorAll('.ans, #check, input[name="confidence"]').forEach(b => b.disabled = true);
     roundRetry('Answer confirmation was lost. Retry the same answer, or leave and resume your round.', () => answer(pending.choice), 'Retry answer');
-  } else if (!R.practice) tick();
+  } else if (!untimed) tick();
 }
 
 /** Inline feedback: outcome, answer, explanation, source and Continue. */
@@ -1233,6 +1241,7 @@ function verdict(res) {
   return '<section class="verdict ' + (good ? 'ok' : 'no') + '" aria-labelledby="feedback-title"><div class="in">' +
     '<h2 id="feedback-title" tabindex="-1"><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h2>' +
     (good && res.points > 100 ? '<p class="split">100 for the answer + ' + (res.points - 100) + ' speed bonus</p>' : good && res.points === 100 ? '<p class="split">100 for the answer (no speed bonus left)</p>' : '') +
+    (res.enchanted?'<p class="relic-feedback">'+(res.points?'+'+Number(res.points)+' enchanted points · ':'')+(res.retryCorrect===true?'Retry correct. First answer remains incorrect. ':res.retryCorrect===false?'Retry missed. ':'')+(res.relicUsed?.length?'Relic: '+esc(res.relicUsed.map(id=>RELIC_UI[id]?.name||'Relic').join(', ')):'')+'</p>':'')+
     (good ? '' : '<p class="ans-was">Answer: ' + esc(q.answers[res.right]) + '</p>') +
     (q.retention?'<p class="guessed">'+(res.guess?'Marked not sure. ':'')+(good&&!res.guess?'Next review scheduled using your recall interval.':'This question will be scheduled for another review.')+'</p>':
       res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good && !R.practice ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
@@ -1243,11 +1252,11 @@ function verdict(res) {
 }
 
 function pick(i) {
-  if (!R || R.result || R.pendingAnswer || pendingRoundAction()) return;
-  R.pick = R.pick === i ? null : i;
+  if (!R || R.result || R.pendingAnswer || pendingRoundAction() || R.question?.enchanted&&(i===R.question.eliminated||i===R.question.retry?.eliminated)) return;
+  R.pick = R.pick === i ? null : i;sound(R.pick===null?'back':'select');
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
-  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
+  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice&&!R.question?.enchanted ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
 }
 function check() { if (R.pick !== null) answer(R.pick); }
 
@@ -1288,18 +1297,25 @@ async function answer(choice) {
       return;
     }
     if (out.error) throw new Error(out.error);
+    if(out.retry===true&&out.question){
+      if(current()){round.pendingAnswer=null;round.question=arrived(out.question);round.pick=null;round.guess=false;round.confidence=null;if(visible()){sound('retry','retry:'+round.round+':'+submission.n);render();}}return;
+    }
     if (typeof out.correct !== 'boolean' || typeof out.score !== 'number') throw connectionError('Answer confirmation was incomplete.');
     // A successful final receipt is useful even if the player left the round.
     if (out.done) LAST = out.done;
     if (!current()) return;
-    round.score = out.score; round.combo = out.combo || 0;
+    round.score = out.score; round.combo = out.enchanted?out.relicCombo||0:out.combo || 0;
     round.pendingAnswer = null;
-    round.result = { ...out, picked: submission.choice };
+    round.result = { ...out, picked: out.enchanted?out.firstPicked:submission.choice };
     if (out.done) round.final = out.done;
     if (!visible()) return;
-    if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
+    const comboCue=!round.question?.retention&&!round.question?.enchanted&&competition()!=='collaborative'&&out.correct&&[3,5,10].includes(round.combo);
+    const relicCue=out.relicUsed?.some(id=>['kernel-crown','devourer-hourglass','devourer-seal'].includes(id))?'protect':out.relicUsed?.length?'relic-trigger':null;
+    const combat=battleCue(out.battle);
+    sound((combat==='boss-victory'||combat==='cat-nap'||combat==='loot')?combat:relicCue||(comboCue?'combo':out.correct?(combat||'correct'):'miss'),'answer:'+round.round+':'+submission.n);
+    if(!out.correct)buzz(60);
     render();
-    if (!round.question?.retention && competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
+    if(comboCue)celebrate(round.combo);
   } catch (e) {
     if (!visible()) {
       // A transport error may conceal a committed answer. Re-read on resume.
@@ -1318,7 +1334,6 @@ async function answer(choice) {
 
 /** 3, 5 and 10 in a row get a pop-up. */
 function celebrate(n) {
-  sound('unlock');
   if (calm()) return;
   const c = document.getElementById('combo'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   const el = document.createElement('div');
@@ -1329,7 +1344,7 @@ function celebrate(n) {
 
 async function next() {
   if (!R || pendingRoundAction()) return;
-  if (R.final) { R.done = true; sound('trade-done'); if (location.hash === '#/play') render(); return; }
+  if (R.final) { R.done = true;const f=R.final;sound(f.achievements?.length?'achievement':f.daily?'daily-complete':f.duel?'duel-complete':'round-complete','complete:'+R.round); if (location.hash === '#/play') render(); return; }
   const btn = document.getElementById('next');
   if (!btn) return;
   const active = viewGuard(), round = R, action = beginRoundAction();
@@ -1348,8 +1363,8 @@ async function next() {
     }
     if (!current()) return;
     if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
-    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
-    if (visible()) { render(); window.scrollTo(0, 0); }
+    round.question = arrived(out.question); if(out.question.enchanted)round.combo=out.question.combo||0; round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
+    if (visible()) { sound('next');render(); window.scrollTo(0, 0); }
   } catch (e) {
     if (visible()) { roundRetry(e.message, () => next(), 'Retry next question'); btn.disabled = true; }
     else if (current()) R = null;
@@ -1359,7 +1374,7 @@ async function next() {
 function quitSheet() {
   const daily = R.question && R.question.daily;
   const sheet = openSheet('<h3>Leave this round?</h3><p class="muted">' +
-    (R.question?.retention ? 'Your knowledge review stays open. Completed answers are saved; resume when you want.' : R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
+    (R.question?.retention ? 'Your knowledge review stays open. Completed answers are saved; resume when you want.' : R.question?.enchanted?'Your enchanted round stays open. Used relic charges are not restored.':R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
       : 'It stays open, so you can carry on from RootTrainer (the speed bonus keeps shrinking on this question).') + '</p>' +
     '<div class="row-btns"><button class="btn ok" id="stay">Keep playing</button><button class="btn ghost" id="leave">Leave</button></div>', 'Leave this round?');
   sheet.querySelector('#stay').onclick = closeSheet;
@@ -1396,7 +1411,7 @@ function renderDone() {
   else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + Number(f.previousBest).toLocaleString() + ')') + '</span>');
   const completeRecap=stats.rows.length===of && of>0;
   showBare('<section class="final learning-result"><h1>Round complete</h1><p class="muted">' + esc(name + (f.practice && f.tier && f.tier !== 'all' ? ' · ' + tierName(f.tier) : '')) + '</p>' +
-    '<h2>Your learning outcomes</h2><p class="result-accuracy"><strong>'+esc(f.right)+' / '+esc(of)+'</strong> correct</p>'+
+    (f.enchanted?'<p class="note">Enchanted round · '+Number(f.enchantedScore||0).toLocaleString()+' personal points. Not ranked. Accuracy reflects first answers.</p>':'')+'<h2>Your learning outcomes</h2><p class="result-accuracy"><strong>'+esc(f.right)+' / '+esc(of)+'</strong> correct</p>'+
     (completeRecap?'<div class="learning-counts"><div><strong>'+stats.incorrect+'</strong><span>Incorrect</span></div><div><strong>'+stats.uncertain+'</strong><span>Marked not sure</span></div></div><p class="muted small">Uncertainty can include correct and incorrect answers. It does not reduce your score.</p>':'<p class="muted small">Detailed outcomes are unavailable for this saved round.</p>')+
     (completeRecap&&!stats.targets?'<p class="muted">No missed or marked-uncertain answers in this round.</p>':'')+
     '<a class="btn ghost wide" href="#/review">Review answers</a></section>'+
@@ -1411,9 +1426,9 @@ function renderDone() {
   const doneAccount = ACCOUNT;
   app.querySelector('a[href="#/"]').addEventListener('click', () => roundPointer(doneAccount, null));
   const again = document.getElementById('again');
-  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
+  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; start(cat, e.currentTarget, from, undefined, f.tier || 'all',undefined,f.enchanted===true); };
   wireReviewPractice(f);
-  if (f.achievements && f.achievements.length) sound('unlock');
+  // Completion audio is emitted once on the explicit Continue transition, not on result rendering.
   LAST = f;
   const node=app.querySelector('.final'), active = viewGuard();
   api('/me').then(me=>{
@@ -1549,7 +1564,7 @@ function reportSheet(id, text) {
     const active = viewGuard();
     try {
       const out = await api('/questions/' + encodeURIComponent(id) + '/report', 'POST', { reason, note: sheet.querySelector('#note').value });
-      if (active() && sheet.isConnected) { closeSheet(); toast(out.already ? 'You’ve already reported this one. Thanks!' : 'Thanks! Reported for a look.'); }
+      if (active() && sheet.isConnected) { closeSheet();if(!out.already)sound('save');toast(out.already ? 'You’ve already reported this one. Thanks!' : 'Thanks! Reported for a look.'); }
     } catch (e) { if (active() && sheet.isConnected) { toast(e.message); send.disabled = false; } }
   };
 }
@@ -1558,27 +1573,354 @@ function reportSheet(id, text) {
 /* ---------- Leaderboards ---------- */
 /* Weekly Encounters: original pixel-grid sprites, inline JRPG dialogue; never a blocking modal. */
 const ENCOUNTER_MONSTERS=Object.freeze({
- 'kernel-golem':{name:'The Kernel Golem',colors:['#304b43','#608678','#a2b4a0','#b9ff95'],lines:['The system stands. Prove what you know.','You have found the cracks in my defenses.','My core… is destabilizing.','The kernel yields. You worked as one.','I endure. Another challenge awaits.'],shape:['......333333......','.....32222223.....','....332444233.....','...33222222233....','..3333311333333...','.332223333322233..','.322223444322223..','33222334443322233.','33333333333333333.','33233.33333.33233.','33233.33333.33233.','.333..33333..333..','.....3322233......','.....3322233......','....333..3333.....','...3333..33333....']},
- 'packet-wraith':{name:'The Packet Wraith',colors:['#24334e','#405c87','#759ac5','#b8f8ff'],lines:['Your packets must pass through me.','Your signals pierce the fog.','My routes are collapsing.','Connection established. You prevailed.','The network awaits another attempt.'],shape:['........33........','......332233......','.....33222233.....','....3324242333....','...332222222233...','..33332222233333..','.3322333333322333.','332223344433222233','333333344433333333','..33222222222233..','...332232232233...','....3332222333....','.....3322233......','...33322.22333....','..3332....23333...','..33.......33.....']},
- 'automation-hydra':{name:'The Automation Hydra',colors:['#482f31','#99514d','#d58e6e','#ffdd92'],lines:['Every task is a trial. Begin.','Your solutions dismantle my routines.','My final task is failing.','All tasks complete. The hydra is defeated.','I remain online. Another week, another trial.'],shape:['..333.....333.....','.32223...32223....','.32423...32423....','..333.....333.....','...33.....33......','....33...33..333..','.....333333.32223.','....3322233332423.','...3324442333333..','..333244423333....','.332223333322233..','.332223333322233..','..3333333333333...','....333..333......','...3333..3333.....','..33333..33333....']},
- 'incident-devourer':{name:'The Incident Devourer',colors:['#372947','#684c81','#ab85c0','#ffe1a1'],lines:['Chaos approaches. Bring your knowledge.','Your evidence weakens the chaos.','The incident is nearly contained.','Incident resolved. Your team stands together.','The chaos fades, but I shall return.'],shape:['...33........33...','..333........333..','..3333......3333..','...333333333333...','..33222222222233..','.332244222244233..','.332222222222233..','..332233332233....','.333322222233333..','332223344433222233','332233344433332233','.333333333333333..','...332222222233...','....333222333.....','.....333333.......','...333....333.....']}
+  "kernel-golem": {
+    "id": "kernel-golem",
+    "name": "The Kernel Golem",
+    "theme": "Linux administration",
+    "personality": "Stoic, impossibly stubborn",
+    "description": "A walking mountain of ancient stone and emerald circuitry. Its living kernel powers layers of runic armor.",
+    "lines": [
+      "The system stands. Prove what you know.",
+      "You have found the cracks in my defenses.",
+      "My core… is destabilizing.",
+      "The kernel yields. You worked as one.",
+      "I endure. Another challenge awaits."
+    ],
+    "cat": false
+  },
+  "packet-wraith": {
+    "id": "packet-wraith",
+    "name": "The Packet Wraith",
+    "theme": "Networking and DNS",
+    "personality": "Elusive, sarcastic",
+    "description": "A storm-born specter with lightning wings and a body woven from electric-blue routes and spectral packets.",
+    "lines": [
+      "Your packets must pass through me.",
+      "Your signals pierce the fog.",
+      "My routes are collapsing.",
+      "Connection established. You prevailed.",
+      "The network awaits another attempt."
+    ],
+    "cat": false
+  },
+  "automation-hydra": {
+    "id": "automation-hydra",
+    "name": "The Automation Hydra",
+    "theme": "Automation and Ansible",
+    "personality": "Meticulous, pedantic",
+    "description": "Three molten mechanical heads share an immense clockwork body, each executing a different contingency plan.",
+    "lines": [
+      "Every task is a trial. Begin.",
+      "Your solutions dismantle my routines.",
+      "My final task is failing.",
+      "All tasks complete. The hydra is defeated.",
+      "I remain online. Another week, another trial."
+    ],
+    "cat": false
+  },
+  "incident-devourer": {
+    "id": "incident-devourer",
+    "name": "The Incident Devourer",
+    "theme": "Incident response",
+    "personality": "Theatrical, chaotic",
+    "description": "A ravenous violet breach wrapped in chains and broken clocks, swallowing time until a crisis is resolved.",
+    "lines": [
+      "Chaos approaches. Bring your knowledge.",
+      "Your evidence weakens the chaos.",
+      "The incident is nearly contained.",
+      "Incident resolved. Your team stands together.",
+      "The chaos fades, but I shall return."
+    ],
+    "cat": false
+  },
+  "root-revenant": {
+    "id": "root-revenant",
+    "name": "The Root Revenant",
+    "theme": "Permissions and security",
+    "personality": "Regal, imperious",
+    "description": "An undead sovereign draped in scarlet velvet, wielding an ancient golden key and the authority of a lost system.",
+    "lines": [
+      "Kneel before the keeper of root.",
+      "You have challenged my privileges.",
+      "My authority is slipping away.",
+      "I relinquish the master key. Well earned.",
+      "My permissions remain. Return when you are ready."
+    ],
+    "cat": false
+  },
+  "cache-mimic": {
+    "id": "cache-mimic",
+    "name": "The Cache Mimic",
+    "theme": "Caching and storage",
+    "personality": "Greedy, mischievous",
+    "description": "A gilded treasure chest with spider legs and a cavernous jaw, forever hoarding stale entries and shiny objects.",
+    "lines": [
+      "Come closer. I have exactly what you need.",
+      "That entry should not have expired!",
+      "My hoard is running low.",
+      "Fine! Take a treasure. Leave the chest.",
+      "I shall keep your reward cached for next time."
+    ],
+    "cat": false
+  },
+  "bastion-behemoth": {
+    "id": "bastion-behemoth",
+    "name": "The Bastion Behemoth",
+    "theme": "Firewalls and infrastructure",
+    "personality": "Militaristic, honorable",
+    "description": "An armored siege tortoise carrying an entire citadel, its molten furnace glowing beneath layered stone walls.",
+    "lines": [
+      "No passage through these gates.",
+      "You have breached the outer walls.",
+      "The inner keep is under siege.",
+      "The gates are open. Your resolve is proven.",
+      "The fortress endures another week."
+    ],
+    "cat": false
+  },
+  "log-lich": {
+    "id": "log-lich",
+    "name": "The Log Lich",
+    "theme": "Logs and observability",
+    "personality": "Scholarly, ominous",
+    "description": "A spectral archivist surrounded by glowing records and scrolls, preserving every forgotten event in its forbidden tome.",
+    "lines": [
+      "Every event has been recorded. Begin.",
+      "You have deciphered the first entries.",
+      "The final record approaches.",
+      "The evidence is conclusive. You prevailed.",
+      "The archive is not yet complete."
+    ],
+    "cat": false
+  },
+  "deadlock-twins": {
+    "id": "deadlock-twins",
+    "name": "The Deadlock Twins",
+    "theme": "Concurrency and troubleshooting",
+    "personality": "Bickering, synchronized",
+    "description": "Ice and flame knights bound by unbreakable chains, each waiting on a resource the other refuses to release.",
+    "lines": [
+      "Ice: After you. Flame: No, after YOU.",
+      "One of our chains has broken!",
+      "We cannot keep waiting like this.",
+      "Fine. We agree: you win.",
+      "We are still waiting. Naturally."
+    ],
+    "cat": false
+  },
+  "null-sovereign": {
+    "id": "null-sovereign",
+    "name": "The Null Sovereign",
+    "theme": "Debugging and recovery",
+    "personality": "Ancient, cryptic",
+    "description": "A cosmic dragon crowned in silver thorns, holding an impossibly dark singularity at its chest.",
+    "lines": [
+      "From the void comes the final question.",
+      "Your answers illuminate the void.",
+      "The singularity is collapsing.",
+      "Something has prevailed over nothing.",
+      "The void persists. I shall return."
+    ],
+    "cat": false
+  },
+  "purrminator": {
+    "id": "purrminator",
+    "name": "The Purrminator",
+    "theme": "A well-earned break",
+    "personality": "Adorable, completely unbothered",
+    "description": "A little tabby with a bell, a very comfortable scarf, and absolutely no understanding of why it is a boss.",
+    "lines": [
+      "Mrrp. Is this keyboard warm?",
+      "Prrr… excellent chin scratches.",
+      "I am becoming dangerously sleepy.",
+      "Purrrrr. You have earned a treat. I am taking a nap.",
+      "I was napping. We can play again next week."
+    ],
+    "cat": true
+  }
 });
+/* Personal enchantments: never alter competitive scores or first-answer accuracy. */
+const RELIC_UI={
+ 'kernel-heart':{name:'Heart of the Kernel',ability:'Gain +1 personal enchanted point on a missed question.',button:'Arm +1 on miss',icon:'gem',rarity:'Epic'},
+ 'kernel-crown':{name:'Crown of the Corrupted Kernel',ability:'Automatically preserve an enchanted combo on a miss.',icon:'crown',rarity:'Legendary'},
+ 'wraith-compass':{name:'Compass of the Lost Packet',ability:'Remove one incorrect option before answering.',button:'Eliminate one answer',icon:'compass',rarity:'Epic'},
+ 'wraith-lantern':{name:'Lantern of the Last Hop',ability:'Add 15 seconds to the current bonus window, never a deadline.',button:'Extend bonus +15s',icon:'lantern',rarity:'Legendary'},
+ 'hydra-grimoire':{name:'Grimoire of Many Tasks',ability:'Retry once before the answer is revealed; the first miss still counts.',button:'Arm one retry',icon:'book',rarity:'Epic'},
+ 'hydra-staff':{name:'Staff of the Three Handlers',ability:'Double eligible encounter damage on a correct answer. An active boss and a question not already credited this week are needed; otherwise the charge may have no damage effect.',button:'Arm double damage',icon:'staff',rarity:'Legendary'},
+ 'devourer-hourglass':{name:'Hourglass of Containment',ability:'Automatically protect a daily streak across one missed Eastern day. No missed day is counted as played.',icon:'hourglass',rarity:'Epic'},
+ 'devourer-seal':{name:'Seal of the Final Resolution',ability:'Pledge one personal charge to protect an active team victory streak if this week’s monster survives. Refunded after victory.',icon:'seal',rarity:'Legendary'}
+};
+function questionRelicsHtml(q){
+ const available=(q.relics||[]).filter(r=>r.charges>0&&RELIC_UI[r.id]?.button);
+ if(q.retry)return '<p class="note relic-question-note" role="status">Grimoire retry: choose another answer. Your first answer remains a recorded miss.</p>';
+ const armed=q.armed?RELIC_UI[q.armed]:null;
+ if(!available.length&&!armed)return '';
+ return '<details class="question-relics"'+(armed?' open':'')+'><summary>✦ '+(armed?esc(armed.name)+' ready':'Use a relic (optional)')+'</summary>'+
+ (armed?'<p class="muted small">'+esc(armed.ability)+'</p>':available.map(r=>'<button class="btn ghost small" type="button" data-question-relic="'+esc(r.id)+'">'+esc(RELIC_UI[r.id].button)+' · '+Number(r.charges)+' left</button>').join('')+'<p class="muted small">One manual relic per question. Heart, Grimoire and Staff consume a charge only when their effect triggers.</p>')+'</details>';
+}
+async function activateQuestionRelic(item){
+ if(!R?.question?.enchanted||R.result||R.pendingAnswer||pendingRoundAction())return;
+ const round=R,active=viewGuard(),action=beginRoundAction();if(!action)return;
+ app.querySelectorAll('[data-question-relic],.ans,#check,input[name=confidence]').forEach(b=>b.disabled=true);
+ try{
+  const out=await api('/rounds/'+round.round+'/relic','POST',{item,n:round.question.n});
+  if(ACCOUNT!==action.account||R!==round)return;
+  if(!out.question)throw Error('Could not confirm relic use.');
+  round.question=arrived(out.question);if(round.pick===round.question.eliminated)round.pick=null;
+  LASTSEC=null;if(active()){sound('relic-arm','relic:'+round.round+':'+round.question.n+':'+item);render();}
+ }catch(e){if(active()){toast(e.message);R=null;finishRoundAction(action);await play();}else if(R===round)R=null;}
+ finally{finishRoundAction(action);}
+}
+async function relicsView(){
+ stopClock();const account=ACCOUNT,active=beginView();
+ show('<a href="#/account">‹ Account</a><h1>Relics &amp; Enchantments</h1>'+uiState('loading','Loading your relics…'));
+ try{
+  const inventory=await api('/relics');if(!active())return;
+  const rows=[...(inventory.items||[]),...(inventory.seal?[inventory.seal]:[])];
+  const row=r=>{
+   const d=RELIC_UI[r.id];if(!d)return '';
+   return '<section class="relic-inventory-item">'+relicArt(d)+'<div><h2>'+esc(d.name)+'</h2><p class="relic-rarity '+d.rarity.toLowerCase()+'">'+esc(d.rarity)+' · '+Number(r.charges)+' / '+Number(r.cap)+' charges</p><p>'+esc(d.ability)+'</p>'+
+    (['kernel-crown','devourer-hourglass'].includes(r.id)?'<label class="feature-choice"><input type="checkbox" data-equip-relic="'+esc(r.id)+'"'+(r.equipped?' checked':'')+'><span>Automatic protection</span></label>':'')+
+    (r.id==='devourer-seal'?(inventory.shield?.yours?'<button class="btn ghost small" data-seal="disarm">Withdraw my pledge</button>':inventory.shield?'<p class="muted small">The team already has a pledged Seal.</p>':'<button class="btn ghost small" data-seal="arm"'+(!inventory.canShield||!r.charges?' disabled':'')+'>Pledge this week</button>'):'')+'</div></section>';
+  };
+  show('<a href="#/account">‹ Account</a><h1>Relics &amp; Enchantments</h1><p class="muted small">Your own charges, earned through team victories. Spending a charge never removes the collectible. Maximum three charges per item.</p>'+
+   (inventory.shield?'<p class="note">Team Seal pledged for '+esc(inventory.shield.week)+'.</p>':'')+
+   (rows.length?rows.map(row).join(''):'<p class="note">Defeat a weekly monster to unlock your first relic.</p>')+
+   (canLearn('practice')&&rows.some(x=>RELIC_UI[x.id]?.button||x.id==='kernel-crown')?'<section class="acct-sec"><h2>Enchanted round</h2><p class="muted">A solo mixed-topic round with optional speed bonuses and relic abilities. Not ranked; first-answer learning records remain accurate.</p><button class="btn wide" id="start-enchanted">Start enchanted round</button></section>':'')+
+   '<p id="relic-status" role="status" class="muted small"></p><a href="#/leaderboard" class="btn ghost wide">Weekly Encounter</a>');
+  const status=app.querySelector('#relic-status');
+  const mutate=async body=>{app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=true);try{await api('/relics','POST',body);if(active()){sound(body.action==='arm'?'protect':'save');relicsView();}}catch(e){if(active()){sound('error');status.textContent=e.message;app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=false);}}};
+  app.querySelectorAll('[data-equip-relic]').forEach(b=>b.onchange=()=>mutate({action:'equip',id:b.dataset.equipRelic,enabled:b.checked}));
+  app.querySelectorAll('[data-seal]').forEach(b=>b.onclick=()=>mutate({action:b.dataset.seal}));
+  const startButton=app.querySelector('#start-enchanted');if(startButton)startButton.onclick=e=>start('practice',e.currentTarget,'mixed',undefined,'all',undefined,true);
+ }catch(e){if(active())retryView('Relics & Enchantments',e);}
+}
+
 let ENCOUNTER_LAST=null;
-function encounterSprite(monster,state,hit){
- return '<svg class="encounter-sprite encounter-'+state+(hit?' encounter-hit':'')+'" viewBox="0 0 18 16" role="img" aria-label="'+esc(monster.name)+'" shape-rendering="crispEdges">'+monster.shape.map((row,y)=>[...row].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+monster.colors[Number(v)-1]+'"/>').join('')).join('')+'</svg>';
+function encounterCharacter(id,generation=0){
+ const base=ENCOUNTER_MONSTERS[id];if(!base)return null;
+ if(!generation)return base;
+ if(base.cat)return {...base,evolved:true,generation};
+ const prefix=generation>=3?'Ascendant':generation===2?'Empowered':'Corrupted';
+ return {...base,name:'The '+prefix+' '+base.name.replace(/^The /,''),evolved:true,generation};
+}
+const RELIC_PIXELS={
+ gem:['..3333..','.322223.','32244223','32444423','.322223.','..3223..','...33...','...3....'],
+ crown:['3......3','33.33.33','32322323','32422423','32222223','.333333.','........','........'],
+ compass:['..3333..','.322223.','32244223','32244223','32422223','34222223','.322223.','..3333..'],
+ lantern:['...33...','..3333..','..3443..','.334433.','.344443.','.344443.','.333333.','..3333..'],
+ book:['333.333.','32233223','32433423','32233223','32233223','32233223','33333333','...33...'],
+ staff:['....333.','...34443','...34443','....333.','...33...','..33....','.33.....','33......'],
+ hourglass:['33333333','.344443.','..3443..','...33...','...33...','..3443..','.344443.','33333333'],
+ seal:['..3333..','.322223.','32444423','32433423','32433423','32444423','.322223.','..3333..']
+};
+function relicArt(item){
+ const rows=RELIC_PIXELS[item.icon]||RELIC_PIXELS.gem,colors=item.rarity==='Legendary'?['','#69430f','#bc8940','#e1c16e','#fff1b0']:['','#35294d','#7650a4','#b08cde','#f0d9ff'];
+ return '<svg class="relic-art" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">'+rows.map((row,y)=>[...row].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+colors[Number(v)]+'"/>').join('')).join('')+'</svg>';
+}
+function relicTile(item,drop=false){
+ return '<div class="relic-tile'+(drop?' relic-drop':'')+'">'+relicArt(item)+'<div><span class="muted small">'+(drop?'MAGIC ITEM ACQUIRED':'')+'</span><b>'+esc(item.name)+'</b><span class="relic-rarity '+(item.rarity==='Legendary'?'legendary':'epic')+'">'+esc(item.rarity)+' · '+esc(item.kind)+(item.count?' · ×'+esc(item.count):'')+'</span><p class="muted small">'+esc(item.lore)+'</p></div></div>';
+}
+function encounterRewardsHtml(rewards){
+ if(!rewards)return '';
+ return '<div class="encounter-rewards">'+(rewards.protectedWeek?'<p class="muted small">Seal protected the streak for '+esc(rewards.protectedWeek)+'.</p>':'')+'<div class="encounter-streak"><span>Victory streak <b>'+Number(rewards.streak||0)+'</b></span><span>Best streak <b>'+Number(rewards.bestStreak||0)+'</b></span><span>Victories <b>'+Number(rewards.wins||0)+'</b></span></div>'+
+  (rewards.drop?relicTile(rewards.drop,true)+(rewards.redemption?'<p class="encounter-award">🏆 Redemption trophy earned</p>':'')+(rewards.perfectMonth?'<p class="encounter-award">🏆 Perfect month trophy earned</p>':''):'')+
+  '<details class="encounter-loot"><summary>Magic item collection</summary><a class="btn ghost wide" href="#/relics">My relics &amp; enchantments</a><p class="muted small">Shared collection. Personal charges and abilities are separate from ranked scores.</p>'+(rewards.loot?.length?rewards.loot.map(x=>relicTile(x)).join(''):'<p class="muted small">Defeat your first monster to earn a magic item.</p>')+'<p class="muted small">Redemption trophies: '+Number(rewards.redemptions||0)+' · Perfect months: '+Number(rewards.perfectMonths||0)+'</p></details></div>';
+}
+
+function encounterSprite(monster,state,hit,lazy=false){
+ return '<img class="encounter-sprite encounter-'+state+(monster.evolved?' encounter-evolved':'')+(monster.cat?' encounter-cat':'')+(hit?' encounter-hit':'')+'" src="/assets/monsters/'+esc(monster.id)+'.webp" alt="'+esc(monster.name)+'" decoding="async"'+(lazy?' loading="lazy"':'')+'>';
 }
 function encounterDialog(monster,line){
  return '<div class="encounter-dialog" role="group" aria-label="'+esc(monster.name)+' dialogue"><span class="encounter-speaker">'+esc(monster.name)+'</span><p>'+esc(line)+'</p></div>';
 }
+// A confirmed damage receipt updates the same observation baseline used by the Team view.
+function battleCue(b){
+ if(!b||!ENCOUNTER_MONSTERS[b.monster]||!['hit','enraged','victory'].includes(b.kind)||!(b.damage>0))return null;
+ const key=ACCOUNT?.id+':'+b.week,state=b.hp===0?'defeated':b.hp<=b.maxHp/4?'enraged':b.hp<b.maxHp*.75?'damaged':'idle';
+ ENCOUNTER_LAST={key,damage:b.yourDamage,hp:b.hp,state,monster:b.monster};
+ return b.kind==='victory'?(ENCOUNTER_MONSTERS[b.monster].cat?'cat-nap':'boss-victory'):b.kind==='enraged'?'battle-enraged':'battle-correct';
+}
 function encounterHtml(encounter,unavailable=false){
- if(!encounter?.enabled)return unavailable?'<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Encounter unavailable. Your learning progress is safe; reopen this page to try again.</p></section>':'';
- const monster=ENCOUNTER_MONSTERS[encounter.monster];if(!monster)return '';
+ if(!encounter?.enabled)return unavailable?'<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Encounter unavailable. Your learning progress is safe; reopen this page to try again.</p></section>':ACCOUNT?.developer?'<a class="ref-entry monster-portal-link" href="#/account/monsters"><span aria-hidden="true">🐉</span><span><b>Monster Portal</b><small>Weekly Encounters are off for this team. Manage monster settings.</small></span><span aria-hidden="true">›</span></a>':'';
+ const monster=encounterCharacter(encounter.monster,encounter.generation);if(!monster)return '<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Unknown monster. Refresh to load the updated bestiary.</p></section>';
  const ratio=Math.max(0,Math.min(1,encounter.hp/encounter.maxHp)),state=encounter.status==='defeated'?'defeated':ratio<=.25?'enraged':ratio<.75?'damaged':'idle';
  const key=ACCOUNT?.id+':'+encounter.week,hit=ENCOUNTER_LAST?.key===key&&encounter.yourDamage>ENCOUNTER_LAST.damage&&state!=='defeated';
- ENCOUNTER_LAST={key,damage:encounter.yourDamage};
- const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0],number=v=>Number(v||0).toLocaleString();
- return '<section class="encounter-card" aria-labelledby="encounter-title"><div class="encounter-heading"><h2 id="encounter-title">Weekly Encounter</h2><span class="muted small">Resets Monday · Eastern</span></div><div class="encounter-arena">'+encounterSprite(monster,state,hit)+'</div>'+encounterDialog(monster,line)+'<div class="encounter-hp-label"><b>'+ (state==='defeated'?'Defeated':'Remaining health')+'</b><span>'+number(encounter.hp)+' / '+number(encounter.maxHp)+' HP</span></div><div class="encounter-hp" role="progressbar" aria-label="Monster health" aria-valuemin="0" aria-valuemax="'+Number(encounter.maxHp)+'" aria-valuenow="'+Number(encounter.hp)+'"><i style="width:'+Math.round(ratio*100)+'%"></i></div><div class="encounter-totals"><span>Team damage <b>'+number(encounter.maxHp-encounter.hp)+'</b></span><span>Your damage <b>'+number(encounter.yourDamage)+'</b></span></div><p class="muted small">'+(state==='defeated'?'🏆 Your team earned this week’s trophy. Keep learning at your own pace.':'Correct answers and completed lessons help defeat this monster. No speed bonuses, penalties or damage rankings.')+'</p><details class="encounter-history"><summary>Encounter history</summary>'+(encounter.history.length?'<ul>'+encounter.history.map(r=>{const m=ENCOUNTER_MONSTERS[r.monster];return '<li><span aria-hidden="true">'+(r.status==='defeated'?'🏆':'◇')+'</span> <b>'+esc(m?.name||'Encounter')+'</b> <span class="muted small">'+esc(r.week)+' · '+(r.status==='defeated'?'Defeated':'Survived')+'</span></li>';}).join('')+'</ul>'+(encounter.history[0].status==='survived'&&ENCOUNTER_MONSTERS[encounter.history[0].monster]?encounterDialog(ENCOUNTER_MONSTERS[encounter.history[0].monster],ENCOUNTER_MONSTERS[encounter.history[0].monster].lines[4]):''):'<p class="muted small">Your first encounter is in progress.</p>')+'</details></section>';
+ const previousEncounter=ENCOUNTER_LAST;
+ ENCOUNTER_LAST={key,damage:encounter.yourDamage,hp:encounter.hp,state,monster:monster.id};
+ // Only newly observed transitions, not historical results or passive first loads.
+ if(previousEncounter?.key===key&&previousEncounter.monster===monster.id){
+   if(previousEncounter.hp>0&&encounter.hp===0)sound(monster.cat?'cat-nap':'boss-victory','victory:'+key);
+   else if(hit)sound(state==='enraged'&&previousEncounter.state!=='enraged'?'boss-enraged':'boss-hit','hit:'+key+':'+encounter.yourDamage);
+ }
+ const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0]+(encounter.rewards?.drop?' Take '+encounter.rewards.drop.name+'. You have earned it.':state==='idle'&&monster.evolved&&!monster.cat?' I have returned with new defenses.':''),number=v=>Number(v||0).toLocaleString();
+ return '<section class="encounter-card" aria-labelledby="encounter-title"><div class="encounter-heading"><h2 id="encounter-title">Weekly Encounter</h2><span class="muted small">'+(monster.evolved?'Rematch · ':'')+'Resets Monday · Eastern</span></div>'+(ACCOUNT?.developer?'<a class="muted small" href="#/account/monsters">Monster Portal · developer settings</a>':'')+'<div class="encounter-arena">'+encounterSprite(monster,state,hit)+'</div>'+encounterDialog(monster,line)+'<div class="encounter-hp-label"><b>'+ (state==='defeated'?(monster.cat?'Nap achieved':'Defeated'):'Remaining health')+'</b><span>'+number(encounter.hp)+' / '+number(encounter.maxHp)+' HP</span></div><div class="encounter-hp" role="progressbar" aria-label="Monster health" aria-valuemin="0" aria-valuemax="'+Number(encounter.maxHp)+'" aria-valuenow="'+Number(encounter.hp)+'"><i style="width:'+Math.round(ratio*100)+'%"></i></div><div class="encounter-totals"><span>Team damage <b>'+number(encounter.maxHp-encounter.hp)+'</b></span><span>Your damage <b>'+number(encounter.yourDamage)+'</b></span></div><p class="muted small">'+(state==='defeated'?'🏆 Your team earned this week’s trophy. Keep learning at your own pace.':'Correct answers and completed lessons help defeat this monster. No speed bonuses, penalties or damage rankings.')+'</p>'+encounterRewardsHtml(encounter.rewards)+'<details class="encounter-history"><summary>Encounter Chronicle</summary>'+(encounter.history.length?'<ul>'+encounter.history.map(r=>{const m=encounterCharacter(r.monster,r.generation),item=encounter.rewards?.loot?.find(x=>x.id===r.dropId);return '<li><span aria-hidden="true">'+(r.status==='defeated'?'🏆':'◇')+'</span> <b>'+esc(m?.name||'Encounter')+'</b> <span class="muted small">'+esc(r.week)+' · '+(r.status==='defeated'?'Defeated':'Survived')+'</span>'+(item?'<span class="muted small">✦ '+esc(item.name)+'</span>':'')+'</li>';}).join('')+'</ul>'+(encounter.history[0].status==='survived'&&ENCOUNTER_MONSTERS[encounter.history[0].monster]?encounterDialog(encounterCharacter(encounter.history[0].monster,encounter.history[0].generation),ENCOUNTER_MONSTERS[encounter.history[0].monster].lines[4]):''):'<p class="muted small">Your first encounter is in progress.</p>')+'</details></section>';
 }
+
+/* Monster Intrusions: only safe, completed browsing views. Never overlay controls. */
+let INTRUSION_NAV=0,INTRUSION_TRIED=-1,INTRUSION_INTERACTION=0,INTRUSION=null,INTRUSION_PREF=null,INTRUSION_PREF_ACCOUNT=null;
+function intrusionContext(hash){
+ if(hash===''||hash==='#'||hash==='#/')return 'home';
+ if(hash==='#/reference')return 'reference';
+ if(hash==='#/playbooks')return 'playbooks';
+ if(hash==='#/progress')return 'progress';
+ if(hash==='#/achievements')return 'achievements';
+ if(/^#\/topic\/[a-z0-9-]+$/.test(hash))return 'topic';
+ return null;
+}
+function dismissIntrusion(){
+ if(!INTRUSION)return;
+ const {el,timer}=INTRUSION;INTRUSION=null;clearTimeout(timer);const focused=el.contains(document.activeElement);el.remove();if(focused){const heading=app.querySelector('main h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
+}
+function intrusionSafe(){
+ const main=app.querySelector('main'),focus=document.activeElement;
+ return AUTH_STATE==='ready'&&ACCOUNT?.encounters===true&&document.visibilityState==='visible'&&!SHEET&&main&&app.querySelector('.bottomnav')&&!main.querySelector('.sk,[data-ui-state=loading],.note.err,[role=alert]')&&!focus?.closest?.('input,textarea,select,[contenteditable=true]')&&!main.querySelector('.playbar,.pb-detail,.lesson-body')&&!!intrusionContext(location.hash);
+}
+function considerIntrusion(){
+ if(!intrusionSafe()||INTRUSION_TRIED===INTRUSION_NAV)return;
+ const account=ACCOUNT,nav=INTRUSION_NAV,context=intrusionContext(location.hash),hash=location.hash,active=viewGuard(),interaction=INTRUSION_INTERACTION;
+ INTRUSION_TRIED=nav;
+ if(INTRUSION_PREF_ACCOUNT!==account){INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=null;}
+ if(INTRUSION_PREF===false||Math.random()>=.05)return;
+ // Claim only on a randomly selected safe page transition, not per render or poll.
+ api('/encounters/intrusion','POST',{context}).then(out=>{
+   if(!active()||ACCOUNT!==account||nav!==INTRUSION_NAV||interaction!==INTRUSION_INTERACTION||hash!==location.hash||INTRUSION_PREF===false||!intrusionSafe()||!out.intrusion)return;
+   const taunt=out.intrusion,monster=encounterCharacter(taunt.monster,taunt.generation);
+   if(!monster||typeof taunt.line!=='string'||!['idle','damaged','enraged','defeated'].includes(taunt.state))return;
+   dismissIntrusion();
+   const el=document.createElement('aside');el.className='monster-intrusion';el.setAttribute('aria-label','Weekly monster');
+   el.innerHTML='<div class="intrusion-art" aria-hidden="true">'+encounterSprite(monster,taunt.state,false)+'</div>'+encounterDialog(monster,taunt.line)+'<button class="intrusion-close" type="button" aria-label="Dismiss monster">×</button>';
+   // A reserved-flow card below the header, never a fixed overlay. No focus stealing.
+   el.querySelector('.encounter-dialog').setAttribute('aria-live','polite');
+   const main=app.querySelector('main');main.insertBefore(el,main.firstChild);
+   sound('cry-'+monster.id,'intrusion:'+account.id+':'+taunt.week+':'+taunt.id);
+   el.querySelector('button').onclick=()=>{sound('back');dismissIntrusion();};
+   INTRUSION={el,timer:setTimeout(()=>{if(INTRUSION?.el===el)dismissIntrusion();},8000)};
+   el.addEventListener('focusin',()=>{if(INTRUSION?.el===el)clearTimeout(INTRUSION.timer);});
+   el.addEventListener('focusout',()=>{if(INTRUSION?.el===el){clearTimeout(INTRUSION.timer);INTRUSION.timer=setTimeout(dismissIntrusion,8000);}});
+ }).catch(()=>{}); // Decorative speech must never block a learning page.
+}
+function intrusionPreferenceHtml(){
+ return '<section class="acct-sec" id="monster-intrusion-settings" hidden><h2>Monster dialogue</h2><label class="haptic-choice"><input type="checkbox" id="monster-intrusions" disabled><span>Allow occasional monster taunts</span></label><p class="muted small">Rare, dismissible dialogue while browsing. This does not affect encounter damage, rewards or participation. Saved to your account.</p><p id="intrusion-preference-status" class="muted small" role="status"></p></section>';
+}
+function wireIntrusionPreference(account,active){
+ const section=app.querySelector('#monster-intrusion-settings'),input=app.querySelector('#monster-intrusions'),status=app.querySelector('#intrusion-preference-status');
+ if(!section||!input||!status)return;
+ section.hidden=false;input.disabled=true;
+ const read=async()=>{
+  try{const out=await api('/encounters/intrusion/preference');if(!active())return;if(typeof out.enabled!=='boolean')throw Error('Preference unavailable.');INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=out.enabled;input.checked=out.enabled;input.disabled=false;status.textContent='';}
+  catch{if(active())status.textContent='Could not load your preference. Reopen Account to retry.';}
+ };
+ input.onchange=async()=>{
+  const wanted=input.checked;input.disabled=true;if(!wanted){INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=false;dismissIntrusion();}
+  try{const out=await api('/encounters/intrusion/preference','POST',{enabled:wanted});if(!active())return;INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=out.enabled;input.checked=out.enabled;status.textContent='Preference saved.';sound('save');input.disabled=false;}
+  catch{if(active()){status.textContent='Could not verify the saved preference. Checking again…';await read();}}
+ };
+ read();
+}
+for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{INTRUSION_INTERACTION++;},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){INTRUSION_INTERACTION++;dismissIntrusion();}});
+document.addEventListener('focusin',e=>{if(e.target?.closest?.('input,textarea,select,[contenteditable=true]'))dismissIntrusion();});
 
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
 async function boardsView(restoreTab=false,restoreCategory=false) {
@@ -1787,8 +2129,8 @@ function wireDuelPreference(active){
           if(!active()||!panel.isConnected)return;
           if(typeof result.enabled!=='boolean')throw Error('Could not confirm preference.');
           confirmed=result.enabled;toggle.checked=confirmed;
-          message.textContent=confirmed?'New challenges enabled.':'New challenges paused.';
-        }catch(e){if(active()){toggle.checked=confirmed;message.textContent='Could not confirm the change. Refresh before relying on this setting.';}}
+          message.textContent=confirmed?'New challenges enabled.':'New challenges paused.';sound('save');
+        }catch(e){if(active()){toggle.checked=confirmed;sound('error');message.textContent='Could not confirm the change. Refresh before relying on this setting.';}}
         finally{if(active())toggle.disabled=false;}
       };
     }catch(e){if(active()){content.innerHTML=uiRetry('Could not load your duel preference.','duel-pref-retry');content.querySelector('#duel-pref-retry').onclick=load;}}
@@ -1824,7 +2166,7 @@ async function duelsView() {
   const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends);
   app.querySelectorAll('[data-decline-duel]').forEach(btn=>btn.onclick=async()=>{
     btn.disabled=true;
-    try{await api('/duels/'+btn.dataset.declineDuel+'/decline','POST');if(active()){toast('Challenge declined. No result recorded.');duelsView();}}
+    try{await api('/duels/'+btn.dataset.declineDuel+'/decline','POST');if(active()){sound('remove');toast('Challenge declined. No result recorded.');duelsView();}}
     catch(e){if(active()){btn.disabled=false;toast(e.message);}}
   });
 }
@@ -1842,7 +2184,7 @@ function challengeSheet(friends, preset) {
   sheet.querySelector('#send').onclick = async e => {
     e.currentTarget.disabled = true;
     const active = viewGuard();
-    try { const out = await api('/duels', 'POST', Object.assign({ to: who, category: topic }, preset && preset.rematchOf ? { rematchOf: preset.rematchOf } : {})); if (!active() || !sheet.isConnected) return; closeSheet(); toast('Challenge sent. It’s waiting for them in Duels.'); location.hash = '#/duel/' + out.duel.id; }
+    try { const out = await api('/duels', 'POST', Object.assign({ to: who, category: topic }, preset && preset.rematchOf ? { rematchOf: preset.rematchOf } : {})); if (!active() || !sheet.isConnected) return; closeSheet();sound('duel-send');toast('Challenge sent. It’s waiting for them in Duels.'); location.hash = '#/duel/' + out.duel.id; }
     catch (x) { if (active() && sheet.isConnected) { sheet.querySelector('#cherr').textContent = x.message; sheet.querySelector('#send').disabled = false; } }
   };
 }
@@ -1864,7 +2206,7 @@ async function duelPage(id) {
       (canLearn('duels')&&d.status === 'done' ? '<button class="btn ok" id="rematch">⚔️ Rematch</button>' : '') + '</div>' +
     (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
   const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
-  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {toast('Challenge declined. No result recorded.');location.hash='#/duels';} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
+  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {sound('remove');toast('Challenge declined. No result recorded.');location.hash='#/duels';} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
   const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id });} } catch (e) { if (active()) toast(e.message); } };
 }
 function duelCard(me) {
@@ -1889,6 +2231,8 @@ async function learningRoute(feature, render) {
   }
 }
 function route() {
+  dismissIntrusion();
+  if(lastRoute!==location.hash)INTRUSION_NAV++;
   VIEW_REVISION++;
   stopClock();
   closeSheet();
@@ -1898,7 +2242,9 @@ function route() {
   if(lastRoute!==location.hash){lastRoute=location.hash;focusRoute=location.hash;}
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
+  if(location.hash==='#/relics') return relicsView();
   if(location.hash==='#/account/admin') return adminView();
+  if(location.hash==='#/account/monsters') return monsterPortalView();
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
   const topic = location.hash.match(/^#\/topic\/([a-z0-9-]+)$/); if (topic) return topicRoute(topic[1]);
   if (/^#\/reference(?:\/[a-z0-9-]+\/[a-z0-9-]+)?$/.test(location.hash)) return learningRoute('reference', referenceView);
@@ -1941,16 +2287,16 @@ async function passkeySignIn() {
 /** Right after joining: a passkey first; the recovery code is the fallback. */
 function keepAccess(code) {
   const home = () => { location.hash = '#/'; route(); };
-  if (!PASSKEYS) { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; return wireRecovery(code, home); }
-  app.innerHTML = '<main class="login">' + BRAND() + '<h2>Keep your way back in</h2><p>Save a passkey and you can sign in on any of your devices with your fingerprint, face or PIN: Windows Hello, Face ID, your phone’s fingerprint, or a password manager (Google, Apple, Microsoft in Edge). Nothing to type or remember.</p>' +
+  if (!PASSKEYS) { app.innerHTML = '<main class="login">' + quickSoundBar() + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; return wireRecovery(code, home); }
+  app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + '<h2>Keep your way back in</h2><p>Save a passkey and you can sign in on any of your devices with your fingerprint, face or PIN: Windows Hello, Face ID, your phone’s fingerprint, or a password manager (Google, Apple, Microsoft in Edge). Nothing to type or remember.</p>' +
     '<button class="btn wide" id="save-passkey" type="button">Save a passkey</button><p id="login-error" class="note err" role="alert" hidden></p>' +
     '<button class="btn ghost wide" id="use-code" type="button">Use a recovery code instead</button></main>';
   document.getElementById('save-passkey').onclick = async e => {
     e.currentTarget.disabled = true;
-    try { await savePasskey(); toast('Passkey saved. Sign in anywhere with it.'); home(); }
+    try { await savePasskey(); sound('save');toast('Passkey saved. Sign in anywhere with it.'); home(); }
     catch (err) { const el = document.getElementById('login-error'); el.hidden = false; el.textContent = passkeyError(err); e.target.disabled = false; }
   };
-  document.getElementById('use-code').onclick = () => { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, home); };
+  document.getElementById('use-code').onclick = () => { app.innerHTML = '<main class="login">' + quickSoundBar() + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, home); };
 }
 /** An invite or device-link code from the URL (#join=… / #link=…), taken out of the address bar on load. */
 const PENDING = {};
@@ -1982,8 +2328,8 @@ function wireForm(id, submit) {
   const form = document.getElementById(id); if (!form) return;
   form.onsubmit = async e => {
     e.preventDefault(); if (SIGNIN_BUSY) return; SIGNIN_BUSY = true; const btn = form.querySelector('button'); btn.disabled = true;
-    try { await signedIn(await submit(Object.fromEntries(new FormData(form)))); }
-    catch (err) { const el = form.isConnected && document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
+    try { await signedIn(await submit(Object.fromEntries(new FormData(form)))); sound('confirm'); }
+    catch (err) { const el = form.isConnected && document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message;sound('error'); } btn.disabled = false; }
     finally { SIGNIN_BUSY = false; }
   };
 }
@@ -1995,18 +2341,18 @@ function loginView() {
   stopClock(); closeSheet();
   const expired = EXPIRED_ACCOUNT ? '<p class="note" role="status">Your session expired. Sign in again to continue.</p>' : '';
   if (PENDING.link) {
-    app.innerHTML = '<main class="login">' + BRAND() + '<h2>Sign in on this device?</h2><p class="muted">You scanned a sign-in code from RootTrainer on another device. It works once, for a few minutes.</p>' +
+    app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + '<h2>Sign in on this device?</h2><p class="muted">You scanned a sign-in code from RootTrainer on another device. It works once, for a few minutes.</p>' +
       '<form id="link"><button class="btn wide">Sign in here</button></form>' + FOOT + '</main>';
     const code = PENDING.link;
     return wireForm('link', () => authPost('link/claim', { link: code }).then(d => { delete PENDING.link; return d; }));
   }
   if (PENDING.join) {
-    app.innerHTML = '<main class="login">' + BRAND() + '<h2>You’re invited</h2><p class="muted">Daily challenges, duels and technical labs with your team: Linux, Ansible, networking, incidents and code review. Pick a name and you’re in.</p>' +
+    app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + '<h2>You’re invited</h2><p class="muted">Daily challenges, duels and technical labs with your team: Linux, Ansible, networking, incidents and code review. Pick a name and you’re in.</p>' +
       '<form id="join">' + NAME_FIELD + '<button class="btn wide">Join &amp; play</button></form>' + FOOT + '</main>';
     const code = PENDING.join;
     return wireForm('join', f => authPost('join', { name: f.name, invite: code }).then(d => { delete PENDING.join; return d; }));
   }
-  app.innerHTML = '<main class="login">' + BRAND() + expired +
+  app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + expired +
     '<p>RootTrainer is invite-only. Scan the QR code or open the link your organizer sent you.</p>' +
     (PASSKEYS ? '<form id="pk"><button class="btn wide" type="submit">Sign in with a passkey</button></form>' : '') +
     '<details><summary>Other ways to sign in</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. Or use your recovery code:</p>' +
@@ -2024,7 +2370,7 @@ function recoveryHtml(code, title, then) {
 }
 function wireRecovery(code, done) {
   const copy = document.getElementById('copy-code');
-  if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; } catch { toast('Select the code and copy it.'); } };
+  if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied';sound('copy'); } catch { toast('Select the code and copy it.'); } };
   document.getElementById('continue').onclick = done;
 }
 /** A time today, or a date and time. */
@@ -2035,7 +2381,7 @@ function qrSheet(url, title, note, big) {
     '<div class="row"><button class="btn ghost" id="qr-copy" type="button">Copy link</button>' + (big ? '<button class="btn ghost" id="qr-full" type="button">Full screen</button>' : '') + '</div>' +
     '<button class="btn wide" id="qr-done" type="button">Done</button>');
   const q = id => sheet.querySelector('#' + id);
-  q('qr-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); q('qr-copy').textContent = 'Copied'; } catch { toast('Couldn’t copy. Long-press the code instead.'); } };
+  q('qr-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); q('qr-copy').textContent = 'Copied';sound('copy'); } catch { toast('Couldn’t copy. Long-press the code instead.'); } };
   if (big) q('qr-full').onclick = () => { const el = sheet.querySelector('.qr'); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => el.classList.toggle('qr-big')); };
   q('qr-done').onclick = closeSheet;
 }
@@ -2049,7 +2395,7 @@ function adminDenied(){
 async function adminApi(path,method,body){
   const active=viewGuard();
   try{return await api(path,method,body);}
-  catch(e){if(e.status===403&&active()&&location.hash==='#/account/admin')adminDenied();throw e;}
+  catch(e){if(e.status===403&&active()&&['#/account/admin','#/account/monsters'].includes(location.hash))adminDenied();throw e;}
 }
 async function loadInvites() {
   const box = document.getElementById('invites'); if (!box) return;
@@ -2095,7 +2441,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
         '<button class="btn ghost small" type="button" data-toggle-team="' + esc(t.id) + '" data-active="' + t.active + '"' + (t.id === account.team && t.active ? ' data-fixed="true" disabled' : '') + '>' + (t.active ? 'Disable' : 'Reactivate') + '</button></div>' :
         '<p class="muted small">Configured team — managed through the deployment secret.</p>') +
       '<p class="muted small">Collaborative publishes no team activity totals unless Weekly Encounters is enabled. Friendly hides names but cannot guarantee anonymity. Competitive shows named comparisons.</p><label>Competition mode<select data-competition="'+esc(t.id)+'">'+[['collaborative','Collaborative — private progress'],['friendly','Friendly — limited daily and weekly rankings'],['competitive','Competitive — full rankings']].map(([id,label])=>'<option value="'+id+'"'+(id===(t.competitionMode||'competitive')?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button class="btn ghost small" type="button" data-save-competition="'+esc(t.id)+'">Save competition mode</button>' +
-      '<details class="team-encounters"><summary>Weekly Encounters</summary><p class="muted small">Optional cooperative monster. Shared health changes can reveal activity in small teams; no individual damage is published.</p><label class="feature-choice"><input type="checkbox" data-encounter-enabled'+(t.encounters?' checked':'')+'><span>Enable Weekly Encounters</span></label><button class="btn ghost small" type="button" data-save-encounters="'+esc(t.id)+'">Save encounter setting</button></details>' +
+      '<a class="btn ghost small" href="#/account/monsters">Monster Portal · encounter settings</a>' +
       '<details class="team-features"><summary>Learning access</summary><p class="muted small">Choose the learning activities this team can start. Current rounds can finish.</p>' +
       (data.catalog || []).map(f => '<label class="feature-choice"><input type="checkbox" data-learning-feature="' + esc(f.id) + '"' + (t.features?.[f.id] !== false ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>').join('') +
       '<button class="btn ghost small" type="button" data-save-features="' + esc(t.id) + '">Save learning access</button></details>' +
@@ -2116,11 +2462,6 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       const mode=button.closest('.team-row').querySelector('[data-competition]').value;
       if (mode==='competitive' && !confirm('Show named rankings and comparative records to this team?')) return;
       mutate('/teams/competition',{team:button.dataset.saveCompetition,mode},'Competition mode saved.',selector.value);
-    });
-    list.querySelectorAll('[data-save-encounters]').forEach(button=>button.onclick=()=>{
-      const enabled=button.closest('.team-encounters').querySelector('[data-encounter-enabled]').checked;
-      if(enabled&&!confirm('Enable shared monster health for this team? Team members may infer activity from changes in health, especially in small groups. No individual damage rankings are shown.'))return;
-      mutate('/teams/encounters',{team:button.dataset.saveEncounters,enabled},'Encounter setting saved.',selector.value);
     });
     list.querySelectorAll('[data-save-features]').forEach(button => button.onclick = () => {
       const enabled = [...button.closest('.team-features').querySelectorAll('[data-learning-feature]:checked')].map(el => el.dataset.learningFeature);
@@ -2146,7 +2487,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       const result = await adminApi(path, 'POST', body);
       if (!active()) return;
       if (path === '/teams/create') field.value = '';
-      status.textContent = message;
+      status.textContent = message;sound('save');
       // Creation selects the new team immediately; no extra account switch or deploy.
       if (path === '/teams/features' && body.team === account.team) account.features = result.features;
       if (path === '/teams/encounters' && body.team === account.team) account.encounters=result.encounters;
@@ -2181,6 +2522,75 @@ function teamPolicyHtml(current){
   const [label,description]=TEAM_MODE_COPY[current.competitionMode]||['Policy unavailable','Refresh to verify the current policy.'];
   return '<p><b>'+esc(label)+'</b></p><p class="muted small">'+esc(description)+'</p><details class="account-feature-list"><summary>Learning access</summary><ul>'+ACCOUNT_FEATURE_LABELS.map(([id,name])=>'<li><span>'+esc(name)+'</span><span class="muted">'+(current.features?.[id]===true?'Enabled':'Disabled')+'</span></li>').join('')+'</ul><p class="muted small">Your team’s settings determine which activities you can start. Previously earned records are kept.</p></details>';
 }
+/* Monster Portal: developer-only read/write API; never trust a cached client role. */
+async function monsterPortalView(selectedTeam,notice=''){
+ stopClock();
+ const active=beginView(),back='<a class="review-back" href="#/account">‹ Account</a>';
+ show(back+'<h1>Monster Portal</h1>'+uiState('loading','Verifying developer access…'));
+ try{
+  const data=await adminApi('/teams/monsters');
+  if(!active())return;
+  if(!data.ok||!Array.isArray(data.teams))throw Error('Could not verify monster administration access.');
+  ACCOUNT.developer=true;
+  const teams=data.teams,chosen=teams.find(t=>t.id===selectedTeam)||teams.find(t=>t.id===ACCOUNT.team)||teams[0];
+  const select='<label for="monster-team">Team</label><select id="monster-team">'+teams.map(t=>'<option value="'+esc(t.id)+'"'+(t===chosen?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select>';
+  const cards=Object.values(ENCOUNTER_MONSTERS).map(m=>'<article class="monster-library-card"><div class="monster-library-art">'+encounterSprite(m,'idle',false,true)+'</div><h3>'+esc(m.name)+'</h3><p class="monster-theme">'+esc(m.theme)+'</p><p class="muted small">'+esc(m.description)+'</p><p class="muted small"><b>Personality:</b> '+esc(m.personality)+'</p><button type="button" class="btn ghost small" data-monster-preview="'+esc(m.id)+'">Preview dialogue</button></article>').join('');
+  show(back+'<h1>Monster Portal</h1><p class="muted small">Developer access · all encounter administration in one place. Team members only see their own active monster and shared encounter history.</p>'+
+    (chosen?'<section class="acct-sec monster-policy"><h2>Team encounter settings</h2>'+select+'<div id="monster-team-settings"></div><p id="monster-portal-status" role="status" class="muted small">'+esc(notice)+'</p></section>':'<p class="note">No active teams available.</p>')+
+    '<section class="acct-sec"><h2>Bestiary · '+Object.keys(ENCOUNTER_MONSTERS).length+' monsters</h2><p class="muted small">Original 32-bit JRPG artwork. Select any monster for a dialogue and battle-state preview without affecting live encounters.</p><div id="monster-preview" class="monster-preview" hidden></div><div class="monster-library">'+cards+'</div></section>');
+  const preview=app.querySelector('#monster-preview');
+  app.querySelectorAll('[data-monster-preview]').forEach(b=>b.onclick=()=>{
+    const m=ENCOUNTER_MONSTERS[b.dataset.monsterPreview];if(!m)return;
+    preview.hidden=false;
+    preview.innerHTML='<div class="monster-preview-top"><h3>'+esc(m.name)+'</h3><button class="btn ghost small" id="close-monster-preview" type="button">Close</button></div><button type="button" class="btn ghost small" id="preview-monster-cry">Hear monster cry</button><p class="muted small" role="status" id="monster-cry-status"></p><label for="monster-preview-state">Preview state</label><select id="monster-preview-state"><option value="0">Introduction / idle</option><option value="1">Damaged</option><option value="2">Enraged</option><option value="3">Victory / reward</option><option value="4">Survived the week</option></select><div class="encounter-arena" id="monster-preview-arena"></div><div id="monster-preview-dialog"></div>';
+    const state=preview.querySelector('#monster-preview-state'),draw=()=>{
+      const n=Number(state.value);
+      preview.querySelector('#monster-preview-arena').innerHTML=encounterSprite(m,['idle','damaged','enraged','defeated','idle'][n],false);
+      preview.querySelector('#monster-preview-dialog').innerHTML=encounterDialog(m,m.lines[n]);
+    };
+    state.onchange=draw;draw();preview.querySelector('#preview-monster-cry').onclick=async()=>{const audio=globalThis.RootTrainerAudio;const status=preview.querySelector('#monster-cry-status');status.textContent=!audio?.enabled()?'Enable sound effects in Account to listen.':await audio.preview('cry-'+m.id)?'Cry played.':'Sound unavailable on this device.';};preview.querySelector('#close-monster-preview').onclick=()=>{preview.hidden=true;preview.replaceChildren();b.focus();};
+    preview.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'});state.focus({preventScroll:true});
+  });
+  if(!chosen)return;
+  const teamSelect=app.querySelector('#monster-team'),settingsBox=app.querySelector('#monster-team-settings'),status=app.querySelector('#monster-portal-status');
+  const checked=v=>v?' checked':'',number=(id,label,value,min,max)=>'<label>'+esc(label)+'<input type="number" id="'+id+'" value="'+Number(value)+'" min="'+min+'" max="'+max+'" step="1" required></label>';
+  function drawTeam(team){
+    const p=team.settings,current=team.current,m=current&&ENCOUNTER_MONSTERS[current.monster];
+    settingsBox.innerHTML='<p class="muted small">Encounter status: <b>'+ (team.enabled?'Enabled':'Disabled')+'</b>'+(current?' · Last recorded fight: '+esc(m?.name||current.monster)+' · '+esc(current.week)+' · '+Number(current.hp).toLocaleString()+'/'+Number(current.maxHp).toLocaleString()+' HP':' · No fight started')+'</p>'+
+      '<form id="monster-settings-form"><fieldset class="monster-fieldset"><label class="feature-choice"><input type="checkbox" id="monster-enabled"'+checked(team.enabled)+'><span>Enable Weekly Encounters</span></label><p class="muted small">Shared health may reveal activity in a small team. Individual damage totals are never published.</p>'+
+      '<h3>Next encounter</h3><label>Next boss<select id="monster-next"><option value="auto">Automatic rotation / rematch</option>'+Object.values(ENCOUNTER_MONSTERS).map(m=>'<option value="'+esc(m.id)+'"'+(m.id===p.nextMonster?' selected':'')+(!p.roster.includes(m.id)?' disabled':'')+'>'+esc(m.name)+'</option>').join('')+'</select></label>'+
+      '<label>Health mode<select id="monster-hp-mode"><option value="adaptive"'+(p.hpMode==='adaptive'?' selected':'')+'>Adaptive (recent team activity)</option><option value="fixed"'+(p.hpMode==='fixed'?' selected':'')+'>Fixed health</option></select></label>'+
+      number('monster-fixed-hp','Fixed HP (300–25,000)',p.fixedHp,300,25000)+
+      '<label class="feature-choice"><input type="checkbox" id="monster-rematches"'+checked(p.rematches)+'><span>Allow surviving monsters to return evolved</span></label>'+
+      '<details class="monster-setting-group"><summary>Allowed roster · '+p.roster.length+' / '+Object.keys(ENCOUNTER_MONSTERS).length+'</summary><p class="muted small">At least one monster must remain enabled. A queued boss must be in the allowed roster.</p>'+Object.values(ENCOUNTER_MONSTERS).map(m=>'<label class="feature-choice monster-roster-choice"><input type="checkbox" data-roster="'+esc(m.id)+'"'+checked(p.roster.includes(m.id))+'><span>'+esc(m.name)+'</span></label>').join('')+'</details>'+
+      '<details class="monster-setting-group"><summary>Damage and weekly limits</summary><p class="muted small">Applies to the next encounter, not the active fight. No score or accuracy effects.</p><div class="monster-number-grid">'+Object.entries({foundation:'Foundational answer',applied:'Applied answer',advanced:'Advanced answer',recall:'Confident recall',daily:'Daily completion',lesson:'Lesson completion'}).map(([k,label])=>number('monster-damage-'+k,label,p.damage[k],0,100)).join('')+'</div>'+number('monster-cap','Eligible damage cap per player / week',p.personalCap,100,3000)+'</details>'+
+      '<details class="monster-setting-group"><summary>Monster taunts</summary><label class="feature-choice"><input type="checkbox" id="monster-taunts"'+checked(p.taunts)+'><span>Allow occasional JRPG taunts</span></label><p class="muted small">Only while browsing. Players can still opt out in Account; active learning is never interrupted. The chance remains 5% per safe navigation.</p>'+number('monster-cooldown','Minimum minutes between taunts',p.cooldownMinutes,45,1440)+number('monster-daily-limit','Maximum taunts per Eastern day',p.dailyLimit,0,3)+'</details>'+
+      '<details class="monster-setting-group"><summary>Loot and protection rules</summary><p class="muted small">Team victories award existing relics and personal charges, capped at three per item. Relic effects stay unranked; no individual score or learning-record penalties. These safety rules are not adjustable.</p></details>'+
+      '<p class="muted small">Roster, queued boss, HP and damage settings apply to a newly created encounter. Enablement and taunt limits take effect immediately. Existing fights and trophies are preserved.</p><button type="submit" class="btn ok wide" id="save-monster-settings">Save monster settings</button></fieldset></form>';
+    const form=settingsBox.querySelector('form'),next=form.querySelector('#monster-next'),hpMode=form.querySelector('#monster-hp-mode'),fixed=form.querySelector('#monster-fixed-hp');
+    const roster=()=>[...form.querySelectorAll('[data-roster]:checked')].map(x=>x.dataset.roster);
+    const updateRoster=()=>{
+      const selected=roster();for(const option of next.options)option.disabled=option.value!=='auto'&&!selected.includes(option.value);
+      if(!selected.includes(next.value)&&next.value!=='auto')next.value='auto';
+      form.querySelector('.monster-setting-group summary').textContent='Allowed roster · '+selected.length+' / '+Object.keys(ENCOUNTER_MONSTERS).length;
+    };
+    form.querySelectorAll('[data-roster]').forEach(b=>b.onchange=updateRoster);
+    // Keep the fixed value editable and validated even in adaptive mode, so switching is predictable.
+    form.onsubmit=async e=>{
+      e.preventDefault();const selected=roster();if(!selected.length){status.textContent='Keep at least one monster in the roster.';return;}
+      const get=id=>form.querySelector('#'+id),enabled=get('monster-enabled').checked;
+      if(enabled&&!team.enabled&&!confirm('Enable shared monster health for this team? In a small team, changes may reveal participation. Individual damage stays private.'))return;
+      const payload={team:team.id,enabled,settings:{roster:selected,nextMonster:next.value,hpMode:hpMode.value,fixedHp:fixed.valueAsNumber,rematches:get('monster-rematches').checked,taunts:get('monster-taunts').checked,cooldownMinutes:get('monster-cooldown').valueAsNumber,dailyLimit:get('monster-daily-limit').valueAsNumber,personalCap:get('monster-cap').valueAsNumber,damage:Object.fromEntries(['foundation','applied','advanced','recall','daily','lesson'].map(k=>[k,get('monster-damage-'+k).valueAsNumber]))}};
+      form.querySelector('fieldset').disabled=true;teamSelect.disabled=true;status.textContent='Saving…';
+      try{const out=await adminApi('/teams/monsters','POST',payload);if(!active())return;if(!out.ok)throw Error('Could not confirm monster settings.');if(team.id===ACCOUNT.team)ACCOUNT.encounters=out.encounters===true;sound('save');await monsterPortalView(team.id,'Monster settings saved.');}
+      catch(err){if(active()){sound('error');status.textContent=err.message;form.querySelector('fieldset').disabled=false;teamSelect.disabled=false;}}
+    };
+  }
+  teamSelect.onchange=()=>{status.textContent='';drawTeam(teams.find(t=>t.id===teamSelect.value));};
+  drawTeam(chosen);
+ }catch(e){if(active()){if(e.status===403)adminDenied();else retryView('Monster Portal',e);}}
+}
+
 async function adminView(){
   stopClock();
   const account=ACCOUNT,active=beginView();
@@ -2220,7 +2630,7 @@ async function adminView(){
         const body = room ? { kind: 'room', uses: Number(document.getElementById('room-uses').value), minutes: Number(document.getElementById('room-min').value) } : { kind: 'personal' };
         if (team) body.team = team;
         const r = await adminApi('/invites', 'POST', body);
-        if (!active()) return;
+        if (!active()) return;sound('save');
         const label = team ? selector.selectedOptions[0]?.textContent || team : '';
         const destination = team ? 'Joins ' + label + ' only. ' : '';
         qrSheet(location.origin + '/#join=' + r.code, (room ? 'Room invite' : 'Invite one person') + (team ? ' · ' + label : ''),
@@ -2259,9 +2669,9 @@ function accountView() {
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
     '</details>' +
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
-    '<div id="account-admin-entry"></div>'+duelPreferenceControl()+
-    '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
-    '<section class="acct-sec"><h2>Offline learning</h2><p class="muted small">Download authorized learning materials for this tab on a trusted device. No ranked rounds or team records are saved.</p><a class="btn ghost" href="/offline.html">Open offline learning</a></section>'+ 
+    '<div id="account-admin-entry"></div><div id="account-relic-entry"></div>'+duelPreferenceControl()+
+    '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" data-sound-toggle><span>Sound effects</span></label><p class="muted small">Original retro game cues, including monster cries. Off by default, saved on this device. No background music.</p><p class="muted small" data-sound-status role="status"></p><details><summary>Sound preview library</summary><label>Choose a cue<select data-sound-picker aria-label="Choose a sound"></select></label><button type="button" class="btn ghost small" data-sound-preview disabled>Preview sound</button></details><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
+    intrusionPreferenceHtml()+ '<section class="acct-sec"><h2>Offline learning</h2><p class="muted small">Download authorized learning materials for this tab on a trusted device. No ranked rounds or team records are saved.</p><a class="btn ghost" href="/offline.html">Open offline learning</a></section>'+ 
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
     (PASSKEYS ? '<section class="security-group"><h3>Passkeys</h3><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"><li class="muted">Loading passkeys…</li></ul><p id="passkey-status" class="muted small" role="status"></p><button type="button" class="btn ghost" id="passkey-retry" hidden>Retry passkeys</button><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '<p class="muted small">Passkeys are not available in this browser. Use a device link or recovery code.</p>') +
     '<section class="security-group"><h3>Link a device</h3><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
@@ -2271,6 +2681,7 @@ function accountView() {
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>' + LEGAL_LINK);
+  globalThis.RootTrainerAudio?.wireControls(app);
   const haptic=app.querySelector('#haptic-toggle'),hapticStatus=app.querySelector('#haptic-status');
   haptic.onchange=()=>{const saved=setHaptics(haptic.checked);hapticStatus.textContent=saved?'Preference saved on this device.':'Preference applied for this visit; browser storage is unavailable.';};
   const policy=app.querySelector('#account-policy'),retryPolicy=app.querySelector('#policy-retry'),adminEntry=app.querySelector('#account-admin-entry');
@@ -2282,11 +2693,12 @@ function accountView() {
       if(current.id!==account.id||!current.features)throw Error('Account policy unavailable.');
       account.features=current.features;account.encounters=current.encounters===true;account.developer=current.developer===true;account.owner=current.owner===true;
       account.teamName=current.teamName||current.team;
+      if(account.encounters){wireIntrusionPreference(account,active);app.querySelector('#account-relic-entry').innerHTML='<a class="ref-entry" href="#/relics"><span aria-hidden="true">✦</span><span><b>Relics &amp; Enchantments</b><small>Personal inventory and protection settings</small></span><span aria-hidden="true">›</span></a>';}else{app.querySelector('#monster-intrusion-settings').hidden=true;app.querySelector('#account-relic-entry').replaceChildren();}
       app.querySelector('#account-team-name').textContent=account.teamName;
       app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';
       const duelNav=app.querySelector('.bottomnav a[href="#/duels"]');if(!canLearn('duels')&&duelNav)duelNav.remove();
       policy.innerHTML=teamPolicyHtml(current);
-      if(account.developer)adminEntry.innerHTML='<a class="ref-entry account-admin" href="#/account/admin"><span aria-hidden="true">⚙</span><span><b>Team administration</b><small>Developer access · teams, invitations and learning policy</small></span><span aria-hidden="true">›</span></a>';
+      if(account.developer)adminEntry.innerHTML='<a class="ref-entry account-admin" href="#/account/admin"><span aria-hidden="true">⚙</span><span><b>Team administration</b><small>Developer access · teams, invitations and learning policy</small></span><span aria-hidden="true">›</span></a>'+'<a class="ref-entry account-admin monster-portal-link" href="#/account/monsters"><span aria-hidden="true">🐉</span><span><b>Monster Portal</b><small>Developer access · bestiary and encounter settings</small></span><span aria-hidden="true">›</span></a>';
     }catch(e){if(active()){policy.textContent='Could not verify current team policy. Try again.';retryPolicy.hidden=false;}}
   };
   retryPolicy.onclick=refreshPolicy;refreshPolicy();wireDuelPreference(active);
@@ -2294,7 +2706,7 @@ function accountView() {
   const idInput = document.getElementById('account-player-id');
   document.getElementById('copy-player-id').onclick = async () => {
     if (!idInput.value) return;
-    try { await navigator.clipboard.writeText(idInput.value); toast('Player ID copied.'); }
+    try { await navigator.clipboard.writeText(idInput.value); sound('copy');toast('Player ID copied.'); }
     catch { idInput.focus(); idInput.select(); toast('Player ID selected. Copy it manually.'); }
   };
   if (PASSKEYS) {
@@ -2307,7 +2719,7 @@ function accountView() {
     const retry=document.getElementById('passkey-retry'),status=document.getElementById('passkey-status');
     const refresh=async()=>{retry.hidden=true;status.textContent='Loading passkeys…';try{const r=await api('/auth/passkeys');if(active()){draw(r.passkeys);status.textContent='';}}catch(e){if(active()){list.replaceChildren();status.textContent='Could not load passkeys.';retry.hidden=false;}}};
     retry.onclick=refresh;refresh();
-    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) toast('Passkey saved.'); } catch (e) { if (active()) toast(passkeyError(e)); } };
+    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) {sound('save');toast('Passkey saved.');} } catch (e) { if (active()) toast(passkeyError(e)); } };
   }
   document.getElementById('link-dev').onclick = async () => {
     const active = viewGuard();
@@ -2362,7 +2774,7 @@ boot();
 // Revalidate sensitive pages on foreground return, not on a polling timer.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !ACCOUNT || SHEET) return;
-  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review', '#/progress', '#/account/admin', '#/playbooks'].includes(location.hash) || /^#\/(?:duel|topic|lessons|playbooks)\//.test(location.hash)) route();
+  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review', '#/progress', '#/account/admin', '#/account/monsters', '#/playbooks'].includes(location.hash) || /^#\/(?:duel|topic|lessons|playbooks)\//.test(location.hash)) route();
   else if (location.hash === '#/play' && R?.done) {
     const account = ACCOUNT, active = viewGuard(), before = competition();
     api('/auth/me').then(() => { if (active() && ACCOUNT === account && competition() !== before && R?.done) render(); }).catch(() => {});
