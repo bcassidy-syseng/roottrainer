@@ -1580,7 +1580,7 @@ function encounterHtml(encounter,unavailable=false){
 }
 
 /* Monster Intrusions: only safe, completed browsing views. Never overlay controls. */
-let INTRUSION_NAV=0,INTRUSION_TRIED=-1,INTRUSION=null,INTRUSION_PREF=null,INTRUSION_PREF_ACCOUNT=null;
+let INTRUSION_NAV=0,INTRUSION_TRIED=-1,INTRUSION_INTERACTION=0,INTRUSION=null,INTRUSION_PREF=null,INTRUSION_PREF_ACCOUNT=null;
 function intrusionContext(hash){
  if(hash===''||hash==='#'||hash==='#/')return 'home';
  if(hash==='#/reference')return 'reference';
@@ -1592,7 +1592,7 @@ function intrusionContext(hash){
 }
 function dismissIntrusion(){
  if(!INTRUSION)return;
- clearTimeout(INTRUSION.timer);INTRUSION.el.remove();INTRUSION=null;
+ const {el,timer}=INTRUSION;INTRUSION=null;clearTimeout(timer);const focused=el.contains(document.activeElement);el.remove();if(focused){const heading=app.querySelector('main h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
 }
 function intrusionSafe(){
  const main=app.querySelector('main'),focus=document.activeElement;
@@ -1600,25 +1600,25 @@ function intrusionSafe(){
 }
 function considerIntrusion(){
  if(!intrusionSafe()||INTRUSION_TRIED===INTRUSION_NAV)return;
- const account=ACCOUNT,nav=INTRUSION_NAV,context=intrusionContext(location.hash),hash=location.hash,active=viewGuard();
+ const account=ACCOUNT,nav=INTRUSION_NAV,context=intrusionContext(location.hash),hash=location.hash,active=viewGuard(),interaction=INTRUSION_INTERACTION;
  INTRUSION_TRIED=nav;
  if(INTRUSION_PREF_ACCOUNT!==account){INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=null;}
  if(INTRUSION_PREF===false||Math.random()>=.05)return;
  // Claim only on a randomly selected safe page transition, not per render or poll.
  api('/encounters/intrusion','POST',{context}).then(out=>{
-   if(!active()||ACCOUNT!==account||nav!==INTRUSION_NAV||hash!==location.hash||INTRUSION_PREF===false||!intrusionSafe()||!out.intrusion)return;
+   if(!active()||ACCOUNT!==account||nav!==INTRUSION_NAV||interaction!==INTRUSION_INTERACTION||hash!==location.hash||INTRUSION_PREF===false||!intrusionSafe()||!out.intrusion)return;
    const taunt=out.intrusion,monster=ENCOUNTER_MONSTERS[taunt.monster];
    if(!monster||typeof taunt.line!=='string'||!['idle','damaged','enraged','defeated'].includes(taunt.state))return;
    dismissIntrusion();
    const el=document.createElement('aside');el.className='monster-intrusion';el.setAttribute('aria-label','Weekly monster');
    el.innerHTML='<div class="intrusion-art" aria-hidden="true">'+encounterSprite(monster,taunt.state,false)+'</div>'+encounterDialog(monster,taunt.line)+'<button class="intrusion-close" type="button" aria-label="Dismiss monster">×</button>';
    // A reserved-flow card below the header, never a fixed overlay. No focus stealing.
-   const main=app.querySelector('main');main.insertBefore(el,main.firstChild);
    el.querySelector('.encounter-dialog').setAttribute('aria-live','polite');
+   const main=app.querySelector('main');main.insertBefore(el,main.firstChild);
    el.querySelector('button').onclick=dismissIntrusion;
    INTRUSION={el,timer:setTimeout(()=>{if(INTRUSION?.el===el)dismissIntrusion();},8000)};
    el.addEventListener('focusin',()=>{if(INTRUSION?.el===el)clearTimeout(INTRUSION.timer);});
-   el.addEventListener('focusout',()=>{if(INTRUSION?.el===el)INTRUSION.timer=setTimeout(dismissIntrusion,8000);});
+   el.addEventListener('focusout',()=>{if(INTRUSION?.el===el){clearTimeout(INTRUSION.timer);INTRUSION.timer=setTimeout(dismissIntrusion,8000);}});
  }).catch(()=>{}); // Decorative speech must never block a learning page.
 }
 function intrusionPreferenceHtml(){
@@ -1639,7 +1639,8 @@ function wireIntrusionPreference(account,active){
  };
  read();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')dismissIntrusion();});
+for(const event of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(event,()=>{INTRUSION_INTERACTION++;},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){INTRUSION_INTERACTION++;dismissIntrusion();}});
 document.addEventListener('focusin',e=>{if(e.target?.closest?.('input,textarea,select,[contenteditable=true]'))dismissIntrusion();});
 
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
