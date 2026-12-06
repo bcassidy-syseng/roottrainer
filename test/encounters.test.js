@@ -25,7 +25,7 @@ test('damage, deduplication across modes, recall, daily completion, lessons, iso
  const mine=await view(),theirs=await view(peer);
  assert.equal(mine.hp,855);assert.equal(theirs.hp,mine.hp);assert.equal(mine.yourDamage,135);assert.equal(theirs.yourDamage,10);
  assert.equal(await credit([answer('q1')],outsider),0);assert.deepEqual(await view(outsider),{enabled:false});
- assert.deepEqual(Object.keys(mine).sort(),['enabled','history','hp','maxHp','monster','nextWeek','status','week','yourDamage'].sort());
+ assert.deepEqual(Object.keys(mine).sort(),['enabled','generation','history','hp','maxHp','monster','nextWeek','rewards','status','week','yourDamage'].sort());
  await credit(Array.from({length:400},(_,i)=>answer('farm-'+i,3)));
  assert.equal((await view()).hp,0);assert.equal((await view()).status,'defeated');
  assert.equal((await s.get(memberKey(player.id))).earned,PERSONAL_CAP);
