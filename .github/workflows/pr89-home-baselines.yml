@@ -1,0 +1,52 @@
+name: PR 89 home-only baseline maintenance
+on:
+  push:
+    branches: [maintenance/pr89-home-snapshots]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/maintenance/pr89-home-snapshots'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 7e0101ee32f949d4e951c9a576858b425bd567c4
+          fetch-depth: 0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Local synthetic credentials
+        run: printf '%s\n' 'ROOTTRAINER_INVITES={"e2e-a-mobile":"test-invite-a-mobile","e2e-a-desktop":"test-invite-a-desktop","e2e-b-mobile":"test-invite-b-mobile","e2e-b-desktop":"test-invite-b-desktop","e2e-c-mobile":"test-invite-c-mobile","e2e-c-desktop":"test-invite-c-desktop","e2e-d-mobile":"test-invite-d-mobile","e2e-d-desktop":"test-invite-d-desktop"}' 'PASSKEY_RP_ID=localhost' 'PASSKEY_ORIGIN=http://localhost:8787' 'TRIVIA_ADMIN_KEY=roottrainer-e2e-local-only-key-1234567890' > .dev.vars
+      - name: Generate candidates
+        run: npm run test:browser -- e2e/team-modes.spec.js --grep 'player Home and team view at supported widths' --update-snapshots=changed
+        env:
+          RT_REQUIRE_VISUAL_BASELINES: '1'
+      - name: Check exact scope and verify strict comparison
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          prefix='e2e/team-modes.spec.js-snapshots/'
+          expected={prefix+f'visual-{mode}-home-{width}-{project}-chromium-linux.png' for mode in ('collaborative','friendly','competitive') for width,project in ((320,'mobile'),(390,'mobile'),(768,'desktop'),(1280,'desktop'))}
+          actual=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert actual==expected, (actual-expected,expected-actual)
+          PY
+          npm run test:browser -- e2e/team-modes.spec.js --update-snapshots=none
+        env:
+          RT_REQUIRE_VISUAL_BASELINES: '1'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: pr89-home-baseline-review
+          path: e2e/team-modes.spec.js-snapshots/visual-*-home-*.png
+          retention-days: 3
+      - name: Commit only the twelve Home PNGs to the existing PR
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- e2e/team-modes.spec.js-snapshots/visual-*-home-*.png
+          git commit -m 'Refresh Play page visual baselines only'
+          git push origin HEAD:refs/heads/ux/play-page-priorities
