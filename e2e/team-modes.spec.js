@@ -47,7 +47,8 @@ async function visual(page, info, name) {
     expect(existsSync(baseline), 'Approved visual baseline required: ' + baseline).toBe(true);
   }
   if (existsSync(baseline)) {
-    expect(png).toMatchSnapshot(file, { maxDiffPixelRatio: 0.005 });
+    // Report every changed width in the same run; any soft mismatch still fails CI.
+    expect.soft(png).toMatchSnapshot(file, { maxDiffPixelRatio: 0.005 });
   } else {
     console.log('Visual baseline pending review: ' + baseline);
   }
