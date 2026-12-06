@@ -309,7 +309,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/invites' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/create', { kind: b.kind, uses: b.uses, minutes: b.minutes, team: b.team }); }
   if (p === '/api/invites/revoke' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/invites/revoke', { iid: b.iid, team: b.team }); }
   if (p === '/api/auth/recovery' && request.method === 'POST') { const out = await auth('/auth/rotate', { token }); return json(out.ok ? { ok: true, recovery: out.recovery } : { error: out.error }, out.ok ? 200 : out.status || 400); }
-  if (p === '/api/auth/logout-all' && request.method === 'POST') { await auth('/auth/logout-all', { token }); return json({ ok: true }, 200, { 'Set-Cookie': expiredCookie() }); }
+  if (p === '/api/auth/logout-all' && request.method === 'POST') { const out=await auth('/auth/logout-all', { token }); if(!out.ok)return json({error:out.error,signIn:out.status===401},out.status||400); return json({ ok: true }, 200, { 'Set-Cookie': expiredCookie() }); }
   if (p === '/api/auth/delete' && request.method === 'POST') {
     const b = await readJson(request);
     if (b.confirm !== me.name) return json({ error: 'Type your display name exactly to confirm.' }, 400);
