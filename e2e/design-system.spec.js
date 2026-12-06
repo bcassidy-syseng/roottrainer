@@ -8,7 +8,7 @@ test('canonical palette, shared navigation SVGs and view selections preserve eff
  await expect(page.getByRole('tab',{name:'Today'})).toHaveAttribute('aria-selected','true');
  await expect(page.locator('.bottomnav a[aria-current=page]')).toHaveAttribute('href','#/leaderboard');
  const links=await page.locator('.bottomnav a').evaluateAll(nodes=>nodes.map(n=>({href:n.getAttribute('href'),svg:n.querySelector('svg')?.getAttribute('aria-hidden'),focusable:n.querySelector('svg')?.getAttribute('focusable')})));
- expect(links.map(l=>l.href)).toEqual(['#/','#/leaderboard','#/duels','#/achievements','#/playbooks']);
+ expect(links.map(l=>l.href)).toEqual(['#/','#/leaderboard','#/duels','#/reference','#/playbooks']);
  expect(links.every(l=>l.svg==='true'&&l.focusable==='false')).toBe(true);
  const style=await page.evaluate(()=>{
   const root=getComputedStyle(document.documentElement);
@@ -17,13 +17,16 @@ test('canonical palette, shared navigation SVGs and view selections preserve eff
  expect(style).toEqual({bg:'rgb(16, 22, 25)',green:'#60dca0',nav:'rgb(23, 35, 31)',legacy:'#52705f'});
  await page.getByRole('tab',{name:'Week'}).click();
  await expect(page.getByRole('tab',{name:'Week'})).toHaveAttribute('aria-selected','true');
- await page.locator('.bottomnav a[href="#/achievements"]').click();
+ await expect(page.locator('.bottomnav a[href="#/achievements"]')).toHaveCount(0);
+ await page.locator('.bottomnav a[href="#/"]').click();
+ await page.locator('.home-achievements a[href="#/achievements"]').click();
  await expect(page.getByRole('button',{name:'Overview',exact:true})).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('[data-ui-state=empty]').first()).toContainText('No achievements recorded yet');
  await page.getByRole('button',{name:'Catalog',exact:true}).click();
  await expect(page.getByRole('button',{name:'Catalog',exact:true})).toHaveAttribute('aria-pressed','true');
  await page.locator('.bottomnav a[href="#/"]').click();
- await page.goto('/#/reference');
+ await page.getByRole('navigation',{name:'Game navigation'}).getByRole('link',{name:'Quick Reference',exact:true}).click();
+ await expect(page.locator('.bottomnav a[aria-current=page]')).toHaveAttribute('href','#/reference');
  const copy=page.locator('[data-copy-ref]').first(),inspect=page.locator('[data-inspect-ref]').first();
  await expect(copy).toBeVisible();
  await expect(copy).toHaveAttribute('aria-label',/^Copy .+ command$/);
