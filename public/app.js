@@ -657,7 +657,7 @@ async function referenceView(hash) {
       results.innerHTML = matches.length ? top + Object.entries(REFERENCE_GROUPS).map(([id,name])=>{
         const group = remaining.filter(entry=>entry.category===id);
         return group.length ? '<section class="ref-group" aria-labelledby="ref-group-'+esc(id)+'"><h2 id="ref-group-'+esc(id)+'">'+esc(name)+'</h2><ul class="ref-list">'+group.map(row).join('')+'</ul></section>' : '';
-      }).join('') : '<p>'+(favoriteFilter.checked?'No matching favorites. Save commands using the star, or turn off Favorites only.':'No matching commands. Try another term or category.')+'</p>';
+      }).join('') : uiState('empty',favoriteFilter.checked?'No matching favorites. Save commands using the star, or turn off Favorites only.':'No matching commands. Try another term or category.');
     };
     search.addEventListener('input',render);
     category.addEventListener('change',render);
@@ -1490,7 +1490,7 @@ async function boardsView() {
 }
 /** A ranked list: medal or rank, name (with a detail line), points. */
 function list(rows, detail, empty, key, viewerUnlocked=false) {
-  if (!rows.length) return '<p class="muted">' + esc(empty || 'Nobody yet.') + '</p>';
+  if (!rows.length) return uiState('empty',empty || 'Nobody yet.');
   const medal = ['🥇', '🥈', '🥉'];
   return '<ol class="lb">' + rows.map(r => '<li class="' + (r.you ? 'you' : '') + '"><span class="rk">' + (medal[r.rank - 1] || r.rank) + '</span>' +
     '<span class="nm">' + esc(r.name || 'Someone') + (r.you && r.name !== 'You' ? ' <span class="muted">(you)</span>' : '') + '<small>' + esc(detail(r)) + '</small>' + (viewerUnlocked?prestigeIdentity(r.prestige):'') + '</span><span class="pts">' + (r[key || 'score'] || 0).toLocaleString() + '</span></li>').join('') + '</ol>';
