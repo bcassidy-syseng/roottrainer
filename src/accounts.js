@@ -477,8 +477,8 @@ export class Accounts {
     let id;
     do id = '1' + BigInt('0x' + hex(crypto.getRandomValues(new Uint8Array(8)))).toString().padStart(19, '0').slice(-19);
     while (await this.storage.get('acct:' + id) || await this.storage.get('deleted:' + id));
-    const recovery = random(), recoveryHash = await hash(recovery);
-    const acct = { id, name, team, recovery: recoveryHash, sessions: [], created: this.now() };
+    const recovery = random(), recoveryHash = await hash(recovery), token=random(), h=await hash(token);
+    const acct = { id, name, team, recovery: recoveryHash, sessions: [h], created: this.now() };
     // Seat, roster, account and recovery entry are written together, or not at all.
     const refused = await this.txn(async tx => {
       const members = (await tx.get('team:' + team)) || [];
@@ -496,12 +496,12 @@ export class Accounts {
       }
       await tx.put('acct:' + id, acct);
       await tx.put('recovery:' + recoveryHash, id);
+      await tx.put('session:'+h,{id,name,team,expires:this.now()+TTL});
       await tx.put('team:' + team, [...members, id]);
       return null;
     });
     if (refused) return refused;
-    const out = await this.issue(acct);
-    return { ...out, recovery };
+    return {ok:true,token,name,team,recovery};
   }
 
   txn(fn) { return typeof this.storage.transaction === 'function' ? this.storage.transaction(fn) : fn(this.storage); }
@@ -526,14 +526,15 @@ export class Accounts {
     if (typeof team !== 'string' || !TEAM.test(team) || typeof id !== 'string' || !PLAYER.test(id) || !['grant', 'revoke'].includes(action)) return bad('Team, player id and grant/revoke required.', 400);
     if (action === 'revoke') {
       const removed = await this.txn(async tx => {
-        if (await tx.get('developer:invites') !== id) return false;
+        const acct=await tx.get('acct:'+id);
+        if(!acct||acct.team!==team||await tx.get('developer:invites')!==id)return false;
         await tx.delete('developer:invites'); return true;
       });
       return removed ? { ok: true } : bad('That account is not the developer.', 404);
     }
     return this.txn(async tx => {
       const acct = await tx.get('acct:' + id);
-      if (!await this.teamState(team, tx) || !acct || acct.team !== team) return bad('That player is not in an active team.', 404);
+      if (!await this.teamState(team, tx) || !acct || acct.team !== team || await tx.get('deleted:'+id) || !((await tx.get('team:'+team))||[]).includes(id)) return bad('That player is not in an active team.', 404);
       await tx.put('developer:invites', id);
       return { ok: true, id, team };
     });
@@ -633,8 +634,7 @@ export class Accounts {
     const acct = await this.storage.get('acct:' + rec.id);
     if (!acct || !await this.teamState(acct.team)) return bad('That sign-in code has expired. Make a new one on your other device.');
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
-    if (acct.link === key.slice(5)) delete acct.link;
-    return this.issue(acct);
+    return this.issue(acct,{link:key.slice(5)});
   }
 
   async recover(b) {
@@ -644,11 +644,12 @@ export class Accounts {
     if (typeof b.recovery !== 'string') return bad('Invalid recovery code.');
     const code = b.recovery.replace(/[\s-]/g, '').toLowerCase();
     if (!TOKEN.test(code)) return bad('Invalid recovery code.');
-    const acct = await this.account(await this.storage.get('recovery:' + await hash(code)));
+    const recoveryHash=await hash(code);
+    const acct = await this.account(await this.storage.get('recovery:' + recoveryHash));
     if (!acct) return bad('Invalid recovery code.');
     if (!await this.teamState(acct.team)) return bad('Your team is no longer active.');
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
-    return this.issue(acct);
+    return this.issue(acct,{recovery:recoveryHash});
   }
 
   /** The account a recovery entry points at (upgrading older entries that held the player itself). */
@@ -658,37 +659,50 @@ export class Accounts {
     if (await this.storage.get('deleted:' + id)) return null;
     const have = await this.storage.get('acct:' + id);
     if (have) return have;
-    if (typeof entry !== 'object') return null;
-    return { id: entry.id, name: entry.name, team: entry.team, recovery: null, sessions: [], created: null };
+    // A recovery pointer is not authority to recreate a missing account.
+    return null;
   }
 
-  /** A new session for the account; the oldest are revoked past SESSIONS_MAX devices. */
-  async issue(acct) {
-    if(await this.storage.get('deleted:'+acct.id))return bad('Account removed.',401);
-    const token = random(), h = await hash(token);
-    await this.storage.put('session:' + h, { id: acct.id, name: acct.name, team: acct.team, expires: this.now() + TTL });
-    const sessions = [h, ...(acct.sessions || [])];
-    for (const old of sessions.slice(SESSIONS_MAX)) await this.storage.delete('session:' + old);
-    acct.sessions = sessions.slice(0, SESSIONS_MAX);
-    await this.storage.put('acct:' + acct.id, acct);
-    return { ok: true, token, name: acct.name, team: acct.team };
+  // Always read the authoritative account inside the issuance transaction.
+  // Do not write back a stale snapshot of the session or credential indexes.
+  async issue(acct, proof={}) {
+    const token=random(),h=await hash(token);
+    return this.txn(async tx=>{
+      const current=await tx.get('acct:'+acct.id);
+      if(!current||current.team!==acct.team||await tx.get('deleted:'+acct.id)||!await this.teamState(current.team,tx)||!((await tx.get('team:'+current.team))||[]).includes(current.id))return bad('Account unavailable.',401);
+      if(proof.recovery&&current.recovery!==proof.recovery)return bad('Invalid recovery code.');
+      if(proof.link&&current.link!==proof.link)return bad('That sign-in code has expired.');
+      if(proof.credential&&!(current.passkeys||[]).some(p=>p.cred===proof.credential))return bad('Passkey unavailable.');
+      if(proof.link)delete current.link;
+      if(proof.credential){
+        const p=current.passkeys.find(p=>p.cred===proof.credential);p.used=this.now();
+      }
+      const sessions=[h,...(current.sessions||[])];
+      for(const old of sessions.slice(SESSIONS_MAX))await tx.delete('session:'+old);
+      current.sessions=sessions.slice(0,SESSIONS_MAX);
+      await tx.put('session:'+h,{id:current.id,name:current.name,team:current.team,expires:this.now()+TTL});
+      await tx.put('acct:'+current.id,current);
+      return {ok:true,token,name:current.name,team:current.team};
+    });
   }
 
-  /** Who a session token belongs to. Slides the expiry forward when it's past half-life (renewed: true). */
+  /** Authorize only a current, indexed session of a current team member. */
   async session(token) {
-    if (typeof token !== 'string' || !TOKEN.test(token)) return { ok: false };
-    const key = 'session:' + await hash(token), s = await this.storage.get(key);
-    if (!s || s.expires <= this.now()) { if (s) await this.storage.delete(key); return { ok: false }; }
-    if(await this.storage.get('deleted:'+s.id))return {ok:false};
-    const state = await this.teamState(s.team);
-    if (!state) return { ok: false };
-    let renewed = false;
-    if (s.expires - this.now() < RENEW_AFTER) { s.expires = this.now() + TTL; await this.storage.put(key, s); renewed = true; }
-    const developer = (await this.storage.get('developer:invites')) === s.id;
-    // Keep the Organizer badge as a compatibility alias of the sole Developer grant.
-    const owner = developer;
-    const features = featureFlags(await this.storage.get('features:' + s.team));
-    return { ok: true, id: s.id, name: s.name, team: s.team, features, ...(enabledEncounter(await this.storage.get(encounterPolicyKey(s.team)))?{encounters:true}:{}), competitionMode: competitionMode(await this.storage.get('competition:' + s.team)), ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
+    if(typeof token!=='string'||!TOKEN.test(token))return {ok:false};
+    const h=await hash(token),key='session:'+h;
+    return this.txn(async tx=>{
+      const s=await tx.get(key);
+      if(!s||s.expires<=this.now()){if(s)await tx.delete(key);return {ok:false};}
+      const acct=await tx.get('acct:'+s.id);
+      if(!acct||acct.team!==s.team||!(acct.sessions||[]).includes(h)||await tx.get('deleted:'+s.id)||!((await tx.get('team:'+s.team))||[]).includes(s.id))return {ok:false};
+      const state=await this.teamState(s.team,tx);
+      if(!state)return {ok:false};
+      let renewed=false;
+      if(s.expires-this.now()<RENEW_AFTER){s.expires=this.now()+TTL;await tx.put(key,s);renewed=true;}
+      const developer=(await tx.get('developer:invites'))===s.id;
+      const features=featureFlags(await tx.get('features:'+s.team));
+      return {ok:true,id:acct.id,name:acct.name,team:acct.team,features,...(enabledEncounter(await tx.get(encounterPolicyKey(s.team)))?{encounters:true}:{}),competitionMode:competitionMode(await tx.get('competition:'+s.team)),...(state.managed?{teamName:state.name}:{}),...(developer?{owner:true,developer:true}:{}),...(renewed?{renewed:true}:{})};
+    });
   }
 
   // Account-scoped, not team game state. Validate session and team feature
@@ -800,6 +814,7 @@ export class Accounts {
     for (const h of acct.sessions || []) await this.storage.delete('session:' + h);
     acct.sessions = [];
     await this.dropLink(acct);
+    delete acct.pkChallenge;
   }
 
   /** Cancels the account's pending device sign-in code (the caller saves the account). */
@@ -811,7 +826,7 @@ export class Accounts {
   async me(token) {
     const s = await this.session(token);
     if (!s.ok) return null;
-    return (await this.storage.get('acct:' + s.id)) || { id: s.id, name: s.name, team: s.team, recovery: null, sessions: [], created: null };
+    return (await this.storage.get('acct:' + s.id)) || null;
   }
 
   /** A new recovery code (the old one stops working) and every other device signed out. */
@@ -826,6 +841,7 @@ export class Accounts {
     for (const h of acct.sessions || []) if (h !== keep) await this.storage.delete('session:' + h);
     acct.sessions = [keep];
     await this.dropLink(acct);
+    delete acct.pkChallenge;
     await this.storage.put('acct:' + acct.id, acct);
     return { ok: true, recovery };
   }
@@ -936,7 +952,7 @@ export class Accounts {
     if (!acct) return bad('Sign in to RootTrainer.', 401);
     if ((acct.passkeys || []).length >= PASSKEYS_MAX) return bad('You have the most passkeys allowed. Remove one first.', 400);
     const challenge = b64u.enc(crypto.getRandomValues(new Uint8Array(32)));
-    acct.pkChallenge = { challenge, expires: this.now() + CHALLENGE_TTL };
+    acct.pkChallenge = { challenge, expires: this.now() + CHALLENGE_TTL, session:await hash(b.token) };
     await this.storage.put('acct:' + acct.id, acct);
     return { ok: true, publicKey: {
       challenge, rp: { id: b.rpId, name: 'RootTrainer' },
@@ -953,7 +969,7 @@ export class Accounts {
     const ch = acct.pkChallenge;
     delete acct.pkChallenge;
     await this.storage.put('acct:' + acct.id, acct);
-    if (!ch || ch.expires <= this.now()) return bad('That took too long. Try again.', 400);
+    if (!ch || ch.expires <= this.now() || ch.session!==await hash(b.token)) return bad('That took too long. Try again.', 400);
     let key;
     try { key = await verifyRegistration(b.credential || {}, { challenge: ch.challenge, origin: b.origin, rpId: b.rpId }); }
     catch (e) { return bad(e.webauthn ? 'That passkey couldn’t be saved (' + e.message.toLowerCase() + ').' : 'That passkey couldn’t be saved.', 400); }
@@ -1009,9 +1025,8 @@ export class Accounts {
       await tx.put('pk:' + cr.id, { ...pk, signCount: result.signCount }); return true;
     });
     if (!kept) return nope;
-    const p = (acct.passkeys || []).find(x => x.cred === cr.id); if (p) p.used = this.now();
     await this.bump('fail:' + ip, FAIL_LIMIT, FAIL_WINDOW, -1);
-    return this.issue(acct);
+    return this.issue(acct,{credential:cr.id});
   }
 
   /* ---------- admin (the Worker checks TRIVIA_ADMIN_KEY first) ---------- */
