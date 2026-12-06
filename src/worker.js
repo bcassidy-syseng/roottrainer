@@ -103,12 +103,16 @@ export default {
 };
 async function route(request, env, url,ctx) {
   const p = url.pathname;
-  const hold=env.ROOTTRAINER_RECOVERY_HOLD==='1';
+  const recoveryHold=env.ROOTTRAINER_RECOVERY_HOLD==='1';
+  const incidentHold=env.ROOTTRAINER_INCIDENT_HOLD==='1';
+  const hold=recoveryHold||incidentHold;
   const recoveryAdmin=['/api/admin/deletions','/api/admin/members/remove','/api/admin/recovery/ledger','/api/admin/recovery/reconcile','/api/admin/maintenance/preview','/api/admin/maintenance/run'];
   // Maintenance hold blocks new sign-ins, protected assets and all ordinary
   // server writes/reads. Public static documentation remains reachable.
-  if(hold&&((p.startsWith('/api/')&&p!=='/api/health'&&!recoveryAdmin.includes(p))||p==='/lessons.mjs'||p==='/reference.mjs'))
-    return json({error:'RootTrainer is temporarily unavailable for data recovery.'},503);
+  const incidentAdmin=['/api/admin/incident/account'];
+  const permittedDuringHold=incidentAdmin.includes(p)||(!incidentHold&&recoveryHold&&recoveryAdmin.includes(p));
+  if(hold&&((p.startsWith('/api/')&&p!=='/api/health'&&!permittedDuringHold)||p==='/lessons.mjs'||p==='/reference.mjs'))
+    return json({error:'RootTrainer is temporarily unavailable for maintenance.'},503,{'Retry-After':'300'});
   const auth = (path, body) => env.HUB.get(env.HUB.idFromName('accounts:v1')).fetch('https://hub'+path,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
   // Protected learning assets must run through this Worker before the assets binding.
   const learningAsset = p === '/lessons.mjs' ? 'lessons' : p === '/reference.mjs' ? 'reference' : null;
@@ -182,6 +186,11 @@ async function route(request, env, url,ctx) {
       // Never return the raw session token. Admin can securely save recovery and sign in normally.
       return json({ ok: true, name: out.name, team: out.team, recovery: out.recovery }, 201, { 'Set-Cookie': sessionCookie(out.token) });
     }
+    if(p==='/api/admin/incident/account'&&request.method==='POST'){
+      const b=await readJson(request);
+      const out=await auth('/auth/admin/incident/account',{team,id:b.id,action:b.action});
+      return json(out,out.ok?200:out.status||400);
+    }
     if (p === '/api/admin/developer' && request.method === 'POST') {
       const b = await readJson(request);
       const out = await auth('/auth/admin/developer', { team, id: b.id, action: b.action });
@@ -206,7 +215,7 @@ async function route(request, env, url,ctx) {
       return json(out,out.ok?200:out.status||400);
     }
     if(p==='/api/admin/recovery/reconcile'&&request.method==='POST'){
-      if(!hold)return json({error:'Recovery hold required.'},409);
+      if(!recoveryHold||incidentHold)return json({error:'Recovery hold required.'},409);
       const b=await readJson(request);
       const out=await auth('/auth/recovery/reconcile',{id:b.id,team,requested:b.requested});
       if(!out.ok)return json(out,out.status||400);
