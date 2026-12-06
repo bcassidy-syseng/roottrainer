@@ -559,6 +559,17 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .hub-link span:first-child { min-width:0; }
 .hub-link span:last-child { flex:none; color:var(--rt-text-2); }
 
+
+/* Private lesson continuation, never a required gate. */
+.lesson-resume { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; padding:10px 12px; margin:12px 0; border:1px solid var(--rt-border-hi); border-radius:12px; background:var(--rt-surface); color:var(--rt-text); text-decoration:none; }
+.lesson-resume span:first-child { min-width:0; overflow-wrap:anywhere; }
+.lesson-resume small { display:block; color:var(--rt-text-2); }
+.lesson-resume:focus-visible { outline:2px solid var(--rt-blue); outline-offset:2px; }
+#lesson-save-status { margin:8px 0; overflow-wrap:anywhere; }
+#lesson-save-status:empty { display:none; }
+#lesson-save-retry { min-height:44px; }
+#lesson-save-retry[hidden] { display:none; }
+
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
