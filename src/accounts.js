@@ -1,3 +1,4 @@
+import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
 /*
  * RootTrainer accounts (RT-02, hardened in RT-11): invite-based sign-up, opaque sessions and recovery codes.
  * Runs in one Durable Object ("accounts:v1"), separate from every team's game state.
@@ -99,6 +100,9 @@ export class Accounts {
   async handle(path, b = {}) {
     switch (path) {
       case '/auth/session': return this.session(b.token);
+      case '/auth/offline/status': return this.offlineLearning(b.token,'status');
+      case '/auth/offline/pack': return this.offlineLearning(b.token,'pack');
+      case '/auth/offline/sync': return this.offlineLearning(b.token,'sync',b.payload);
       case '/auth/lessons/progress': return this.lessonsProgress(b.token, b.action);
       case '/auth/reference/favorites': return this.referenceFavorites(b.token,b.action);
 
@@ -540,6 +544,36 @@ export class Accounts {
 
   // Account-scoped, not team game state. Validate session and team feature
   // in the same transaction as the write so deletion/revocation cannot race it.
+  // Bind every download and replay to the exact authenticated session.
+  // No grant/token is usable to sign in; no offline state is persisted server-side.
+  async offlineLearning(token,kind,payload){
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    const key='session:'+await hash(token);
+    const binding=await hash('rt-offline-session-v1:'+token);
+    return this.txn(async tx=>{
+      const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id),now=this.now();
+      if(!session||session.expires<=now||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      const flags=featureFlags(await tx.get('features:'+acct.team));
+      const features={reference:flags.reference===true,lessons:flags.lessons===true};
+      const identity={id:acct.id,team:acct.team,binding};
+      if(kind==='status')return {ok:true,...identity,features};
+      const signature=async(issued,expires)=>hash(JSON.stringify(['rt-offline-grant-v1',acct.id,acct.team,issued,expires,token]));
+      if(kind==='pack'){
+        if(!features.reference&&!features.lessons)return bad('Offline learning is disabled for your team.',403);
+        const issued=now,expires=Math.min(now+OFFLINE_LEASE,session.expires);
+        return {ok:true,schema:1,...identity,features,issued,expires,grant:await signature(issued,expires),content:await offlineCatalog(features)};
+      }
+      const p=payload;
+      if(!p||p.id!==acct.id||p.team!==acct.team||p.binding!==binding)return bad('Offline work belongs to a different session. Download again.',403);
+      if(!features.lessons)return bad('Lessons are disabled for your team.',403);
+      if(!Number.isSafeInteger(p.issued)||!Number.isSafeInteger(p.expires)||p.issued>now||now-p.issued>=OFFLINE_SYNC_WINDOW||p.expires<=p.issued||p.expires>p.issued+OFFLINE_LEASE||p.grant!==await signature(p.issued,p.expires)||!validOfflineChecks(p.checks))return bad('Offline work has expired or is invalid. Download again.',400);
+      const progressKey='lesson-progress:'+acct.id;
+      const result=await applyOfflineChecks(await tx.get(progressKey),p.checks);
+      if(result.changed)await tx.put(progressKey,{lessons:result.progress.lessons});
+      return {ok:true,accepted:result.accepted,rejected:result.rejected};
+    });
+  }
+
   async lessonsProgress(token, action) {
     if (typeof token !== 'string' || !TOKEN.test(token)) return bad('Sign in to RootTrainer.',401);
     const key = 'session:' + await hash(token);
