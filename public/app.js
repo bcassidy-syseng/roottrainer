@@ -652,13 +652,10 @@ async function referenceView(hash) {
 // Only the authored lesson module is public. Ranked question answers remain server-side.
 const LESSON_CATEGORIES = new Set(['ssh-troubleshooting','log-collection','boot-recovery','network-troubleshooting']);
 let lessonModule = null;
-const lessonSessions = new WeakMap(); // Per signed-in account object; no browser-storage or server writes.
-function lessonState(account) {
-  if (!lessonSessions.has(account)) lessonSessions.set(account, { choices: new Map(), completed: new Set() });
-  return lessonSessions.get(account);
-}
+// Always read the authenticated account's canonical state on navigation.
+// No personal lesson data in browser storage; no shared mutable account cache.
 function lessonEntry(id) {
-  return canLearn('lessons') && LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practising · 6 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
+  return canLearn('lessons') && LESSON_CATEGORIES.has(id) ? '<a class="lesson-entry" href="#/lessons/'+esc(id)+'"><span aria-hidden="true">▤</span><span><b>Lessons</b><small>Learn the skill before practice · 6 short lessons</small></span><span aria-hidden="true">›</span></a>' : '';
 }
 async function lessonRoute(hash) {
   stopClock();
@@ -668,21 +665,32 @@ async function lessonRoute(hash) {
     if (!lessonModule) lessonModule = import('./lessons.mjs').catch(e => { lessonModule = null; throw e; });
     const { LESSONS, LESSON_TOPICS } = await lessonModule;
     if (!active()) return;
-    const state = lessonState(account);
     const slug = hash.split('/')[2];
     if (hash.startsWith('#/lessons/')) {
       const topic = Object.hasOwn(LESSON_TOPICS, slug) ? LESSON_TOPICS[slug] : '';
       if (!topic) { location.hash = '#/'; return; }
       const items = LESSONS.filter(l => l.category === slug);
-      const n = items.filter(l => state.completed.has(l.id)).length;
+      let state = null;
+      try { state = (await api('/lessons/progress')).progress; }
+      catch (e) { if (!active()) return; if (!e.connection) throw e; }
+      if (!active()) return;
+      const n = items.filter(l => state?.lessons?.[l.id]?.completed).length;
+      const resume = items.find(l => l.id === state?.resume?.[slug]);
       show('<a class="lesson-back" href="'+esc(topicHref(slug))+'">‹ Topic hub</a><h1>'+esc(topic)+'</h1><p class="muted">Ubuntu Server 24.04 LTS · Optional learning pathway</p>'+
-        '<p class="lesson-count">'+n+' of '+items.length+' knowledge checks completed this session</p>'+
-        '<ul class="lesson-list">'+items.map(l=>'<li><a href="#/lesson/'+esc(l.id)+'"><span class="lesson-tier">'+esc(tierName(l.tier))+' · ~'+l.minutes+' min</span><b>'+esc(l.title)+'</b><span>'+esc(l.objective)+'</span>'+(state.completed.has(l.id)?'<small class="lesson-done">✓ Check completed</small>':'')+'</a></li>').join('')+'</ul>'+
-        '<p class="muted">Read in any order. No timer, points or required unlocks. Completion is for this session only.</p>');
+        (state ? '<p class="lesson-count">'+n+' of '+items.length+' knowledge checks completed</p><p class="muted small">Private progress, saved to your account.</p>' : '<p class="note err" role="alert">Saved progress is unavailable. You can still open any lesson.</p><button class="btn ghost" id="lesson-progress-retry">Retry progress</button>')+
+        (resume ? '<a class="lesson-resume" href="#/lesson/'+esc(resume.id)+'"><span><b>Resume lesson</b><small>'+esc(resume.title)+'</small></span><span aria-hidden="true">›</span></a>' : '')+
+        '<ul class="lesson-list">'+items.map(l=>'<li><a href="#/lesson/'+esc(l.id)+'"><span class="lesson-tier">'+esc(tierName(l.tier))+' · ~'+l.minutes+' min</span><b>'+esc(l.title)+'</b><span>'+esc(l.objective)+'</span>'+(state?.lessons?.[l.id]?.completed?'<small class="lesson-done">✓ Check completed</small>':state?.lessons?.[l.id]?'<small class="muted">In progress</small>':'')+'</a></li>').join('')+'</ul>'+
+        '<p class="muted">Read in any order. No timer, points or required unlocks.</p>');
+      const retry = app.querySelector('#lesson-progress-retry');
+      if (retry) retry.onclick = ()=>route();
       return;
     }
     const l = LESSONS.find(x => x.id === slug);
     if (!l) { location.hash = '#/'; return; }
+    let saved = null, openFailed = false;
+    try { saved = (await api('/lessons/progress','POST',{action:'open',lesson:l.id})).progress?.lessons?.[l.id] || null; }
+    catch (e) { if (!active()) return; if (!e.connection) throw e; openFailed = true; }
+    if (!active()) return;
     const items = LESSONS.filter(x => x.category === l.category);
     const next = items[items.indexOf(l)+1];
     show('<a class="lesson-back" href="#/lessons/'+esc(l.category)+'">‹ '+esc(LESSON_TOPICS[l.category])+'</a>'+
@@ -690,22 +698,54 @@ async function lessonRoute(hash) {
       '<p class="lesson-safety">Synthetic examples for learning; no commands are executed by RootTrainer. Verify local configuration and later Ubuntu versions before applying advice.</p>'+
       l.sections.map(s=>'<section><h2>'+esc(s.heading)+'</h2><p>'+esc(s.body)+'</p>'+codeBlock(s.code)+'</section>').join('')+
       '<section class="lesson-check"><h2>Check your understanding</h2><p>'+esc(l.check.prompt)+'</p><div role="group" aria-label="Knowledge check" class="lesson-options">'+
-      l.check.options.map((o,i)=>'<button type="button" data-lesson-option="'+i+'" aria-pressed="false">'+esc(o.text)+'</button>').join('')+'</div><div id="lesson-feedback" aria-live="polite" role="status"></div></section>'+
+      l.check.options.map((o,i)=>'<button type="button" data-lesson-option="'+i+'" aria-pressed="false">'+esc(o.text)+'</button>').join('')+'</div><div id="lesson-feedback" aria-live="polite" role="status"></div><p id="lesson-save-status" class="muted small" role="status"></p><button class="btn ghost" type="button" id="lesson-save-retry" hidden>Retry save</button></section>'+
       '<section class="lesson-takeaway"><h2>Remember</h2><p>'+esc(l.takeaway)+'</p></section>'+
-      (canLearn('practice') ? '<button class="btn wide" id="lesson-practice">Practise '+esc(tierName(l.tier))+'</button><p class="muted lesson-practice-note">Optional topic-wide practice at this level, not just this lesson. No points or timer.</p>' : '')+
+      (canLearn('practice') ? '<button class="btn wide" id="lesson-practice">Practice '+esc(tierName(l.tier))+'</button><p class="muted lesson-practice-note">Optional topic-wide practice at this level, not just this lesson. No points or timer.</p>' : '')+
       (next?'<a class="btn ghost wide" href="#/lesson/'+esc(next.id)+'">Next lesson</a>':'')+
       '<details class="lesson-references"><summary>Read the documentation</summary><ul>'+l.sources.map((s,i)=>'<li><a href="'+esc(s)+'" target="_blank" rel="noopener noreferrer">Reference '+(i+1)+' · '+esc(new URL(s).hostname)+'</a></li>').join('')+'</ul></details></article>');
     const buttons = [...app.querySelectorAll('[data-lesson-option]')];
-    const feedback = app.querySelector('#lesson-feedback');
+    const feedback = app.querySelector('#lesson-feedback'), status = app.querySelector('#lesson-save-status'), retry = app.querySelector('#lesson-save-retry');
+    let busy = false, pending = null;
     const paint = index => {
-      if (index === undefined) return;
-      buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index)); b.classList.toggle('lesson-correct',i===index&&index===l.check.correct); b.classList.toggle('lesson-retry',i===index&&index!==l.check.correct);});
+      const valid = Number.isInteger(index) && !!l.check.options[index];
+      buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(valid&&i===index)); b.classList.toggle('lesson-correct',valid&&i===index&&index===l.check.correct); b.classList.toggle('lesson-retry',valid&&i===index&&index!==l.check.correct);});
+      if (!valid) { feedback.textContent=''; return; }
       const correct = index === l.check.correct;
       feedback.textContent = (correct?'Correct. ':'Try again. ')+l.check.options[index].feedback.replace(/^Correct\.\s*/,'');
-      if (correct) state.completed.add(l.id);
     };
-    buttons.forEach((b,i)=>b.onclick=()=>{state.choices.set(l.id,i);paint(i);});
-    paint(state.choices.get(l.id));
+    const savedMessage = () => saved?.completed ? 'Check completed · saved to your account.' : 'Progress saved to your account.';
+    const save = async action => {
+      if (busy || !active()) return;
+      busy=true; pending=action; retry.hidden=true;
+      buttons.forEach(b=>b.disabled=true); status.textContent='Saving progress…';
+      try {
+        const out = await api('/lessons/progress','POST',action);
+        if (!active()) return;
+        saved = out.progress?.lessons?.[l.id] || null;
+        pending=null;
+        if (action.action==='answer' && saved?.completed && action.choice!==l.check.correct) {
+          paint(action.choice); status.textContent='Your previously completed check remains saved.';
+        } else {
+          paint(saved?.choice);
+          status.textContent=out.conflict?'A newer answer from another device is saved. Review it and choose again if you wish.':savedMessage();
+        }
+      } catch(e) {
+        if (!active()) return;
+        status.textContent='Progress not confirmed. Retry to save it to your account.';
+        retry.hidden=false;
+      } finally {
+        busy=false;
+        if(active()) buttons.forEach(b=>b.disabled=false);
+      }
+    };
+    buttons.forEach((b,i)=>b.onclick=()=>save({action:'answer',lesson:l.id,choice:i,revision:saved?.revision??0}));
+    retry.onclick=()=>{if(pending)save(pending);};
+    paint(saved?.choice);
+    if(openFailed){
+      pending={action:'open',lesson:l.id};
+      status.textContent='Progress unavailable. You can read this lesson or retry saving your place.';
+      retry.hidden=false;
+    }else if(saved)status.textContent=savedMessage();
     const practiceButton = app.querySelector('#lesson-practice');
     if (practiceButton) practiceButton.onclick=e=>start('practice',e.currentTarget,l.category,undefined,l.tier);
   } catch (e) {
@@ -1840,7 +1880,7 @@ boot();
 // Revalidate sensitive pages on foreground return, not on a polling timer.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !ACCOUNT || SHEET) return;
-  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review'].includes(location.hash) || /^#\/(?:duel|topic)\//.test(location.hash)) route();
+  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review'].includes(location.hash) || /^#\/(?:duel|topic|lessons)\//.test(location.hash)) route();
   else if (location.hash === '#/play' && R?.done) {
     const account = ACCOUNT, active = viewGuard(), before = competition();
     api('/auth/me').then(() => { if (active() && ACCOUNT === account && competition() !== before && R?.done) render(); }).catch(() => {});
