@@ -1,6 +1,8 @@
 'use strict';
 const API = '/api';
 let ACCOUNT = null;
+let AUTH_STATE = 'checking'; // Only an explicit sign-in response confirms a missing session.
+let EXPIRED_ACCOUNT = null;
 // Route revisions distinguish A → B → A from the original A, even for the same account.
 // A view that starts a fresh load (including an in-place retry) also invalidates older loads.
 let VIEW_REVISION = 0;
@@ -35,24 +37,39 @@ const LOGO = '<img class="brand-icon" src="/icon-192.png" alt="" aria-hidden="tr
 const MAX = 1500;   // the best possible round (10 × 150)
 
 let POLICY_REQUEST = 0, POLICY_APPLIED = 0;
+// Bound stalled reads/writes; a timed-out write has an unknown outcome, not a rollback.
+function connectionError(message) {
+  const error = new Error(message || 'Could not reach RootTrainer. Check your connection and try again.');
+  error.connection = true;
+  return error;
+}
+async function requestJson(path, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.method && options.method !== 'GET' ? 30000 : 15000);
+  try {
+    const res = await fetch(path, { ...options, cache: 'no-store', signal: controller.signal });
+    let out;
+    try { out = await res.json(); } catch { throw connectionError('RootTrainer returned an incomplete response. Try again.'); }
+    if (!out || typeof out !== 'object' || Array.isArray(out)) throw connectionError('RootTrainer returned an incomplete response. Try again.');
+    if (res.status >= 500 || res.status === 429 || res.status === 408) throw connectionError(out.error || 'RootTrainer is temporarily unavailable. Try again.');
+    return { res, out };
+  } catch (e) {
+    if (e.connection) throw e;
+    throw connectionError();
+  } finally { clearTimeout(timer); }
+}
 async function api(path, method, body) {
   const requestAccount = ACCOUNT, policyRequest = ++POLICY_REQUEST;
-  let res;
-  try {
-    res = await fetch(API + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
-  } catch (e) { throw new Error('Could not reach RootTrainer. Check your signal and try again.'); }
-  const out = await res.json().catch(() => ({}));
+  const { res, out } = await requestJson(API + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401 && out.signIn) {
-    // An old account's response must not sign out a newer session. A confirmed
-    // expiration of the current session is still authoritative on every route.
-    if (ACCOUNT === requestAccount) {
+    if (ACCOUNT === requestAccount && requestAccount) {
+      EXPIRED_ACCOUNT = { id: requestAccount.id, hash: location.hash };
       ACCOUNT = null; VIEW_REVISION++; CATS = null; ME = null; R = null; LAST = null;
+      AUTH_STATE = 'ready';
       queueMicrotask(() => { if (!ACCOUNT) loginView(); });
     }
-    throw new Error(out.error);
+    throw new Error(out.error || 'Sign in again.');
   }
-
-
   const policy = res.headers.get('X-RootTrainer-Competition-Mode') || (['/boards','/categories','/auth/me'].includes(path) ? out.competitionMode : null);
   if (requestAccount && ACCOUNT === requestAccount && policyRequest >= POLICY_APPLIED && ['collaborative','friendly','competitive'].includes(policy)) {
     POLICY_APPLIED = policyRequest; requestAccount.competitionMode = policy;
@@ -71,6 +88,19 @@ function frame(inner) {
 function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
 /** Playing hides the app bar: just the round, like a lesson. */
 function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; }
+// Retry reads only when requested. Keep the URL and never treat a failure as no data.
+function retryView(title, error, bare = false) {
+  const html = '<h1>' + esc(title) + '</h1><div class="note err" role="alert">' + esc(error.message) + '</div><p><button class="btn ghost" id="view-retry">Try again</button></p>' +
+    (bare ? '<p><a class="btn ghost" href="#/">Back to RootTrainer</a></p>' : '');
+  (bare ? showBare : show)(html);
+  app.querySelector('#view-retry').onclick = () => route();
+}
+function roundRetry(message, retry, label = 'Try again') {
+  let note = app.querySelector('#round-retry');
+  if (!note) { note = document.createElement('div'); note.id = 'round-retry'; note.className = 'note err'; app.querySelector('.qtext').before(note); }
+  note.innerHTML = '<p role="alert">' + esc(message) + '</p><button class="btn ghost" type="button">' + esc(label) + '</button>';
+  note.querySelector('button').onclick = retry;
+}
 
 let TOAST = null;
 function toast(text) {
@@ -115,7 +145,7 @@ function closeSheet() {
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && SHEET) { closeSheet(); return; }
-  if (location.hash !== '#/play' || SHEET || !R || R.done || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (location.hash !== '#/play' || SHEET || !R?.question || R.done || pendingRoundAction() || !app.querySelector('.playbar') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return;
   if (!R.result && /^[1-4]$/.test(e.key)) { pick(Number(e.key) - 1); e.preventDefault(); }
   else if (!R.result && /^[a-d]$/i.test(e.key)) { pick('abcd'.indexOf(e.key.toLowerCase())); e.preventDefault(); }
@@ -136,7 +166,7 @@ async function home() {
   show('<h1>RootTrainer</h1><div class="sk" style="margin-top:16px"></div><ul class="topics" style="margin-top:20px">' + Array.from({ length: 4 }, () => '<li class="sk" aria-hidden="true"></li>').join('') + '</ul>');
   let cats, me;
   try { [cats, me] = await Promise.all([api('/categories'), api('/me')]); }
-  catch (e) { if (!active()) return; show('<h1>RootTrainer</h1><div class="note err" role="alert">' + esc(e.message) + '</div><p><button class="btn ghost" id="retry">Try again</button></p>'); document.getElementById('retry').addEventListener('click', () => route()); return; }
+  catch (e) { if (active()) retryView('RootTrainer', e); return; }
   if (!active()) return;
   if (cats.features) account.features = cats.features;
 
@@ -332,9 +362,9 @@ function prestigeVault(){
   sheet.querySelector('#vault-close').onclick=closeSheet;
   async function equip(id,rank,button){
     if(PRESTIGE_BUSY)return;
-    PRESTIGE_BUSY=true;button.disabled=true;
-    try{const out=await api('/prestige/equip','POST',{category:id,rank});if(!out.ok||!out.prestige)throw Error(out.error||'Emblem not equipped.');ME.prestige=out.prestige;if(sheet.isConnected){prestigeVault();toast('Emblem equipped.');}}
-    catch(e){toast(e.message);button.disabled=false;}finally{PRESTIGE_BUSY=false;}
+    PRESTIGE_BUSY=true;button.disabled=true;const active=viewGuard();
+    try{const out=await api('/prestige/equip','POST',{category:id,rank});if(!active()||!sheet.isConnected)return;if(!out.ok||!out.prestige)throw Error(out.error||'Emblem not equipped.');if(ME)ME.prestige=out.prestige;prestigeVault();toast('Emblem equipped.');}
+    catch(e){if(active()&&sheet.isConnected){toast(e.message);button.disabled=false;}}finally{PRESTIGE_BUSY=false;}
   }
   sheet.querySelectorAll('[data-equip-cat]').forEach(b=>b.onclick=()=>equip(b.dataset.equipCat,Number(b.dataset.equipRank),b));
   sheet.querySelectorAll('[data-grand-equip]').forEach(b=>b.onclick=()=>{const i=[...sheet.querySelectorAll('[data-grand-rank]')].find(x=>x.dataset.grandRank===b.dataset.grandEquip);if(i?.checkValidity())equip(b.dataset.grandEquip,Number(i.value),b);});
@@ -359,9 +389,10 @@ function prestigeConfirm(id) {
   sheet.querySelector('#prestige-later').onclick=closeSheet;
   const confirm=sheet.querySelector('#prestige-confirm');
   confirm.onclick=async()=>{
-    if(PRESTIGE_BUSY)return;PRESTIGE_BUSY=true;confirm.disabled=true;
+    if(PRESTIGE_BUSY)return;PRESTIGE_BUSY=true;confirm.disabled=true;const active=viewGuard();
     try{
       const out=await api('/prestige/claim','POST',{category:id,expectedRank:p.rank});
+      if(!active()||!sheet.isConnected)return;
       if(!out.ok||!out.prestige)throw Error(out.error||'Prestige not confirmed.');
       if(ME)ME.prestige=out.prestige;
       if(!sheet.isConnected)return;
@@ -370,12 +401,12 @@ function prestigeConfirm(id) {
         const offer=app.querySelector('.prestige-discovery');
         if(offer){offer.outerHTML=prestigeReadyHtml();wirePrestige(app);}
       }else if(location.hash==='#/play'){location.hash='#/';toast('Prestige '+next+' earned!');return;}
-      else{await home();if(location.hash&&location.hash!=='#/')return;}
+      else{const refresh=home(), refreshed=viewGuard();await refresh;if(!refreshed()||(location.hash&&location.hash!=='#/'))return;}
       if(out.repeat){closeSheet();toast('Prestige '+next+' earned!');return;}
       sound('unlock');if(!calm())confetti();
       const reveal=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>Prestige '+next+' earned</h3><p>'+prestigeName(next)+' · '+name+'</p><p>Your next cycle has begun.</p>'+(first?'<p>Your Prestige collection is now available on the RootTrainer home screen.</p>':'')+'<button class="btn gold wide" id="prestige-done">Continue</button></div>','Prestige earned');
       reveal.querySelector('#prestige-done').onclick=closeSheet;
-    }catch(e){toast(e.message);confirm.disabled=false;}finally{PRESTIGE_BUSY=false;}
+    }catch(e){if(active()&&sheet.isConnected){toast(e.message);confirm.disabled=false;}}finally{PRESTIGE_BUSY=false;}
   };
 }
 function wirePrestige(root){root.querySelectorAll('[data-prestige-claim]').forEach(b=>b.onclick=()=>prestigeConfirm(b.dataset.prestigeClaim));}
@@ -573,7 +604,7 @@ async function lessonRoute(hash) {
     if (practiceButton) practiceButton.onclick=e=>start('practice',e.currentTarget,l.category,undefined,l.tier);
   } catch (e) {
     if (!active()) return;
-    show('<div class="note err" role="alert">Could not load lessons. Try again when connected.</div><p><a class="btn ghost" href="#/">Back to topics</a></p>');
+    retryView('Lessons', connectionError('Could not load lessons. Try again when connected.'));
   }
 }
 
@@ -606,13 +637,48 @@ function topicSheet(id) {
 /** The phone's clock may not match the server's: count down from when the question arrived, by the time the server says is left. */
 const arrived = q => Object.assign(q, { until: q.practice || q.seconds == null ? null : Date.now() + (typeof q.left === 'number' ? q.left : q.seconds * 1000) });
 let R = null;   // { round, category, practice, total, score, combo, question, pick, result, final, done }
+// Do not cancel an in-flight server mutation: it may already have committed.
+// Serialize this account's round actions and wait before reopening a round.
+let ROUND_ACTION = null;
+function roundPointer(account = ACCOUNT, value) {
+  if (!account?.id) return null;
+  const key = 'rt-round:' + account.id;
+  try {
+    if (value === null) sessionStorage.removeItem(key);
+    else if (typeof value === 'string') sessionStorage.setItem(key, value);
+    else return sessionStorage.getItem(key);
+  } catch {} // storage is optional; server still resumes open rounds.
+  return null;
+}
+const pendingRoundAction = () => ROUND_ACTION?.account === ACCOUNT ? ROUND_ACTION : null;
+function beginRoundAction() {
+  if (!ACCOUNT || pendingRoundAction()) return null;
+  let resolve;
+  const done = new Promise(r => { resolve = r; });
+  const action = { account: ACCOUNT, done, resolve };
+  ROUND_ACTION = action;
+  return action;
+}
+function finishRoundAction(action) {
+  if (ROUND_ACTION === action) ROUND_ACTION = null;
+  action.resolve();
+}
+async function waitForRoundAction(active) {
+  while (active() && pendingRoundAction()) await pendingRoundAction().done;
+  return active();
+}
 let CLOCK = null;
 function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
 
 async function start(category, btn, from, replace, tier = 'all') {
   const active = viewGuard();
   if (btn) btn.disabled = true;
+  let action;
+  const previous = R;
   try {
+    if (!await waitForRoundAction(active)) return;
+    action = beginRoundAction();
+    if (!action) return;
     let out;
     try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier } : {}) }, replace ? { replace } : {})); }
     catch (e) {
@@ -640,23 +706,52 @@ async function start(category, btn, from, replace, tier = 'all') {
       }
       throw e;
     }
-    if (!active()) return;
+    if (ACCOUNT === action.account && out.round) roundPointer(action.account, out.round);
+    if (!active()) {
+      if (ACCOUNT === action.account && R === previous && out.round) R = null;
+      return;
+    }
     if (out.error) { toast(out.error); if (btn) btn.disabled = false; return; }
     R = { round: out.round, category, practice: !!out.practice, total: out.total, score: 0, combo: 0, question: arrived(out.question), pick: null, result: null };
     sound('shuffle');
     location.hash === '#/play' ? render() : (location.hash = '#/play');
-  } catch (e) { if (active()) toast(e.message); } finally { if (btn) btn.disabled = false; }
+  } catch (e) {
+    if (e.connection && action && ACCOUNT === action.account && R === previous) R = null;
+    if (active() && e.connection) {
+      const sheet = openSheet('<h3>Round status unavailable</h3><p>RootTrainer could not confirm whether the round started. Check your existing round before starting another.</p><a class="btn wide" href="#/play" id="check-round">Check round</a><button class="btn ghost wide" id="cancel-check">Close</button>', 'Round status unavailable');
+      sheet.querySelector('#check-round').onclick = () => { closeSheet(); R = null; if (location.hash === '#/play') play(); };
+      sheet.querySelector('#cancel-check').onclick = closeSheet;
+    } else if (active()) toast(e.message);
+  } finally { if (action) finishRoundAction(action); if (btn) btn.disabled = false; }
 }
 
 /** #/play: the round in memory, or the open one on the server after a reload. */
 async function play() {
   const active = beginView();
+  if (pendingRoundAction()) {
+    showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
+    if (!await waitForRoundAction(active)) return;
+  }
   if (R && (R.question || R.result || R.done)) return render();
   showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
   try {
     const open = await api('/rounds/open');
     if (!active()) return;
-    if (open.none) { if (open.closed) toast('That daily challenge closed at midnight. Your score so far counts.'); location.hash = '#/'; return; }
+    if (open.none) {
+      const remembered = roundPointer();
+      if (remembered && !open.closed) {
+        const kept = await api('/rounds/last');
+        if (!active()) return;
+        if (kept.round === remembered && kept.done) {
+          R = { round: remembered, done: true, final: kept.done };
+          render(); return;
+        }
+      }
+      roundPointer(ACCOUNT, null);
+      if (open.closed) toast('That round closed. Your score so far counts.');
+      location.hash = '#/'; return;
+    }
+    roundPointer(ACCOUNT, open.round);
     const resumed = { round: open.round, category: open.category, practice: !!open.practice, total: open.total, score: open.score, combo: 0, question: null, pick: null, result: null };
     // Between questions (design review PR 3): show the last answer's feedback again, then Next as usual.
     if (open.feedback) {
@@ -665,11 +760,17 @@ async function play() {
       resumed.result = Object.assign({}, f.result, { picked: resumed.pick, more: true }); resumed.combo = f.result.combo || 0;
       R = resumed; render(); return;
     }
-    const nx = await api('/rounds/' + open.round + '/next', 'POST');
+    const action = beginRoundAction();
+    if (!action) return;
+    let nx;
+    try { nx = await api('/rounds/' + open.round + '/next', 'POST'); }
+    finally { finishRoundAction(action); }
     if (!active()) return;
+    if (nx.gone) { roundPointer(ACCOUNT, null); toast(nx.error); location.hash = '#/'; return; }
+    if (!nx.question || nx.error) throw new Error(nx.error || 'Could not load the question.');
     resumed.question = arrived(nx.question); resumed.combo = nx.question.combo || 0;
     R = resumed; render();
-  } catch (e) { if (!active()) return; showBare('<div class="note err" role="alert" style="margin-top:30px">' + esc(e.message) + '</div><p><a class="btn ghost" href="#/">Back to RootTrainer</a></p>'); }
+  } catch (e) { if (!active()) return; retryView('Your round', e, true); }
 }
 
 const catName = id => (CATS && CATS[id] && CATS[id].name) || '';
@@ -709,7 +810,11 @@ function render() {
   app.querySelectorAll('.ans').forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
   document.getElementById('check').onclick = check;
   document.getElementById('guess').onchange = e => { R.guess = e.target.checked; };
-  if (!R.practice) tick();
+  if (R.pendingAnswer) {
+    const pending = R.pendingAnswer;
+    app.querySelectorAll('.ans, #check, #guess').forEach(b => b.disabled = true);
+    roundRetry('Answer confirmation was lost. Retry the same answer, or leave and resume your round.', () => answer(pending.choice), 'Retry answer');
+  } else if (!R.practice) tick();
 }
 
 /** The coloured sheet after Check: right or not, why, the source, report, and Continue. */
@@ -747,7 +852,7 @@ function keepAnswersInView() {
 }
 
 function pick(i) {
-  if (R.result || SENDING) return;
+  if (!R || R.result || R.pendingAnswer || pendingRoundAction()) return;
   R.pick = R.pick === i ? null : i;
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
@@ -769,30 +874,55 @@ function tick() {
   CLOCK = requestAnimationFrame(tick);
 }
 
-let SENDING = false;
 async function answer(choice) {
-  if (SENDING || R.result) return;
-  SENDING = true; stopClock();
+  if (!R || R.result || pendingRoundAction()) return;
+  const active = viewGuard(), round = R, action = beginRoundAction();
+  if (!action) return;
+  const submission = round.pendingAnswer || { n: round.question.n, choice, guess: !!round.guess };
+  round.pendingAnswer = submission;
+  stopClock();
+  app.querySelector('#round-retry')?.remove();
   app.querySelectorAll('.ans').forEach(b => b.disabled = true);
   const ck = document.getElementById('check'); if (ck) ck.disabled = true;
   const gb = document.getElementById('guess'); if (gb) gb.disabled = true;
+  const current = () => ACCOUNT === action.account && R === round;
+  const visible = () => current() && active();
   try {
-    const out = await api('/rounds/' + R.round + '/answer', 'POST', { n: R.question.n, choice, guess: !!R.guess });
-    if (out.gone) { toast(out.error); R = null; location.hash = '#/'; return; }
-    if (out.error) { toast(out.error); return; }
-    R.score = out.score; R.combo = out.combo || 0;
-    R.result = { ...out, picked: choice };
-    if (out.done) R.final = out.done;
+    const out = await api('/rounds/' + round.round + '/answer', 'POST', submission);
+    if (ACCOUNT !== action.account) return;
+    if (out.gone) {
+      if (current()) roundPointer(action.account, null);
+      if (visible()) { toast(out.error); R = null; location.hash = '#/'; }
+      else if (current()) R = null;
+      return;
+    }
+    if (out.error) throw new Error(out.error);
+    if (typeof out.correct !== 'boolean' || typeof out.score !== 'number') throw connectionError('Answer confirmation was incomplete.');
+    // A successful final receipt is useful even if the player left the round.
+    if (out.done) LAST = out.done;
+    if (!current()) return;
+    round.score = out.score; round.combo = out.combo || 0;
+    round.pendingAnswer = null;
+    round.result = { ...out, picked: submission.choice };
+    if (out.done) round.final = out.done;
+    if (!visible()) return;
     if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
     render();
-    if (competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(R.combo)) celebrate(R.combo);
+    if (competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
   } catch (e) {
-    toast(e.message);
-    app.querySelectorAll('.ans').forEach(b => b.disabled = false);
-    if (ck) ck.disabled = R.pick === null;
-    if (gb) gb.disabled = false;
-    if (!R.result && !R.practice) tick();
-  } finally { SENDING = false; }
+    if (!visible()) {
+      // A transport error may conceal a committed answer. Re-read on resume.
+      if (current()) R = null;
+      return;
+    }
+    if (e.connection) {
+      // Keep the exact selection/guess locked; retries get the server's same-answer receipt.
+      roundRetry('Answer confirmation was lost. Retry the same answer, or leave and resume your round.', () => answer(submission.choice), 'Retry answer');
+    } else {
+      round.pendingAnswer = null;
+      roundRetry(e.message + ' Resume to check the server’s current question.', () => { R = null; play(); }, 'Resume round');
+    }
+  } finally { finishRoundAction(action); }
 }
 
 /** 3, 5 and 10 in a row get a pop-up. */
@@ -807,14 +937,32 @@ function celebrate(n) {
 }
 
 async function next() {
-  if (R.final) { R.done = true; sound('trade-done'); location.hash === '#/play' ? render() : (location.hash = '#/play'); return; }
-  const btn = document.getElementById('next'); btn.disabled = true;
+  if (!R || pendingRoundAction()) return;
+  if (R.final) { R.done = true; sound('trade-done'); if (location.hash === '#/play') render(); return; }
+  const btn = document.getElementById('next');
+  if (!btn) return;
+  const active = viewGuard(), round = R, action = beginRoundAction();
+  if (!action) return;
+  btn.disabled = true;
+  app.querySelector('#round-retry')?.remove();
+  const current = () => ACCOUNT === action.account && R === round;
+  const visible = () => current() && active();
   try {
-    const out = await api('/rounds/' + R.round + '/next', 'POST');
-    if (out.gone) { toast(out.error); R = null; location.hash = '#/'; return; }
-    R.question = arrived(out.question); R.result = null; R.pick = null; R.guess = false; LASTSEC = null;
-    render(); window.scrollTo(0, 0);
-  } catch (e) { toast(e.message); btn.disabled = false; }
+    const out = await api('/rounds/' + round.round + '/next', 'POST');
+    if (out.gone) {
+      if (current()) roundPointer(action.account, null);
+      if (visible()) { toast(out.error); R = null; location.hash = '#/'; }
+      else if (current()) R = null;
+      return;
+    }
+    if (!current()) return;
+    if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
+    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; LASTSEC = null;
+    if (visible()) { render(); window.scrollTo(0, 0); }
+  } catch (e) {
+    if (visible()) { roundRetry(e.message, () => next(), 'Retry next question'); btn.disabled = true; }
+    else if (current()) R = null;
+  } finally { finishRoundAction(action); }
 }
 
 function quitSheet() {
@@ -848,14 +996,16 @@ function renderDone() {
     '<div class="row-btns" style="margin-top:22px"><a class="btn ok wide" href="#/">Continue</a></div>' +
     '<div class="row-btns"><a class="btn ghost" href="#/review">Review answers</a>' +
       (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'Today’s board') + '</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practise again' : 'Play again') + '</button>') + '</div>');
+  const doneAccount = ACCOUNT;
+  app.querySelector('a[href="#/"]').addEventListener('click', () => roundPointer(doneAccount, null));
   const again = document.getElementById('again');
-  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; R = null; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
+  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; roundPointer(doneAccount, null); R = null; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
   if (competition() !== 'collaborative' && (f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();
   if (f.achievements && f.achievements.length) sound('unlock');
   LAST = f;
-  const node=app.querySelector('.final');
+  const node=app.querySelector('.final'), active = viewGuard();
   api('/me').then(me=>{
-    if(!node?.isConnected||LAST!==f||!me.prestige)return;
+    if(!active()||!node?.isConnected||LAST!==f||!me.prestige)return;
     ME=me;const box=document.createElement('div');box.innerHTML=prestigeReadyHtml();
     if(box.firstElementChild){node.after(box);wirePrestige(box);}
   }).catch(()=>{});
@@ -873,7 +1023,7 @@ async function review() {
   stopClock();
   const active = beginView();
   if (!LAST) {   // after a reload: the latest finished round is kept on the server (design review PR 3)
-    try { const kept = await api('/rounds/last'); if (!active()) return; if (kept.done) LAST = kept.done; } catch (e) { if (!active()) return; /* fall through */ }
+    try { const kept = await api('/rounds/last'); if (!active()) return; if (kept.done) LAST = kept.done; } catch (e) { if (active()) retryView('Review', e); return; }
     if (!LAST) { location.hash = '#/'; return; }
   }
   const f = LAST;
@@ -901,10 +1051,11 @@ function reportSheet(id, text) {
   send.onclick = async () => {
     const reason = (sheet.querySelector('input[name=why]:checked') || {}).value;
     send.disabled = true;
+    const active = viewGuard();
     try {
       const out = await api('/questions/' + encodeURIComponent(id) + '/report', 'POST', { reason, note: sheet.querySelector('#note').value });
-      closeSheet(); toast(out.already ? 'You’ve already reported this one. Thanks!' : 'Thanks! Reported for a look.');
-    } catch (e) { toast(e.message); send.disabled = false; }
+      if (active() && sheet.isConnected) { closeSheet(); toast(out.already ? 'You’ve already reported this one. Thanks!' : 'Thanks! Reported for a look.'); }
+    } catch (e) { if (active() && sheet.isConnected) { toast(e.message); send.disabled = false; } }
   };
 }
 /* Reported questions are reviewed by the moderator in the Admin app (1 Dec 2026): the queue carries answers. */
@@ -940,7 +1091,7 @@ async function boardsView() {
       CATS = Object.fromEntries(cats.categories.map(c => [c.id, c]));
     }
   }
-  catch (e) { if (!active()) return; show('<h1>' + boardLabel() + '</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  catch (e) { if (!active()) return; retryView(boardLabel(), e); return; }
   const draw = () => {
     if (!active()) return;
     const friendly=competition()==='friendly';
@@ -1013,7 +1164,7 @@ async function achievementsView() {
   const active = beginView();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="muted" role="status">Loading…</p>');
   let a;
-  try { a = await api('/achievements'); } catch (e) { if (!active()) return; show('<h1>Hall of Achievements</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  try { a = await api('/achievements'); } catch (e) { if (!active()) return; retryView('Hall of Achievements', e); return; }
   if (!active()) return;
   ACH_PLAYERS = a.players || 0;
   const ratio = x => x.need ? (x.progress || 0) / x.need : 0;
@@ -1078,7 +1229,7 @@ async function duelsView() {
   const active = beginView();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1><p class="muted" role="status">Loading…</p>');
   let r;
-  try { r = await api('/duels'); } catch (e) { if (!active()) return; show('<h1>Duels</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  try { r = await api('/duels'); } catch (e) { if (!active()) return; retryView('Duels', e); return; }
   if (!active()) return;
   const turn = r.duels.filter(d => d.canPlay), waiting = r.duels.filter(d => !d.canPlay && d.status === 'open'), done = r.duels.filter(d => d.status !== 'open').slice(0, 12);
   const sec = (title, list) => list.length ? '<h2>' + title + '</h2><ul class="duels">' + list.map(duelItem).join('') + '</ul>' : '';
@@ -1114,7 +1265,7 @@ async function duelPage(id) {
   const active = beginView();
   show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><p class="muted" role="status">Loading…</p>');
   let d;
-  try { d = (await api('/duels/' + id)).duel; } catch (e) { if (!active()) return; show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><div class="note err" role="alert">' + esc(e.message) + '</div>'); return; }
+  try { d = (await api('/duels/' + id)).duel; } catch (e) { if (!active()) return; retryView('Duel', e); return; }
   if (!active()) return;
   const them = esc(d.opponent.name);
   const side = (label, s) => '<div class="tile" style="--c:var(--accent)"><div class="h">' + label + '</div><div class="v">' + (s.score !== undefined ? s.score.toLocaleString() : s.done ? '✓' : s.started ? '…' : '—') + '</div>' +
@@ -1148,7 +1299,7 @@ async function learningRoute(feature, render) {
     if (canLearn(feature)) return render(hash);
     show('<h1>Not available</h1><p class="muted">This learning feature is not enabled for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');
   } catch (e) {
-    if (active()) show('<p class="note err" role="alert">' + esc(e.message) + '</p><a class="btn ghost" href="#/">Back to topics</a>');
+    if (active()) retryView('Learning', e);
   }
 }
 function route() {
@@ -1156,7 +1307,8 @@ function route() {
   stopClock();
   closeSheet();
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
-  if (!ACCOUNT) return loginView();
+  if (AUTH_STATE !== 'ready') return;
+  if (!ACCOUNT) { if (!SIGNIN_BUSY) return loginView(); return; }
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
@@ -1181,9 +1333,11 @@ function deviceLabel() {
 }
 const passkeyError = e => e && e.name === 'NotAllowedError' ? 'Cancelled, or no passkey was chosen.' : e && e.name === 'InvalidStateError' ? 'This device already has a passkey for your account.' : (e && e.message) || 'Passkeys aren’t available here.';
 async function savePasskey() {
+  const account = ACCOUNT;
   const { publicKey: o } = await api('/auth/passkey/register/options', 'POST', {});
   const cred = await navigator.credentials.create({ publicKey: { ...o, challenge: b64.dec(o.challenge), user: { ...o.user, id: b64.dec(o.user.id) },
     excludeCredentials: o.excludeCredentials.map(c => ({ ...c, id: b64.dec(c.id) })) } });
+  if (!account || ACCOUNT !== account) throw new Error('Your session changed. Try again after signing in.');
   return api('/auth/passkey/register', 'POST', { label: deviceLabel(), credential: { id: cred.id, clientDataJSON: b64.enc(cred.response.clientDataJSON), attestationObject: b64.enc(cred.response.attestationObject) } });
 }
 async function passkeySignIn() {
@@ -1215,23 +1369,28 @@ function takePending() {
   history.replaceState(null, '', location.pathname + '#/');   // the code doesn't stay in history or the address bar
 }
 async function signedIn(data) {
-  ACCOUNT = data;
-  // The sign-in reply doesn't carry everything (e.g. the organizer role): ask the server who we are.
-  try { const r = await fetch('/api/auth/me', { cache: 'no-store' }); if (r.ok) ACCOUNT = { ...data, ...(await r.json()) }; } catch {}
-  if (data.recovery) { const code = data.recovery; delete ACCOUNT.recovery; keepAccess(code); } else { location.hash = '#/'; route(); }
+  ACCOUNT = data; AUTH_STATE = 'ready';
+  const account = ACCOUNT, expired = EXPIRED_ACCOUNT;
+  EXPIRED_ACCOUNT = null;
+  // Keep authentication identity consistent even if the optional profile refresh fails.
+  try { const me = await api('/auth/me'); if (ACCOUNT === account) Object.assign(account, me); } catch {}
+  if (ACCOUNT !== account) return;
+  if (data.recovery) { const code = data.recovery; delete ACCOUNT.recovery; keepAccess(code); }
+  else { const target = expired?.id === account.id && /^#\//.test(expired.hash) ? expired.hash : '#/'; if (location.hash === target) route(); else location.hash = target; }
 }
 async function authPost(endpoint, body) {
-  const response = await fetch('/api/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const data = await response.json().catch(() => ({}));
+  const { res: response, out: data } = await requestJson('/api/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!response.ok) throw Error(data.error || 'Unable to sign in.');
   return data;
 }
+let SIGNIN_BUSY = false;
 function wireForm(id, submit) {
   const form = document.getElementById(id); if (!form) return;
   form.onsubmit = async e => {
-    e.preventDefault(); const btn = form.querySelector('button'); btn.disabled = true;
+    e.preventDefault(); if (SIGNIN_BUSY) return; SIGNIN_BUSY = true; const btn = form.querySelector('button'); btn.disabled = true;
     try { await signedIn(await submit(Object.fromEntries(new FormData(form)))); }
-    catch (err) { const el = document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
+    catch (err) { const el = form.isConnected && document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
+    finally { SIGNIN_BUSY = false; }
   };
 }
 const BRAND = () => '<h1 class="brand">' + LOGO + '<span>Root<b>Trainer</b></span></h1><p class="sub">Train your brain. Elevate your privileges.</p>';
@@ -1239,11 +1398,12 @@ const NAME_FIELD = '<label>Display name<input name="name" maxlength="32" require
 const FOOT = '<p id="login-error" class="note err" role="alert" hidden></p><p class="muted small">Voluntary play. Use a nickname. No employer credentials required.</p>';
 function loginView() {
   stopClock(); closeSheet();
+  const expired = EXPIRED_ACCOUNT ? '<p class="note" role="status">Your session expired. Sign in again to continue.</p>' : '';
   if (PENDING.link) {
     app.innerHTML = '<main class="login">' + BRAND() + '<h2>Sign in on this device?</h2><p class="muted">You scanned a sign-in code from RootTrainer on another device. It works once, for a few minutes.</p>' +
       '<form id="link"><button class="btn wide">Sign in here</button></form>' + FOOT + '</main>';
-    const code = PENDING.link; delete PENDING.link;
-    return wireForm('link', () => authPost('link/claim', { link: code }));
+    const code = PENDING.link;
+    return wireForm('link', () => authPost('link/claim', { link: code }).then(d => { delete PENDING.link; return d; }));
   }
   if (PENDING.join) {
     app.innerHTML = '<main class="login">' + BRAND() + '<h2>You’re invited</h2><p class="muted">Daily challenges, duels and technical labs with your team: Linux, Ansible, networking, incidents and code review. Pick a name and you’re in.</p>' +
@@ -1251,7 +1411,7 @@ function loginView() {
     const code = PENDING.join;
     return wireForm('join', f => authPost('join', { name: f.name, invite: code }).then(d => { delete PENDING.join; return d; }));
   }
-  app.innerHTML = '<main class="login">' + BRAND() +
+  app.innerHTML = '<main class="login">' + BRAND() + expired +
     '<p>RootTrainer is invite-only. Scan the QR code or open the link your organizer sent you.</p>' +
     (PASSKEYS ? '<form id="pk"><button class="btn wide" type="submit">Sign in with a passkey</button></form>' : '') +
     '<details><summary>Other ways to sign in</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. Or use your recovery code:</p>' +
@@ -1398,6 +1558,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
 }
 
 function accountView() {
+  const account = ACCOUNT, active = beginView();
   show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.developer ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
     (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' : '') + '</details>' +
@@ -1414,7 +1575,7 @@ function accountView() {
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
-  const out = message => { ACCOUNT = null; if (message) sessionStorage.setItem('rt-toast', message); history.replaceState(null, '', '/'); location.reload(); };
+  const out = message => { if (ACCOUNT !== account) return; roundPointer(account, null); ACCOUNT = null; if (message) { try { sessionStorage.setItem('rt-toast', message); } catch {} } history.replaceState(null, '', '/'); location.reload(); };
   const idInput = document.getElementById('account-player-id');
   document.getElementById('copy-player-id').onclick = async () => {
     if (!idInput.value) return;
@@ -1424,11 +1585,12 @@ function accountView() {
   if (PASSKEYS) {
     const list = document.getElementById('passkeys');
     const draw = keys => {
+      if (!active() || !list.isConnected) return;
       list.innerHTML = keys.length ? keys.map(k => '<li><span><b>' + esc(k.label) + '</b><br><span class="muted small">Added ' + esc(clock(k.created)) + (k.used ? ' · last used ' + esc(clock(k.used)) : '') + '</span></span><button class="btn ghost small" data-rm="' + esc(k.cred) + '">Remove</button></li>').join('') : '<li class="muted">No passkeys yet.</li>';
-      list.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Remove this passkey? It won’t sign you in here any more.')) return; try { draw((await api('/auth/passkey/remove', 'POST', { cred: b.dataset.rm })).passkeys); } catch (e) { toast(e.message); } });
+      list.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Remove this passkey? It won’t sign you in here any more.')) return; try { draw((await api('/auth/passkey/remove', 'POST', { cred: b.dataset.rm })).passkeys); } catch (e) { if (active()) toast(e.message); } });
     };
     api('/auth/passkeys').then(r => draw(r.passkeys)).catch(() => {});
-    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); toast('Passkey saved.'); } catch (e) { toast(passkeyError(e)); } };
+    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) toast('Passkey saved.'); } catch (e) { if (active()) toast(passkeyError(e)); } };
   }
   document.getElementById('link-dev').onclick = async () => {
     const active = viewGuard();
@@ -1479,24 +1641,40 @@ function accountView() {
       wireManageTeams(refreshTeams, selector, () => busy);
     } else loadInvites();
   }
-  document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { toast(e.message); } };
-  document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { toast(e.message); } };
+  document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
+  document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
   document.getElementById('rotate').onclick = async () => {
     if (!confirm('Make a new recovery code? Your current code will stop working and other devices will be signed out.')) return;
-    try { const r = await api('/auth/recovery', 'POST', {}); show(recoveryHtml(r.recovery, 'Your new recovery code', 'I saved it')); wireRecovery(r.recovery, accountView); } catch (e) { toast(e.message); }
+    try { const r = await api('/auth/recovery', 'POST', {}); if (!active()) return; show(recoveryHtml(r.recovery, 'Your new recovery code', 'I saved it')); wireRecovery(r.recovery, accountView); } catch (e) { if (active()) toast(e.message); }
   };
   document.getElementById('delete').onclick = async () => {
     const confirmName = document.getElementById('confirm-name').value;
     if (confirmName !== ACCOUNT.name) return toast('Type your display name exactly to confirm.');
-    try { await api('/auth/delete', 'POST', { confirm: confirmName }); out('Your account was deleted.'); } catch (e) { toast(e.message); }
+    try { await api('/auth/delete', 'POST', { confirm: confirmName }); out('Your account was deleted.'); } catch (e) { if (active()) toast(e.message); }
   };
 }
 async function boot() {
+  AUTH_STATE = 'checking';
   takePending();
-  try { const r = await fetch('/api/auth/me', { cache: 'no-store' }); if (r.ok) ACCOUNT = await r.json(); } catch {}
+  beginView();
+  showBare('<p class="muted" role="status">Checking your session…</p>');
+  try {
+    const { res, out } = await requestJson('/api/auth/me');
+    // Hash changes while checking intentionally do not start login or private views.
+    if (AUTH_STATE !== 'checking') return;
+    if (res.ok && out.ok && out.id) ACCOUNT = out;
+    else if (res.status === 401 && out.signIn) ACCOUNT = null;
+    else throw connectionError('Could not verify your session. Try again.');
+  } catch (e) {
+    AUTH_STATE = 'retry';
+    showBare('<h1>Connection unavailable</h1><p class="note err" role="alert">Could not verify your session. You have not been signed out.</p><button class="btn ghost" id="session-retry">Try again</button>');
+    app.querySelector('#session-retry').onclick = boot;
+    return;
+  }
+  AUTH_STATE = 'ready';
   if (ACCOUNT && (PENDING.join || PENDING.link)) { delete PENDING.join; delete PENDING.link; setTimeout(() => toast('You’re already signed in on this device.'), 300); }
   route();
-  const note = sessionStorage.getItem('rt-toast'); if (note) { sessionStorage.removeItem('rt-toast'); toast(note); }
+  try { const note = sessionStorage.getItem('rt-toast'); if (note) { sessionStorage.removeItem('rt-toast'); toast(note); } } catch {}
 }
 window.addEventListener('hashchange', () => {
   // An invite or sign-in link opened in a tab that already has RootTrainer: only the hash changes, no reload.

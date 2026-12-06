@@ -116,11 +116,20 @@ test('a superseded second-stage round load cannot publish partial round state', 
   } finally { gate.release(); }
   await gate.settled();
   await stillAccount(page);
-  // Leaving the interrupted request must not poison the next route.
+  // Leaving the interrupted request must not poison the next route. The opaque
+  // remembered round ID makes play() check the server's latest finished receipt.
   await page.unroute('**/api/rounds/open');
   await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
+  let receiptChecks = 0;
+  await page.route('**/api/rounds/last', route => {
+    receiptChecks++;
+    return route.fulfill({ json: { none: true } });
+  });
   await navigate(page, '#/play');
   await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
+  expect(receiptChecks).toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('rt-round:fixture-player'))).toBeNull();
   expect(unexpected).toEqual([]);
 });
 
@@ -135,5 +144,218 @@ test('confirmed expiration of the current session still returns to sign-in', asy
   await gate.settled();
   await expect(page.getByText(/invite-only/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Account', exact: true })).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+
+const q = n => ({ n, of: 10, q: 'Fixture question ' + n, answers: ['First', 'Second', 'Third', 'Fourth'], category: 'linux-cli', categoryName: 'Linux Command Line', practice: true, combo: 0 });
+const feedback = { correct: true, right: 0, points: 0, score: 0, combo: 1, more: true, explain: 'Fixture feedback' };
+const openRound = { round: 'fixture-round', category: 'practice', practice: true, total: 10, score: 0 };
+async function openQuestion(page) {
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: openRound }));
+  await page.route('**/api/rounds/fixture-round/next', route => route.fulfill({ json: { question: q(0) } }));
+  await page.goto('/#/play');
+  await expect(page.locator('#qtext')).toHaveText(q(0).q);
+}
+async function submitAnswer(page) {
+  await page.locator('.ans').first().click();
+  await page.locator('#check').click();
+}
+test('late answer success does not replace Account; returning shows the receipt without resubmitting', async ({ page }) => {
+  const unexpected = await setup(page);
+  const gate = await delayFirst(page, 'rounds/fixture-round/answer', 'answer-late', { json: feedback });
+  try {
+    await openQuestion(page);
+    await submitAnswer(page);
+    await gate.entered;
+    await account(page);
+    await navigate(page, '#/play');
+    await expect(page.getByText('Loading your round…')).toBeVisible();
+  } finally { gate.release(); }
+  await gate.settled();
+  await expect(page.locator('.verdict')).toContainText('Fixture feedback');
+  await expect(page.locator('#qtext')).toHaveText(q(0).q);
+  expect(unexpected).toEqual([]);
+});
+test('late answer failure cannot alter Account or restart the old timer', async ({ page }) => {
+  const unexpected = await setup(page);
+  const gate = await delayFirst(page, 'rounds/fixture-round/answer', 'answer-error', { status: 503, json: { error: 'Delayed answer failure' } });
+  try {
+    await openQuestion(page);
+    await submitAnswer(page);
+    await gate.entered;
+    await account(page);
+  } finally { gate.release(); }
+  await gate.settled();
+  await stillAccount(page);
+  expect(unexpected).toEqual([]);
+});
+test('Continue in flight cannot force navigation; return waits for the next question', async ({ page }) => {
+  const unexpected = await setup(page);
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { ...openRound, feedback: { question: q(0), choice: 0, result: feedback } } }));
+  const gate = await delayFirst(page, 'rounds/fixture-round/next', 'next-late', { json: { question: q(1) } });
+  try {
+    await page.goto('/#/play');
+    await expect(page.locator('.verdict')).toBeVisible();
+    await page.locator('#next').click();
+    await gate.entered;
+    await account(page);
+    await navigate(page, '#/play');
+    await expect(page.getByText('Loading your round…')).toBeVisible();
+  } finally { gate.release(); }
+  await gate.settled();
+  await expect(page.locator('#qtext')).toHaveText(q(1).q);
+  await expect(page.locator('.verdict')).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+test('confirmed expiration during answer cannot revive the round or dereference cleared state', async ({ page }) => {
+  const unexpected = await setup(page), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const gate = await delayFirst(page, 'rounds/fixture-round/answer', 'answer-expired', { status: 401, json: { signIn: true, error: 'Sign in again' } });
+  try {
+    await openQuestion(page);
+    await submitAnswer(page);
+    await gate.entered;
+  } finally { gate.release(); }
+  await gate.settled();
+  await expect(page.getByText(/invite-only/)).toBeVisible();
+  await expect(page.locator('#qtext')).toHaveCount(0);
+  expect(errors).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
+test('offline boot stays on intended route and retries without asking for login', async ({ page }) => {
+  const unexpected = await setup(page);
+  const replies = { ok: true, id: 'fixture-player', name: 'Sample Engineer', team: 'fixture-team', competitionMode: 'collaborative' };
+  let calls = 0;
+  await page.route('**/api/auth/me', route => ++calls === 1 ? route.abort('internetdisconnected') : route.fulfill({ json: replies }));
+  await page.goto('/#/account');
+  await expect(page.getByRole('heading', { name: 'Connection unavailable' })).toBeVisible();
+  await expect(page.getByText('You have not been signed out.', { exact: false })).toBeVisible();
+  await expect(page.getByText(/invite-only/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await stillAccount(page);
+  expect(unexpected).toEqual([]);
+});
+test('explicit unauthenticated boot shows login, not the connection retry', async ({ page }) => {
+  const unexpected = await setup(page);
+  await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: { signIn: true, error: 'Sign in to RootTrainer.' } }));
+  await page.goto('/#/account');
+  await expect(page.getByText(/invite-only/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connection unavailable' })).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+test('review network failure preserves route and allows retry', async ({ page }) => {
+  const unexpected = await setup(page);
+  let calls = 0;
+  await page.route('**/api/rounds/last', route => ++calls === 1 ? route.abort('internetdisconnected') : route.fulfill({ json: { done: { right: 1, of: 1, recap: [{ q: 'Recovered review', correct: true, answer: 'First' }] } } }));
+  await page.goto('/#/review');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/review$/);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Recovered review', { exact: false })).toBeVisible();
+  expect(unexpected).toEqual([]);
+});
+test('lost answer response keeps exact selection and guess until explicitly retried', async ({ page }) => {
+  const unexpected = await setup(page), bodies = [];
+  await page.route('**/api/rounds/fixture-round/answer', route => {
+    bodies.push(route.request().postDataJSON());
+    return bodies.length === 1 ? route.abort('internetdisconnected') : route.fulfill({ json: { ...feedback, repeat: true } });
+  });
+  await openQuestion(page);
+  await page.locator('#guess').check();
+  await submitAnswer(page);
+  await expect(page.getByRole('button', { name: 'Retry answer' })).toBeVisible();
+  await expect(page.locator('.ans').nth(1)).toBeDisabled();
+  await expect(page.locator('#guess')).toBeDisabled();
+  await page.getByRole('button', { name: 'Retry answer' }).click();
+  await expect(page.locator('.verdict')).toContainText('Fixture feedback');
+  expect(bodies).toEqual([{ n: 0, choice: 0, guess: true }, { n: 0, choice: 0, guess: true }]);
+  expect(unexpected).toEqual([]);
+});
+test('round reload after final commit restores matching finished results, never an unrelated result', async ({ page }) => {
+  const unexpected = await setup(page);
+  await openQuestion(page);
+  const done = { practice: true, category: 'practice', categoryName: 'Practice', of: 10, right: 9, score: 0, missed: 1, recap: [], bestCombo: 5 };
+  await page.unroute('**/api/rounds/open');
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
+  await page.route('**/api/rounds/last', route => route.fulfill({ json: { round: 'fixture-round', done } }));
+  await page.reload();
+  await expect(page.locator('.final')).toContainText('9/10');
+  expect(unexpected).toEqual([]);
+});
+test('round load can retry without redirecting or creating a new round', async ({ page }) => {
+  const unexpected = await setup(page);
+  let calls = 0;
+  await page.route('**/api/rounds/open', route => ++calls === 1 ? route.abort('internetdisconnected') : route.fulfill({ json: openRound }));
+  await page.route('**/api/rounds/fixture-round/next', route => route.fulfill({ json: { question: q(0) } }));
+  await page.goto('/#/play');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('#qtext')).toHaveText(q(0).q);
+  expect(unexpected).toEqual([]);
+});
+test('Continue response loss retries the current server question without advancing twice', async ({ page }) => {
+  const unexpected = await setup(page);
+  let calls = 0;
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { ...openRound, feedback: { question: q(0), choice: 0, result: feedback } } }));
+  await page.route('**/api/rounds/fixture-round/next', route => ++calls === 1 ? route.abort('internetdisconnected') : route.fulfill({ json: { question: q(1) } }));
+  await page.goto('/#/play');
+  await page.locator('#next').click();
+  await expect(page.getByRole('button', { name: 'Retry next question' })).toBeVisible();
+  await page.getByRole('button', { name: 'Retry next question' }).click();
+  await expect(page.locator('#qtext')).toHaveText(q(1).q);
+  expect(calls).toBe(2);
+  expect(unexpected).toEqual([]);
+});
+
+test('boot service failure is not a sign-out and retry can restore the session', async ({ page }) => {
+  const unexpected = await setup(page);
+  let calls = 0;
+  await page.route('**/api/auth/me', route => ++calls === 1 ? route.fulfill({ status: 503, json: { error: 'Unavailable' } }) : route.fulfill({ json: { ok: true, id: 'fixture-player', name: 'Sample Engineer', team: 'fixture-team' } }));
+  await page.goto('/#/account');
+  await expect(page.getByRole('heading', { name: 'Connection unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await stillAccount(page);
+  expect(unexpected).toEqual([]);
+});
+test('unrelated latest receipt is not shown for a remembered round', async ({ page }) => {
+  const unexpected = await setup(page);
+  await openQuestion(page);
+  await page.unroute('**/api/rounds/open');
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
+  await page.route('**/api/rounds/last', route => route.fulfill({ json: { round: 'different-round', done: { practice: true, right: 1, of: 10 } } }));
+  await page.reload();
+  await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  await expect(page.locator('.final')).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+test('explicit session expiration offers sign-in with a distinct explanation', async ({ page }) => {
+  const unexpected = await setup(page);
+  await page.route('**/api/achievements', route => route.fulfill({ status: 401, json: { signIn: true, error: 'Sign in again' } }));
+  await page.goto('/#/achievements');
+  await expect(page.getByText('Your session expired. Sign in again to continue.')).toBeVisible();
+  await expect(page.getByText(/invite-only/)).toBeVisible();
+  expect(unexpected).toEqual([]);
+});
+
+test('lost receipt lookup can be retried without discarding the remembered round', async ({ page }) => {
+  const unexpected = await setup(page);
+  await openQuestion(page);
+  await page.unroute('**/api/rounds/open');
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
+  let calls = 0;
+  await page.route('**/api/rounds/last', route => ++calls === 1
+    ? route.abort('internetdisconnected')
+    : route.fulfill({ json: { round: 'fixture-round', done: {
+        practice: true, category: 'practice', categoryName: 'Practice', of: 10, right: 9,
+        score: 0, missed: 1, recap: [], bestCombo: 5
+      } } }));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/play$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('rt-round:fixture-player'))).toBe('fixture-round');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.final')).toContainText('9/10');
+  expect(calls).toBe(2);
   expect(unexpected).toEqual([]);
 });
