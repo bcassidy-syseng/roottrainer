@@ -104,6 +104,7 @@ const UI_ICONS=Object.freeze({
   rankings:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
   duels:'<path d="M5 19 19 5M14 5h5v5M19 19 5 5M5 10V5h5"/>',
   awards:'<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/>',
+  playbooks:'<path d="M4 5h6a3 3 0 0 1 3 3v13a4 4 0 0 0-3-2H4ZM20 5h-4a3 3 0 0 0-3 3v13a4 4 0 0 1 3-2h4Z"/>',
   account:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   chevron:'<path d="m4 6 4 4 4-4"/>',
   copy:'<rect x="7" y="6" width="10" height="11" rx="2"/><path d="M13 3H5a2 2 0 0 0-2 2v8"/>'
@@ -113,7 +114,7 @@ function uiIcon(name){
   const attrs=name==='chevron'?'viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"':name==='copy'?'viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"':'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   return '<svg '+attrs+' aria-hidden="true" focusable="false">'+UI_ICONS[name]+'</svg>';
 }
-const NAV=[['#/','Play','play'],['#/leaderboard','Rankings','rankings'],['#/duels','Duels','duels'],['#/achievements','Awards','awards'],['#/account','Account','account']];
+const NAV=[['#/','Play','play'],['#/leaderboard','Rankings','rankings'],['#/duels','Duels','duels'],['#/achievements','Awards','awards'],['#/playbooks','Playbooks','playbooks']];
 // Shared states retain existing visual classes and escape all messages.
 function uiState(kind,message,{center=false}={}){
   if(kind==='error')return '<div class="note err" role="alert" data-ui-state="error">'+esc(message)+'</div>';
@@ -136,7 +137,7 @@ function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
   return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
-    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
+    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => (h !== '#/duels' || canLearn('duels')) && (h !== '#/playbooks' || canLearn('reference'))).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
 // Move focus to the new view once, after loading completes, without
 // interrupting a user who has already moved focus during the request.
@@ -632,7 +633,7 @@ async function referenceView(hash) {
   show('<h1>Quick Reference</h1>'+uiState('loading','Loading commands…'));
   try {
     if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
-    const {REFERENCE_GROUPS, REFERENCE_ENTRIES, REFERENCE_TOPIC_LINKS, REFERENCE_LESSON_LINKS, findRecipes, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
+    const {REFERENCE_GROUPS, REFERENCE_ENTRIES, REFERENCE_TOPIC_LINKS, REFERENCE_LESSON_LINKS, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
     let favorites=null;
     try{const saved=await api('/reference/favorites');if(Array.isArray(saved.favorites))favorites=new Set(saved.favorites);else throw Error('Invalid favorites response');}
     catch(e){if(!active())return;if(e.body||!canLearn('reference'))throw e;}
@@ -649,13 +650,13 @@ async function referenceView(hash) {
       '</select><label class="ref-favorites-filter"><input type="checkbox" id="ref-favorites-only"'+(favorites?'':' disabled')+'> Favorites only</label></div>'+
       '<p id="ref-favorite-status" class="muted small" role="status">'+(favorites?'Favorites are private and saved to your account.':'Favorites unavailable. Commands remain usable.')+'</p>'+
       (favorites?'':'<button class="btn ghost" id="ref-favorite-retry">Retry favorites</button>')+
-      '<section id="ref-recipes" class="ref-recipes" aria-label="Troubleshooting recipes"></section>'+
+      '<a class="ref-entry" href="#/playbooks"><span aria-hidden="true">▤</span><span><b>Playbooks</b><small>Step-by-step troubleshooting and your own procedures</small></span><span aria-hidden="true">›</span></a>'+
       '<p id="ref-count" class="muted" role="status" aria-live="polite"></p><div id="ref-results" class="ref-results"></div>'+
       '<p id="ref-copy-status" class="sr" role="status" aria-live="polite"></p>');
     const search = app.querySelector('#ref-search'), category = app.querySelector('#ref-category');
     if (contextual) category.value = group;
     const results = app.querySelector('#ref-results'), count = app.querySelector('#ref-count');
-    const status = app.querySelector('#ref-copy-status'), favoriteStatus=app.querySelector('#ref-favorite-status'), favoriteFilter=app.querySelector('#ref-favorites-only'), recipes=app.querySelector('#ref-recipes');
+    const status = app.querySelector('#ref-copy-status'), favoriteStatus=app.querySelector('#ref-favorite-status'), favoriteFilter=app.querySelector('#ref-favorites-only');
     let favoriteBusy=false;
     const retry=app.querySelector('#ref-favorite-retry');if(retry)retry.onclick=()=>route();
     const byId=new Map(REFERENCE_ENTRIES.map(e=>[e.id,e]));
@@ -670,12 +671,6 @@ async function referenceView(hash) {
     let usage = loadReferenceUsage(storage, account.id);
     const render = () => {
       const matches = findReferences(search.value, category.value).filter(e=>!favoriteFilter.checked||favorites?.has(e.id));
-      const recipeMatches=favoriteFilter.checked?[]:findRecipes(search.value,category.value);
-      recipes.hidden=!recipeMatches.length;
-      recipes.innerHTML=recipeMatches.length?'<details class="ref-recipe-list"'+(search.value.trim()?' open':'')+'><summary>Troubleshooting recipes ('+recipeMatches.length+')</summary><p class="muted small">Ordered diagnostic steps. Read the guidance before copying each command. Never run the entire sequence blindly.</p>'+recipeMatches.map(recipe=>'<details class="ref-recipe" data-recipe="'+esc(recipe.id)+'"><summary>'+esc(recipe.title)+'</summary><p>'+esc(recipe.intro)+'</p><ol>'+recipe.steps.map(([id,why])=>{
-        const entry=byId.get(id);
-        return '<li><h3>'+esc(entry.title)+'</h3><p>'+esc(why)+'</p><p class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</p><p class="ref-note">'+esc(entry.note)+'</p><button class="ref-command" type="button" data-recipe-copy="'+esc(id)+'" aria-label="Copy recipe step '+esc(entry.title)+'"><code>'+esc(entry.command)+'</code><span aria-hidden="true">Copy</span></button></li>';
-      }).join('')+'</ol><p class="ref-recipe-stop"><b>Stop / next decision:</b> '+esc(recipe.stop)+'</p>'+(topicAllowed(recipe.topic)?'<a class="ref-recipe-link" href="'+esc(topicHref(recipe.topic))+'">Related topic ›</a>':'')+'</details>').join('')+'</details>':'';
       const {popular, remaining} = orderReferences(matches, usage, category.value === 'all');
       count.textContent = matches.length+' of '+REFERENCE_ENTRIES.length+' commands';
       const row = entry => {
@@ -728,9 +723,9 @@ async function referenceView(hash) {
         detail.hidden = expanded;
         return;
       }
-      const button = e.target.closest('[data-copy-ref],[data-recipe-copy]');
+      const button = e.target.closest('[data-copy-ref]');
       if (!button) return;
-      const entry = byId.get(button.dataset.copyRef||button.dataset.recipeCopy);
+      const entry = byId.get(button.dataset.copyRef);
       if (!entry) return;
       try {
         if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
@@ -754,12 +749,105 @@ async function referenceView(hash) {
         toast('Copy unavailable. Select the command to copy.');
       }
     };
-    results.addEventListener('click',handleClick);recipes.addEventListener('click',handleClick);
+    results.addEventListener('click',handleClick);
     render();
   } catch(e) {
     if (!active()) return;
     retryView('Quick Reference',new Error('Could not load the reference. Try again when connected.'),false,'ref-retry');
   }
+}
+
+/* ---------- Playbooks: built-in, personal and team-published ---------- */
+async function playbooksView(hash) {
+  stopClock();
+  const active=beginView();
+  show('<h1>Playbooks</h1>'+uiState('loading','Loading playbooks…'));
+  try{
+    if(!referenceModule)referenceModule=import('./reference.mjs').catch(e=>{referenceModule=null;throw e;});
+    const {REFERENCE_PLAYBOOKS,REFERENCE_ENTRIES,findRecipes}=await referenceModule;
+    if(!active())return;
+    const byId=new Map(REFERENCE_ENTRIES.map(e=>[e.id,e]));
+    const builtIn=id=>REFERENCE_PLAYBOOKS.find(p=>p.id===id);
+    const back='<a class="lesson-back" href="#/playbooks">‹ All playbooks</a>';
+    const copy=(command,label)=>'<button type="button" class="ref-command" data-pb-copy aria-label="Copy '+esc(label)+'"><code>'+esc(command)+'</code><span aria-hidden="true">Copy</span></button>';
+    function wireCopy(){
+      app.querySelectorAll('[data-pb-copy]').forEach(button=>button.onclick=async()=>{
+        const command=button.querySelector('code');
+        try{await navigator.clipboard.writeText(command.textContent);if(active())toast('Command copied');}
+        catch{if(!active())return;const range=document.createRange();range.selectNodeContents(command);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);toast('Select and copy the command manually.');}
+      });
+    }
+    const id=hash.split('/')[2];
+    if(id){
+      const built=builtIn(id);
+      if(built){
+        show(back+'<article class="pb-detail"><p class="muted small">Built-in playbook</p><h1>'+esc(built.title)+'</h1><p>'+esc(built.intro)+'</p><ol>'+built.steps.map(([key,instruction])=>{
+          const e=byId.get(key);return '<li><h2>'+esc(e.title)+'</h2><p>'+esc(instruction)+'</p><p class="ref-kind '+esc(e.kind)+'">'+esc(REFERENCE_KIND[e.kind])+'</p><p class="ref-note">'+esc(e.note)+'</p>'+copy(e.command,e.title)+'</li>';
+        }).join('')+'</ol><p class="ref-recipe-stop"><b>Stop / next decision:</b> '+esc(built.stop)+'</p><button class="btn ghost" id="pb-fork">Make my own copy</button></article>');
+        wireCopy();
+        app.querySelector('#pb-fork').onclick=()=>editPlaybook({title:built.title,description:built.intro,stop:built.stop,visibility:'private',steps:built.steps.map(([referenceId,instruction])=>({referenceId,instruction,command:''}))},REFERENCE_ENTRIES,active);
+        return;
+      }
+      const data=await api('/playbooks?id='+encodeURIComponent(id));
+      if(!active())return;
+      const p=data.playbook;if(!p)throw Error('Playbook unavailable.');
+      show(back+'<article class="pb-detail"><p class="muted small">'+(p.visibility==='public'?'Public · your team':'Private · only you')+' · '+esc(p.author)+'</p><h1>'+esc(p.title)+'</h1><p>'+esc(p.description)+'</p><p class="ref-safety">Player-authored instructions, not verified by RootTrainer. Check authorization and impact. Never include credentials or sensitive system details.</p><ol>'+p.steps.map((s,i)=>'<li><h2>Step '+(i+1)+(s.title?' · '+esc(s.title):'')+'</h2><p>'+esc(s.instruction)+'</p>'+(s.note?'<p class="ref-note">'+esc(s.note)+'</p>':'')+(s.kind?'<p class="ref-kind '+esc(s.kind)+'">'+esc(REFERENCE_KIND[s.kind])+'</p>':'')+(s.command?copy(s.command,'step '+(i+1)):'')+'</li>').join('')+'</ol>'+(p.stop?'<p class="ref-recipe-stop"><b>Stop / next decision:</b> '+esc(p.stop)+'</p>':'')+(p.editable?'<div class="row-btns"><button class="btn" id="pb-edit">Edit playbook</button><button class="btn ghost" id="pb-delete">Delete</button></div>':'<button class="btn ghost" id="pb-fork">Make my own copy</button>')+'</article>');
+      wireCopy();
+      const edit=app.querySelector('#pb-edit');if(edit)edit.onclick=()=>editPlaybook(p,REFERENCE_ENTRIES,active);
+      const fork=app.querySelector('#pb-fork');if(fork)fork.onclick=()=>editPlaybook({title:p.title,description:p.description,stop:p.stop,steps:p.steps,visibility:'private'},REFERENCE_ENTRIES,active);
+      const remove=app.querySelector('#pb-delete');if(remove)remove.onclick=async()=>{if(!confirm('Delete this playbook for everyone who can access it?'))return;remove.disabled=true;try{await api('/playbooks','POST',{action:'delete',id:p.id,revision:p.revision});if(active())location.hash='#/playbooks';}catch(e){if(active()){remove.disabled=false;toast(e.message);}}};
+      return;
+    }
+    let data=null;
+    try{data=await api('/playbooks');}catch(e){if(!active())return;if(!e.connection)throw e;}
+    if(!active())return;
+    show('<div class="pb-heading"><h1>Playbooks</h1><button class="btn" id="pb-create"'+(data?'':' disabled')+'>+ Create</button></div><p class="muted">Step-by-step runbooks. Copy commands individually; nothing runs automatically.</p><label for="pb-search">Search playbooks</label><input id="pb-search" type="search" autocomplete="off" placeholder="e.g. disk full, SSH"><div id="pb-list"></div>'+(data?'':'<p class="note err">Personal and team playbooks unavailable. Built-in playbooks remain usable.</p><button class="btn ghost" id="pb-retry">Try again</button>'));
+    const search=app.querySelector('#pb-search'),list=app.querySelector('#pb-list');
+    const draw=()=>{
+      const q=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const matches=p=>q.every(t=>(p.title+' '+(p.description||'')+' '+(p.author||'')).toLowerCase().includes(t));
+      const rows=(items,kind)=>items.map(p=>'<a class="ref-entry pb-row" href="#/playbooks/'+esc(p.id)+'"><span aria-hidden="true">▤</span><span><b>'+esc(p.title)+'</b><small>'+esc(kind==='built'?'Built-in · '+p.steps.length+' steps':(p.visibility==='public'?'Public · ':'Private · ')+p.steps+' steps'+(kind==='team'?' · '+p.author:''))+'</small></span><span aria-hidden="true">›</span></a>').join('');
+      const section=(title,items,kind,empty)=>'<section class="pb-section"><h2>'+title+'</h2>'+(items.length?rows(items,kind):uiState('empty',empty))+'</section>';
+      list.innerHTML=(data?section('My playbooks',data.mine.filter(matches),'mine','No matching personal playbooks.')+section('Team playbooks',data.team.filter(matches),'team','No matching public playbooks from teammates.'):'')+section('Built-in playbooks',findRecipes(search.value),'built','No matching built-in playbooks.');
+    };
+    search.oninput=draw;draw();
+    const create=app.querySelector('#pb-create');if(data)create.onclick=()=>editPlaybook(null,REFERENCE_ENTRIES,active);
+    const retry=app.querySelector('#pb-retry');if(retry)retry.onclick=route;
+  }catch(e){if(active())retryView('Playbooks',e);}
+}
+function editPlaybook(existing,entries,active){
+  const p=existing||{title:'',description:'',stop:'',visibility:'private',steps:[{instruction:'',command:''}]};
+  const id=p.id||Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  const steps=p.steps.map(s=>({...s}));
+  const sheet=openSheet('<h3>'+(p.id?'Edit playbook':'Create playbook')+'</h3><form class="pb-editor"><label>Title<input name="title" required maxlength="100" value="'+esc(p.title)+'"></label><label>Purpose<textarea name="description" maxlength="600">'+esc(p.description)+'</textarea></label><label>Visibility<select name="visibility"><option value="private"'+(p.visibility!=='public'?' selected':'')+'>Private — only me</option><option value="public"'+(p.visibility==='public'?' selected':'')+'>Public — my team</option></select></label><p class="muted small">Public means members of your current team only. Do not save credentials, customer data or sensitive environment details.</p><div id="pb-steps"></div><button class="btn ghost" type="button" id="pb-add">+ Add step</button><label>Stop / next decision<textarea name="stop" maxlength="600">'+esc(p.stop)+'</textarea></label><p role="alert" id="pb-error" class="err"></p><div class="row-btns"><button class="btn ok" type="submit">Save playbook</button><button class="btn ghost" type="button" id="pb-cancel">Cancel</button></div></form>','Playbook editor');
+  const form=sheet.querySelector('form'),box=sheet.querySelector('#pb-steps'),add=sheet.querySelector('#pb-add'),error=sheet.querySelector('#pb-error');
+  const read=()=>[...box.querySelectorAll('.pb-step')].map(row=>({instruction:row.querySelector('[data-instruction]').value,referenceId:row.querySelector('[data-reference]').value,command:row.querySelector('[data-command]').value}));
+  const draw=()=>{
+    box.innerHTML=steps.map((s,i)=>'<fieldset class="pb-step"><legend>Step '+(i+1)+'</legend><label>Instructions<textarea data-instruction required maxlength="400">'+esc(s.instruction)+'</textarea></label><label>Command source<select data-reference><option value="">Custom command or notes only</option>'+entries.map(e=>'<option value="'+esc(e.id)+'"'+(s.referenceId===e.id?' selected':'')+'>'+esc(e.title)+'</option>').join('')+'</select></label><label class="pb-command-label"'+(s.referenceId?' hidden':'')+'>Custom command (optional)<textarea data-command maxlength="1000" spellcheck="false">'+esc(s.referenceId?'':s.command)+'</textarea></label><div class="row-btns"><button class="btn ghost small" type="button" data-move="-1" data-index="'+i+'"'+(i===0?' disabled':'')+' aria-label="Move step '+(i+1)+' up">↑ Up</button><button class="btn ghost small" type="button" data-move="1" data-index="'+i+'"'+(i===steps.length-1?' disabled':'')+' aria-label="Move step '+(i+1)+' down">↓ Down</button><button class="btn ghost small" type="button" data-remove="'+i+'"'+(steps.length===1?' disabled':'')+'>Remove</button></div></fieldset>').join('');
+    add.disabled=steps.length>=12;
+    box.querySelectorAll('[data-reference]').forEach(s=>s.onchange=()=>{s.closest('.pb-step').querySelector('.pb-command-label').hidden=!!s.value;});
+    box.querySelectorAll('[data-move],[data-remove]').forEach(b=>b.onclick=()=>{
+      steps.splice(0,steps.length,...read());
+      if(b.hasAttribute('data-remove'))steps.splice(Number(b.dataset.remove),1);
+      else{const i=Number(b.dataset.index),j=i+Number(b.dataset.move);[steps[i],steps[j]]=[steps[j],steps[i]];}
+      draw();
+    });
+  };
+  draw();
+  add.onclick=()=>{steps.splice(0,steps.length,...read(),{instruction:'',command:''});draw();box.lastElementChild.querySelector('textarea').focus();};
+  sheet.querySelector('#pb-cancel').onclick=closeSheet;
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const data=new FormData(form),visibility=data.get('visibility');
+    if(visibility==='public'&&p.visibility!=='public'&&!confirm('Publish this playbook to your current team?'))return;
+    const submit=form.querySelector('[type=submit]');submit.disabled=true;error.textContent='';
+    try{
+      await api('/playbooks','POST',{action:'save',id,revision:p.revision||0,title:data.get('title'),description:data.get('description'),stop:data.get('stop'),visibility,steps:read()});
+      if(!active()||!sheet.isConnected)return;
+      closeSheet();toast('Playbook saved.');
+      if(location.hash==='#/playbooks/'+id)route();else location.hash='#/playbooks/'+id;
+    }catch(e){if(active()&&sheet.isConnected){error.textContent=e.message;submit.disabled=false;}}
+  };
 }
 
 /* ---------- Optional Ubuntu lessons ---------- */
@@ -1789,6 +1877,7 @@ function route() {
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
   const topic = location.hash.match(/^#\/topic\/([a-z0-9-]+)$/); if (topic) return topicRoute(topic[1]);
   if (/^#\/reference(?:\/[a-z0-9-]+\/[a-z0-9-]+)?$/.test(location.hash)) return learningRoute('reference', referenceView);
+  if (/^#\/playbooks(?:\/[a-z0-9-]+)?$/.test(location.hash)) return learningRoute('reference', playbooksView);
   if (location.hash === '#/play') return play();
   if (location.hash === '#/review') return review();
   if (location.hash === '#/progress') return progressView();
@@ -2239,7 +2328,7 @@ boot();
 // Revalidate sensitive pages on foreground return, not on a polling timer.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !ACCOUNT || SHEET) return;
-  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review', '#/progress', '#/account/admin'].includes(location.hash) || /^#\/(?:duel|topic|lessons)\//.test(location.hash)) route();
+  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review', '#/progress', '#/account/admin', '#/playbooks'].includes(location.hash) || /^#\/(?:duel|topic|lessons|playbooks)\//.test(location.hash)) route();
   else if (location.hash === '#/play' && R?.done) {
     const account = ACCOUNT, active = viewGuard(), before = competition();
     api('/auth/me').then(() => { if (active() && ACCOUNT === account && competition() !== before && R?.done) render(); }).catch(() => {});

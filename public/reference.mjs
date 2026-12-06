@@ -634,6 +634,8 @@ export const REFERENCE_RECIPES = Object.freeze([
   steps:[['ansible-version','Confirm the installed version and configuration.'],['inventory-graph','Inspect expected inventory and groups.'],['syntax-check','Validate syntax without running the playbook tasks.'],['list-hosts','Confirm target scope.'],['list-tasks','Inspect planned task order; dynamic tasks may not be fully listed.']],
   stop:'Check mode is not a guaranteed dry run. Review task behavior, authorization and rollback before any execution; this recipe deliberately stops before running tasks.'}
 ]);
+// Keep the existing export and offline pack key for backward compatibility.
+export const REFERENCE_PLAYBOOKS = REFERENCE_RECIPES;
 export function findRecipes(query='',category='all'){
  const raw=normalizeSearch(query).split(/\s+/).filter(Boolean), meaningful=raw.filter(t=>!STOP_WORDS.has(t));
  const tokens=meaningful.length?meaningful:raw;

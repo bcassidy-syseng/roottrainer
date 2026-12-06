@@ -1,3 +1,4 @@
+import {playbookAction,deleteOwnedPlaybooks} from './playbooks.js';
 import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
 /*
  * RootTrainer accounts (RT-02, hardened in RT-11): invite-based sign-up, opaque sessions and recovery codes.
@@ -105,6 +106,7 @@ export class Accounts {
       case '/auth/offline/sync': return this.offlineLearning(b.token,'sync',b.payload);
       case '/auth/lessons/progress': return this.lessonsProgress(b.token, b.action);
       case '/auth/reference/favorites': return this.referenceFavorites(b.token,b.action);
+      case '/auth/playbooks': return this.playbooks(b.token,b.action);
 
       case '/auth/duel-directory': return this.duelDirectory(b.token);
       case '/auth/logout': return this.logout(b.token);
@@ -614,6 +616,17 @@ export class Accounts {
     });
   }
 
+  async playbooks(token,action) {
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    const key='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id);
+      if(!session||session.expires<=this.now()||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      if(!featureFlags(await tx.get('features:'+acct.team)).reference)return bad('This learning feature is disabled for your team.',403);
+      return playbookAction(tx,acct,action,this.now());
+    });
+  }
+
   async logout(token) {
     if (typeof token === 'string' && TOKEN.test(token)) {
       const h = await hash(token), s = await this.storage.get('session:' + h);
@@ -685,6 +698,7 @@ export class Accounts {
       if (await tx.get('developer:invites') === acct.id) await tx.delete('developer:invites');
       await tx.delete('lesson-progress:' + acct.id);
       await tx.delete('reference-favorites:' + acct.id);
+      await deleteOwnedPlaybooks(tx,acct);
       await tx.delete('acct:' + acct.id);
     });
     return { ok: true, id: acct.id, team: acct.team };
