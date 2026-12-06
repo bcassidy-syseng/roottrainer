@@ -819,7 +819,7 @@ function editPlaybook(existing,entries,active){
   const p=existing||{title:'',description:'',stop:'',visibility:'private',steps:[{instruction:'',command:''}]};
   const id=p.id||Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
   const steps=p.steps.map(s=>({...s}));
-  const sheet=openSheet('<h3>'+(p.id?'Edit playbook':'Create playbook')+'</h3><form class="pb-editor"><label>Title<input name="title" required maxlength="100" value="'+esc(p.title)+'"></label><label>Purpose<textarea name="description" maxlength="600">'+esc(p.description)+'</textarea></label><label>Visibility<select name="visibility"><option value="private"'+(p.visibility!=='public'?' selected':'')+'>Private — only me</option><option value="public"'+(p.visibility==='public'?' selected':'')+'>Public — my team</option></select></label><p class="muted small">Public means members of your current team only. Do not save credentials, customer data or sensitive environment details.</p><div id="pb-steps"></div><button class="btn ghost" type="button" id="pb-add">+ Add step</button><label>Stop / next decision<textarea name="stop" maxlength="600">'+esc(p.stop)+'</textarea></label><p role="alert" id="pb-error" class="err"></p><div class="row-btns"><button class="btn ok" type="submit">Save playbook</button><button class="btn ghost" type="button" id="pb-cancel">Cancel</button></div></form>','Playbook editor');
+  const sheet=openSheet('<h3>'+(p.id?'Edit playbook':'Create playbook')+'</h3><form class="pb-editor"><label>Title<input name="title" required maxlength="100" value="'+esc(p.title)+'"></label><label>Purpose<textarea name="description" maxlength="600">'+esc(p.description)+'</textarea></label><label>Visibility<select name="visibility"><option value="private"'+(p.visibility!=='public'?' selected':'')+'>Private — only me</option><option value="public"'+(p.visibility==='public'?' selected':'')+'>Public — my team</option></select></label><p class="muted small">Public means members of your current team only. Do not save credentials, customer data, personal information about others or sensitive environment details. Verify commands and share only material you have permission to share.</p><div id="pb-steps"></div><button class="btn ghost" type="button" id="pb-add">+ Add step</button><label>Stop / next decision<textarea name="stop" maxlength="600">'+esc(p.stop)+'</textarea></label><p role="alert" id="pb-error" class="err"></p><div class="row-btns"><button class="btn ok" type="submit">Save playbook</button><button class="btn ghost" type="button" id="pb-cancel">Cancel</button></div></form>','Playbook editor');
   const form=sheet.querySelector('form'),box=sheet.querySelector('#pb-steps'),add=sheet.querySelector('#pb-add'),error=sheet.querySelector('#pb-error');
   const read=()=>[...box.querySelectorAll('.pb-step')].map(row=>({instruction:row.querySelector('[data-instruction]').value,referenceId:row.querySelector('[data-reference]').value,command:row.querySelector('[data-command]').value}));
   const draw=()=>{
@@ -1538,7 +1538,7 @@ const REASONS = { wrong: 'The answer is wrong', unclear: 'The question is unclea
 function reportSheet(id, text) {
   const sheet = openSheet('<h3>⚑ Report this question</h3><p class="muted" style="font-size:14px">“' + esc(text) + '”</p>' +
     '<div class="reasons" role="radiogroup" aria-label="What’s wrong?">' + Object.entries(REASONS).map(([k, v]) => '<label><input type="radio" name="why" value="' + k + '">' + esc(v) + '</label>').join('') + '</div>' +
-    '<label for="note" class="muted" style="font-size:14px">Anything to add? (optional)</label><textarea id="note" maxlength="300" placeholder="e.g. This flag changed in ansible-core 2.16"></textarea>' +
+    '<label for="note" class="muted" style="font-size:14px">Anything to add? (optional)</label><textarea id="note" maxlength="300" placeholder="e.g. This flag changed in ansible-core 2.16"></textarea><p class="muted small">Do not include credentials, customer data or confidential information. Use synthetic examples.</p>' +
     '<div class="row-btns"><button class="btn" id="send" disabled>Send report</button><button class="btn ghost" id="cancel">Cancel</button></div>', 'Report this question');
   const send = sheet.querySelector('#send');
   sheet.querySelectorAll('input[name=why]').forEach(r => r.onchange = () => { send.disabled = false; });
@@ -1989,7 +1989,8 @@ function wireForm(id, submit) {
 }
 const BRAND = () => '<h1 class="brand">' + LOGO + '<span>Root<b>Trainer</b></span></h1><p class="sub">Train your brain. Elevate your privileges.</p>';
 const NAME_FIELD = '<label>Display name<input name="name" maxlength="32" required autocomplete="nickname" placeholder="A nickname is fine"></label>';
-const FOOT = '<p id="login-error" class="note err" role="alert" hidden></p><p class="muted small">Voluntary play. Use a nickname. No employer credentials required.</p>';
+const LEGAL_LINK = '<p class="muted small"><a href="/legal.html" target="_blank" rel="noopener noreferrer">Legal &amp; Privacy (opens in a new tab)</a></p>';
+const FOOT = '<p id="login-error" class="note err" role="alert" hidden></p><p class="muted small">Voluntary play. Use a nickname. No employer credentials required.</p>' + LEGAL_LINK;
 function loginView() {
   stopClock(); closeSheet();
   const expired = EXPIRED_ACCOUNT ? '<p class="note" role="status">Your session expired. Sign in again to continue.</p>' : '';
@@ -2268,7 +2269,7 @@ function accountView() {
     '<section class="security-group"><h3>Sessions</h3><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Before signing out, make sure you can get back in: another signed-in device (Link a device) or your recovery code.</p></section></section>' +
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
-    '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
+    '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>' + LEGAL_LINK);
   const haptic=app.querySelector('#haptic-toggle'),hapticStatus=app.querySelector('#haptic-status');
   haptic.onchange=()=>{const saved=setHaptics(haptic.checked);hapticStatus.textContent=saved?'Preference saved on this device.':'Preference applied for this visit; browser storage is unavailable.';};
   const policy=app.querySelector('#account-policy'),retryPolicy=app.querySelector('#policy-retry'),adminEntry=app.querySelector('#account-admin-entry');
