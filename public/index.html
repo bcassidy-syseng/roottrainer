@@ -825,6 +825,17 @@ main{min-width:0;overflow-wrap:anywhere}
 @media(min-width:760px){.monster-library{grid-template-columns:repeat(3,minmax(0,1fr))}.encounter-arena{min-height:300px}.monster-number-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:350px){.monster-library{grid-template-columns:1fr}.monster-number-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.encounter-sprite,.monster-intrusion,.monster-intrusion .encounter-sprite{animation:none!important;transition:none!important}}
+/* Global audio toggle: one device preference, 44px target, no new dock slot. */
+.header-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+.appbar .home{min-width:0;flex:0 1 auto}
+.sound-quick{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;border:0;border-radius:9px;background:transparent;color:var(--rt-text-2,#afc0b7);padding:0;cursor:pointer}
+.sound-quick[aria-pressed=true]{color:var(--rt-green,#60dca0);border:0}
+.sound-quick:focus-visible{outline:2px solid #75b6ed;outline-offset:2px}
+.sound-quick svg{display:block;flex:none;pointer-events:none}
+@media(hover:hover){.sound-quick:hover{background:#294137}}
+.bare-soundbar{display:flex;justify-content:flex-end;position:sticky;top:0;z-index:10;background:var(--cb-frame)}
+.playbar{gap:8px}.playbar .prog{min-width:12px}
+@media(max-width:380px){.header-actions{gap:2px}.playbar{gap:6px}}
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">

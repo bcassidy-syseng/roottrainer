@@ -37,3 +37,7 @@ Off by default because this is a professional/mobile app. One device-level Sound
 - `npm run test:browser`: accessibility/preferences, offline shell and existing app regression coverage, including new full sound-library opt-in test.
 - `node scripts/export-sounds.mjs ./sound-preview`: produces the exact 50 individual 16-bit PCM WAV clips at the app's source amplitude for listening/QA. Runtime playback is half the source amplitude. No binary duplication or external services required.
 - CI must finish before merge. Physical phone/speaker audition is not verified by headless automation. Stacked on Monster Portal PR #100; no merge/deploy. No additional hosting costs.
+
+## Global mute / unmute shortcut
+
+Approved placement: immediately left of account initials in the shared header; beside Quit during questions; a compact sticky right-aligned row on bare/loading/result/login screens; offline sticky header. One 44px button, 22px SVG, muted gray / enabled green, stable accessible name and aria-pressed, keyboard operable. Both settings controls stay synchronized in the current page and across tabs. Mute immediately stops audio; unmute previews the existing confirmation cue. No toast, modal, or repeated cue receipt reset on toggling. Offline cache v4 refreshes the updated shell. Explicit reduced-motion emulation corrects the two browser test failures from run 47626570939. Fresh visual regression review required for intentional header change.

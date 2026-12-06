@@ -135,10 +135,12 @@ function uiRetry(message,id='view-retry'){
   return uiState('error',message)+'<p><button class="btn ghost" type="button" id="'+esc(id)+'">Try again</button></p>';
 }
 
+const quickSound=()=>globalThis.RootTrainerAudio?.quickMarkup()||'';
+const quickSoundBar=()=>'<div class="bare-soundbar">'+quickSound()+'</div>';
 function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
-  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
+  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><div class="header-actions">'+quickSound()+'<a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></div></header><main>' + inner + '</main>' +
     '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => (h !== '#/duels' || canLearn('duels')) && (h !== '#/playbooks' || canLearn('reference'))).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
 // Move focus to the new view once, after loading completes, without
@@ -155,7 +157,7 @@ function focusNewView(){
 }
 function show(inner) { dismissIntrusion(); closeSheet(); app.innerHTML = frame(inner); focusNewView(); considerIntrusion(); }
 /** Playing hides the app bar: just the round, like a lesson. */
-function showBare(inner) { dismissIntrusion(); closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; focusNewView(); }
+function showBare(inner) { dismissIntrusion(); closeSheet(); app.innerHTML = '<main>' + (inner.startsWith('<div class="playbar">')?'':quickSoundBar()) + inner + '</main>'; focusNewView(); }
 // Retry reads only when requested. Keep the URL and never treat a failure as no data.
 function retryView(title, error, bare = false, retryId = 'view-retry') {
   const html = '<h1>' + esc(title) + '</h1>' + uiRetry(error.message,retryId) +
@@ -1178,7 +1180,7 @@ function render() {
   const done = q.n + (res ? 1 : 0);
   const keys = ['A', 'B', 'C', 'D'];
   const [e, c] = look(q.category);
-  showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' +
+  showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' + quickSound() +
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
       '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="'+(enchanted?'Enchanted combo (may be protected)':'Right answers in a row')+'"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
@@ -2284,8 +2286,8 @@ async function passkeySignIn() {
 /** Right after joining: a passkey first; the recovery code is the fallback. */
 function keepAccess(code) {
   const home = () => { location.hash = '#/'; route(); };
-  if (!PASSKEYS) { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; return wireRecovery(code, home); }
-  app.innerHTML = '<main class="login">' + BRAND() + '<h2>Keep your way back in</h2><p>Save a passkey and you can sign in on any of your devices with your fingerprint, face or PIN: Windows Hello, Face ID, your phone’s fingerprint, or a password manager (Google, Apple, Microsoft in Edge). Nothing to type or remember.</p>' +
+  if (!PASSKEYS) { app.innerHTML = '<main class="login">' + quickSoundBar() + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; return wireRecovery(code, home); }
+  app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + '<h2>Keep your way back in</h2><p>Save a passkey and you can sign in on any of your devices with your fingerprint, face or PIN: Windows Hello, Face ID, your phone’s fingerprint, or a password manager (Google, Apple, Microsoft in Edge). Nothing to type or remember.</p>' +
     '<button class="btn wide" id="save-passkey" type="button">Save a passkey</button><p id="login-error" class="note err" role="alert" hidden></p>' +
     '<button class="btn ghost wide" id="use-code" type="button">Use a recovery code instead</button></main>';
   document.getElementById('save-passkey').onclick = async e => {
@@ -2293,7 +2295,7 @@ function keepAccess(code) {
     try { await savePasskey(); sound('save');toast('Passkey saved. Sign in anywhere with it.'); home(); }
     catch (err) { const el = document.getElementById('login-error'); el.hidden = false; el.textContent = passkeyError(err); e.target.disabled = false; }
   };
-  document.getElementById('use-code').onclick = () => { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, home); };
+  document.getElementById('use-code').onclick = () => { app.innerHTML = '<main class="login">' + quickSoundBar() + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, home); };
 }
 /** An invite or device-link code from the URL (#join=… / #link=…), taken out of the address bar on load. */
 const PENDING = {};
@@ -2337,18 +2339,18 @@ function loginView() {
   stopClock(); closeSheet();
   const expired = EXPIRED_ACCOUNT ? '<p class="note" role="status">Your session expired. Sign in again to continue.</p>' : '';
   if (PENDING.link) {
-    app.innerHTML = '<main class="login">' + BRAND() + '<h2>Sign in on this device?</h2><p class="muted">You scanned a sign-in code from RootTrainer on another device. It works once, for a few minutes.</p>' +
+    app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + '<h2>Sign in on this device?</h2><p class="muted">You scanned a sign-in code from RootTrainer on another device. It works once, for a few minutes.</p>' +
       '<form id="link"><button class="btn wide">Sign in here</button></form>' + FOOT + '</main>';
     const code = PENDING.link;
     return wireForm('link', () => authPost('link/claim', { link: code }).then(d => { delete PENDING.link; return d; }));
   }
   if (PENDING.join) {
-    app.innerHTML = '<main class="login">' + BRAND() + '<h2>You’re invited</h2><p class="muted">Daily challenges, duels and technical labs with your team: Linux, Ansible, networking, incidents and code review. Pick a name and you’re in.</p>' +
+    app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + '<h2>You’re invited</h2><p class="muted">Daily challenges, duels and technical labs with your team: Linux, Ansible, networking, incidents and code review. Pick a name and you’re in.</p>' +
       '<form id="join">' + NAME_FIELD + '<button class="btn wide">Join &amp; play</button></form>' + FOOT + '</main>';
     const code = PENDING.join;
     return wireForm('join', f => authPost('join', { name: f.name, invite: code }).then(d => { delete PENDING.join; return d; }));
   }
-  app.innerHTML = '<main class="login">' + BRAND() + expired +
+  app.innerHTML = '<main class="login">' + quickSoundBar() + BRAND() + expired +
     '<p>RootTrainer is invite-only. Scan the QR code or open the link your organizer sent you.</p>' +
     (PASSKEYS ? '<form id="pk"><button class="btn wide" type="submit">Sign in with a passkey</button></form>' : '') +
     '<details><summary>Other ways to sign in</summary><p class="muted">On a device where you’re signed in, open <b>Account → Link a device</b> and scan the code with this device’s camera. Or use your recovery code:</p>' +

@@ -2,6 +2,7 @@
 (() => {
  const store=globalThis.OfflineStore,byId=id=>document.getElementById(id);
  const sound=(name,once)=>globalThis.RootTrainerAudio?.play(name,once);
+ const quick=byId('offline-sound-quick');if(quick&&globalThis.RootTrainerAudio)quick.innerHTML=globalThis.RootTrainerAudio.quickMarkup();
  globalThis.RootTrainerAudio?.wireControls(document);
  const connection=byId('connection'),notice=byId('notice'),library=byId('library'),download=byId('download'),sync=byId('sync'),discard=byId('discard');
  let identity=null,online=false,busy=false,revision=0,expiryTimer=null;

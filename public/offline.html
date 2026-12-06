@@ -24,10 +24,17 @@ article{border-top:1px solid var(--border);padding:12px 0}article:last-child{pad
 .sound-choice{display:flex;align-items:center;gap:10px}.sound-choice input{width:auto;min-height:24px;height:24px;accent-color:var(--accent)}
 #notice{min-height:1.5em}#notice[data-error=true]{color:#ff9e8c}
 [hidden]{display:none!important}
+.sound-quick{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;border:0;border-radius:9px;background:transparent;color:var(--rt-text-2,#afc0b7);padding:0;cursor:pointer}
+.sound-quick[aria-pressed=true]{color:var(--rt-green,#60dca0);border:0}
+.sound-quick:focus-visible{outline:2px solid #75b6ed;outline-offset:2px}
+.sound-quick svg{display:block;flex:none;pointer-events:none}
+@media(hover:hover){.sound-quick:hover{background:#294137}}
+.offline-header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:2;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
+.offline-header a{min-width:0}
 </style>
 </head>
 <body><main>
-<a href="/">‹ RootTrainer online</a>
+<header class="offline-header"><a href="/">‹ RootTrainer online</a><div id="offline-sound-quick"></div></header>
 <h1>Offline learning</h1>
 <p id="connection" class="muted" role="status">Checking your session…</p>
 <p>Download authorized lessons and Quick Reference for this tab. Use only on a trusted device. Access lasts up to 24 hours without a connection; pending lesson checks can be synced within seven days while your original session remains valid.</p>
