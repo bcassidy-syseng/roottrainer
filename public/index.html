@@ -472,10 +472,10 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .ref-kind{font-weight:600}.ref-kind.change{color:var(--rt-amber)}.ref-kind.probe{color:var(--rt-blue)}
 .ref-safety,.ref-note{font-size:14px;color:var(--rt-text-2)}
 .ref-detail a{display:inline-flex;align-items:center;min-height:44px;color:var(--rt-blue);font-size:14px}
-.ref-command:focus-visible,.ref-inspect:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.ref-command:focus-visible,.ref-inspect:focus-visible{outline:var(--rt-focus-width) solid var(--rt-blue);outline-offset:var(--rt-focus-offset)}
 @media (hover:hover){.ref-inspect:hover{background:var(--rt-surface)}.ref-command:hover{border-color:var(--rt-green)}}
 @media (prefers-reduced-motion:reduce){.ref-command{transition:none}}
-.ref-entry:focus-visible,.ref-controls input:focus-visible,.ref-controls select:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.ref-entry:focus-visible,.ref-controls input:focus-visible,.ref-controls select:focus-visible{outline:var(--rt-focus-width) solid var(--rt-blue);outline-offset:var(--rt-focus-offset)}
 .acct-sec .team-features { margin:12px 0; }
 .acct-sec .feature-choice { display:flex; align-items:center; gap:10px; min-height:44px; margin:4px 0; }
 .acct-sec .feature-choice input[type=checkbox] { width:20px; height:20px; min-height:20px; padding:0; flex:0 0 20px; accent-color:var(--rt-green); }
@@ -655,7 +655,7 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .ref-favorite{flex:none;width:44px;min-height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--rt-text-2);font:24px/1 var(--cb-sans);cursor:pointer}
 .ref-favorite[aria-pressed=true]{color:var(--rt-amber)}
 .ref-favorite:disabled{opacity:.55;cursor:default}
-.ref-favorite:focus-visible,.ref-recipes summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.ref-favorite:focus-visible,.ref-recipes summary:focus-visible{outline:var(--rt-focus-width) solid var(--rt-blue);outline-offset:var(--rt-focus-offset)}
 .ref-favorites-filter{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer}
 .ref-favorites-filter input{width:20px;min-height:20px;height:20px;padding:0;margin:0;accent-color:var(--rt-green)}
 .ref-links{display:flex;flex-wrap:wrap;gap:0 14px}
@@ -686,7 +686,7 @@ a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px
 .personal-metrics>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--rt-border);padding:12px 0;min-width:0}
 .personal-metrics dt{min-width:0;color:var(--rt-text-2)}
 .personal-metrics dd{margin:0;flex:none;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
-.personal-panel .btn{min-height:44px;height:auto;white-space:normal}
+.personal-panel .btn{min-height:var(--rt-touch);height:auto;white-space:normal}
 .personal-topics summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 .personal-topics ul,.personal-lesson-links,.personal-awards,.personal-prestige{list-style:none;padding:0;margin:0}
 .personal-topics li,.personal-lesson-links li,.personal-awards li,.personal-prestige li{border-top:1px solid var(--rt-border);padding:10px 0;min-width:0}
@@ -698,7 +698,7 @@ a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px
 .personal-prestige li{display:flex;align-items:center;gap:12px}
 .personal-prestige li>span{min-width:0}
 .personal-prestige svg{width:48px;height:48px;flex:none}
-.personal-panel a:focus-visible,.personal-panel summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.personal-panel a:focus-visible,.personal-panel summary:focus-visible{outline:var(--rt-focus-width) solid var(--rt-blue);outline-offset:var(--rt-focus-offset)}
 @media(max-width:360px){.personal-panel{padding:12px}.personal-metrics>div{gap:8px}.personal-metrics dt{font-size:14px}}
 
 
@@ -706,9 +706,9 @@ a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px
 .award-total{font-size:14px;color:var(--rt-text-2);margin:12px 0}
 .award-total strong{color:var(--rt-text);font-size:20px;font-variant-numeric:tabular-nums}
 .award-tabs{margin:12px 0 20px}
-.award-tabs button{min-height:44px;white-space:normal;flex:1}
+.award-tabs button{min-height:var(--rt-touch);white-space:normal;flex:1}
 .award-tabs button[aria-pressed=true]{color:var(--rt-green);border-color:var(--rt-green);background:var(--rt-surface)}
-.award-tabs button:focus-visible,.award-wing summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.award-tabs button:focus-visible,.award-wing summary:focus-visible{outline:var(--rt-focus-width) solid var(--rt-blue);outline-offset:var(--rt-focus-offset)}
 .award-section{margin:20px 0;min-width:0}
 .award-section h2{font:600 18px/1.4 var(--cb-sans);margin:0 0 10px}
 .award-section .ach,.award-wing .ach{min-width:0;overflow-wrap:anywhere}
@@ -730,9 +730,9 @@ a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px
 .account-security .security-group{border-top:1px solid var(--rt-border);padding:14px 0;margin:8px 0;min-width:0}
 .account-security .security-group h3{font-size:16px;margin:0 0 8px}
 .account-security .security-group p{line-height:1.5}
-.account-security .btn,.developer-teams .btn,#invite-team{min-height:44px}
+.account-security .btn,.developer-teams .btn,#invite-team{min-height:var(--rt-touch)}
 .account-security .security-group button{margin:4px 4px 4px 0;max-width:100%;white-space:normal}
-.account-feature-list summary:focus-visible,.account-admin:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.account-feature-list summary:focus-visible,.account-admin:focus-visible{outline:var(--rt-focus-width) solid var(--rt-blue);outline-offset:var(--rt-focus-offset)}
 
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
