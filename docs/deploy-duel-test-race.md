@@ -1,0 +1,3 @@
+# Deployment test race correction
+
+Deployment run 47620532374 on 00a743e passed unit and bundle verification, but failed six identical browser assertions (194/200 passed). The duel preference deliberately rolls back an unsuccessful save, which races Playwright's check() requirement that a checkbox remain checked after the click. Control the failed response with a promise, verify the pending checked/disabled state and exact submitted payload, then release the failure and assert the confirmed unchecked/enabled state, error message and unchanged simulated server preference. No production code, deployment gates, retries, or snapshot thresholds are changed. Fresh CI required before deployment.
