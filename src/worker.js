@@ -32,6 +32,11 @@ export class TriviaHub extends DurableObject {
   async dispatch(request) {
     const url = new URL(request.url), p = url.pathname, body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     if (p.startsWith('/auth/')) return Response.json(await this.accounts.handle(p, body));
+    if(p==='/privacy/recovery/reset'&&request.method==='POST'){
+      if(this.env.ROOTTRAINER_RECOVERY_HOLD!=='1'||!/^\d{20}$/.test(body.id||''))return Response.json({ok:false},{status:403});
+      await this.hub.storage.put('deleted:'+body.id,{phase:0,cursor:null});
+      return Response.json({ok:true});
+    }
     if (p === '/forget' && request.method === 'POST') return Response.json(await this.hub.forget(body.id));
     const who = url.searchParams.get('id') || '';
     if(who&&await this.hub.storage.get('deleted:'+who))return Response.json({ok:false,error:'Account removed.',gone:true},{status:403});
@@ -87,8 +92,8 @@ async function readJson(request) {
   catch { return {}; }
 }
 export default {
-  async fetch(request, env) {
-    try { return await route(request, env, new URL(request.url)); }
+  async fetch(request, env, ctx) {
+    try { return await route(request, env, new URL(request.url),ctx); }
     catch (error) {
       if (error && error.status === 413) return json({ error: 'Request too large.' }, 413);
       console.error('RootTrainer request failed', error && error.message);
@@ -96,8 +101,14 @@ export default {
     }
   }
 };
-async function route(request, env, url) {
+async function route(request, env, url,ctx) {
   const p = url.pathname;
+  const hold=env.ROOTTRAINER_RECOVERY_HOLD==='1';
+  const recoveryAdmin=['/api/admin/deletions','/api/admin/members/remove','/api/admin/recovery/ledger','/api/admin/recovery/reconcile','/api/admin/maintenance/preview','/api/admin/maintenance/run'];
+  // Maintenance hold blocks new sign-ins, protected assets and all ordinary
+  // server writes/reads. Public static documentation remains reachable.
+  if(hold&&((p.startsWith('/api/')&&p!=='/api/health'&&!recoveryAdmin.includes(p))||p==='/lessons.mjs'||p==='/reference.mjs'))
+    return json({error:'RootTrainer is temporarily unavailable for data recovery.'},503);
   const auth = (path, body) => env.HUB.get(env.HUB.idFromName('accounts:v1')).fetch('https://hub'+path,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
   // Protected learning assets must run through this Worker before the assets binding.
   const learningAsset = p === '/lessons.mjs' ? 'lessons' : p === '/reference.mjs' ? 'reference' : null;
@@ -182,6 +193,26 @@ async function route(request, env, url) {
     if (p === '/api/admin/reports' && request.method === 'POST') { const b = await readJson(request); const out = await call('/admin/moderate', { id: b.id, action: b.action }); return json(out, out.error ? 400 : 200); }
     if (p === '/api/admin/owner' && request.method === 'POST') { const b = await readJson(request); const out = await auth('/auth/admin/owner', { team, id: b.id }); return json(out, out.ok ? 200 : out.status || 400); }
     if (p === '/api/admin/members' && request.method === 'GET') { const out = await auth('/auth/admin/members', { team }); return json(out, out.ok ? 200 : out.status || 400); }
+    if(p==='/api/admin/maintenance/preview'&&request.method==='GET'){
+      const out=await auth('/auth/maintenance/preview',{});
+      return json(out,out.ok?200:out.status||503);
+    }
+    if(p==='/api/admin/maintenance/run'&&request.method==='POST'){
+      const out=await runMaintenance(env,auth,true);
+      return json(out,out.ok?200:503);
+    }
+    if(p==='/api/admin/recovery/ledger'&&request.method==='GET'){
+      const out=await auth('/auth/recovery/ledger',{team,cursor:url.searchParams.get('cursor')});
+      return json(out,out.ok?200:out.status||400);
+    }
+    if(p==='/api/admin/recovery/reconcile'&&request.method==='POST'){
+      if(!hold)return json({error:'Recovery hold required.'},409);
+      const b=await readJson(request);
+      const out=await auth('/auth/recovery/reconcile',{id:b.id,team,requested:b.requested});
+      if(!out.ok)return json(out,out.status||400);
+      const complete=await finishDeletion(env,auth,out);
+      return json({ok:true,complete,pending:!complete},complete?200:202);
+    }
     if (p === '/api/admin/deletions' && request.method === 'GET') {
       const out=await auth('/auth/admin/deletions',{team});
       return json(out,out.ok?200:out.status||400);
@@ -200,6 +231,10 @@ async function route(request, env, url) {
   const me=await auth('/auth/session',{token});
   if (!me.ok) return json({error:'Sign in to RootTrainer.',signIn:true},401);
   const res = await signedIn(request, env, url, p, token, me, auth);
+  // Opportunistic work only after a verified session; the account object owns
+  // the global throttle. No cron or additional paid infrastructure.
+  if(!hold&&p==='/api/auth/me'&&request.method==='GET'&&res.ok&&typeof ctx?.waitUntil==='function')
+    ctx.waitUntil(runMaintenance(env,auth,false).catch(()=>({ok:false})));
   if (p !== '/api/teams/competition') res.headers.set('X-RootTrainer-Competition-Mode', me.competitionMode || 'collaborative');
   if (me.renewed && !res.headers.has('Set-Cookie')) res.headers.append('Set-Cookie', sessionCookie(token));
   return res;
@@ -207,10 +242,27 @@ async function route(request, env, url) {
 
 // Never acknowledge deletion until both objects have committed. A lost response
 // leaves the account-side job available for an idempotent operator retry.
+async function runMaintenance(env,auth,manual){
+  try{
+    const claim=await auth('/auth/maintenance/claim',{manual});
+    if(!claim.ok)return {ok:false};
+    if(claim.skipped)return {ok:true,skipped:true};
+    if(!claim.job)return {ok:true,processed:0,pending:false};
+    const complete=await finishDeletion(env,auth,claim.job);
+    return {ok:true,processed:1,pending:!complete};
+  }catch{return {ok:false};}
+}
 async function finishDeletion(env,auth,out){
   if(out.complete)return true;
   if(!out.accountReady)return false;
   try{
+    if(out.needsReset){
+      if(env.ROOTTRAINER_RECOVERY_HOLD!=='1')return false;
+      const reset=await env.HUB.get(env.HUB.idFromName('team:'+out.team)).fetch('https://hub/privacy/recovery/reset',{method:'POST',body:JSON.stringify({id:out.id})});
+      if(!reset.ok||!(await reset.json()).ok)return false;
+      const ack=await auth('/auth/recovery/reset-ack',{id:out.id,team:out.team});
+      if(!ack.ok)return false;
+    }
     const response=await env.HUB.get(env.HUB.idFromName('team:'+out.team)).fetch('https://hub/forget',{method:'POST',body:JSON.stringify({id:out.id})});
     if(!response.ok)return false;
     const result=await response.json();
