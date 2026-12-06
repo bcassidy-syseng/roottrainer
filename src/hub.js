@@ -294,13 +294,13 @@ export class Hub {
   }
 
   /** Starts a round. category 'daily' is today's challenge. replace: the open round's id, to throw it away. */
-  async start(player, name, category, from, replace, tier = 'all') {
+  async start(player, name, category, from, replace, tier = 'all', reviewRound) {
     if (!PRACTICE_TIERS.includes(tier)) return { error: 'Pick a valid difficulty.' };
     if (tier !== 'all' && category !== 'practice') return { error: 'Difficulty selection is available in Practice only.' };
     if (category === 'daily') return this.startDaily(player, name, replace);
     if (category === 'duel') return this.startDuel(player, name, from, replace);
     if (await this.dailyOpen(player)) return DAILY_OPEN;
-    if (category === 'practice') return this.startPractice(player, name, from, replace, tier);
+    if (category === 'practice') return this.startPractice(player, name, from, replace, tier, reviewRound);
     if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a category.' };
     const day = easternDay(this.now()), dayKey = 'day:' + player + ':' + day;
     const today = (await this.storage.get(dayKey)) || 0;
@@ -368,12 +368,22 @@ export class Hub {
   }
 
   /** Practice: untimed, unscored. from = a category id, 'mixed', or 'missed' (the questions you got wrong). */
-  async startPractice(player, name, from, replace, tier = 'all') {
+  async startPractice(player, name, from, replace, tier = 'all', reviewRound) {
     if (!PRACTICE_TIERS.includes(tier)) return { error: 'Pick a valid difficulty.' };
     if (await this.dailyOpen(player)) return DAILY_OPEN;
     from = String(from || PRACTICE_FROM);
     let ids;
-    if (from === 'missed') {
+    if (from === 'review') {
+      if (tier !== 'all' || typeof reviewRound !== 'string' || !/^[a-f0-9]{24}$/.test(reviewRound)) return {error:'Select your latest completed round to practice.'};
+      // Derive targets exclusively from this account's last completed receipt.
+      // A stale tab or supplied foreign receipt cannot select another person's questions.
+      const last = await this.storage.get('last:' + player);
+      if (!last || last.round !== reviewRound || !Array.isArray(last.result?.done?.recap)) return {error:'Your latest round has changed. Open Review again to practice it.'};
+      const pulled = await this.pulled();
+      ids = [...new Set(last.result.done.recap.filter(a=>a && (a.correct === false || a.guess === true)).map(a=>a.id))]
+        .filter(id=>typeof id==='string' && Object.hasOwn(this.pool.byId,id) && !pulled.has(id)).slice(0,ROUND);
+      if (!ids.length) return {error:'No questions from that review are currently available for practice.',soon:true};
+    } else if (from === 'missed') {
       if (tier !== 'all') return { error: 'Practice your misses includes all difficulty levels.' };
       const pulled = await this.pulled();
       ids = this.shuffle(((await this.storage.get('miss:' + player)) || []).filter(id => this.pool.byId[id] && !pulled.has(id))).slice(0, ROUND);
@@ -538,7 +548,9 @@ export class Hub {
     const unseen = noteAnswer(rec, { id: q.id, category: q.category, difficulty: q.difficulty || 1, correct, scored: !round.practice, roundId: round.id, now });
     await this.storage.put('ach:' + player, rec);
     round.answers.push({ id: q.id, correct, points, ...(guessed ? { guess: true } : {}), q: q.q, answer: q.answers[0], picked: picked === null ? null : q.answers[order[picked]],
-      explain: q.explain || '', source: q.source || '', category: q.category, difficulty: q.difficulty || 1, unseen });
+      explain: q.explain || '', source: q.source || '', category: q.category, difficulty: q.difficulty || 1, unseen,
+      ...(typeof q.code === 'string' && q.code.length ? {code:q.code} : {}),
+      ...(typeof q.version === 'string' && q.version.trim() ? {version:q.version} : {}) });
     if (round.practice ? correct && !guessed : !correct || guessed) await this.missed(player, q.id, !correct || guessed);
     // Knowledge first (1 Dec 2026): a question you missed, or got right by guessing, comes back in your next rounds.
     if (!round.practice && (!correct || guessed)) await this.unsee(player, q.id);
@@ -570,19 +582,27 @@ export class Hub {
 
   /** The end of a round: totals, personal best, the category record, and (for the daily) today's rank. */
   async finish(round) {
-    const review = round.answers.map(a => ({ id: a.id, q: a.q, answer: a.answer, picked: a.picked === undefined ? null : a.picked, correct: a.correct, points: a.points || 0, ...(a.guess ? { guess: true } : {}),
-      explain: a.explain || '', source: a.source || '', category: a.category || null }));
+    const review = round.answers.map((a,i) => {
+      // Older in-flight rounds can recover metadata from their saved question
+      // snapshot, never from the live bank which may have since changed.
+      const snapshot = round.qs?.[i]?.id === a.id ? round.qs[i] : null;
+      const code = a.code ?? snapshot?.code, version = a.version ?? snapshot?.version;
+      return { id: a.id, q: a.q, answer: a.answer, picked: a.picked === undefined ? null : a.picked, correct: a.correct, points: a.points || 0, ...(a.guess ? { guess: true } : {}),
+        explain: a.explain || '', source: a.source || '', category: a.category || null,
+        ...(typeof code === 'string' && code.length ? {code} : {}),
+        ...(typeof version === 'string' && version.trim() ? {version} : {}) };
+    });
     const achievements = await this.achieveRound(round);
     if (round.practice) {
       const missed = ((await this.storage.get('miss:' + round.player)) || []).length;
       return { achievements, practice: true, from: round.from, tier: round.tier || 'all', score: 0, right: round.right, of: round.ids.length, category: 'practice',
-        categoryName: round.from === 'missed' ? 'Practice: your misses' : 'Practice: ' + (round.from === 'mixed' ? 'Mixed' : CATEGORY[round.from].name),
-        bestCombo: round.bestCombo || 0, missed, recap: review };
+        categoryName: round.from === 'review' ? 'Practice: recent review' : round.from === 'missed' ? 'Practice: your misses' : 'Practice: ' + (round.from === 'mixed' ? 'Mixed' : CATEGORY[round.from].name),
+        bestCombo: round.bestCombo || 0, missed, recap: review, reviewRound: round.id };
     }
     if (round.duel) {   // duels keep their own record: no topic best, record or Overall
       const d = await this.storage.get('duel:' + round.duel);
       return { achievements, duel: d ? this.duelView(d, round.player) : null, score: round.score, right: round.right, of: round.ids.length, category: 'duel',
-        categoryName: d ? 'Duel with ' + (d.from.id === round.player ? d.to.name : d.from.name) : 'Duel', bestCombo: round.bestCombo || 0, recap: review };
+        categoryName: d ? 'Duel with ' + (d.from.id === round.player ? d.to.name : d.from.name) : 'Duel', bestCombo: round.bestCombo || 0, recap: review, reviewRound: round.id };
     }
     const key = 'p:' + round.player;
     const p = await this.profile(round.player, round.name);
@@ -593,7 +613,7 @@ export class Hub {
     await this.storage.put(key, p);
     const name = round.category === 'mixed' ? 'Mixed' : round.category === 'daily' ? 'Daily challenge' : CATEGORY[round.category].name;
     const out = { achievements, score: round.score, right: round.right, of: round.ids.length, category: round.category, categoryName: name,
-      best, previousBest: was ? was.score : null, bestCombo: round.bestCombo || 0, recap: review };
+      best, previousBest: was ? was.score : null, bestCombo: round.bestCombo || 0, recap: review, reviewRound: round.id };
     if (round.daily) {
       const board = await this.dailyBoard(round.daily);
       const me = board.find(r => r.id === round.player);
@@ -917,7 +937,7 @@ export class Hub {
   /** The latest finished round's results and review (after a reload), or none. */
   async lastResult(player) {
     const last = await this.storage.get('last:' + player);
-    return last ? { round: last.round, at: last.at, done: last.result.done } : { none: true };
+    return last ? { round: last.round, at: last.at, done: last.result.done ? { ...last.result.done, reviewRound: last.round } : last.result.done } : { none: true };
   }
 
   /** An open round (after a reload): where it stands. Its current question comes from ready(). */
