@@ -64,6 +64,10 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     await expect(page.locator('.topic-browser')).toHaveAttribute('data-topic-view','compact');
     await expect(page.locator('#topic-count')).toHaveText('13 available topics');
     await expect(page.locator('.strip')).toContainText('3,450');
+    await expect(page.locator('.home-stat-emoji')).toHaveText([mode==='collaborative'?'📚':'🔥','⚡','🎯']);
+    await expect(page.locator('.home-reference .home-emoji')).toHaveText('🖥️');
+    await expect(page.locator('#misses .home-emoji')).toHaveText('🎯');
+    await expect(page.locator('.home-daily .badge')).toHaveText('☀️');
     await expect(page.locator('[data-next-step]')).toHaveCount(1);
     await expect(page.locator('[data-next-step=missed]')).toContainText('Practice your misses');
     await expect(page.locator('.home-reference')).toBeVisible();
@@ -85,8 +89,8 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
       expect(positions.reference.bottom).toBeLessThanOrEqual(positions.daily.top);
       expect(positions.daily.bottom).toBeLessThanOrEqual(positions.board.top);
       expect(positions.board.bottom).toBeLessThanOrEqual(positions.nav);
-      expect(positions.board.bottom).toBeLessThanOrEqual(positions.personal.top);
-      expect(positions.personal.bottom).toBeLessThanOrEqual(positions.awards.top);
+      expect(positions.personal.bottom).toBeLessThanOrEqual(positions.reference.top);
+      expect(positions.board.bottom).toBeLessThanOrEqual(positions.awards.top);
       expect(positions.awards.bottom).toBeLessThanOrEqual(positions.topics.top);
       expect(positions.topics.bottom).toBeLessThanOrEqual(positions.review.top);
       expect(positions.misses.height).toBeGreaterThanOrEqual(44);
