@@ -95,7 +95,7 @@
   }catch(e){
    if(run!==revision)return;
    if(e.network){connection.textContent='Disconnected · previously authorized materials only';showLibrary(store.read());}
-   else{if(e.status===401||e.status===403)store.invalidate();connection.textContent='Access could not be verified';say(e.message,true);}
+   else{if(e.status===401||e.status===403)store.invalidate();connection.textContent=e.status===428?'Review Terms in RootTrainer online':'Access could not be verified';say(e.status===428?'Reconnect to RootTrainer online to review the Terms. Pending checks remain saved within their existing sync window.':e.message,true);}
   }
  }
  async function replay(){
@@ -107,7 +107,7 @@
    if(!store.acknowledge(p,ids))throw Error('Could not confirm the local queue. Retry safely.');
    showLibrary(store.read());
    say(result.accepted.length+' checks synced.'+(result.rejected.length?' '+result.rejected.length+' changed or invalid checks not synced; download current material to review.':''));
-  }catch(e){if(run!==revision)return;if(e.status===401||e.status===403||e.status===400){store.invalidate();hide();online=false;identity=null;say('Offline access changed or expired. Saved materials and pending checks were discarded. Reconnect and download again.',true);}else say('Sync not confirmed. Pending checks remain for a safe retry.',true);}
+  }catch(e){if(run!==revision)return;if(e.status===401||e.status===403||e.status===400){store.invalidate();hide();online=false;identity=null;say('Offline access changed or expired. Saved materials and pending checks were discarded. Reconnect and download again.',true);}else if(e.status===428){hide();online=false;identity=null;connection.textContent='Review Terms in RootTrainer online';say('Review Terms online before syncing. Pending checks remain saved within their existing sync window.',true);}else say('Sync not confirmed. Pending checks remain for a safe retry.',true);}
   finally{if(run===revision){busy=false;ready(store.read());}}
  }
  download.onclick=async()=>{

@@ -1,3 +1,5 @@
+import {TERMS_REGISTRY,currentTerms} from '../src/terms.js';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -12,6 +14,11 @@ if(process.argv.includes('--digest')){console.log(digest);process.exit(0);}
 const review=JSON.parse(readFileSync(new URL('../'+approvalPath,import.meta.url),'utf8'));
 const head=git(['rev-parse','HEAD']).trim();
 const errors=validateRelease({review,digest,head,approvedSha:process.env.ROOTTRAINER_APPROVED_RELEASE_SHA});
+const terms=currentTerms();
+if(!terms||review.policyVersion!==terms.version)errors.push('Approved active Terms version must match release policyVersion');
+for(const [version,doc] of Object.entries(TERMS_REGISTRY.documents)){
+ if(!currentTerms({active:version,documents:TERMS_REGISTRY.documents})||createHash('sha256').update(doc.text,'utf8').digest('hex')!==doc.digest)errors.push('Terms document digest mismatch: '+version);
+}
 if(git(['status','--porcelain','--untracked-files=no']).trim())errors.push('Tracked working tree is not clean');
 // Include ignored files in shipped directories, so a generated or hidden
 // asset cannot be deployed without review. .dev.vars is removed separately.

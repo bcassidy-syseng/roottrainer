@@ -19,6 +19,7 @@ export async function accountExport(storage,acct){
    steps:(Array.isArray(p.steps)?p.steps:[]).slice(0,12).map(s=>fields(s,['instruction','referenceId','command','note','kind','title']))});
  }
  return {profile:fields(acct,['id','name','team','created']),
+  ...(acct.termsReceipt?{termsAcceptance:fields(acct.termsReceipt,['version','digest','acceptedAt'])}:{}),
   passkeys:(Array.isArray(acct.passkeys)?acct.passkeys:[]).map(p=>fields(p,['label','created','used'])),
   lessons:mapFields(lessons?.lessons,['order','revision','choice','completed']),
   referenceFavorites:strings(favorites),playbooks,

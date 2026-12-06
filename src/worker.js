@@ -1,3 +1,4 @@
+import {TERMS_REGISTRY,currentTerms,termsDocument,termsAllows} from './terms.js';
 import {securityResponse} from './security-disclosure.js';
 import {teamExport} from './privacy-export.js';
 import { DurableObject } from 'cloudflare:workers';
@@ -105,6 +106,12 @@ export default {
 async function route(request, env, url,ctx) {
   const p = url.pathname;
   if(p==='/.well-known/security.txt')return securityResponse(request,env);
+  if(p==='/api/legal/terms'&&request.method==='GET')return json({terms:currentTerms()});
+  if(p==='/api/legal/terms/document'&&request.method==='GET'){
+    const doc=termsDocument(TERMS_REGISTRY,url.searchParams.get('version'));
+    if(!doc)return json({error:'Approved Terms not found.'},404);
+    return new Response(doc.text,{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Strict-Transport-Security':'max-age=31536000; includeSubDomains'}});
+  }
   const recoveryHold=env.ROOTTRAINER_RECOVERY_HOLD==='1';
   const incidentHold=env.ROOTTRAINER_INCIDENT_HOLD==='1';
   const hold=recoveryHold||incidentHold;
@@ -121,6 +128,7 @@ async function route(request, env, url,ctx) {
   if (learningAsset) {
     const me = await auth('/auth/session', { token: readCookie(request) });
     if (!me.ok) return json({ error: 'Sign in to RootTrainer.' }, 401);
+    if(me.terms?.required)return json({error:'Review the current Terms before continuing.',terms:me.terms},428);
     if (!me.features?.[learningAsset]) return json({ error: 'This learning feature is disabled for your team.' }, 403);
     if (!env.ASSETS) return json({ error: 'Not found' }, 404);
     const response = await env.ASSETS.fetch(request);
@@ -144,8 +152,8 @@ async function route(request, env, url,ctx) {
   if (request.method !== 'GET' && (request.method !== 'POST' || (!p.startsWith('/api/admin/') && request.headers.get('Origin') !== url.origin))) return json({error:'Invalid request origin or method.'},403);
   if (p === '/api/auth/join' && request.method === 'POST') {
     const body=await readJson(request);
-    const out=await auth('/auth/join',{name:body.name,invite:body.invite,ip:request.headers.get('CF-Connecting-IP') || 'local'});
-    if (!out.ok) return json({error:out.error},out.status || 403);
+    const out=await auth('/auth/join',{name:body.name,invite:body.invite,acceptance:body.acceptance,ip:request.headers.get('CF-Connecting-IP') || 'local'});
+    if (!out.ok) return json({error:out.error,...(out.terms?{terms:out.terms}:{})},out.status || 403);
     return json({ok:true,name:out.name,team:out.team,recovery:out.recovery,...(out.owner?{owner:true}:{})},201,{'Set-Cookie':sessionCookie(out.token)});
   }
   if (p === '/api/auth/recover' && request.method === 'POST') {
@@ -241,6 +249,7 @@ async function route(request, env, url,ctx) {
   if(!token) return json({error:'Sign in to RootTrainer.',signIn:true},401);
   const me=await auth('/auth/session',{token});
   if (!me.ok) return json({error:'Sign in to RootTrainer.',signIn:true},401);
+  if(!termsAllows(me.terms,p,request.method))return json({error:'Review the current Terms before continuing.',terms:me.terms},428);
   const res = await signedIn(request, env, url, p, token, me, auth);
   // Opportunistic work only after a verified session; the account object owns
   // the global throttle. No cron or additional paid infrastructure.
@@ -283,7 +292,11 @@ async function finishDeletion(env,auth,out){
   }catch{return false;}
 }
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.encounters?{encounters:true}:{}),competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.encounters?{encounters:true}:{}),competitionMode:me.competitionMode,...(me.terms?{terms:me.terms}:{}),...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p==='/api/auth/terms/accept'&&request.method==='POST'){
+    const b=await readJson(request),out=await auth('/auth/terms/accept',{token,acceptance:b});
+    return json(out,out.ok?200:out.status||400);
+  }
   if (p === '/api/auth/privacy/export' && request.method === 'GET') {
     const first=await auth('/auth/privacy/export',{token});
     if(!first.ok)return json({error:first.error,signIn:first.status===401},first.status||400);
