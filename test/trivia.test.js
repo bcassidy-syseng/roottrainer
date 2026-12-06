@@ -117,6 +117,9 @@ test('the bonus window grows with how much there is to read', async () => {
   const short = { q: 'Who?', answers: ['a', 'b', 'c', 'd'] };
   const long = { q: 'x'.repeat(300), answers: ['y'.repeat(40), 'y'.repeat(40), 'y'.repeat(40), 'y'.repeat(40)] };
   assert.equal(bonusWindow(short), BONUS_MIN);
+  assert.equal(BONUS_MIN, 23); assert.equal(BONUS_MAX, 68);
+  assert.equal(bonusWindow(short, 1), 15);
+  for(const sample of [short,long,{...long,code:'ip addr'},{q:'x'.repeat(2000),answers:[]}]) assert.equal(bonusWindow(sample),Math.round(bonusWindow(sample,1)*1.5));
   assert.ok(bonusWindow(long) > 30);
   assert.equal(bonusWindow({ q: 'x'.repeat(2000), answers: [] }), BONUS_MAX);
 });
@@ -140,3 +143,18 @@ test('a daily cap on rounds', async () => {
   assert.match((await hub.start(P, 'Bryan', 'linux-cli')).error, /100 rounds today/);
 });
 
+
+test('new scored rounds use the longer window, existing rounds keep their original scoring', async()=>{
+  const {hub,storage,clock}=setup();
+  const opened=await hub.start(P,'Bryan','linux-cli');
+  const round=await storage.get('round:'+opened.round);
+  assert.equal(opened.question.seconds,bonusWindow(round.qs[0]));
+  delete round.bonusScale; await storage.put('round:'+opened.round,round);
+  const legacy=hub.ask(round);
+  assert.equal(legacy.seconds,bonusWindow(round.qs[0],1));
+  clock.add(3000);
+  const result=await hub.answer(P,opened.round,0,rightOf(legacy));
+  assert.equal(result.points,100+Math.round(50*(legacy.seconds-3)/legacy.seconds));
+  const next=(await hub.ready(P,opened.round)).question;
+  assert.equal(next.seconds,bonusWindow(round.qs[1],1));
+});

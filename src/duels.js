@@ -63,7 +63,7 @@ export const duelMethods = {
     if (ids.length < 10) return { error: 'That topic doesn’t have enough questions for a duel yet.', soon: true };
     const id = 'd' + [...crypto.getRandomValues(new Uint8Array(10))].map(b => b.toString(16).padStart(2, '0')).join('');
     const now = this.now();
-    const duel = { id, v: 1, from: { id: player, name: String(name || '').slice(0, 40) }, to: { id: to, name: them.name || 'Friend' }, category, created: now, expires: now + DUEL_HOURS * HOUR,
+    const duel = { bonusScale: this.bonusScale, id, v: 1, from: { id: player, name: String(name || '').slice(0, 40) }, to: { id: to, name: them.name || 'Friend' }, category, created: now, expires: now + DUEL_HOURS * HOUR,
       ids, order: { [player]: ids.map(() => this.shuffle([0, 1, 2, 3])), [to]: ids.map(() => this.shuffle([0, 1, 2, 3])) }, plays: {}, status: 'open', ...(prev ? { rematchOf: prev.id } : {}) };
     await this.hydrate(duel);
     const committed=await transaction(this,async tx=>{
@@ -192,7 +192,7 @@ export const duelMethods = {
     if(previous&&previous.n>0&&replace!==previous.id)return {error:replace?'That round changed: have another look.':'You have a round in progress.',conflict:true,stale:!!replace,inProgress:{round:previous.id,category:previous.category,from:previous.from||null,practice:!!previous.practice,daily:previous.daily||null,n:previous.n,total:previous.ids.length,score:previous.score}};
     if(old){await tx.delete('round:'+old);await tx.delete('open:'+player);}
     const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const round = { id, player, name: String(name || '').slice(0, 40), category: 'duel', duel: d.id, ids: d.ids, qs: d.qs, order: d.order[player], ...(d.bank ? { bank: d.bank } : {}),
+    const round = { id, player, name: String(name || '').slice(0, 40), category: 'duel', duel: d.id, bonusScale: latest.bonusScale || 1, ids: d.ids, qs: d.qs, order: d.order[player], ...(d.bank ? { bank: d.bank } : {}),
       n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
     latest.plays[player] = { round: id, n: 0, score: 0, right: 0, base: 0, correct: [], started: this.now(), done: false };
     await tx.put('duel:' + latest.id, latest);

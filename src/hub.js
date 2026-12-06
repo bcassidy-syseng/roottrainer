@@ -58,7 +58,9 @@ const names = list => list.length < 3 ? list.join(' and ') : list.slice(0, -1).j
 const clean = name => String(name || 'Someone').replace(/[*_~`|>@]/g, '').slice(0, 40);
 
 export const ROUND = 10;
-export const BONUS_MIN = 15, BONUS_MAX = 45, BONUS = 50;
+export const BONUS_SCALE = 1.5;
+const LEGACY_BONUS_MIN = 15, LEGACY_BONUS_MAX = 45;
+export const BONUS_MIN = Math.round(LEGACY_BONUS_MIN * BONUS_SCALE), BONUS_MAX = Math.round(LEGACY_BONUS_MAX * BONUS_SCALE), BONUS = 50;
 export const DAILY_ROUNDS = 100;
 /** How far back an unvisited stretch of days is settled. */
 export const SETTLE_DAYS = 14;
@@ -77,16 +79,17 @@ const DAILY_OPEN = { error: 'Finish today’s challenge first: you’re partway 
 export const REPORT_REASONS = { wrong: 'The answer is wrong', unclear: 'The question is unclear', outdated: 'It’s out of date', link: 'The source link is broken or doesn’t back it up', other: 'Something else' };
 
 /**
- * The speed-bonus window: 10 s plus about a second for every 15 characters to read, 15–45 s. Code is slower
- * to read than prose, so a snippet counts double, plus 5 s to take in its shape.
+ * New scored rounds receive 1.5× the original reading window (rounded seconds, 23–68 s).
+ * Code still receives additional reading time. Existing rounds, daily sets and duels retain their original scale.
  */
 export const CODE_GRACE = 5;
-export const bonusWindow = q => {
+export const bonusWindow = (q, scale = BONUS_SCALE) => {
   const chars = q.q.length + (q.answers || []).join(' ').length + (q.code ? 2 * q.code.length : 0);
-  return Math.max(BONUS_MIN, Math.min(BONUS_MAX, Math.round(10 + chars / 15) + (q.code ? CODE_GRACE : 0)));
+  const original = Math.max(LEGACY_BONUS_MIN, Math.min(LEGACY_BONUS_MAX, Math.round(10 + chars / 15) + (q.code ? CODE_GRACE : 0)));
+  return Math.round(original * scale);
 };
-const timeFor = (q, round) => round && round.practice ? null : bonusWindow(q);
-const pts = (q, msLeft) => 100 + Math.round(BONUS * Math.max(0, Math.min(1, msLeft / (bonusWindow(q) * 1000))));
+const timeFor = (q, round) => round?.practice ? null : bonusWindow(q, round?.bonusScale === BONUS_SCALE ? BONUS_SCALE : 1);
+const pts = (seconds, msLeft) => 100 + Math.round(BONUS * Math.max(0, Math.min(1, msLeft / (seconds * 1000))));
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 
 export class Hub {
@@ -97,6 +100,7 @@ export class Hub {
    */
   constructor({ storage, pool = POOL, rng = Math.random, now = () => Date.now(), announce = async () => {}, dm = async () => false, bank = '' }) {
     this.storage = storage; this.pool = pool; this.rng = rng; this.now = now; this.announce = announce; this.dm = dm; this.bank = bank;
+    this.bonusScale = BONUS_SCALE;
     this.liveDefs = live(pool);   // the achievements this game can award (see achievements.js)
   }
 
@@ -270,7 +274,7 @@ export class Hub {
     for (const id of spread) { const d = this.pool.byId[id].difficulty || 1; if (ids.length < ROUND && want[d] > 0) { want[d]--; ids.push(id); } }
     for (const id of spread) if (ids.length < ROUND && !ids.includes(id)) ids.push(id);
     if (ids.length < ROUND) return null;
-    const d = { day, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3], rng)) };
+    const d = { day, bonusScale: BONUS_SCALE, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3], rng)) };
     await this.hydrate(d);
     await this.storage.put('daily:' + day, d);
     return d;
@@ -311,7 +315,7 @@ export class Hub {
     const blocked = await this.guardOpen(player, replace);
     if (blocked) return blocked;
     const id = newId();
-    const round = { id, player, name: String(name || '').slice(0, 40), category, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3])), ...(this.bank ? { bank: this.bank } : {}),
+    const round = { id, player, name: String(name || '').slice(0, 40), category, bonusScale: BONUS_SCALE, ids, order: ids.map(() => this.shuffle([0, 1, 2, 3])), ...(this.bank ? { bank: this.bank } : {}),
       n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
     await this.hydrate(round);
     await this.storage.put('round:' + id, round);
@@ -337,7 +341,7 @@ export class Hub {
     const blocked = await this.guardOpen(player, replace);
     if (blocked) return blocked;
     const id = newId();
-    const round = { id, player, name: String(name || '').slice(0, 40), category: 'daily', daily: day, ids: d.ids, qs: d.qs, order: d.order, ...(d.bank ? { bank: d.bank } : {}), n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
+    const round = { id, player, name: String(name || '').slice(0, 40), category: 'daily', daily: day, bonusScale: d.bonusScale || 1, ids: d.ids, qs: d.qs, order: d.order, ...(d.bank ? { bank: d.bank } : {}), n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
     await this.storage.put('round:' + id, round);
     await this.storage.put('open:' + player, id);
     scores[player] = { name: round.name, score: 0, right: 0, n: 0, done: false, at: this.now() };
@@ -558,7 +562,7 @@ export class Hub {
     return { n: round.n, of: round.ids.length, category: q.category, categoryName: CATEGORY[q.category].name, ...(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 3 ? { difficulty: q.difficulty } : {}), ...(typeof q.version === 'string' && q.version.trim() ? { version: q.version } : {}), ...(round.daily ? { daily: round.daily } : {}), ...(round.duel ? { duel: round.duel } : {}),
       q: q.q, ...(q.code ? { code: q.code } : {}), answers: round.order[round.n].map(i => q.answers[i]),
       ...(round.practice ? { practice: true, ...(round.from==='retention'?{retention:true}:{}), tier: round.tier || 'all', seconds: null, deadline: null, left: null }
-        : { seconds: timeFor(q), deadline: round.asked + timeFor(q) * 1000, left: Math.max(0, round.asked + timeFor(q) * 1000 - this.now()) }),
+        : { seconds: timeFor(q, round), deadline: round.asked + timeFor(q, round) * 1000, left: Math.max(0, round.asked + timeFor(q, round) * 1000 - this.now()) }),
       combo: round.combo || 0 };
   }
 
@@ -584,12 +588,12 @@ export class Hub {
     if (n !== round.n || round.asked === null) return { error: 'That question was already answered.', n: round.n, score: round.score };
     if (await this.hydrate(round)) await this.storage.put('round:' + round.id, round);   // (a round from before snapshots)
     const q = this.qAt(round);
-    const now = this.now(), left = round.practice ? Infinity : round.asked + timeFor(q) * 1000 - now;
+    const now = this.now(), left = round.practice ? Infinity : round.asked + timeFor(q, round) * 1000 - now;
     const order = round.order[round.n], rightShown = order.indexOf(0);
     const inTime = true, picked = Number.isInteger(choice) && choice >= 0 && choice < 4 ? choice : null;
     const correct = inTime && picked === rightShown;
     const guessed = !!guess && picked !== null;
-    const points = correct && !round.practice ? pts(q, Math.max(0, left)) : 0;
+    const points = correct && !round.practice ? pts(timeFor(q, round), Math.max(0, left)) : 0;
     round.score += points; if (correct) round.right++;
     round.combo = correct ? (round.combo || 0) + 1 : 0; round.bestCombo = Math.max(round.bestCombo || 0, round.combo);
     const spaced=round.practice&&round.from==='retention';

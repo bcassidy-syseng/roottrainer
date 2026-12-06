@@ -1172,19 +1172,20 @@ function render() {
   const q = R.question, res = R.result;
   const done = q.n + (res ? 1 : 0);
   const keys = ['A', 'B', 'C', 'D'];
-  const [e, c] = look(q.category);
+  const [e] = look(q.category);
+  const subject = q.categoryName || catName(q.category) || q.category || 'Not specified';
+  const mode = q.daily ? 'Daily' : q.duel ? 'Duel' : q.retention ? 'Knowledge review' : R.practice ? 'Practice' : 'Quiz';
+  const context = '<footer class="question-context" aria-label="Question details"><span>Subject: <b><span aria-hidden="true">'+esc(e)+'</span> '+esc(subject)+'</b></span>' +
+    '<span>Difficulty: <b>'+esc([1,2,3].includes(q.difficulty) ? tierName(['','foundation','applied','advanced'][q.difficulty]) : 'Not specified')+'</b></span>' +
+    (typeof (q.version || res?.version) === 'string' && (q.version || res?.version).trim() ? '<span>Version: <b>'+esc(q.version || res.version)+'</b></span>' : '') + '</footer>';
   showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' +
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
       '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
-    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : q.retention ? 'Knowledge review · ' : R.practice ? 'Practice · ' + (q.tier && q.tier !== 'all' ? tierName(q.tier) + ' · ' : '') : '') + (catName(q.category) || q.categoryName)) + '</span>' +
-      (R.practice ? '<span class="timer off" aria-label="No clock">∞</span>'
-        : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + ' pts</span>' +
-          (res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>')) + '</div>' +
-    '<div class="question-context">' +
-      ([1,2,3].includes(q.difficulty) ? '<span>Difficulty: <b>'+esc(tierName(['','foundation','applied','advanced'][q.difficulty]))+'</b></span>' : '') +
-      (typeof (q.version || res?.version) === 'string' && (q.version || res?.version).trim() ? '<span>Version: <b>'+esc(q.version || res.version)+'</b></span>' : '') +
-    '</div><h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
+    '<div class="qmeta"><div class="question-status">'+(R.practice ? '<span class="muted small">'+esc(mode)+' · No time limit</span>' : '<span class="score" aria-label="Score so far">'+R.score.toLocaleString()+' pts</span>')+'</div><div class="question-timer-slot">' +
+      (R.practice ? '<span class="timer off" id="timer" role="img" title="Untimed practice" aria-label="No time limit"><span>∞</span></span>'
+        : res ? '' : '<span class="timer" id="timer" role="img" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>') + '</div></div>' +
+    '<h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
     codeBlock(q.code) +
     '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
       const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
@@ -1197,7 +1198,7 @@ function render() {
         '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
         '<p id="confidence-help" class="muted small">'+(q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
         '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
-        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
+        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>') + context);
   document.getElementById('quit').onclick = quitSheet;
   if (res) {
     const go = document.getElementById('next'); go.onclick = next;

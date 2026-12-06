@@ -194,11 +194,14 @@ h2 { font: 1.375rem/1.2 var(--cb-serif); font-weight: 400; margin: 28px 0 12px; 
 .ans .mark { margin-left: auto; font-weight: 700; font-size: 1.25rem; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 /* RTUX-08: normal page flow for selection and feedback; only the round bar is sticky. */
-.question-context { display:flex; flex-wrap:wrap; gap:4px 16px; color:var(--rt-text-2); font-size:0.8125rem; line-height:1.5; margin:10px 0; }
+.question-context { display:flex; flex-wrap:wrap; gap:4px 16px; color:var(--rt-text-2); font-size:0.8125rem; line-height:1.5; margin:16px 0 10px; padding:12px 0 0; border-top:1px solid var(--rt-border); }
 .question-context:empty { display:none; }
 .question-context span { min-width:0; overflow-wrap:anywhere; }
 .question-context b { color:var(--rt-text); font-weight:600; }
-.qmeta { flex-wrap:wrap; }
+.qmeta { flex-wrap:nowrap; }
+.question-status { min-width:0; flex:1; }
+.question-timer-slot { width:48px; min-height:48px; flex:0 0 48px; display:grid; place-items:center; }
+.timer.off span { font-size:1.125rem; }
 .qmeta .tag { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .qmeta .dot { flex:none; }
 .qtext { font:600 clamp(20px,4.6vw,26px)/1.45 var(--cb-sans); white-space:pre-wrap; overflow-wrap:anywhere; }
