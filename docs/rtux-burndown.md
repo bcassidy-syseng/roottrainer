@@ -55,10 +55,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-03-A | Collaborative terminology and stats support private, voluntary learning. | TODO |
-| RTUX-03-B | Remove avoidable competitive emphasis without removing personal scores. | TODO |
-| RTUX-03-C | Review small-team aggregate and repeated-observation inference; document and test mitigations. | TODO |
-| RTUX-03-D | Verify policy in all player views, deep links and APIs, including mode changes. | TODO |
+| RTUX-03-A | Collaborative terminology and stats support private, voluntary learning. | REVIEW |
+| RTUX-03-B | Remove avoidable competitive emphasis without removing personal scores. | REVIEW |
+| RTUX-03-C | Review small-team aggregate and repeated-observation inference; document and test mitigations. | REVIEW |
+| RTUX-03-D | Verify policy in all player views, deep links and APIs, including mode changes. | REVIEW |
 
 ## Phase 2 — Core learning experience (P1)
 
@@ -216,6 +216,10 @@ Local verification (with existing browser workflow's local-only .dev.vars): npm 
 ## RTUX-02A handoff (draft)
 
 Route revision/account/hash guard prevents superseded read-view completions and errors (Home, Reference, lessons, boards, Achievements, Duels/detail, Review, round resume), including returning to the same hash. Round resume builds local state until its active response is ready. Selected delayed action results (start round, duel decline/rematch/send, device-link QR) are guarded; committed server actions are not canceled or rolled back. Confirmed current-account 401 still signs out; a response from a replaced account cannot clear the newer session. Scope deliberately excludes in-flight answer/next mutations, account mutation completion, Prestige actions, reconnection and boot session distinction; address in RTUX-02 follow-ups before marking 02-A complete. Browser tests use held synthetic requests and JSON-consumption markers rather than fixed sleeps. No new network requests/dependencies or deliberate appearance changes. #68 strict visual CI passed and merged to main. #69 passed 38 browser tests but merged into the obsolete feature branch. Integration is now explicitly main-targeted. Do not merge or deploy automatically; independent review is unverified. Future PRs target main only; if a prerequisite is outstanding, prepare a branch and open its PR after the prerequisite reaches main.
+
+## RTUX-03 — Healthy team culture (implementation pending verification)
+
+Collaborative intentionally publishes no activity-dependent team aggregates (not even contributor counts or suppression thresholds). A fixed compatibility response replaces the old live /api/team-progress totals for every mode. Team Progress shows only the requesting player's existing statistics and shared learning entry points. Friendly boards show completed rows only for each period with at least five eligible contributors; names are masked, ranks recalculated, and personal daily rank/denominator removed outside Competitive. Friendly is not an anonymity guarantee: timing, cohort membership and external knowledge can still identify people. Competitive is unchanged. Historic scores, achievement/Prestige data and current rounds are retained. Direct duels are participant-only by design; discovery in noncompetitive modes uses team membership rather than evidence of prior play. Membership is still disclosed to teammates with duel access; invitations/decline and optional participation remain, opt-out/repeated invitation design is RTUX-17. No live revocation of data already seen: authenticated responses carry current policy, board tab changes reload, and foreground return revalidates sensitive views. No polling. Policy is checked at request admission; an in-flight prior-authorized response or previously copied data cannot be retroactively erased. New API/fixture checks cover cohorts, repeated observations, membership, cross-team access and mode changes. Intentional visuals require revised independently reviewed Linux snapshots; strict CI remains required. PR #71 is outstanding with a failing browser run; this workstream is based directly on current main 47167f8 and must be reconciled with #71 before merging if it lands first.
 
 ### Deferred audit notes
 

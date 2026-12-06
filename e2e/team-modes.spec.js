@@ -57,7 +57,7 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     await expect(page.locator('.bottomnav a[href="#/leaderboard"]')).toHaveText(collaborative ? 'Team' : 'Rankings');
     await expect(page.locator('.daily .done')).toContainText('1,200');
     await expect(page.locator('.daily .done')).toContainText('8/10');
-    if (collaborative) await expect(page.locator('.daily .done')).not.toContainText('#2');
+    if (mode !== 'competitive') await expect(page.locator('.daily .done')).not.toContainText('#2');
     else await expect(page.locator('.daily .done')).toContainText('#2');
 
     for (const width of widthsFor(info)) {
@@ -70,7 +70,9 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     if (collaborative) {
       await expect(page.getByText('Questions answered', { exact: true })).toBeVisible();
       await expect(page.getByText('Participation is voluntary', { exact: false })).toBeVisible();
-      await expect(page.locator('.tiles')).toContainText('90');
+      await expect(page.locator('.tiles')).toContainText('30');
+      await expect(page.getByText('Your progress', {exact:true})).toBeVisible();
+      await expect(page.getByText('Shared activity counts are not published', {exact:false})).toBeVisible();
       await expect(page.getByRole('tab')).toHaveCount(0);
       await expect(page.locator('.lb')).toHaveCount(0);
     } else {
@@ -115,12 +117,34 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
   });
 }
 
-test('Collaborative direct link: small team totals remain unavailable', async ({ page }) => {
+test('Collaborative direct link: shared totals remain unavailable regardless of cohort', async ({ page }) => {
   const unexpected = await installTeamFixture(page, 'collaborative', { available: false });
   await page.goto('/#/leaderboard');
   await expect(page.getByRole('heading', { name: 'Team Progress', exact: true })).toBeVisible();
-  await expect(page.getByText('Shared totals appear after at least three players', { exact: false })).toBeVisible();
-  await expect(page.locator('.tiles, .lb, .board-tabs')).toHaveCount(0);
+  await expect(page.getByText('Shared activity counts are not published', { exact: false })).toBeVisible();
+  await expect(page.locator('.tiles')).toContainText('30');
+  await expect(page.locator('.lb, .board-tabs')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Your achievements' })).toBeVisible();
   expect(unexpected).toEqual([]);
+});
+
+test('Friendly small group has no ranks, names, counts or partial rows', async ({page}) => {
+  const unexpected = await installTeamFixture(page,'friendly',{available:false});
+  await page.goto('/#/leaderboard');
+  await expect(page.getByText('No rankings published for this period.')).toBeVisible();
+  await expect(page.locator('.lb')).toHaveCount(0);
+  await page.getByRole('tab',{name:'Week',exact:true}).click();
+  await expect(page.getByText('No rankings published for this period.')).toBeVisible();
+  await expect(page.locator('.lb')).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+test('changing Competitive policy while on the board removes comparisons on next tab selection',async ({page}) => {
+  await installTeamFixture(page,'competitive');
+  await page.goto('/#/leaderboard');
+  await expect(page.locator('.lb')).toContainText(otherPlayer);
+  await installTeamFixture(page,'collaborative');
+  await page.getByRole('tab',{name:'Week',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Team Progress',exact:true})).toBeVisible();
+  await expect(page.locator('.lb, .board-tabs')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(otherPlayer);
 });
