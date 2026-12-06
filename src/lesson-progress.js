@@ -63,3 +63,15 @@ export function changeLessonProgress(raw, action) {
   }
   return {changed,conflict,progress:lessonProgress({lessons:rows})};
 }
+
+// Dashboard aggregation never includes submitted choices or raw lesson state.
+export function lessonSummary(raw) {
+  const progress=lessonProgress(raw),topics={};
+  for(const lesson of LESSONS){
+    const row=topics[lesson.category]||={total:0,completed:0,started:0};
+    row.total++;
+    if(progress.lessons[lesson.id]?.completed)row.completed++;
+    else if(progress.lessons[lesson.id])row.started++;
+  }
+  return {total:LESSONS.length,completed:Object.values(topics).reduce((n,t)=>n+t.completed,0),started:Object.values(topics).reduce((n,t)=>n+t.started,0),topics};
+}
