@@ -495,7 +495,7 @@ export class Hub {
   /** What the phone sees of the current question: never which answer is right. Its clock is running. */
   ask(round) {
     const q = this.qAt(round);
-    return { n: round.n, of: round.ids.length, category: q.category, categoryName: CATEGORY[q.category].name, difficulty: q.difficulty || 1, ...(round.daily ? { daily: round.daily } : {}), ...(round.duel ? { duel: round.duel } : {}),
+    return { n: round.n, of: round.ids.length, category: q.category, categoryName: CATEGORY[q.category].name, ...(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 3 ? { difficulty: q.difficulty } : {}), ...(typeof q.version === 'string' && q.version.trim() ? { version: q.version } : {}), ...(round.daily ? { daily: round.daily } : {}), ...(round.duel ? { duel: round.duel } : {}),
       q: q.q, ...(q.code ? { code: q.code } : {}), answers: round.order[round.n].map(i => q.answers[i]),
       ...(round.practice ? { practice: true, tier: round.tier || 'all', seconds: null, deadline: null, left: null }
         : { seconds: timeFor(q), deadline: round.asked + timeFor(q) * 1000, left: Math.max(0, round.asked + timeFor(q) * 1000 - this.now()) }),
