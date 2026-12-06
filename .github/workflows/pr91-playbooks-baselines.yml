@@ -1,0 +1,73 @@
+name: PR 91 reviewed dock baseline maintenance
+on:
+  push:
+    branches: [maintenance/pr91-playbooks-snapshots]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/maintenance/pr91-playbooks-snapshots'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ef7b747dab982dcbc2b558bf0ac2080e214c3559
+          fetch-depth: 0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Import the reviewed screenshots from the failed PR run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47611859162" --jq '.head_sha' | grep -Fx 'ef7b747dab982dcbc2b558bf0ac2080e214c3559'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15971593454/zip" > "$RUNNER_TEMP/pr91.zip"
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, struct, subprocess, zipfile
+          archive=pathlib.Path(os.environ['RUNNER_TEMP'])/'pr91.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='7e5c36e30e7a04de71f3b94bdcfc43a19d0517b64e0902e050672185551d94b0'
+          root=pathlib.Path('e2e/team-modes.spec.js-snapshots')
+          images={}
+          pattern=re.compile(r'visual-(collaborative|friendly|competitive)-(home|team)-(320|390|768|1280)(?:-png-[a-f0-9]+|-actual)\.png$')
+          with zipfile.ZipFile(archive) as z:
+              for n in z.namelist():
+                  m=pattern.fullmatch(pathlib.PurePosixPath(n).name)
+                  if m:
+                      assert m.groups() not in images, n
+                      images[m.groups()]=z.read(n)
+          expected={(m,s,w) for m in ('collaborative','friendly','competitive') for s in ('home','team') for w in ('320','390','768','1280')}
+          assert set(images)==expected, (expected-set(images),set(images)-expected)
+          paths=set()
+          for (m,s,w),data in images.items():
+              assert data[:8]==b'\x89PNG\r\n\x1a\n'
+              width,height=struct.unpack('>II',data[16:24])
+              assert width==int(w) and height>0
+              project='mobile' if w in ('320','390') else 'desktop'
+              path=root/f'visual-{m}-{s}-{w}-{project}-chromium-linux.png'
+              assert path.is_file()
+              path.write_bytes(data)
+              paths.add(str(path))
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert changed and changed<=paths, (changed-paths)
+          assert str(root/'visual-friendly-team-390-mobile-chromium-linux.png') in changed
+          assert str(root/'visual-competitive-team-390-mobile-chromium-linux.png') in changed
+          print('Imported 24 reviewed images;',len(changed),'baseline files changed.')
+          PY
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Local synthetic credentials
+        run: printf '%s\n' 'ROOTTRAINER_INVITES={"e2e-a-mobile":"test-invite-a-mobile","e2e-a-desktop":"test-invite-a-desktop","e2e-b-mobile":"test-invite-b-mobile","e2e-b-desktop":"test-invite-b-desktop","e2e-c-mobile":"test-invite-c-mobile","e2e-c-desktop":"test-invite-c-desktop","e2e-d-mobile":"test-invite-d-mobile","e2e-d-desktop":"test-invite-d-desktop"}' 'PASSKEY_RP_ID=localhost' 'PASSKEY_ORIGIN=http://localhost:8787' 'TRIVIA_ADMIN_KEY=roottrainer-e2e-local-only-key-1234567890' > .dev.vars
+      - name: Strict visual and Playbooks browser verification
+        run: npm run test:browser -- e2e/team-modes.spec.js e2e/playbooks.spec.js --update-snapshots=none
+        env:
+          RT_REQUIRE_VISUAL_BASELINES: '1'
+      - name: Commit only the reviewed PNGs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- e2e/team-modes.spec.js-snapshots/visual-*.png
+          git commit -m 'Refresh visual baselines for Playbooks dock'
+          git push origin HEAD:refs/heads/feat/player-playbooks
