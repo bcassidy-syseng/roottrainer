@@ -3,7 +3,13 @@ export const DAY = 86400000;
 export const INTERVALS = Object.freeze([1,3,7,14,30,60].map(d=>d*DAY));
 export const RETRY_WRONG = 10*60*1000;
 export const RETRY_UNSURE = DAY;
-export const MAX_PER_SHARD = 512;
+export const MAX_PER_SHARD = 256;
+export const SHARDS = 32;
+export function shardOf(id) {
+  let hash=2166136261;
+  for(const ch of id)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+  return (hash>>>0)%SHARDS;
+}
 export const RETENTION_BATCH = 10;
 const stageOf = entry => Number.isInteger(entry?.stage) && entry.stage>=0 && entry.stage<INTERVALS.length ? entry.stage : -1;
 const count = value => Number.isSafeInteger(value) && value>=0 ? Math.min(value,1000000) : 0;
