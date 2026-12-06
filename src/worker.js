@@ -3,6 +3,7 @@ import { Hub, easternDay } from './hub.js';
 import { POOL, BANK } from './questions.js';
 import { Accounts, sessionCookie, readCookie, expiredCookie, sameKey } from './accounts.js';
 import { projectBoard, projectPersonal, privateTeamProgress } from './competition.js';
+import {lessonSummary} from './lesson-progress.js';
 
 // Not exported: workerd treats every named export of the entry module as an entrypoint (class or handler only).
 const BUILD = 'roottrainer-0.1';
@@ -26,6 +27,7 @@ export class TriviaHub extends DurableObject {
     const who = url.searchParams.get('id') || '';
     if (p === '/categories') return Response.json({ categories: this.hub.categories() });
     if (p === '/me') return Response.json(await this.hub.me(who,body.retention===true));
+    if (p === '/progress') return Response.json(await this.hub.personalProgress(who,body.retention===true));
     if (p === '/retention' && request.method==='GET') return Response.json(await this.hub.retention(who));
     if (p === '/prestige/claim' && request.method === 'POST') return Response.json(await this.hub.claimPrestige(who, body.category, body.expectedRank));
     if (p === '/prestige/equip' && request.method === 'POST') return Response.json(await this.hub.equipPrestige(who, body.category, body.rank));
@@ -226,6 +228,16 @@ async function signedIn(request, env, url, p, token, me, auth) {
   const can = id => me.features?.[id] === true;
   if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, competitionMode: mode });
   if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me',{retention:can('practice')})));
+  if (p === '/api/progress' && request.method === 'GET') {
+    const [progress,lessons]=await Promise.all([
+      hub('/progress',{retention:can('practice')}),
+      can('lessons')?auth('/auth/lessons/progress',{token}):null
+    ]);
+    // Recheck authenticated account and feature policy in the lesson read.
+    // Never return a partial response containing private records to a revoked session.
+    if(lessons&&!lessons.ok)return json({error:lessons.error,...(lessons.status===401?{signIn:true}:{})},lessons.status||400);
+    return json({...progress,features:me.features,competitionMode:mode,...(lessons?{lessons:lessonSummary(lessons.progress)}:{})});
+  }
   if (p === '/api/retention' && request.method === 'GET') { if(!can('practice'))return denied(); return json(await hub('/retention')); }
   if(p==='/api/reference/favorites'){
     if(!can('reference'))return denied();
