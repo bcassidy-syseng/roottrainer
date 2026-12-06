@@ -212,7 +212,9 @@ async function finishDeletion(env,auth,out){
   if(!out.accountReady)return false;
   try{
     const response=await env.HUB.get(env.HUB.idFromName('team:'+out.team)).fetch('https://hub/forget',{method:'POST',body:JSON.stringify({id:out.id})});
-    if(!response.ok||!(await response.json()).ok)return false;
+    if(!response.ok)return false;
+    const result=await response.json();
+    if(result.ok!==true||result.complete!==true)return false;
     const ack=await auth('/auth/deletion/complete',{id:out.id,team:out.team});
     return ack.ok===true;
   }catch{return false;}
