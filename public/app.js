@@ -874,7 +874,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
     try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier, ...(from === 'review' ? {reviewRound} : {}) } : {}) }, replace ? { replace } : {})); }
     catch (e) {
       if (!active()) return;
-      if (e.body && e.body.resume) { location.hash = '#/play'; return; }
+      if (e.body && e.body.resume) { R=null; if(location.hash==='#/play')play();else location.hash='#/play'; return; }
       // A round in progress (design review PR 3): it's only thrown away if you say so here.
       if (e.body && e.body.conflict && e.body.inProgress) {
         if (btn) btn.disabled = false;
