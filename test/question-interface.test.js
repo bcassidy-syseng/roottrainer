@@ -10,6 +10,8 @@ test('question payload exposes only authored difficulty/version and never answer
   assert.ok(authored);
   const round={n:0,ids:[authored.id],qs:[structuredClone(authored)],order:[[2,0,3,1]],asked:1000};
   const shown=hub.ask(round);
+  assert.equal(shown.category,authored.category);
+  assert.equal(shown.categoryName,'SSH Troubleshooting');
   assert.equal(shown.difficulty,authored.difficulty);
   assert.equal(shown.version,authored.version);
   assert.deepEqual(shown.answers,[2,0,3,1].map(i=>authored.answers[i]));

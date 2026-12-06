@@ -23,7 +23,12 @@ test('long question, optional uncertainty, inline feedback, retry and metadata o
   });
   await page.goto('/#/play');
   await expect(page.locator('#qtext')).toHaveText(prompt);
+  await expect(page.locator('.question-context')).toContainText('Subject:');
+  await expect(page.locator('.question-context')).toContainText('SSH Troubleshooting');
   await expect(page.locator('.question-context')).toContainText('Applied');
+  await expect(page.locator('#timer')).toHaveText('∞');
+  await expect(page.locator('#timer')).toHaveAccessibleName('No time limit');
+  expect(await page.locator('.question-context').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.checkbar').getBoundingClientRect().bottom)).toBe(true);
   await expect(page.locator('.question-context')).toContainText('Ubuntu 24.04 LTS');
   await expect(page.locator('.code code')).toHaveText(snippet,{useInnerText:false});
   const check=page.locator('#check'), confident=page.getByRole('radio',{name:'Confident',exact:true}), unsure=page.getByRole('radio',{name:'Not sure',exact:true});
@@ -50,6 +55,7 @@ test('long question, optional uncertainty, inline feedback, retry and metadata o
   await expect(page.locator('.guessed')).toContainText('Marked not sure');
   await expect(page.locator('.why')).toHaveText(explanation.trim());
   await expect(page.locator('.ans.right')).toHaveCount(1);
+  expect(await page.locator('.question-context').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.verdict').getBoundingClientRect().bottom)).toBe(true);
   const feedback=await page.evaluate(()=>{
     const v=document.querySelector('.verdict'),inner=v.querySelector('.in'),a=document.querySelector('.answers');
     return {position:getComputedStyle(v).position,flow:v.getBoundingClientRect().top>=a.getBoundingClientRect().bottom,innerScroll:inner.scrollHeight>inner.clientHeight+1,overflow:document.documentElement.scrollWidth>innerWidth+1};
@@ -58,7 +64,25 @@ test('long question, optional uncertainty, inline feedback, retry and metadata o
   await info.attach('inline-long-feedback-320',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
   await page.getByRole('button',{name:'Continue',exact:true}).click();
   await expect(page.locator('#qtext')).toHaveText('A question without authored metadata');
-  await expect(page.locator('.question-context')).toBeHidden();
+  await expect(page.locator('.question-context')).toContainText('Difficulty: Not specified');
+  await expect(page.locator('.question-context')).not.toContainText('Version:');
   await expect(confident).not.toBeChecked();await expect(unsure).not.toBeChecked();
   expect(unexpected).toEqual([]);
+});
+
+for (const practice of [true,false]) test('mixed '+(practice?'practice':'scored')+' keeps subject below controls and timer at the right',async({page})=>{
+ const unexpected=await installTeamFixture(page,'collaborative');
+ const question={n:0,of:10,category:'network-troubleshooting',categoryName:'Network Troubleshooting',difficulty:1,q:'Which command displays firewall status?',answers,combo:0,...(practice?{practice:true,tier:'all',seconds:null,deadline:null,left:null}:{seconds:45,left:45000,deadline:Date.now()+45000})};
+ await page.route('**/api/rounds/**',route=>route.fulfill({json:route.request().url().endsWith('/open')?{round:'fixture-round',category:practice?'practice':'mixed',from:practice?'mixed':undefined,practice,total:10,score:0,n:0}:{round:'fixture-round',score:0,question}}));
+ await page.goto('/#/play');
+ await expect(page.locator('.question-context')).toContainText('Network Troubleshooting');
+ await expect(page.locator('.question-context')).toContainText('Foundations');
+ await expect(page.locator('.qmeta')).not.toContainText('Network Troubleshooting');
+ await expect(page.locator('#timer')).toBeVisible();
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:844});
+  const positions=await page.evaluate(()=>{const meta=document.querySelector('.qmeta').getBoundingClientRect(),timer=document.querySelector('#timer').getBoundingClientRect(),footer=document.querySelector('.question-context').getBoundingClientRect(),controls=document.querySelector('.checkbar').getBoundingClientRect();return {right:Math.abs(meta.right-timer.right)<=1,below:footer.top>=controls.bottom};});
+  expect(positions).toEqual({right:true,below:true});
+ }
+ expect(unexpected).toEqual([]);
 });
