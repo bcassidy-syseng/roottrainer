@@ -1172,7 +1172,7 @@ function render() {
   const q = R.question, res = R.result;
   const done = q.n + (res ? 1 : 0);
   const keys = ['A', 'B', 'C', 'D'];
-  const [e, c] = look(q.category);
+  const [e] = look(q.category);
   const subject = q.categoryName || catName(q.category) || q.category || 'Not specified';
   const mode = q.daily ? 'Daily' : q.duel ? 'Duel' : q.retention ? 'Knowledge review' : R.practice ? 'Practice' : 'Quiz';
   const context = '<footer class="question-context" aria-label="Question details"><span>Subject: <b><span aria-hidden="true">'+esc(e)+'</span> '+esc(subject)+'</b></span>' +
@@ -1183,8 +1183,8 @@ function render() {
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
       '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
     '<div class="qmeta"><div class="question-status">'+(R.practice ? '<span class="muted small">'+esc(mode)+' · No time limit</span>' : '<span class="score" aria-label="Score so far">'+R.score.toLocaleString()+' pts</span>')+'</div><div class="question-timer-slot">' +
-      (R.practice ? '<span class="timer off" id="timer" title="Untimed practice" aria-label="No time limit"><span>∞</span></span>'
-        : res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>') + '</div></div>' +
+      (R.practice ? '<span class="timer off" id="timer" role="img" title="Untimed practice" aria-label="No time limit"><span>∞</span></span>'
+        : res ? '' : '<span class="timer" id="timer" role="img" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>') + '</div></div>' +
     '<h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
     codeBlock(q.code) +
     '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
