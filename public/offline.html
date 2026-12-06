@@ -21,6 +21,7 @@ button[aria-pressed=true]{border:2px solid var(--accent)}:focus-visible{outline:
 #library{min-width:0}label{display:block;margin:12px 0 4px}input,select{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;background:var(--bg);padding:10px;border-radius:8px;max-width:100%}
 details{margin:12px 0}summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:600}
 article{border-top:1px solid var(--border);padding:12px 0}article:last-child{padding-bottom:0}
+.sound-choice{display:flex;align-items:center;gap:10px}.sound-choice input{width:auto;min-height:24px;height:24px;accent-color:var(--accent)}
 #notice{min-height:1.5em}#notice[data-error=true]{color:#ff9e8c}
 [hidden]{display:none!important}
 </style>
@@ -32,9 +33,9 @@ article{border-top:1px solid var(--border);padding:12px 0}article:last-child{pad
 <p>Download authorized lessons and Quick Reference for this tab. Use only on a trusted device. Access lasts up to 24 hours without a connection; pending lesson checks can be synced within seven days while your original session remains valid.</p>
 <p class="muted">No ranked rounds, scores, credentials, favorites or team records are downloaded. Remote permission changes cannot be detected while disconnected. Closing the tab or clearing browser storage can discard unsynced checks.</p>
 <div class="actions"><button id="download" class="primary" disabled>Download learning materials</button><button id="sync" disabled>Sync completed checks</button><button id="discard">Discard offline data</button></div>
-<p id="notice" role="status"></p>
+<p id="notice" role="status"></p><details class="panel"><summary>Sound effects</summary><label class="sound-choice"><input type="checkbox" data-sound-toggle> Enable retro sound effects</label><p class="muted">Same preference as online RootTrainer. No background music.</p><button type="button" data-sound-preview disabled>Preview sound</button><p class="muted" data-sound-status role="status"></p></details>
 <div id="library" hidden></div>
 <noscript><p>Offline learning requires JavaScript. Reconnect to RootTrainer to continue.</p></noscript>
 </main>
-<script src="/offline-store.js"></script><script src="/offline-workspace.js"></script>
+<script src="/sounds.js"></script><script src="/offline-store.js"></script><script src="/offline-workspace.js"></script>
 </body></html>

@@ -1,6 +1,8 @@
 'use strict';
 (() => {
  const store=globalThis.OfflineStore,byId=id=>document.getElementById(id);
+ const sound=(name,once)=>globalThis.RootTrainerAudio?.play(name,once);
+ globalThis.RootTrainerAudio?.wireControls(document);
  const connection=byId('connection'),notice=byId('notice'),library=byId('library'),download=byId('download'),sync=byId('sync'),discard=byId('discard');
  let identity=null,online=false,busy=false,revision=0,expiryTimer=null;
  const say=(text,error=false)=>{notice.textContent=text;notice.dataset.error=String(error);};
@@ -50,7 +52,7 @@
     rows.replaceChildren();count.textContent=entries.length+' commands';
     for(const entry of entries){
      const article=el('article');article.append(el('h3',entry.title),el('p',entry.description),el('pre',entry.command),el('p',entry.kind==='change'?'Changes system state. Verify permissions and rollback.':'Diagnostic or inspection example.','muted'),el('p',entry.note,'muted'));
-     article.append(button('Copy command',async()=>{if(!validLibrary())return;try{await navigator.clipboard.writeText(entry.command);say('Command copied. Verify before running.');}catch{say('Clipboard unavailable. Select and copy the command manually.',true);}}));rows.append(article);
+     article.append(button('Copy command',async()=>{if(!validLibrary())return;try{await navigator.clipboard.writeText(entry.command);sound('copy');say('Command copied. Verify before running.');}catch{sound('error');say('Clipboard unavailable. Select and copy the command manually.',true);}}));rows.append(article);
     }
    }
    search.oninput=category.onchange=draw;library.append(section);draw();
@@ -68,9 +70,9 @@
      lesson.append(el('h3','Check your understanding'),el('p',l.check.prompt));const feedback=el('p',p.checks.some(c=>c.lesson===l.id)?'Completed locally · waiting to sync.':'','muted');feedback.setAttribute('role','status');const choices=el('div',undefined,'choices');
      for(const [i,o] of l.check.options.entries()){
       const b=button(o.text,()=>{if(!validLibrary())return;for(const c of choices.children)c.setAttribute('aria-pressed',String(c===b));if(i===l.check.correct){
-       if(store.queue(l.id,i)){feedback.textContent='Correct. '+o.feedback+' · Check saved locally.';const current=store.read();if(current){top.textContent=current.checks.length+' completed checks waiting to sync. Download available until '+new Date(current.deadline).toLocaleString()+'.';ready(current);}}
+       if(store.queue(l.id,i)){sound('lesson-complete','offline-check:'+l.id);feedback.textContent='Correct. '+o.feedback+' · Check saved locally.';const current=store.read();if(current){top.textContent=current.checks.length+' completed checks waiting to sync. Download available until '+new Date(current.deadline).toLocaleString()+'.';ready(current);}}
        else feedback.textContent='Correct, but local storage could not confirm the check.';
-      }else feedback.textContent='Try again. '+o.feedback;});
+      }else{sound('miss');feedback.textContent='Try again. '+o.feedback;}});
       b.setAttribute('aria-pressed','false');choices.append(b);
      }
      lesson.append(choices,feedback,el('h3','Remember'),el('p',l.takeaway));group.append(lesson);
@@ -97,7 +99,7 @@
    else{if(e.status===401||e.status===403)store.invalidate();connection.textContent='Access could not be verified';say(e.message,true);}
   }
  }
- async function replay(){
+ async function replay(userInitiated=false){
   if(busy||!online||!identity)return;const p=store.read();if(!p?.checks.length)return;
   const run=revision;busy=true;ready(p);say('Syncing completed checks…');
   try{
@@ -105,7 +107,7 @@
    const ids=[...result.accepted,...result.rejected];
    if(!store.acknowledge(p,ids))throw Error('Could not confirm the local queue. Retry safely.');
    showLibrary(store.read());
-   say(result.accepted.length+' checks synced.'+(result.rejected.length?' '+result.rejected.length+' changed or invalid checks not synced; download current material to review.':''));
+   if(userInitiated)sound('sync');say(result.accepted.length+' checks synced.'+(result.rejected.length?' '+result.rejected.length+' changed or invalid checks not synced; download current material to review.':''));
   }catch(e){if(run!==revision)return;if(e.status===401||e.status===403||e.status===400){store.invalidate();hide();online=false;identity=null;say('Offline access changed or expired. Saved materials and pending checks were discarded. Reconnect and download again.',true);}else say('Sync not confirmed. Pending checks remain for a safe retry.',true);}
   finally{if(run===revision){busy=false;ready(store.read());}}
  }
@@ -114,13 +116,13 @@
   try{
    const pack=await request('pack');if(run!==revision)return;
    if(!store.save(pack,identity))throw Error('Download could not be saved. Sync existing checks or check browser storage.');
-   showLibrary(store.read());say('Learning materials saved in this tab. Keep it open and use Discard offline data when finished.');
+   showLibrary(store.read());sound('save');say('Learning materials saved in this tab. Keep it open and use Discard offline data when finished.');
    if(!navigator.serviceWorker?.controller)say('Materials saved, but the offline shell is not yet controlling this tab. Reload while connected before relying on offline navigation.');
   }catch(e){if(run===revision){if(e.status===401||e.status===403){store.invalidate();hide();online=false;identity=null;}say(e.message,true);}}
   finally{if(run===revision){busy=false;ready(store.read());}}
  };
- sync.onclick=replay;
- discard.onclick=()=>{++revision;store?.invalidate();hide();identity=null;online=false;busy=false;connection.textContent='Offline data discarded';say('Saved material and pending checks removed in this tab. Other tabs can no longer use their copies.');};
+ sync.onclick=()=>replay(true);
+ discard.onclick=()=>{sound('remove');++revision;store?.invalidate();hide();identity=null;online=false;busy=false;connection.textContent='Offline data discarded';say('Saved material and pending checks removed in this tab. Other tabs can no longer use their copies.');};
  window.addEventListener('online',()=>refresh());
  window.addEventListener('offline',()=>refresh({auto:false}));
  window.addEventListener('storage',e=>{if(e.key===store?.MARKER||e.key===null){++revision;hide();identity=null;online=false;busy=false;if(!store?.read()){connection.textContent='Offline access invalidated';say('This browser’s account or offline access changed. Reconnect to download again.');}else refresh({auto:false});}});

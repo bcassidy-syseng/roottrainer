@@ -1839,7 +1839,7 @@ function encounterHtml(encounter,unavailable=false){
  ENCOUNTER_LAST={key,damage:encounter.yourDamage,hp:encounter.hp,state,monster:monster.id};
  // Only newly observed transitions, not historical results or passive first loads.
  if(previousEncounter?.key===key&&previousEncounter.monster===monster.id){
-   if(previousEncounter.hp>0&&encounter.hp===0)sound(monster.cat?'cat-nap':'boss-victory','victory:'+key);
+   if(previousEncounter.hp>0&&encounter.hp===0)sound(monster.cat?'cat-nap':encounter.rewards?.drop?'loot':'boss-victory','victory:'+key);
    else if(hit)sound(state==='enraged'&&previousEncounter.state!=='enraged'?'boss-enraged':'boss-hit','hit:'+key+':'+encounter.yourDamage);
  }
  const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0]+(encounter.rewards?.drop?' Take '+encounter.rewards.drop.name+'. You have earned it.':state==='idle'&&monster.evolved&&!monster.cat?' I have returned with new defenses.':''),number=v=>Number(v||0).toLocaleString();
