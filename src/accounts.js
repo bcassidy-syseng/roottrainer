@@ -101,6 +101,12 @@ export class Accounts {
   constructor(storage, env, { now = () => Date.now() } = {}) { this.storage = storage; this.env = env; this.now = now; }
 
   async handle(path, b = {}) {
+    // A failed account-store cleanup may leave credential rows temporarily.
+    // The durable tombstone still denies every token-authenticated operation.
+    if(typeof b.token==='string'&&TOKEN.test(b.token)){
+      const session=await this.storage.get('session:'+await hash(b.token));
+      if(session&&await this.storage.get('deleted:'+session.id))return bad('Sign in to RootTrainer.',401);
+    }
     switch (path) {
       case '/auth/session': return this.session(b.token);
       case '/auth/privacy/export': return this.exportPersonal(b.token);
@@ -354,7 +360,7 @@ export class Accounts {
     if (bootstrapTeam === null) {
       const invKey = SHORT.test(code) ? 'invite:' + await hash(code) : null;
       const inv = invKey && await this.storage.get(invKey);
-      if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team)) {
+      if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || (inv.by&&await this.storage.get('deleted:'+inv.by)) || !await this.teamState(inv.team)) {
         return bad(invKey ? 'That invite has expired or been used. Ask for a new one.' : 'Invalid invite.');
       }
       team = inv.team; consume = invKey;
@@ -376,7 +382,7 @@ export class Accounts {
       if (members.length >= TEAM_MAX) return bad('This team is full. Ask the organizer.', 403);
       if (consume) {
         const inv = await tx.get(consume);
-        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || !await this.teamState(inv.team, tx)) return bad('That invite has expired or been used. Ask for a new one.');
+        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || (inv.by&&await tx.get('deleted:'+inv.by)) || !await this.teamState(inv.team, tx)) return bad('That invite has expired or been used. Ask for a new one.');
         inv.used++; inv.joined = [...(inv.joined || []), { id, name, at: this.now() }];
         await tx.put(consume, inv);
       } else {
