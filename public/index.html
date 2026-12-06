@@ -746,6 +746,9 @@ main :is(a,button,input,select,summary,[tabindex]){scroll-margin-block:max(90px,
 .board-tabs button:focus-visible{outline-offset:-2px}
 .board-tabs button,.bottomnav a{overflow-wrap:anywhere;text-align:center}
 .board-tab-label{white-space:normal;max-width:100%}
+/* Preserve default narrow leaderboard geometry while allowing large-font reflow. */
+@media(max-width:22.5em){.board-tab-label{white-space:nowrap}}
+@media(max-width:30em){.board-tabs button{font-size:clamp(.6875rem,3.4vw,.875rem)}}
 .bottomnav a{max-width:100%}
 .ref-inspect,.ref-favorite{min-width:44px;min-height:44px}
 .btn.small,.chip,.room-opts input,.room-opts select{min-height:44px}
@@ -759,6 +762,21 @@ main :is(a,button,input,select,summary,[tabindex]){scroll-margin-block:max(90px,
 .strip>div{white-space:normal;overflow-wrap:anywhere;min-width:0}
 @media(max-width:360px){.ref-heading h3{flex:1 1 100%}.ref-heading .ref-favorite{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.confetti,.burst{display:none!important}.combo.pop,.ans.wrong{animation:none!important}.btn,.topic,.misses,.ans,.sheet{transition:none!important}.btn:active:not(:disabled),.topic:active:not(:disabled),.misses:active,.ans:active:not(:disabled){transform:none!important}}
+/* Explicit zero-minimum tracks prevent a long native option/command from
+   widening the reference grid when text is enlarged. */
+main{min-width:0;overflow-wrap:anywhere}
+.ref-controls,.ref-results{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+.ref-controls>*{min-width:0;max-width:100%}
+.ref-controls input,.ref-controls select{max-width:100%}
+.ref-list,.ref-group,.ref-row,.ref-heading,.ref-command,.ref-recipes,.ref-recipe-list{min-width:0;max-width:100%}
+.ref-command code{flex:1 1 0;overflow-wrap:anywhere;word-break:break-word}
+.ref-heading h3{flex:1 1 min(100%,12rem)}
+.ref-inspect{max-width:100%;white-space:normal}
+.ref-links>a,.personal-topic-count,.personal-lesson-links a>span:last-child{max-width:100%;overflow-wrap:anywhere}
+.appbar .home,.appbar .crumb{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.appbar .acct{flex:none}
+.account-security .security-group,.acct-sec,.personal-panel,.personal-metrics,.personal-metrics>div,.personal-metrics dt{min-width:0;max-width:100%}
+.account-feature-list li>span:first-child{min-width:0;overflow-wrap:anywhere}
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
