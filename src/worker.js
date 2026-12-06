@@ -277,7 +277,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/duels' && request.method === 'GET') {
     const directory = can('duels') ? await duelDirectory() : [];
     if (can('duels') && !directory) return denied();
-    return json(await hub('/duels', { directory }));
+    const out=await hub('/duels',{directory});
+    return json({...out,enabled:can('duels'),duels:out.duels.map(d=>({...d,canPlay:can('duels')&&d.canPlay}))});
   }
   // This is the caller's preference even when the team disables Duels.
   if(p==='/api/duels/preference'){
@@ -301,7 +302,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
     // Existing participants may view history and decline without starting a
     // disabled activity; new challenges and new rounds retain the feature gate.
     const out = await hub(dm2[2] ? '/duel/decline' : '/duel/get', { id: dm2[1] });
-    return json(out, out.gone ? 404 : out.error ? 400 : 200);
+    return json(out.duel?{...out,enabled:can('duels'),duel:{...out.duel,canPlay:can('duels')&&out.duel.canPlay}}:out, out.gone ? 404 : out.error ? 400 : 200);
   }
   if (p === '/api/rounds' && request.method === 'POST') {
     const body = await readJson(request);
