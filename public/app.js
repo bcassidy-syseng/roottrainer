@@ -104,6 +104,7 @@ const UI_ICONS=Object.freeze({
   rankings:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
   duels:'<path d="M5 19 19 5M14 5h5v5M19 19 5 5M5 10V5h5"/>',
   awards:'<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/>',
+  reference:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="m7 8 3 3-3 3M13 14h4M8 21h8M12 17v4"/>',
   playbooks:'<path d="M4 5h6a3 3 0 0 1 3 3v13a4 4 0 0 0-3-2H4ZM20 5h-4a3 3 0 0 0-3 3v13a4 4 0 0 1 3-2h4Z"/>',
   account:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   chevron:'<path d="m4 6 4 4 4-4"/>',
@@ -114,7 +115,7 @@ function uiIcon(name){
   const attrs=name==='chevron'?'viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"':name==='copy'?'viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"':'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   return '<svg '+attrs+' aria-hidden="true" focusable="false">'+UI_ICONS[name]+'</svg>';
 }
-const NAV=[['#/','Play','play'],['#/leaderboard','Rankings','rankings'],['#/duels','Duels','duels'],['#/achievements','Awards','awards'],['#/playbooks','Playbooks','playbooks']];
+const NAV=[['#/','Play','play'],['#/leaderboard','Rankings','rankings'],['#/duels','Duels','duels'],['#/reference','Reference','reference'],['#/playbooks','Playbooks','playbooks']];
 // Shared states retain existing visual classes and escape all messages.
 function uiState(kind,message,{center=false}={}){
   if(kind==='error')return '<div class="note err" role="alert" data-ui-state="error">'+esc(message)+'</div>';
@@ -133,11 +134,25 @@ function uiRetry(message,id='view-retry'){
   return uiState('error',message)+'<p><button class="btn ghost" type="button" id="'+esc(id)+'">Try again</button></p>';
 }
 
+// The dock reflects current learning policy without hiding Account or Achievements entry points elsewhere.
+function dockLinks() {
+  const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
+  const active = h => h === '#/' ? here === '#/' : here === h || here.startsWith(h+'/');
+  return NAV.filter(([h]) => (h !== '#/duels' || canLearn('duels')) && (!['#/reference','#/playbooks'].includes(h) || canLearn('reference')))
+    .map(([h,label,icon]) => '<a href="'+h+'"'+(active(h)?' aria-current="page"':'')+(h==='#/reference'?' aria-label="Quick Reference" title="Quick Reference"':'')+'>'+uiIcon(icon)+(h==='#/leaderboard'&&competition()==='collaborative'?'Team':label)+'</a>').join('');
+}
+function refreshDock(){
+  const dock=app.querySelector('.bottomnav');
+  if(dock) {
+    const links=dockLinks();
+    if(dock.innerHTML!==links)dock.innerHTML=links;
+  }
+}
 function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
   return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
-    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => (h !== '#/duels' || canLearn('duels')) && (h !== '#/playbooks' || canLearn('reference'))).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
+    '<nav class="bottomnav" aria-label="Game navigation">' + dockLinks() + '</nav>';
 }
 // Move focus to the new view once, after loading completes, without
 // interrupting a user who has already moved focus during the request.
@@ -2116,7 +2131,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       if (path === '/teams/create') field.value = '';
       status.textContent = message;
       // Creation selects the new team immediately; no extra account switch or deploy.
-      if (path === '/teams/features' && body.team === account.team) account.features = result.features;
+      if (path === '/teams/features' && body.team === account.team) { account.features = result.features; refreshDock(); }
       if (path === '/teams/competition' && body.team === account.team) { POLICY_APPLIED=++POLICY_REQUEST; account.competitionMode=result.competitionMode; const nav=app.querySelector('.bottomnav a[href="#/leaderboard"]'); if(nav) nav.lastChild.textContent=competition()==='collaborative'?'Team':'Rankings'; }
       await refreshTeams(preferred || result.team?.id || account.team);
       if (panel.open) await draw();
@@ -2250,7 +2265,7 @@ function accountView() {
       account.teamName=current.teamName||current.team;
       app.querySelector('#account-team-name').textContent=account.teamName;
       app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';
-      const duelNav=app.querySelector('.bottomnav a[href="#/duels"]');if(!canLearn('duels')&&duelNav)duelNav.remove();
+      refreshDock();
       policy.innerHTML=teamPolicyHtml(current);
       if(account.developer)adminEntry.innerHTML='<a class="ref-entry account-admin" href="#/account/admin"><span aria-hidden="true">⚙</span><span><b>Team administration</b><small>Developer access · teams, invitations and learning policy</small></span><span aria-hidden="true">›</span></a>';
     }catch(e){if(active()){policy.textContent='Could not verify current team policy. Try again.';retryPolicy.hidden=false;}}
