@@ -1526,7 +1526,7 @@ async function boardsView(restoreTab=false,restoreCategory=false) {
       x.id='board-tab-'+x.dataset.tab;
       x.tabIndex=x.dataset.tab===BOARD_TAB?0:-1;
       x.setAttribute('aria-controls','board-panel');
-      x.onclick=()=>{BOARD_TAB=x.dataset.tab;boardsView(true);};
+      x.onclick=e=>{BOARD_TAB=x.dataset.tab;boardsView(e.detail===0);};
       x.onkeydown=e=>{
         const idx=e.key==='ArrowRight'?(i+1)%controls.length:e.key==='ArrowLeft'?(i+controls.length-1)%controls.length:e.key==='Home'?0:e.key==='End'?controls.length-1:-1;
         if(idx<0)return;e.preventDefault();BOARD_TAB=controls[idx].dataset.tab;boardsView(true);
@@ -1536,7 +1536,7 @@ async function boardsView(restoreTab=false,restoreCategory=false) {
     panel.id='board-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','board-tab-'+BOARD_TAB);panel.tabIndex=0;
     while(tablist.nextSibling)panel.append(tablist.nextSibling);
     tablist.after(panel);
-    app.querySelectorAll('[data-bcat]').forEach(x=>x.onclick=()=>{BOARD_CAT=x.dataset.bcat;boardsView(false,true);});
+    app.querySelectorAll('[data-bcat]').forEach(x=>x.onclick=e=>{BOARD_CAT=x.dataset.bcat;boardsView(false,e.detail===0);});
     if(focusTab)controls.find(x=>x.dataset.tab===BOARD_TAB)?.focus({preventScroll:true});
     if(focusCategory)[...app.querySelectorAll('[data-bcat]')].find(x=>x.dataset.bcat===BOARD_CAT)?.focus({preventScroll:true});
   };
