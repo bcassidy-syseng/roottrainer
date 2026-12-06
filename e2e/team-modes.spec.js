@@ -75,6 +75,9 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     const collaborative = mode === 'collaborative';
     await expect(page.locator('.home-leaderboard a')).toContainText(collaborative ? 'Team Progress' : 'Leaderboards');
     await expect(page.locator('.bottomnav a[href="#/leaderboard"]')).toHaveText(collaborative ? 'Team' : 'Rankings');
+    await expect(page.locator('.bottomnav a[href="#/playbooks"]')).toHaveText('Playbooks');
+    await expect(page.locator('.bottomnav a[href="#/account"]')).toHaveCount(0);
+    await expect(page.locator('.appbar a[href="#/account"]')).toBeVisible();
     await expect(page.locator('.daily .done')).toContainText('1,200');
     await expect(page.locator('.daily .done')).toContainText('8/10');
     if (mode !== 'competitive') await expect(page.locator('.daily .done')).not.toContainText('#2');

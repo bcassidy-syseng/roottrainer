@@ -8,7 +8,7 @@ const clean=(v,max,required=false)=>typeof v==='string'&&v.length<=max&&!/[\u000
 const ownKey=id=>'playbooks:owner:'+id;
 const teamKey=team=>'playbooks:public:'+team;
 const key=id=>'playbook:'+id;
-const summary=p=>({id:p.id,title:p.title,description:p.description,visibility:p.visibility,author:p.author,updated:p.updated,steps:p.steps.length,revision:p.revision});
+const summary=p=>({id:p.id,title:p.title,description:p.description.slice(0,120),visibility:p.visibility,author:p.author,updated:p.updated,steps:p.steps.length,revision:p.revision});
 const index=async(tx,k)=>{const rows=await tx.get(k);return Array.isArray(rows)?rows:[];};
 const upsert=(rows,row)=>[row,...rows.filter(r=>r.id!==row.id)];
 export function validatePlaybook(value){
@@ -24,9 +24,8 @@ export function validatePlaybook(value){
    const ref=refs.get(s.referenceId);if(!ref)return null;
    steps.push({instruction,referenceId:ref.id,command:ref.command,note:ref.note,kind:ref.kind,title:ref.title});
   }else{
-   const command=clean(s.command,1000);
-   if(command===null)return null;
-   steps.push({instruction,command});
+   if(clean(s.command,1000)===null)return null;
+   steps.push({instruction,command:s.command});
   }
  }
  const out={title,description,stop,visibility:value.visibility,steps};

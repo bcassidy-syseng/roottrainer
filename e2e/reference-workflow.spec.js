@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {installTeamFixture,teamResponses} from './fixtures/team-modes.js';
 test.use({serviceWorkers:'block',reducedMotion:'reduce'});
-test('favorites, intent search, ordered recipe and linked learning',async({page},info)=>{
+test('favorites, intent search and linked learning',async({page},info)=>{
  const unexpected=await installTeamFixture(page,'collaborative');
  const favorites=new Set();let requests=0,failNext=false;
  await page.route('**/api/reference/favorites',route=>{
@@ -21,19 +21,12 @@ test('favorites, intent search, ordered recipe and linked learning',async({page}
  await expect(page.locator('[data-ref-id=filesystem-usage]')).toBeVisible();
  await expect(page.locator('[data-ref-id=inode-usage]')).toBeVisible();
  expect(requests).toBe(initialRequests);
- const recipe=page.locator('[data-recipe=disk-full]');
- await recipe.locator('summary').click();
- await expect(recipe).toHaveAttribute('open','');
- expect(await recipe.locator('[data-recipe-copy]').evaluateAll(nodes=>nodes.map(n=>n.dataset.recipeCopy))).toEqual(['filesystem-usage','inode-usage','active-mount','directory-usage']);
- await expect(recipe.locator('.ref-recipe-stop')).toContainText('stop writes');
- await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__recipeCopied=text;}}});});
- await recipe.locator('[data-recipe-copy=filesystem-usage]').click();
- await expect.poll(()=>page.evaluate(()=>window.__recipeCopied)).toBe('df -hT');
+ await expect(page.locator('main a[href="#/playbooks"]')).toBeVisible();
  const star=page.locator('[data-favorite-ref=filesystem-usage]');
  await star.click();await expect(star).toHaveAttribute('aria-pressed','true');
  await page.locator('#ref-favorites-only').check();
  await expect(page.locator('#ref-results .ref-row')).toHaveCount(1);
- await expect(page.locator('#ref-recipes')).toBeHidden();
+ await expect(page.locator('#ref-recipes')).toHaveCount(0);
  await page.reload();
  await expect(star).toHaveAttribute('aria-pressed','true');
  await page.locator('#ref-favorites-only').check();

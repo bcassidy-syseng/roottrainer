@@ -8,7 +8,7 @@ test('canonical palette, shared navigation SVGs and view selections preserve eff
  await expect(page.getByRole('tab',{name:'Today'})).toHaveAttribute('aria-selected','true');
  await expect(page.locator('.bottomnav a[aria-current=page]')).toHaveAttribute('href','#/leaderboard');
  const links=await page.locator('.bottomnav a').evaluateAll(nodes=>nodes.map(n=>({href:n.getAttribute('href'),svg:n.querySelector('svg')?.getAttribute('aria-hidden'),focusable:n.querySelector('svg')?.getAttribute('focusable')})));
- expect(links.map(l=>l.href)).toEqual(['#/','#/leaderboard','#/duels','#/achievements','#/account']);
+ expect(links.map(l=>l.href)).toEqual(['#/','#/leaderboard','#/duels','#/achievements','#/playbooks']);
  expect(links.every(l=>l.svg==='true'&&l.focusable==='false')).toBe(true);
  const style=await page.evaluate(()=>{
   const root=getComputedStyle(document.documentElement);
