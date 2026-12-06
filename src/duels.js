@@ -237,18 +237,35 @@ export const duelMethods = {
   /** 24 hours up: decided on scores so far if both started; otherwise it expires with no result. */
   async settleIfDue(d) {
     if (d.status !== 'open' || this.now() < d.expires) return d;
-    if (d.plays[d.from.id] && d.plays[d.to.id]) await this.settle(d, null);
-    else { d.status = 'expired'; d.ended = this.now(); await this.storage.put('duel:' + d.id, d); }
+    const latest=await transaction(this,async tx=>{
+      const current=await tx.get('duel:'+d.id);
+      if(!current||current.status!=='open'||this.now()<current.expires)return current||d;
+      if(!current.plays[current.from.id]||!current.plays[current.to.id]){
+        current.status='expired';current.ended=this.now();await tx.put('duel:'+current.id,current);
+      }
+      return current;
+    });
+    Object.assign(d,latest);
+    if(d.status==='open'&&this.now()>=d.expires&&d.plays[d.from.id]&&d.plays[d.to.id])await this.settle(d,null);
     return d;
   },
 
   /** The result: both records, achievements for both, and a DM to whoever was waiting. */
   async settle(d, lastToFinish) {
-    const a = d.from.id, b = d.to.id, pa = d.plays[a], pb = d.plays[b];
-    const draw = pa.score === pb.score, winner = draw ? null : pa.score > pb.score ? a : b;
-    d.status = 'done'; d.ended = this.now();
-    d.result = { draw, winner, scores: { [a]: { score: pa.score, right: pa.right }, [b]: { score: pb.score, right: pb.right } } };
-    await this.storage.put('duel:' + d.id, d);
+    const claimed=await transaction(this,async tx=>{
+      const latest=await tx.get('duel:'+d.id);
+      if(!latest||latest.status!=='open'||!latest.plays[latest.from.id]||!latest.plays[latest.to.id])return {latest,claimed:false};
+      const a=latest.from.id,b=latest.to.id,pa=latest.plays[a],pb=latest.plays[b];
+      if(!(pa.done&&pb.done)&&this.now()<latest.expires)return {latest,claimed:false};
+      const draw=pa.score===pb.score,winner=draw?null:pa.score>pb.score?a:b;
+      latest.status='done';latest.ended=this.now();
+      latest.result={draw,winner,scores:{[a]:{score:pa.score,right:pa.right},[b]:{score:pb.score,right:pb.right}}};
+      await tx.put('duel:'+latest.id,latest);
+      return {latest,claimed:true};
+    });
+    if(claimed.latest)Object.assign(d,claimed.latest);
+    if(!claimed.claimed)return d;
+    const a=d.from.id,b=d.to.id,pa=d.plays[a],pb=d.plays[b],{draw,winner}=d.result;
     const prev = d.rematchOf ? await this.storage.get('duel:' + d.rematchOf) : null;
     const earned = {};
     for (const [me, mp, op, oppId] of [[a, pa, pb, b], [b, pb, pa, a]]) {
