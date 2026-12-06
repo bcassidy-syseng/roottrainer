@@ -343,10 +343,14 @@ async function home() {
   const suggested = !inRound && !hasMisses ? (incomplete || candidates.find(c => !me.coverage?.[c.id]?.seen)) : null;
   const next = (kind, inner) => '<section class="home-next" aria-label="Continue learning" data-next-step="' + kind + '"><h2>Continue learning</h2>' + inner + '</section>';
   const missedText = Number(me.missed).toLocaleString() + ' missed or guessed question' + (me.missed === 1 ? '' : 's');
-  const recommendation = resumeDaily ? next('daily', dailyCard(me)) :
+  const recommendation = resumeDaily ? '' :
     inRound ? next('resume', '<a class="home-next-action" href="#/play"><span><b>Resume your round</b><small>Pick up where you left off.</small></span><span aria-hidden="true">›</span></a>') :
-    hasMisses ? next('missed', '<button class="home-next-action" id="misses"><span><b>Practice your misses</b><small>' + esc(missedText) + ' · no clock</small></span><span aria-hidden="true">›</span></button>') :
     suggested ? next('topic', '<button class="home-next-action" data-next-topic="' + esc(suggested.id) + '"><span><b>' + (incomplete ? 'Continue ' : 'Explore ') + esc(suggested.name) + '</b><small>' + (incomplete ? 'Build on what you have already learned.' : 'A topic you have not explored yet.') + '</small></span><span aria-hidden="true">›</span></button>') : '';
+  // Voluntary review tools belong below the main topic library, not above
+  // the daily utilities. Do not duplicate the missed-practice action.
+  const reviewActions=(hasMisses?'<button type="button" class="home-next-action" id="misses"><span><b>Practice your misses</b><small>'+esc(missedText)+' · retry incorrect or uncertain answers</small></span><span aria-hidden="true">›</span></button>':'')+
+    (canLearn('practice')&&me.retention?'<a class="ref-entry home-retention" href="#/retention"><span aria-hidden="true">↻</span><span><b>Knowledge review</b><small>'+esc(me.retention.resume?'Resume your review · revisit past questions':me.retention.due>0?me.retention.due+' questions ready · check what you remember':'Revisit past questions over time · no scores')+'</small></span><span aria-hidden="true">›</span></a>':'');
+  const reviewSection=reviewActions?'<section class="home-review-tools" aria-labelledby="home-review-title"'+(hasMisses&&!inRound?' data-next-step="missed"':'')+'><h2 id="home-review-title">Optional practice</h2>'+reviewActions+'</section>':'';
   const topic = c => {
     const best = me.best && me.best[c.id];
     const progress = ready(c) ? prestigeSummary(c.id) : '';
@@ -360,19 +364,17 @@ async function home() {
   const privateMode = competition() === 'collaborative';
   const stat = (value,label,title=label) => '<div title="' + esc(title) + '"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
   show('<h1 class="sr">RootTrainer</h1><div class="home-overview">' +
+    (canLearn('reference') ? '<a class="ref-entry home-reference" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
+    (canLearn('daily') ? (resumeDaily ? '<div data-next-step="daily">'+dailyCard(me)+'</div>' : dailyCard(me)) : '') +
+    '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
     '<div class="home-intro"><h2>Your learning</h2>' + (privateMode ? '<span class="muted">Private · voluntary</span>' : '') + '</div>' +
     '<a class="strip home-summary" href="#/progress" aria-label="Your personal progress — open dashboard" title="Open your personal progress dashboard">' +
       (privateMode ? stat(me.rounds || 0, 'Rounds') : stat(streak || 0, 'Day streak')) +
       stat((me.points || 0).toLocaleString(), 'Points') + stat(pct, 'Correct', 'Answers right') + '</a>' +
-    recommendation +
-    (canLearn('practice')&&me.retention?'<a class="ref-entry home-retention" href="#/retention"><span aria-hidden="true">↻</span><span><b>Knowledge review</b><small>'+esc(me.retention.resume?'Resume your review':me.retention.due>0?me.retention.due+' ready to revisit':'Private · at your pace')+'</small></span><span aria-hidden="true">›</span></a>':'')+
-    (canLearn('reference') ? '<a class="ref-entry home-reference" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
-    (canLearn('daily') && !resumeDaily ? dailyCard(me) : '') +
-    '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
-    (inRound && hasMisses ? '<button class="home-secondary" id="misses">Practice your misses <span class="muted">(' + Number(me.missed).toLocaleString() + ')</span></button>' : '') + '</div>' +
+    recommendation + '</div>' +
     (hasTopics ? topicBrowser(cats.categories,topic) : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
-    prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
+    prestigeCollectionLink(me.prestige) + reviewSection + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
   wireTopicBrowser();
@@ -1348,16 +1350,16 @@ async function retentionView(){
   const number=n=>Number(n||0).toLocaleString();
   const next=data.nextDue===null||!Number.isFinite(data.nextDue)?'':new Date(data.nextDue).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const topics=Object.entries(data.topics||{}).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Knowledge review</h1><p class="sub">Private, voluntary practice to help knowledge stick. No scores, awards or deadlines.</p>'+
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Knowledge review</h1><p class="sub">See what you still remember from questions you answered before. Questions come back after a delay so you can practise recalling the answer, not just recognize it. Private, optional, no scores or deadlines.</p>'+
     '<section class="retention-panel"><h2>Ready to review</h2><p class="retention-due"><strong>'+number(data.due)+'</strong> questions ready</p>'+
     (data.resume?'<p>You have a review in progress ('+number(data.resume.answered)+' of '+number(data.resume.total)+' answered).</p><a id="resume-retention" class="btn ok wide" href="#/play">Resume knowledge review</a>':
-     data.due>0?'<p>Review up to 10 questions at a time, oldest due first. No clock.</p><button class="btn ok wide" id="start-retention">Start knowledge review</button>':
-     '<p>'+(data.tracked?'Nothing is ready right now. Return whenever you want.' : 'Answer questions in a normal round or Practice to begin building your review queue.')+'</p>')+
+     data.due>0?'<p>Answer up to 10 past questions. If you remember an answer, you will see it less often; if you miss it or are not sure, it returns sooner. No clock.</p><button class="btn ok wide" id="start-retention">Start knowledge review</button>':
+     '<p>'+(data.tracked?'You’re caught up. Previously answered questions will appear again when it is time to check your memory.' : 'Answer questions in a normal round or Practice first. We will bring those questions back later to check what you remember.')+'</p>')+
     (next?'<p class="muted small">Next scheduled review: '+esc(next)+'</p>':'')+
     (topics.length?'<details class="retention-topics"><summary>Ready by topic</summary><ul>'+topics.map(([id,n])=>'<li><span>'+esc(catName(id)||id.replaceAll('-',' '))+'</span><b>'+number(n)+'</b></li>').join('')+'</ul></details>':'')+'</section>'+
-    '<section class="retention-panel"><h2>Your recall evidence</h2><dl class="retention-stats"><div><dt>Questions answered</dt><dd>'+number(data.tracked)+'</dd></div><div><dt>Recalled after an interval</dt><dd>'+number(data.recalled)+'</dd></div><div><dt>Longer interval</dt><dd>'+number(data.stable)+'</dd></div></dl>'+
-    '<p class="muted small">Questions answered counts distinct questions with recorded answers, not questions merely seen. Recalled after an interval counts questions answered correctly when due without marking Not sure. Longer interval means a current review interval of at least 7 days that is not yet due. These are learning signals, not proof of mastery or a rank.</p></section>'+
-    '<details class="result-details"><summary>How scheduling works</summary><p>Correct answers begin at one day. Correct answers when due gradually extend the interval (1, 3, 7, 14, 30, 60 days). Incorrect answers return in 10 minutes; correct answers marked Not sure return in one day. Correct answers before they are due do not advance the schedule. Your previous exposure, points and Prestige do not count as recall. Review is always optional.</p></details>');
+    '<section class="retention-panel"><h2>How your memory review is going</h2><dl class="retention-stats"><div><dt>Questions answered</dt><dd>'+number(data.tracked)+'</dd></div><div><dt>Recalled after an interval</dt><dd>'+number(data.recalled)+'</dd></div><div><dt>Longer interval</dt><dd>'+number(data.stable)+'</dd></div></dl>'+
+    '<p class="muted small">Questions answered counts unique questions you have answered. Recalled after an interval means you remembered the answer when it came back, without marking Not sure. Longer interval means the next check is at least seven days apart and is not yet due. These counts are private learning signals, not a rank.</p></section>'+
+    '<details class="result-details"><summary>When do questions come back?</summary><p>Correct answers begin at one day. Correct answers when due gradually extend the interval (1, 3, 7, 14, 30, 60 days). Incorrect answers return in 10 minutes; correct answers marked Not sure return in one day. Correct answers before they are due do not advance the schedule. Your previous exposure, points and Prestige do not count as recall. Review is always optional.</p></details>');
   const startBtn=app.querySelector('#start-retention');if(startBtn)startBtn.onclick=e=>start('practice',e.currentTarget,'retention');
   const resumeBtn=app.querySelector('#resume-retention');if(resumeBtn)resumeBtn.onclick=()=>{R=null;};
 }
