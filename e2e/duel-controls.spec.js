@@ -8,10 +8,14 @@ for(const mode of ['collaborative','friendly','competitive']){
  test('private preference and one-step neutral decline — '+mode,async({page},info)=>{
   const unexpected=await installTeamFixture(page,mode);
   let enabled=true,teamEnabled=true,declined=false,posts=0,declines=0,fail=false;
+  const submitted=[];
+  let releaseFailure;
+  const failureGate=new Promise(resolve=>{releaseFailure=resolve;});
   await page.route('**/api/auth/passkeys',r=>r.fulfill({json:{passkeys:[]}}));
-  await page.route('**/api/duels/preference',r=>{
+  await page.route('**/api/duels/preference',async r=>{
    if(r.request().method()==='POST'){
-    posts++;if(fail){fail=false;return r.abort();}
+    posts++;submitted.push(r.request().postDataJSON().enabled);
+    if(fail){fail=false;await failureGate;return r.abort();}
     enabled=r.request().postDataJSON().enabled;
    }
    return r.fulfill({json:{enabled}});
@@ -26,7 +30,21 @@ for(const mode of ['collaborative','friendly','competitive']){
   await toggle.uncheck();await expect(page.locator('#duel-pref-message')).toContainText('paused');
   await page.reload();await page.locator('.duel-preferences summary').click();
   await expect(toggle).not.toBeChecked();
-  fail=true;await toggle.check();await expect(page.locator('#duel-pref-message')).toContainText('Could not confirm');await expect(toggle).not.toBeChecked();
+  // A deliberately rejected save may revert the checkbox before check() can
+  // verify its final checked state. Control the response and test both states.
+  fail=true;
+  try {
+   await toggle.click();
+   await expect.poll(()=>posts).toBe(2);
+   await expect(toggle).toBeChecked();
+   await expect(toggle).toBeDisabled();
+   await expect(page.locator('#duel-pref-message')).toHaveText('Saving…');
+   expect(submitted).toEqual([false,true]);
+  } finally {releaseFailure();}
+  await expect(page.locator('#duel-pref-message')).toContainText('Could not confirm');
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toBeEnabled();
+  expect(enabled).toBe(false);
   expect(posts).toBe(2);
   await page.goto('/#/duels');await expect(page.locator('#challenge')).toBeDisabled();
   const decline=page.getByRole('button',{name:'Decline challenge from Synthetic Colleague'});
