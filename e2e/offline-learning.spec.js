@@ -50,6 +50,9 @@ test('authorized offline shell, tab isolation, correct check and safe reconnect 
  disconnected=true;network.setOffline(true);await context.setOffline(true);
  const fallback=await page.goto(network.origin+'/');
  expect(fallback.fromServiceWorker()).toBe(true);
+ expect(fallback.status()).toBe(200);
+ expect(fallback.headers()['content-type']).toContain('text/html');
+ expect(fallback.headers()['content-security-policy']).toContain("script-src 'self'");
  await expect(page.getByRole('heading',{name:'Offline learning'})).toBeVisible();
  await expect(page.locator('#connection')).toContainText('Disconnected');
  await page.getByRole('searchbox').fill('journalctl');
