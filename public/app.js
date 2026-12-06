@@ -395,7 +395,7 @@ function dailyCard(me) {
   else if (!d.done) body = '<p class="muted">In progress · resume at your own pace</p><a class="btn gold wide" href="#/play">Resume daily challenge</a>';
   else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() === 'competitive' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
     '<p class="muted home-daily-status">Completed · new challenge at midnight Eastern</p>';
-  return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) + '</span></span></div>' + body + '</section>';
+  return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) + '</span></span></div>' + (d.freezeDay?'<p class="muted small">❄ Hourglass protected your streak. The missed day was not counted as played.</p>':'') + body + '</section>';
 }
 
 /** Topic coverage (TR-14): of this topic's questions, how many you've seen, got right, and got right first time. */
@@ -1176,7 +1176,7 @@ function render() {
   showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' +
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
-      '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
+      '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="'+(enchanted?'Enchanted combo (may be protected)':'Right answers in a row')+'"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
     '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : q.retention ? 'Knowledge review · ' : enchanted ? 'Enchanted · ' : R.practice ? 'Practice · ' + (q.tier && q.tier !== 'all' ? tierName(q.tier) + ' · ' : '') : '') + (catName(q.category) || q.categoryName)) + '</span>' +
       (untimed ? '<span class="timer off" aria-label="No clock">∞</span>'
         : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + (enchanted?' enchanted pts':' pts') + '</span>' +
@@ -1574,7 +1574,7 @@ const RELIC_UI={
  'wraith-compass':{name:'Compass of the Lost Packet',ability:'Remove one incorrect option before answering.',button:'Eliminate one answer',icon:'compass',rarity:'Epic'},
  'wraith-lantern':{name:'Lantern of the Last Hop',ability:'Add 15 seconds to the current bonus window, never a deadline.',button:'Extend bonus +15s',icon:'lantern',rarity:'Legendary'},
  'hydra-grimoire':{name:'Grimoire of Many Tasks',ability:'Retry once before the answer is revealed; the first miss still counts.',button:'Arm one retry',icon:'book',rarity:'Epic'},
- 'hydra-staff':{name:'Staff of the Three Handlers',ability:'Double this correct answer’s eligible encounter damage.',button:'Arm double damage',icon:'staff',rarity:'Legendary'},
+ 'hydra-staff':{name:'Staff of the Three Handlers',ability:'Double eligible encounter damage on a correct answer. An active boss and a question not already credited this week are needed; otherwise the charge may have no damage effect.',button:'Arm double damage',icon:'staff',rarity:'Legendary'},
  'devourer-hourglass':{name:'Hourglass of Containment',ability:'Automatically protect a daily streak across one missed Eastern day. No missed day is counted as played.',icon:'hourglass',rarity:'Epic'},
  'devourer-seal':{name:'Seal of the Final Resolution',ability:'Pledge one personal charge to protect an active team victory streak if this week’s monster survives. Refunded after victory.',icon:'seal',rarity:'Legendary'}
 };
