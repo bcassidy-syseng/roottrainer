@@ -80,6 +80,7 @@ async function api(path, method, body) {
   const { res, out } = await requestJson(API + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401 && out.signIn) {
     if (ACCOUNT === requestAccount && requestAccount) {
+      globalThis.OfflineStore?.invalidate();
       EXPIRED_ACCOUNT = { id: requestAccount.id, hash: location.hash };
       ACCOUNT = null; VIEW_REVISION++; CATS = null; ME = null; R = null; LAST = null;
       AUTH_STATE = 'ready';
@@ -1722,7 +1723,7 @@ async function learningRoute(feature, render) {
     if (canLearn(feature)) return render(hash);
     show('<h1>Not available</h1><p class="muted">This learning feature is not enabled for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');
   } catch (e) {
-    if (active()) retryView('Learning', e);
+    if (active()) {retryView('Learning', e);if(e.connection){const a=document.createElement('a');a.href='/offline.html';a.textContent='Open previously downloaded learning materials';app.querySelector('main')?.append(a);}}
   }
 }
 function route() {
@@ -1797,12 +1798,14 @@ function takePending() {
   history.replaceState(null, '', location.pathname + '#/');   // the code doesn't stay in history or the address bar
 }
 async function signedIn(data) {
+  globalThis.OfflineStore?.invalidate();
   ACCOUNT = data; AUTH_STATE = 'ready';
   const account = ACCOUNT, expired = EXPIRED_ACCOUNT;
   EXPIRED_ACCOUNT = null;
   // Keep authentication identity consistent even if the optional profile refresh fails.
   try { const me = await api('/auth/me'); if (ACCOUNT === account) Object.assign(account, me); } catch {}
   if (ACCOUNT !== account) return;
+  globalThis.OfflineStore?.observe(account);
   if (data.recovery) { const code = data.recovery; delete ACCOUNT.recovery; keepAccess(code); }
   else { const target = expired?.id === account.id && /^#\//.test(expired.hash) ? expired.hash : '#/'; if (location.hash === target) route(); else location.hash = target; }
 }
@@ -2087,6 +2090,7 @@ function accountView() {
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
     '<div id="account-admin-entry"></div>'+
     '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
+    '<section class="acct-sec"><h2>Offline learning</h2><p class="muted small">Download authorized learning materials for this tab on a trusted device. No ranked rounds or team records are saved.</p><a class="btn ghost" href="/offline.html">Open offline learning</a></section>'+ 
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
     (PASSKEYS ? '<section class="security-group"><h3>Passkeys</h3><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"><li class="muted">Loading passkeys…</li></ul><p id="passkey-status" class="muted small" role="status"></p><button type="button" class="btn ghost" id="passkey-retry" hidden>Retry passkeys</button><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '<p class="muted small">Passkeys are not available in this browser. Use a device link or recovery code.</p>') +
     '<section class="security-group"><h3>Link a device</h3><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
@@ -2114,7 +2118,7 @@ function accountView() {
     }catch(e){if(active()){policy.textContent='Could not verify current team policy. Try again.';retryPolicy.hidden=false;}}
   };
   retryPolicy.onclick=refreshPolicy;refreshPolicy();
-  const out = message => { if (ACCOUNT !== account) return; roundPointer(account, null); ACCOUNT = null; if (message) { try { sessionStorage.setItem('rt-toast', message); } catch {} } history.replaceState(null, '', '/'); location.reload(); };
+  const out = message => { if (ACCOUNT !== account) return; globalThis.OfflineStore?.invalidate(); roundPointer(account, null); ACCOUNT = null; if (message) { try { sessionStorage.setItem('rt-toast', message); } catch {} } history.replaceState(null, '', '/'); location.reload(); };
   const idInput = document.getElementById('account-player-id');
   document.getElementById('copy-player-id').onclick = async () => {
     if (!idInput.value) return;
@@ -2138,8 +2142,8 @@ function accountView() {
     try { const r = await api('/auth/link', 'POST', {}); if (!active()) return; qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
     catch (e) { if (active()) toast(e.message); }
   };
-  document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
-  document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
+  document.getElementById('logout').onclick = async () => { try { globalThis.OfflineStore?.invalidate(); await api('/auth/logout', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
+  document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { globalThis.OfflineStore?.invalidate(); await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
   document.getElementById('rotate').onclick = async () => {
     if (!confirm('Make a new recovery code? Your current code will stop working and other devices will be signed out.')) return;
     try { const r = await api('/auth/recovery', 'POST', {}); if (!active()) return; show(recoveryHtml(r.recovery, 'Your new recovery code', 'I saved it')); wireRecovery(r.recovery, accountView); } catch (e) { if (active()) toast(e.message); }
@@ -2159,12 +2163,12 @@ async function boot() {
     const { res, out } = await requestJson('/api/auth/me');
     // Hash changes while checking intentionally do not start login or private views.
     if (AUTH_STATE !== 'checking') return;
-    if (res.ok && out.ok && out.id) ACCOUNT = out;
-    else if (res.status === 401 && out.signIn) ACCOUNT = null;
+    if (res.ok && out.ok && out.id) {ACCOUNT = out;globalThis.OfflineStore?.observe(out);}
+    else if (res.status === 401 && out.signIn) {globalThis.OfflineStore?.invalidate();ACCOUNT = null;}
     else throw connectionError('Could not verify your session. Try again.');
   } catch (e) {
     AUTH_STATE = 'retry';
-    showBare('<h1>Connection unavailable</h1>'+uiRetry('Could not verify your session. You have not been signed out.','session-retry'));
+    showBare('<h1>Connection unavailable</h1>'+uiRetry('Could not verify your session. You have not been signed out.','session-retry')+'<p><a href="/offline.html">Open previously downloaded learning materials</a></p>');
     app.querySelector('#session-retry').onclick = boot;
     return;
   }
