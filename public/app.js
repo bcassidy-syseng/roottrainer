@@ -82,13 +82,13 @@ async function api(path, method, body) {
     if (ACCOUNT === requestAccount && requestAccount) {
       globalThis.OfflineStore?.invalidate();
       EXPIRED_ACCOUNT = { id: requestAccount.id, hash: location.hash };
-      ACCOUNT = null; VIEW_REVISION++; CATS = null; ME = null; R = null; LAST = null;
+      dismissIntrusion(); ACCOUNT = null; VIEW_REVISION++; CATS = null; ME = null; R = null; LAST = null;
       AUTH_STATE = 'ready';
       queueMicrotask(() => { if (!ACCOUNT) loginView(); });
     }
     throw new Error(out.error || 'Sign in again.');
   }
-  if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount)globalThis.OfflineStore?.observe(out);
+  if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount){globalThis.OfflineStore?.observe(out);if(requestAccount){requestAccount.encounters=out.encounters===true;if(!requestAccount.encounters)dismissIntrusion();}}
   const policy = res.headers.get('X-RootTrainer-Competition-Mode') || (['/boards','/categories','/auth/me'].includes(path) ? out.competitionMode : null);
   if (requestAccount && ACCOUNT === requestAccount && policyRequest >= POLICY_APPLIED && ['collaborative','friendly','competitive'].includes(policy)) {
     POLICY_APPLIED = policyRequest; requestAccount.competitionMode = policy;
@@ -151,9 +151,9 @@ function focusNewView(){
   const target=main.querySelector('h1')||main;
   target.tabIndex=-1;target.focus({preventScroll:true});
 }
-function show(inner) { closeSheet(); app.innerHTML = frame(inner); focusNewView(); }
+function show(inner) { dismissIntrusion(); closeSheet(); app.innerHTML = frame(inner); focusNewView(); considerIntrusion(); }
 /** Playing hides the app bar: just the round, like a lesson. */
-function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; focusNewView(); }
+function showBare(inner) { dismissIntrusion(); closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; focusNewView(); }
 // Retry reads only when requested. Keep the URL and never treat a failure as no data.
 function retryView(title, error, bare = false, retryId = 'view-retry') {
   const html = '<h1>' + esc(title) + '</h1>' + uiRetry(error.message,retryId) +
@@ -180,7 +180,7 @@ function toast(text) {
 /** A bottom sheet over the page. Escape or the scrim closes it. Returns the sheet element. */
 let SHEET = null;
 function openSheet(html, label) {
-  closeSheet();
+  dismissIntrusion(); closeSheet();
   const scrim = document.createElement('div'), sheet = document.createElement('div');
   scrim.className = 'scrim'; sheet.className = 'sheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', label || 'Options');
@@ -1579,6 +1579,69 @@ function encounterHtml(encounter,unavailable=false){
  return '<section class="encounter-card" aria-labelledby="encounter-title"><div class="encounter-heading"><h2 id="encounter-title">Weekly Encounter</h2><span class="muted small">Resets Monday · Eastern</span></div><div class="encounter-arena">'+encounterSprite(monster,state,hit)+'</div>'+encounterDialog(monster,line)+'<div class="encounter-hp-label"><b>'+ (state==='defeated'?'Defeated':'Remaining health')+'</b><span>'+number(encounter.hp)+' / '+number(encounter.maxHp)+' HP</span></div><div class="encounter-hp" role="progressbar" aria-label="Monster health" aria-valuemin="0" aria-valuemax="'+Number(encounter.maxHp)+'" aria-valuenow="'+Number(encounter.hp)+'"><i style="width:'+Math.round(ratio*100)+'%"></i></div><div class="encounter-totals"><span>Team damage <b>'+number(encounter.maxHp-encounter.hp)+'</b></span><span>Your damage <b>'+number(encounter.yourDamage)+'</b></span></div><p class="muted small">'+(state==='defeated'?'🏆 Your team earned this week’s trophy. Keep learning at your own pace.':'Correct answers and completed lessons help defeat this monster. No speed bonuses, penalties or damage rankings.')+'</p><details class="encounter-history"><summary>Encounter history</summary>'+(encounter.history.length?'<ul>'+encounter.history.map(r=>{const m=ENCOUNTER_MONSTERS[r.monster];return '<li><span aria-hidden="true">'+(r.status==='defeated'?'🏆':'◇')+'</span> <b>'+esc(m?.name||'Encounter')+'</b> <span class="muted small">'+esc(r.week)+' · '+(r.status==='defeated'?'Defeated':'Survived')+'</span></li>';}).join('')+'</ul>'+(encounter.history[0].status==='survived'&&ENCOUNTER_MONSTERS[encounter.history[0].monster]?encounterDialog(ENCOUNTER_MONSTERS[encounter.history[0].monster],ENCOUNTER_MONSTERS[encounter.history[0].monster].lines[4]):''):'<p class="muted small">Your first encounter is in progress.</p>')+'</details></section>';
 }
 
+/* Monster Intrusions: only safe, completed browsing views. Never overlay controls. */
+let INTRUSION_NAV=0,INTRUSION_TRIED=-1,INTRUSION=null,INTRUSION_PREF=null,INTRUSION_PREF_ACCOUNT=null;
+function intrusionContext(hash){
+ if(hash===''||hash==='#'||hash==='#/')return 'home';
+ if(hash==='#/reference')return 'reference';
+ if(hash==='#/playbooks')return 'playbooks';
+ if(hash==='#/progress')return 'progress';
+ if(hash==='#/achievements')return 'achievements';
+ if(/^#\/topic\/[a-z0-9-]+$/.test(hash))return 'topic';
+ return null;
+}
+function dismissIntrusion(){
+ if(!INTRUSION)return;
+ clearTimeout(INTRUSION.timer);INTRUSION.el.remove();INTRUSION=null;
+}
+function intrusionSafe(){
+ const main=app.querySelector('main'),focus=document.activeElement;
+ return AUTH_STATE==='ready'&&ACCOUNT?.encounters===true&&document.visibilityState==='visible'&&!SHEET&&main&&app.querySelector('.bottomnav')&&!main.querySelector('.sk,[data-ui-state=loading],.note.err,[role=alert]')&&!focus?.closest?.('input,textarea,select,[contenteditable=true]')&&!main.querySelector('.playbar,.pb-detail,.lesson-body')&&!!intrusionContext(location.hash);
+}
+function considerIntrusion(){
+ if(!intrusionSafe()||INTRUSION_TRIED===INTRUSION_NAV)return;
+ const account=ACCOUNT,nav=INTRUSION_NAV,context=intrusionContext(location.hash),hash=location.hash,active=viewGuard();
+ INTRUSION_TRIED=nav;
+ if(INTRUSION_PREF_ACCOUNT!==account){INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=null;}
+ if(INTRUSION_PREF===false||Math.random()>=.05)return;
+ // Claim only on a randomly selected safe page transition, not per render or poll.
+ api('/encounters/intrusion','POST',{context}).then(out=>{
+   if(!active()||ACCOUNT!==account||nav!==INTRUSION_NAV||hash!==location.hash||INTRUSION_PREF===false||!intrusionSafe()||!out.intrusion)return;
+   const taunt=out.intrusion,monster=ENCOUNTER_MONSTERS[taunt.monster];
+   if(!monster||typeof taunt.line!=='string'||!['idle','damaged','enraged','defeated'].includes(taunt.state))return;
+   dismissIntrusion();
+   const el=document.createElement('aside');el.className='monster-intrusion';el.setAttribute('aria-label','Weekly monster');
+   el.innerHTML='<div class="intrusion-art" aria-hidden="true">'+encounterSprite(monster,taunt.state,false)+'</div>'+encounterDialog(monster,taunt.line)+'<button class="intrusion-close" type="button" aria-label="Dismiss monster">×</button>';
+   // A reserved-flow card below the header, never a fixed overlay. No focus stealing.
+   const main=app.querySelector('main');main.insertBefore(el,main.firstChild);
+   el.querySelector('.encounter-dialog').setAttribute('aria-live','polite');
+   el.querySelector('button').onclick=dismissIntrusion;
+   INTRUSION={el,timer:setTimeout(()=>{if(INTRUSION?.el===el)dismissIntrusion();},8000)};
+   el.addEventListener('focusin',()=>{if(INTRUSION?.el===el)clearTimeout(INTRUSION.timer);});
+   el.addEventListener('focusout',()=>{if(INTRUSION?.el===el)INTRUSION.timer=setTimeout(dismissIntrusion,8000);});
+ }).catch(()=>{}); // Decorative speech must never block a learning page.
+}
+function intrusionPreferenceHtml(){
+ return '<section class="acct-sec" id="monster-intrusion-settings" hidden><h2>Monster dialogue</h2><label class="haptic-choice"><input type="checkbox" id="monster-intrusions" disabled><span>Allow occasional monster taunts</span></label><p class="muted small">Rare, dismissible dialogue while browsing. This does not affect encounter damage, rewards or participation. Saved to your account.</p><p id="intrusion-preference-status" class="muted small" role="status"></p></section>';
+}
+function wireIntrusionPreference(account,active){
+ const section=app.querySelector('#monster-intrusion-settings'),input=app.querySelector('#monster-intrusions'),status=app.querySelector('#intrusion-preference-status');
+ if(!section||!input||!status)return;
+ section.hidden=false;input.disabled=true;
+ const read=async()=>{
+  try{const out=await api('/encounters/intrusion/preference');if(!active())return;if(typeof out.enabled!=='boolean')throw Error('Preference unavailable.');INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=out.enabled;input.checked=out.enabled;input.disabled=false;status.textContent='';}
+  catch{if(active())status.textContent='Could not load your preference. Reopen Account to retry.';}
+ };
+ input.onchange=async()=>{
+  const wanted=input.checked;input.disabled=true;if(!wanted){INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=false;dismissIntrusion();}
+  try{const out=await api('/encounters/intrusion/preference','POST',{enabled:wanted});if(!active())return;INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=out.enabled;input.checked=out.enabled;status.textContent='Preference saved.';input.disabled=false;}
+  catch{if(active()){status.textContent='Could not verify the saved preference. Checking again…';await read();}}
+ };
+ read();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')dismissIntrusion();});
+document.addEventListener('focusin',e=>{if(e.target?.closest?.('input,textarea,select,[contenteditable=true]'))dismissIntrusion();});
+
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
 async function boardsView(restoreTab=false,restoreCategory=false) {
   stopClock();
@@ -1888,6 +1951,8 @@ async function learningRoute(feature, render) {
   }
 }
 function route() {
+  dismissIntrusion();
+  if(lastRoute!==location.hash)INTRUSION_NAV++;
   VIEW_REVISION++;
   stopClock();
   closeSheet();
@@ -2259,7 +2324,7 @@ function accountView() {
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
     '<div id="account-admin-entry"></div>'+duelPreferenceControl()+
     '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
-    '<section class="acct-sec"><h2>Offline learning</h2><p class="muted small">Download authorized learning materials for this tab on a trusted device. No ranked rounds or team records are saved.</p><a class="btn ghost" href="/offline.html">Open offline learning</a></section>'+ 
+    intrusionPreferenceHtml()+ '<section class="acct-sec"><h2>Offline learning</h2><p class="muted small">Download authorized learning materials for this tab on a trusted device. No ranked rounds or team records are saved.</p><a class="btn ghost" href="/offline.html">Open offline learning</a></section>'+ 
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
     (PASSKEYS ? '<section class="security-group"><h3>Passkeys</h3><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"><li class="muted">Loading passkeys…</li></ul><p id="passkey-status" class="muted small" role="status"></p><button type="button" class="btn ghost" id="passkey-retry" hidden>Retry passkeys</button><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '<p class="muted small">Passkeys are not available in this browser. Use a device link or recovery code.</p>') +
     '<section class="security-group"><h3>Link a device</h3><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
@@ -2279,6 +2344,7 @@ function accountView() {
       if(current.id!==account.id||!current.features)throw Error('Account policy unavailable.');
       account.features=current.features;account.encounters=current.encounters===true;account.developer=current.developer===true;account.owner=current.owner===true;
       account.teamName=current.teamName||current.team;
+      if(account.encounters)wireIntrusionPreference(account,active);else app.querySelector('#monster-intrusion-settings').hidden=true;
       app.querySelector('#account-team-name').textContent=account.teamName;
       app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';
       const duelNav=app.querySelector('.bottomnav a[href="#/duels"]');if(!canLearn('duels')&&duelNav)duelNav.remove();
