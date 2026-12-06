@@ -240,7 +240,7 @@ function wireTopicBrowser() {
     root.querySelectorAll('[data-topic-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
     try{sessionStorage.setItem('rt-topic-view',TOPIC_VIEW);}catch{}
   });
-  root.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>topicSheet(b.dataset.topic));
+  root.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>openTopic(b.dataset.topic));
   filter();
 }
 async function home() {
@@ -305,7 +305,7 @@ async function home() {
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
   wireTopicBrowser();
   const suggestedButton = app.querySelector('[data-next-topic]');
-  if (suggestedButton) suggestedButton.onclick = () => topicSheet(suggestedButton.dataset.nextTopic);
+  if (suggestedButton) suggestedButton.onclick = () => openTopic(suggestedButton.dataset.nextTopic);
   const m = document.getElementById('misses'); if (m) m.onclick = () => start('practice', m, 'missed');
   app.querySelectorAll('[data-cat="daily"]').forEach(b => b.onclick = () => start('daily', b));
 }
@@ -503,7 +503,7 @@ function prestigeConfirm(id) {
         const offer=app.querySelector('.prestige-discovery');
         if(offer){offer.outerHTML=prestigeReadyHtml();wirePrestige(app);}
       }else if(location.hash==='#/play'){location.hash='#/';toast('Prestige '+next+' earned!');return;}
-      else{const refresh=home(), refreshed=viewGuard();await refresh;if(!refreshed()||(location.hash&&location.hash!=='#/'))return;}
+      else{const topic=location.hash.match(/^#\/topic\/([a-z0-9-]+)$/);const refresh=topic?topicRoute(topic[1]):home(), refreshed=viewGuard();await refresh;if(!refreshed())return;}
       if(out.repeat){closeSheet();toast('Prestige '+next+' earned!');return;}
       sound('unlock');if(!calm())confetti();
       const reveal=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>Prestige '+next+' earned</h3><p>'+prestigeName(next)+' · '+name+'</p><p>Your next cycle has begun.</p>'+(first?'<p>Your Prestige collection is now available on the RootTrainer home screen.</p>':'')+'<button class="btn gold wide" id="prestige-done">Continue</button></div>','Prestige earned');
@@ -560,7 +560,10 @@ async function referenceView(hash) {
     if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
     const {REFERENCE_GROUPS, REFERENCE_ENTRIES, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
     if (!active()) return;
-    show('<a class="lesson-back" href="#/">‹ All topics</a><h1>Quick Reference</h1>'+
+    const [, , group, topic] = hash.split('/');
+    const contextual = Object.hasOwn(REFERENCE_GROUPS,group) && topicReferences(topic).some(([id])=>id===group);
+    const back = contextual ? topicHref(topic) : '#/';
+    show('<a class="lesson-back" href="'+esc(back)+'">'+(contextual?'‹ Topic hub':'‹ All topics')+'</a><h1>Quick Reference</h1>'+
       '<p class="muted">Ubuntu 24.04 LTS · Check installed Ansible versions</p>'+
       '<p class="ref-copy-hint">Tap a command to copy it. Inspect for details.</p><p class="ref-safety">Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.</p>'+
       '<div class="ref-controls"><label for="ref-search">Search commands or tasks</label><input id="ref-search" type="search" placeholder="e.g. disk full, journalctl, SSH" autocomplete="off" spellcheck="false">'+
@@ -569,6 +572,7 @@ async function referenceView(hash) {
       '</select></div><p id="ref-count" class="muted" role="status" aria-live="polite"></p><div id="ref-results" class="ref-results"></div>'+
       '<p id="ref-copy-status" class="sr" role="status" aria-live="polite"></p>');
     const search = app.querySelector('#ref-search'), category = app.querySelector('#ref-category');
+    if (contextual) category.value = group;
     const results = app.querySelector('#ref-results'), count = app.querySelector('#ref-count');
     const status = app.querySelector('#ref-copy-status');
     // Personal preference only: store bounded command IDs/counts, never command text or clipboard contents.
@@ -671,7 +675,7 @@ async function lessonRoute(hash) {
       if (!topic) { location.hash = '#/'; return; }
       const items = LESSONS.filter(l => l.category === slug);
       const n = items.filter(l => state.completed.has(l.id)).length;
-      show('<a class="lesson-back" href="#/">‹ All topics</a><h1>'+esc(topic)+'</h1><p class="muted">Ubuntu Server 24.04 LTS · Optional learning pathway</p>'+
+      show('<a class="lesson-back" href="'+esc(topicHref(slug))+'">‹ Topic hub</a><h1>'+esc(topic)+'</h1><p class="muted">Ubuntu Server 24.04 LTS · Optional learning pathway</p>'+
         '<p class="lesson-count">'+n+' of '+items.length+' knowledge checks completed this session</p>'+
         '<ul class="lesson-list">'+items.map(l=>'<li><a href="#/lesson/'+esc(l.id)+'"><span class="lesson-tier">'+esc(tierName(l.tier))+' · ~'+l.minutes+' min</span><b>'+esc(l.title)+'</b><span>'+esc(l.objective)+'</span>'+(state.completed.has(l.id)?'<small class="lesson-done">✓ Check completed</small>':'')+'</a></li>').join('')+'</ul>'+
         '<p class="muted">Read in any order. No timer, points or required unlocks. Completion is for this session only.</p>');
@@ -710,28 +714,72 @@ async function lessonRoute(hash) {
   }
 }
 
-/** Tapping a topic: play it for points, or practise it with no clock. */
-function topicSheet(id) {
-  const c = CATS[id], best = ME && ME.best && ME.best[id];
-  const sheet = openSheet('<h3>' + badge(id, competition() === 'collaborative' ? (cov(id)?.of ? Math.round(100 * cov(id).seen / cov(id).of) : 0) : best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
-    '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) + lessonEntry(id) +
-    '<div class="choices">' +
-    (canLearn('quiz') && c.count >= 10 ? '<button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>' + (competition() === 'collaborative' ? 'Knowledge check' : 'Play') + '</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' : '') +
-    (canLearn('practice') && c.count >= 10 ? practiceDifficultyHtml(c) + '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button>' : '') + '</div>', c.name);
-  const p=prestigeCycle(id);
-  if(p?.rank||p?.ready){
-    const choices=sheet.querySelector('.choices');
-    choices.insertAdjacentHTML('afterend',p.rank?prestigePanel(id):prestigeReadyHtml(id));
-    wirePrestige(sheet);
-  }
-  const playButton = sheet.querySelector('[data-m="play"]');
-  if (playButton) playButton.onclick = e => start(id, e.currentTarget);
-  const selector = sheet.querySelector('#practice-tier');
-  if (selector) {
-    const updateHint = () => { sheet.querySelector('#practice-tier-hint').textContent = practiceHint(c, selector.value); };
-    selector.onchange = () => { practiceTier = selector.value; updateHint(); };
-    updateHint();
-    sheet.querySelector('[data-m="practice"]').onclick = e => start('practice', e.currentTarget, id, undefined, selector.value);
+/* ---------- Dedicated topic hubs ---------- */
+// Curated links to existing public reference groups. Topics with no relevant
+// authored commands (for example ITIL) do not display an empty reference section.
+const TOPIC_REFERENCES = {
+  'linux-cli': [['linux-cli','Linux command line']],
+  'linux-admin': [['services','Services & processes'],['storage','Storage & filesystems'],['permissions','Users & permissions'],['packages','Packages & updates']],
+  'ansible-core': [['ansible','Ansible']],
+  'ansible-playbooks': [['ansible','Ansible']],
+  'networking-dns': [['networking','Networking & DNS']],
+  'incident-response': [['logs','Logs & incident evidence'],['services','Services & processes']],
+  'ssh-troubleshooting': [['ssh','SSH'],['networking','Networking & DNS']],
+  'log-collection': [['logs','Logs & incident evidence']],
+  'boot-recovery': [['boot','Boot & recovery'],['services','Services & processes']],
+  'network-troubleshooting': [['networking','Networking & DNS']]
+};
+const topicReferences = id => Object.hasOwn(TOPIC_REFERENCES,id) ? TOPIC_REFERENCES[id] : [];
+const topicHref = id => '#/topic/' + encodeURIComponent(id);
+function openTopic(id) { location.hash = topicHref(id); }
+function topicReferenceHtml(id) {
+  const groups = canLearn('reference') ? topicReferences(id) : [];
+  return groups.length ? '<section class="hub-section" aria-labelledby="hub-reference"><h2 id="hub-reference">Quick Reference</h2><p class="muted">Find and copy commands relevant to this topic.</p><ul class="hub-reference-list">'+
+    groups.map(([group,label])=>'<li><a class="hub-link" href="#/reference/'+esc(group)+'/'+esc(id)+'"><span>'+esc(label)+'</span><span aria-hidden="true">›</span></a></li>').join('')+'</ul></section>' : '';
+}
+async function topicRoute(id) {
+  stopClock();
+  const account = ACCOUNT, active = beginView();
+  show('<a class="lesson-back" href="#/">‹ All topics</a><p class="muted" role="status">Loading topic…</p>');
+  try {
+    // Fresh account-scoped progress and feature policy, including direct links.
+    const [cats, me] = await Promise.all([api('/categories'),api('/me')]);
+    if (!active()) return;
+    if (cats.features) account.features = cats.features;
+    CATS = Object.fromEntries(cats.categories.map(c=>[c.id,c])); ME = me;
+    const c = Object.hasOwn(CATS,id) ? CATS[id] : null;
+    if (!c || !topicCanOpen(c)) {
+      show('<h1>Topic not available</h1><p class="muted">This topic is not available for your team or is still in development.</p><a class="btn ghost" href="#/">Back to topics</a>');
+      return;
+    }
+    const best = me.best?.[id], coverage = cov(id), p = prestigeCycle(id);
+    const practice = canLearn('practice') && c.count >= 10;
+    const quiz = canLearn('quiz') && c.count >= 10;
+    const lessons = lessonEntry(id);
+    const progress = coverageHtml(id) || '<p class="muted">No recorded question coverage yet.</p>';
+    show('<article class="topic-hub"><a class="lesson-back" href="#/">‹ All topics</a><header class="hub-header"><div class="hub-title"><span aria-hidden="true">'+badge(id,coverage?.of ? Math.round(100*coverage.seen/coverage.of) : 0)+'</span><h1>'+esc(c.name)+'</h1></div>'+
+      (c.blurb ? '<p class="muted">'+esc(c.blurb)+'</p>' : '')+'</header>'+
+      '<section class="hub-section" aria-labelledby="hub-progress"><h2 id="hub-progress">Your progress</h2><p class="muted small">Personal question coverage · only visible to you here</p>'+progress+
+      (best && quiz ? '<p class="muted small">Your best knowledge check: '+esc(best.score.toLocaleString())+' points · '+esc(best.right)+'/10 correct</p>' : '')+
+      (quiz||practice ? (p?.rank ? prestigePanel(id) : p?.ready ? prestigeReadyHtml(id) : '') : '')+'</section>'+
+      '<section class="hub-section" aria-labelledby="hub-activities"><h2 id="hub-activities">Learn at your own pace</h2><p class="muted small">Choose any available activity. No required order.</p>'+lessons+
+      '<div class="choices">'+
+      (practice ? practiceDifficultyHtml(c)+'<button class="mode" data-m="practice"><span class="e" aria-hidden="true">◎</span><span><b>Practice</b><span>No clock or points · learn at your selected level</span></span></button>' : '')+
+      (quiz ? '<button class="mode" data-m="play"><span class="e" aria-hidden="true">✓</span><span><b>Knowledge check</b><span>10 scored questions · no time limit · speed bonus applies</span></span></button>' : '')+
+      '</div></section>'+topicReferenceHtml(id)+'</article>');
+    const hub = app.querySelector('.topic-hub');
+    wirePrestige(hub);
+    const playButton = hub.querySelector('[data-m="play"]');
+    if (playButton) playButton.onclick = e => start(id,e.currentTarget);
+    const selector = hub.querySelector('#practice-tier');
+    if (selector) {
+      const updateHint = () => { hub.querySelector('#practice-tier-hint').textContent = practiceHint(c,selector.value); };
+      selector.onchange = () => { practiceTier=selector.value; updateHint(); };
+      updateHint();
+      hub.querySelector('[data-m="practice"]').onclick = e => start('practice',e.currentTarget,id,undefined,selector.value);
+    }
+  } catch (e) {
+    if (active()) retryView('Topic',e);
   }
 }
 
@@ -1414,7 +1462,8 @@ function route() {
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
-  if (location.hash === '#/reference') return learningRoute('reference', referenceView);
+  const topic = location.hash.match(/^#\/topic\/([a-z0-9-]+)$/); if (topic) return topicRoute(topic[1]);
+  if (/^#\/reference(?:\/[a-z0-9-]+\/[a-z0-9-]+)?$/.test(location.hash)) return learningRoute('reference', referenceView);
   if (location.hash === '#/play') return play();
   if (location.hash === '#/review') return review();
   if (location.hash === '#/leaderboard') return boardsView();
@@ -1791,7 +1840,7 @@ boot();
 // Revalidate sensitive pages on foreground return, not on a polling timer.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !ACCOUNT || SHEET) return;
-  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review'].includes(location.hash) || /^#\/duel\//.test(location.hash)) route();
+  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review'].includes(location.hash) || /^#\/(?:duel|topic)\//.test(location.hash)) route();
   else if (location.hash === '#/play' && R?.done) {
     const account = ACCOUNT, active = viewGuard(), before = competition();
     api('/auth/me').then(() => { if (active() && ACCOUNT === account && competition() !== before && R?.done) render(); }).catch(() => {});

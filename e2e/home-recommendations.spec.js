@@ -61,7 +61,7 @@ test('partly explored topic wins over untouched topics without starting a round'
   const {unexpected,requests}=await home(page,r=>{r['/api/me'].missed=0;});
   await expect(page.locator('[data-next-step=topic]')).toContainText('Continue Linux Command Line');
   await page.locator('[data-next-topic=linux-cli]').click();
-  await expect(page.getByRole('dialog',{name:'Linux Command Line'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Linux Command Line',exact:true})).toBeVisible();
   expect(requests.filter(x=>x.startsWith('POST '))).toEqual([]);
   expect(unexpected).toEqual([]);
 });
