@@ -9,14 +9,15 @@ const topics = [
   ['ssh-troubleshooting', 'SSH Troubleshooting', true], ['log-collection', 'Log Collection & Analysis', true],
   ['boot-recovery', 'Boot & Recovery', true], ['network-troubleshooting', 'Network Troubleshooting', true]
 ];
-const categories = topics.map(([id, name, troubleshooting]) => ({
-  id, name, troubleshooting: !!troubleshooting, count: id === 'mixed' ? 600 : 50,
-  tiers: { foundational: 20, intermediate: 20, advanced: 10 }
-}));
-const features = Object.fromEntries(['quiz','practice','lessons','reference','daily','duels'].map(id => [id, true]));
 const day = '2026-12-05';
 export const otherPlayer = 'Synthetic Colleague';
 export function teamResponses(mode, { available = true } = {}) {
+  // Every caller gets independent data, including nested tiers and feature flags.
+  const categories = topics.map(([id, name, troubleshooting]) => ({
+    id, name, troubleshooting: !!troubleshooting, count: id === 'mixed' ? 600 : 50,
+    tiers: { foundational: 20, intermediate: 20, advanced: 10 }
+  }));
+  const features = Object.fromEntries(['quiz','practice','lessons','reference','daily','duels'].map(id => [id, true]));
   const account = { ok: true, id: 'fixture-player', name: 'Sample Engineer', team: 'fixture-team', features, competitionMode: mode };
   const me = {
     rounds: 3, answered: 30, right: 24, points: 3450, best: { 'linux-cli': { score: 1200, right: 8 } },
