@@ -25,11 +25,11 @@ export class TriviaHub extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url), p = url.pathname, body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     if (p.startsWith('/auth/')) return Response.json(await this.accounts.handle(p, body));
+    if (p === '/privacy/export' && request.method === 'GET') return Response.json({ok:true,data:await teamExport(this.hub.storage,url.searchParams.get('id')||'')});
     await this.dailyTick();
     const who = url.searchParams.get('id') || '';
     if (p === '/categories') return Response.json({ categories: this.hub.categories() });
     if (p === '/me') return Response.json(await this.hub.me(who,body.retention===true));
-    if (p === '/privacy/export' && request.method === 'GET') return Response.json({ok:true,data:await teamExport(this.hub.storage,who)});
     if (p === '/progress') return Response.json(await this.hub.personalProgress(who,body.retention===true));
     if (p === '/retention' && request.method==='GET') return Response.json(await this.hub.retention(who));
     if (p === '/prestige/claim' && request.method === 'POST') return Response.json(await this.hub.claimPrestige(who, body.category, body.expectedRank));
