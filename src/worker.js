@@ -25,7 +25,8 @@ export class TriviaHub extends DurableObject {
     await this.dailyTick();
     const who = url.searchParams.get('id') || '';
     if (p === '/categories') return Response.json({ categories: this.hub.categories() });
-    if (p === '/me') return Response.json(await this.hub.me(who));
+    if (p === '/me') return Response.json(await this.hub.me(who,body.retention===true));
+    if (p === '/retention' && request.method==='GET') return Response.json(await this.hub.retention(who));
     if (p === '/prestige/claim' && request.method === 'POST') return Response.json(await this.hub.claimPrestige(who, body.category, body.expectedRank));
     if (p === '/prestige/equip' && request.method === 'POST') return Response.json(await this.hub.equipPrestige(who, body.category, body.rank));
     if (p === '/boards') return Response.json(await this.hub.boards(who));
@@ -224,7 +225,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
   const denied = () => json({ error: 'This learning feature is disabled for your team.' }, 403);
   const can = id => me.features?.[id] === true;
   if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, competitionMode: mode });
-  if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me')));
+  if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me',{retention:can('practice')})));
+  if (p === '/api/retention' && request.method === 'GET') { if(!can('practice'))return denied(); return json(await hub('/retention')); }
   if (p === '/api/lessons/progress') {
     if (!can('lessons')) return denied();
     const action = request.method === 'POST' ? await readJson(request) : undefined;
