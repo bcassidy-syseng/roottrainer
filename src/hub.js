@@ -33,6 +33,7 @@
 import { POOL, CATEGORY, CATEGORIES } from './questions.js';
 import { duelMethods } from './duels.js';
 import { privateTeamProgress } from './competition.js';
+import {recordRecall,dueItems,retentionSummary,shardOf,MAX_PER_SHARD,SHARDS} from './retention.js';
 import { blankRecord, noteAnswer, noteRound, award, live, shown, pointsOf, DEFS, BY_ID, POINTS, ANNOUNCE, SIX, blocked } from './achievements.js';
 
 /** Eastern time: the day (YYYY-MM-DD) of a moment. */
@@ -367,13 +368,62 @@ export class Hub {
     return !!(round && round.daily && round.daily === easternDay(this.now()) && round.n < round.ids.length);
   }
 
-  /** Practice: untimed, unscored. from = a category id, 'mixed', or 'missed' (the questions you got wrong). */
+  // Private account state in its existing team DO. Bounded shards keep values
+  // comfortably below storage limits; no per-answer history or scheduled jobs.
+  async noteRecall(player,q,event) {
+    if(!Object.hasOwn(this.pool.byId,q.id))return;
+    const key='recall:'+player+':'+shardOf(q.id);
+    const run=async st=>{
+      const shard=(await st.get(key))||{};
+      const old=Object.hasOwn(shard,q.id)?shard[q.id]:undefined;
+      const entry=recordRecall(old,event);
+      if(entry===old)return;
+      shard[q.id]=entry;
+      for(const id of Object.keys(shard))if(!Object.hasOwn(this.pool.byId,id))delete shard[id];
+      const keys=Object.keys(shard).sort((a,b)=>shard[b].lastAt-shard[a].lastAt || (a<b?-1:a>b?1:0));
+      for(const id of keys.slice(MAX_PER_SHARD))delete shard[id];
+      await st.put(key,shard);
+    };
+    if(typeof this.storage.transaction==='function')await this.storage.transaction(run);else await run(this.storage);
+  }
+
+  async recallRecords(player) {
+    const prefix='recall:'+player+':';
+    const shards=typeof this.storage.list==='function' ? [...(await this.storage.list({prefix})).values()] :
+      await Promise.all(Array.from({length:SHARDS},(_,i)=>this.storage.get(prefix+i)));
+    const pulled=await this.pulled(), records=[];
+    for(const shard of shards)for(const [id,entry] of Object.entries(shard||{})){
+      if(Object.hasOwn(this.pool.byId,id)&&!pulled.has(id)&&Number.isFinite(entry?.dueAt))records.push({id,entry});
+    }
+    return records;
+  }
+
+  async retention(player) {
+    const now=this.now(), records=await this.recallRecords(player),summary=retentionSummary(records,now);
+    const openId=await this.storage.get('open:'+player),open=openId&&await this.storage.get('round:'+openId);
+    const resume=open?.player===player&&open.practice&&open.from==='retention'?{answered:open.n,total:open.ids.length}:null;
+    const topics={};
+    for(const item of dueItems(records,now,records.length)){
+      const cat=this.pool.byId[item.id].category;
+      topics[cat]=(topics[cat]||0)+1;
+    }
+    return {...summary,resume,topics};
+  }
+
+  /** Practice: untimed, unscored; recent review and spaced-review queues use server-owned IDs. */
   async startPractice(player, name, from, replace, tier = 'all', reviewRound) {
     if (!PRACTICE_TIERS.includes(tier)) return { error: 'Pick a valid difficulty.' };
     if (await this.dailyOpen(player)) return DAILY_OPEN;
     from = String(from || PRACTICE_FROM);
     let ids;
-    if (from === 'review') {
+    if (from === 'retention') {
+      if(tier!=='all')return {error:'Knowledge review includes all difficulty levels.'};
+      const openId=await this.storage.get('open:'+player),open=openId&&await this.storage.get('round:'+openId);
+      // Never replace an existing knowledge review from a stale or second device.
+      if(open?.player===player&&open.practice&&open.from==='retention')return {error:'You have a knowledge review in progress. Resume it.',resume:true};
+      ids=dueItems(await this.recallRecords(player),this.now(),ROUND).map(item=>item.id);
+      if(!ids.length)return {error:'No questions are due for knowledge review right now.',soon:true};
+    } else if (from === 'review') {
       if (tier !== 'all' || typeof reviewRound !== 'string' || !/^[a-f0-9]{24}$/.test(reviewRound)) return {error:'Select your latest completed round to practice.'};
       // Derive targets exclusively from this account's last completed receipt.
       // A stale tab or supplied foreign receipt cannot select another person's questions.
@@ -507,7 +557,7 @@ export class Hub {
     const q = this.qAt(round);
     return { n: round.n, of: round.ids.length, category: q.category, categoryName: CATEGORY[q.category].name, ...(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 3 ? { difficulty: q.difficulty } : {}), ...(typeof q.version === 'string' && q.version.trim() ? { version: q.version } : {}), ...(round.daily ? { daily: round.daily } : {}), ...(round.duel ? { duel: round.duel } : {}),
       q: q.q, ...(q.code ? { code: q.code } : {}), answers: round.order[round.n].map(i => q.answers[i]),
-      ...(round.practice ? { practice: true, tier: round.tier || 'all', seconds: null, deadline: null, left: null }
+      ...(round.practice ? { practice: true, ...(round.from==='retention'?{retention:true}:{}), tier: round.tier || 'all', seconds: null, deadline: null, left: null }
         : { seconds: timeFor(q), deadline: round.asked + timeFor(q) * 1000, left: Math.max(0, round.asked + timeFor(q) * 1000 - this.now()) }),
       combo: round.combo || 0 };
   }
@@ -542,16 +592,22 @@ export class Hub {
     const points = correct && !round.practice ? pts(q, Math.max(0, left)) : 0;
     round.score += points; if (correct) round.right++;
     round.combo = correct ? (round.combo || 0) + 1 : 0; round.bestCombo = Math.max(round.bestCombo || 0, round.combo);
-    // Achievements: every accepted answer counts (distinct questions, misses and redemptions, first sightings).
-    const rec = await this.achRecord(player);
-    await this.prestigeAnswer(player, q, correct);
-    const unseen = noteAnswer(rec, { id: q.id, category: q.category, difficulty: q.difficulty || 1, correct, scored: !round.practice, roundId: round.id, now });
-    await this.storage.put('ach:' + player, rec);
+    const spaced=round.practice&&round.from==='retention';
+    // Separate recall from exposure and earned progression. Duplicate receipts
+    // cannot advance the scheduler twice, including after a lost response.
+    if(picked!==null)await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct,guess:guessed});
+    let unseen=false;
+    if(!spaced){
+      const rec = await this.achRecord(player);
+      await this.prestigeAnswer(player, q, correct);
+      unseen = noteAnswer(rec, { id: q.id, category: q.category, difficulty: q.difficulty || 1, correct, scored: !round.practice, roundId: round.id, now });
+      await this.storage.put('ach:' + player, rec);
+    }
     round.answers.push({ id: q.id, correct, points, ...(guessed ? { guess: true } : {}), q: q.q, answer: q.answers[0], picked: picked === null ? null : q.answers[order[picked]],
       explain: q.explain || '', source: q.source || '', category: q.category, difficulty: q.difficulty || 1, unseen,
       ...(typeof q.code === 'string' && q.code.length ? {code:q.code} : {}),
       ...(typeof q.version === 'string' && q.version.trim() ? {version:q.version} : {}) });
-    if (round.practice ? correct && !guessed : !correct || guessed) await this.missed(player, q.id, !correct || guessed);
+    if (!spaced && (round.practice ? correct && !guessed : !correct || guessed)) await this.missed(player, q.id, !correct || guessed);
     // Knowledge first (1 Dec 2026): a question you missed, or got right by guessing, comes back in your next rounds.
     if (!round.practice && (!correct || guessed)) await this.unsee(player, q.id);
     const shown = this.ask(round);   // the question as it was on their screen, for feedback after a reload
@@ -591,11 +647,11 @@ export class Hub {
         ...(typeof code === 'string' && code.length ? {code} : {}),
         ...(typeof version === 'string' && version.trim() ? {version} : {}) };
     });
-    const achievements = await this.achieveRound(round);
+    const achievements = round.practice&&round.from==='retention' ? [] : await this.achieveRound(round);
     if (round.practice) {
       const missed = ((await this.storage.get('miss:' + round.player)) || []).length;
       return { achievements, practice: true, from: round.from, tier: round.tier || 'all', score: 0, right: round.right, of: round.ids.length, category: 'practice',
-        categoryName: round.from === 'review' ? 'Practice: recent review' : round.from === 'missed' ? 'Practice: your misses' : 'Practice: ' + (round.from === 'mixed' ? 'Mixed' : CATEGORY[round.from].name),
+        categoryName: round.from === 'retention' ? 'Knowledge review' : round.from === 'review' ? 'Practice: recent review' : round.from === 'missed' ? 'Practice: your misses' : 'Practice: ' + (round.from === 'mixed' ? 'Mixed' : CATEGORY[round.from].name),
         bestCombo: round.bestCombo || 0, missed, recap: review, reviewRound: round.id };
     }
     if (round.duel) {   // duels keep their own record: no topic best, record or Overall
@@ -846,7 +902,7 @@ export class Hub {
   }
 
   /** A player's totals, personal bests, and today's challenge (played? score, rank, streak). */
-  async me(player) {
+  async me(player,includeRetention=false) {
     const p = (await this.storage.get('p:' + player)) || { rounds: 0, answered: 0, right: 0, points: 0, best: {} };
     const open = await this.storage.get('open:' + player);
     const today = easternDay(this.now()), board = await this.dailyBoard(today), mine = board.find(r => r.id === player);
@@ -857,7 +913,7 @@ export class Hub {
     return { rounds: p.rounds, answered: p.answered, right: p.right, points: p.points, best: p.best, open: open || null, missed,
       daily: { today, ready, played: !!mine, done: mine ? mine.done : false, score: mine ? mine.score : null, right: mine ? mine.right : null, rank: mine ? mine.rank : null, of: board.length,
         streak, bestStreak: d.best || 0, wins: d.wins || 0 },
-      duels: await this.duelSummary(player), coverage: await this.coverage(player), prestige: await this.prestige(player) };
+      duels: await this.duelSummary(player), coverage: await this.coverage(player), prestige: await this.prestige(player), ...(includeRetention?{retention:await this.retention(player)}:{}) };
   }
 
   /**
@@ -907,7 +963,7 @@ export class Hub {
     if (open) await this.storage.delete('round:' + open);
     for (const k of ['p:', 'ach:', 'prestige:', 'seen:', 'miss:', 'open:', 'last:', 'duels:']) await this.storage.delete(k + player);
     if (typeof this.storage.list === 'function') {
-      for (const prefix of ['day:' + player + ':', 'duelDms:' + player + ':']) {
+      for (const prefix of ['day:' + player + ':', 'duelDms:' + player + ':', 'recall:' + player + ':']) {
         const keys = [...(await this.storage.list({ prefix })).keys()];
         for (let i = 0; i < keys.length; i += 128) await this.storage.delete(keys.slice(i, i + 128));
       }
