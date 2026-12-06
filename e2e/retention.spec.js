@@ -32,11 +32,18 @@ test('private review queue, narrow layout, explicit start and resume',async({pag
  await page.getByRole('button',{name:'Start knowledge review'}).click();
  await expect(page.locator('#qtext')).toHaveText(q.q);
  await expect(page.locator('.qmeta')).toContainText('Knowledge review');
- await expect(page.locator('#timer')).toHaveCount(0);
+ await expect(page.locator('#timer.off')).toHaveText('∞');
+ await expect(page.locator('#timer.off')).toHaveAccessibleName('No time limit');
+ await expect(page.locator('#secs')).toHaveCount(0);
+ await expect(page.locator('.qmeta .score')).toHaveCount(0);
+ await expect(page.locator('.question-context')).toContainText('SSH Troubleshooting');
  await page.goto('/#/retention');
  await expect(page.getByRole('link',{name:'Resume knowledge review'})).toBeVisible();
  await page.getByRole('link',{name:'Resume knowledge review'}).click();
  await expect(page.locator('#qtext')).toHaveText('Resumed knowledge question');
+ await expect(page.locator('#timer.off')).toHaveText('∞');
+ await expect(page.locator('#secs')).toHaveCount(0);
+ await expect(page.locator('.question-context')).toContainText('SSH Troubleshooting');
  expect(started).toBe(1);expect(unexpected).toEqual([]);
 });
 test('empty and disabled queues never start a review',async({page})=>{

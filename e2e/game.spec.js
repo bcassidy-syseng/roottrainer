@@ -252,12 +252,16 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   if (first.status() === 409) {
     await page.getByRole('button', {name:'Start new',exact:true}).click();
   }
-  await expect(page.locator('.qmeta')).toContainText('Advanced');
+  await expect(page.locator('.question-context')).toContainText('Difficulty: Advanced');
+  await expect(page.locator('.qmeta')).not.toContainText('Advanced');
+  expect(await page.locator('.question-context').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.checkbar').getBoundingClientRect().bottom)).toBe(true);
   await expect(page.locator('.timer.off')).toBeVisible();
   const focused = await page.locator('#qtext').textContent();
   await page.reload();
   await expect(page.locator('#qtext')).toHaveText(focused);
-  await expect(page.locator('.qmeta')).toContainText('Advanced');
+  await expect(page.locator('.question-context')).toContainText('Difficulty: Advanced');
+  await expect(page.locator('.qmeta')).not.toContainText('Advanced');
+  expect(await page.locator('.question-context').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.checkbar').getBoundingClientRect().bottom)).toBe(true);
   expect(errors).toEqual([]);
 });
 
