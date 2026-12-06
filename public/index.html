@@ -669,6 +669,33 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .ref-recipe-link{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:360px){.ref-heading{gap:4px}.ref-inspect{padding:0 4px}.ref-recipe-list{padding:10px}.ref-recipe ol{padding-inline-start:20px}}
 
+
+/* RTUX-12: dashboard is personal in every team mode; bottom navigation unchanged. */
+a.home-summary{color:inherit;text-decoration:none}
+a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px}
+@media(hover:hover){a.home-summary:hover{border-color:var(--rt-green)}}
+.personal-panel{min-width:0;margin:16px 0;padding:16px;border-radius:12px;background:var(--rt-surface);border:1px solid var(--rt-border);overflow-wrap:anywhere}
+.personal-panel h2{font:600 18px/1.4 var(--cb-sans);margin:0 0 12px}
+.personal-panel p{line-height:1.5}
+.personal-metrics{margin:0;display:grid;gap:0}
+.personal-metrics>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--rt-border);padding:12px 0;min-width:0}
+.personal-metrics dt{min-width:0;color:var(--rt-text-2)}
+.personal-metrics dd{margin:0;flex:none;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.personal-panel .btn{min-height:44px;height:auto;white-space:normal}
+.personal-topics summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+.personal-topics ul,.personal-lesson-links,.personal-awards,.personal-prestige{list-style:none;padding:0;margin:0}
+.personal-topics li,.personal-lesson-links li,.personal-awards li,.personal-prestige li{border-top:1px solid var(--rt-border);padding:10px 0;min-width:0}
+.personal-topics li>a,.personal-topics li>div,.personal-lesson-links a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:inherit;text-decoration:none}
+.personal-topic-count,.personal-lesson-links a>span:last-child{flex:none;color:var(--rt-green);font-variant-numeric:tabular-nums}
+.personal-topics li p{margin:0 0 6px}
+.personal-awards li{display:grid;gap:4px}
+.personal-awards small,.personal-prestige small{display:block;color:var(--rt-text-2);line-height:1.4}
+.personal-prestige li{display:flex;align-items:center;gap:12px}
+.personal-prestige li>span{min-width:0}
+.personal-prestige svg{width:48px;height:48px;flex:none}
+.personal-panel a:focus-visible,.personal-panel summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+@media(max-width:360px){.personal-panel{padding:12px}.personal-metrics>div{gap:8px}.personal-metrics dt{font-size:14px}}
+
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
