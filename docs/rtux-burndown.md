@@ -14,7 +14,7 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 merged to its stacked base and requires integration PR #77; RTUX-08 proposed in #78. Independent review remains required. Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 integrated into main by #77; RTUX-08 passed CI and merged to the former stacked base by #78, included in the RTUX-09 direct-to-main PR. Independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -32,9 +32,10 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-04 | [PR #73](https://github.com/bcassidy-syseng/roottrainer/pull/73) | Candidate run 47588278058: 171 Node + 30 focused browser tests passed; 12 revised Home PNGs committed, 12 unchanged team PNGs verified; final strict CI run 47588591634 succeeded; merged at 98a667d | Claude review unverified | Deployed 98a667d (run 47589078233 succeeded) |
 | RTUX-05 | [PR #74](https://github.com/bcassidy-syseng/roottrainer/pull/74) | Candidate run 47589317649: 171 Node + 32/34 focused browser tests; Grid-only overflow corrected; 12 revised Home PNGs committed and 12 unchanged team PNGs verified; final PR Tests and [strict browser/bundle CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47589726607) passed; merged at 2571c82 | Claude review not independently verified | Production verification pending |
 | RTUX-06 | [PR #75](https://github.com/bcassidy-syseng/roottrainer/pull/75) merged to main | Strict CI result recorded in PR checks | Independent review unverified | Deployment unverified |
-| RTUX-07 | [PR #76](https://github.com/bcassidy-syseng/roottrainer/pull/76), merged into RTUX-06 branch; [integration PR #77](https://github.com/bcassidy-syseng/roottrainer/pull/77) to main | Tests and browser/bundle passed on 1f35511; integration CI pending | Independent review unverified | Not deployed |
-| RTUX-08 | [PR #78](https://github.com/bcassidy-syseng/roottrainer/pull/78) | Strict CI pending; local full suite not executed | Claude review required | Not deployed |
-| RTUX-09–18 | — | Not run | Pending | Not deployed |
+| RTUX-07 | [PR #77](https://github.com/bcassidy-syseng/roottrainer/pull/77) merged to main | Tests and browser/bundle passed | Independent review unverified | Deployment unverified |
+| RTUX-08 | [PR #78](https://github.com/bcassidy-syseng/roottrainer/pull/78), merged into former stacked base; included as dependency of RTUX-09 to main | Tests and browser/bundle passed on b33d97f | Independent review unverified | Not deployed to main |
+| RTUX-09 | Current direct-to-main PR | Strict CI pending; local suite not run | Claude review required | Not deployed |
+| RTUX-10–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -118,10 +119,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-09-A | Learning outcomes lead; personal score remains available. | TODO |
-| RTUX-09-B | Recommend targeted practice from missed or uncertain items. | TODO |
-| RTUX-09-C | Preserve original code and version in review snapshots. | TODO |
-| RTUX-09-D | Filter incorrect and uncertain answers separately. | TODO |
+| RTUX-09-A | Learning outcomes lead; personal score remains available. | REVIEW |
+| RTUX-09-B | Recommend targeted practice from missed or uncertain items. | REVIEW |
+| RTUX-09-C | Preserve original code and version in review snapshots. | REVIEW |
+| RTUX-09-D | Filter incorrect and uncertain answers separately. | REVIEW |
 
 ### RTUX-10 — Knowledge retention
 
@@ -272,3 +273,10 @@ Visual candidate artifact 15962271024: inspected 320px and desktop Compact previ
 | Inline feedback (selected) | Natural document flow, no answer overlay or nested vertical scroll; keyboard focus on outcome; explicit Continue after explanation | More page scrolling on long questions; Continue may be below fold |
 
 Keep the round progress bar sticky, but put confidence, Check answer and feedback in the normal flow. Bring the feedback heading into view with scroll margin and focus; never auto-advance. The server's current speed bonus and guess semantics remain unchanged. Confidence is optional; both skipped and explicitly confident map to the existing false guess flag, with no new tracking. Use only authored difficulty/version, omitting unknown metadata; pre-existing feedback snapshots may lack version/difficulty. Full review snapshot changes remain RTUX-09. Test matrix: 320/360/390/412/768/1280 widths, 568px short viewport, long unbroken text, local code scrolling with indentation, minimum 44px controls, focus and retry. Synthetic stress test and real server unit coverage added; actual results pending CI. No baseline overrides or relaxed regression thresholds.
+
+### RTUX-09 decision record — results and review
+
+- Lead with correct count, incorrect count, and explicitly marked uncertainty; the latter two may overlap. Do not infer confidence, mastery, or missing historical metadata. Retain personal points, combo and policy-governed competition details in a collapsed details panel; awards and Prestige retain their existing mechanics. Remove automatic end-of-round confetti, not achievement grants.
+- Targeted practice uses the authenticated account's **latest completed receipt** and explicit receipt ID, with no arbitrary submitted question IDs. Deduplicate incorrect or explicitly uncertain question IDs, skip removed/pulled content, use the current reviewed question bank for new practice, and keep existing daily/open-round safeguards and practice feature gate. No background scheduling, new service or score changes. Stale receipts are rejected with a prompt to reopen Review.
+- Review always reloads the latest receipt. Store original code/version with accepted answers and include only saved metadata in new recaps. Historical finished receipts and legacy in-flight answers without recorded metadata remain readable; never backfill from the live bank. Existing receipt retention (latest completed round only) is unchanged.
+- Independent All / Incorrect / Not sure filters use original row indexes for reporting. Browser tests cover all competition modes, filtered report selection, 320–1280px, local code scrolling, optional practice, reload and empty filter. API/unit tests cover exact targets, privacy, stale IDs, removed questions, no points and snapshot preservation. CI acceptance pending; no baseline overrides.
