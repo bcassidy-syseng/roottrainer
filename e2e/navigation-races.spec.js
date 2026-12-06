@@ -280,7 +280,8 @@ test('round reload after final commit restores matching finished results, never 
   await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
   await page.route('**/api/rounds/last', route => route.fulfill({ json: { round: 'fixture-round', done } }));
   await page.reload();
-  await expect(page.locator('.final')).toContainText('9/10');
+  await expect(page.locator('.final .result-accuracy')).toHaveText('9 / 10 correct');
+  await expect(page.locator('.final')).toContainText('Detailed outcomes are unavailable for this saved round.');
   expect(unexpected).toEqual([]);
 });
 test('round load can retry without redirecting or creating a new round', async ({ page }) => {
@@ -355,7 +356,8 @@ test('lost receipt lookup can be retried without discarding the remembered round
   await expect(page).toHaveURL(/#\/play$/);
   expect(await page.evaluate(() => sessionStorage.getItem('rt-round:fixture-player'))).toBe('fixture-round');
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.locator('.final')).toContainText('9/10');
+  await expect(page.locator('.final .result-accuracy')).toHaveText('9 / 10 correct');
+  await expect(page.locator('.final')).toContainText('Detailed outcomes are unavailable for this saved round.');
   expect(calls).toBe(2);
   expect(unexpected).toEqual([]);
 });
