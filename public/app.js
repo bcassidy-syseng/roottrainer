@@ -36,6 +36,7 @@ const look = id => LOOK[id] || ['✦', '#5fc79a'];
 const LOGO = '<img class="brand-icon" src="/icon-192.png" alt="" aria-hidden="true" width="30" height="30">';
 const MAX = 1500;   // the best possible round (10 × 150)
 
+let POLICY_REQUEST = 0, POLICY_APPLIED = 0;
 // Bound stalled reads/writes; a timed-out write has an unknown outcome, not a rollback.
 function connectionError(message) {
   const error = new Error(message || 'Could not reach RootTrainer. Check your connection and try again.');
@@ -58,7 +59,7 @@ async function requestJson(path, options = {}) {
   } finally { clearTimeout(timer); }
 }
 async function api(path, method, body) {
-  const requestAccount = ACCOUNT;
+  const requestAccount = ACCOUNT, policyRequest = ++POLICY_REQUEST;
   const { res, out } = await requestJson(API + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401 && out.signIn) {
     if (ACCOUNT === requestAccount && requestAccount) {
@@ -68,6 +69,10 @@ async function api(path, method, body) {
       queueMicrotask(() => { if (!ACCOUNT) loginView(); });
     }
     throw new Error(out.error || 'Sign in again.');
+  }
+  const policy = res.headers.get('X-RootTrainer-Competition-Mode') || (['/boards','/categories','/auth/me'].includes(path) ? out.competitionMode : null);
+  if (requestAccount && ACCOUNT === requestAccount && policyRequest >= POLICY_APPLIED && ['collaborative','friendly','competitive'].includes(policy)) {
+    POLICY_APPLIED = policyRequest; requestAccount.competitionMode = policy;
   }
   if (!res.ok && !out.gone && !out.soon) { const err = new Error(out.error || 'Something went wrong (' + res.status + ').'); err.body = out; throw err; }
   return out;
@@ -164,7 +169,7 @@ async function home() {
   catch (e) { if (active()) retryView('RootTrainer', e); return; }
   if (!active()) return;
   if (cats.features) account.features = cats.features;
-  if (cats.competitionMode) account.competitionMode = cats.competitionMode;
+
   CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
   const hasTopics = canLearn('quiz') || canLearn('practice') || canLearn('lessons');
   const ready = c => c.count >= 10;
@@ -174,25 +179,27 @@ async function home() {
   const topic = c => {
     const best = me.best && me.best[c.id];
     const progress = ready(c) ? prestigeSummary(c.id) : '';
+    const privateMode = competition() === 'collaborative', coverage = me.coverage?.[c.id];
     const enabled = (canLearn('quiz') || canLearn('practice')) ? ready(c) : canLearn('lessons') && LESSON_CATEGORIES.has(c.id);
     return '<li><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (enabled ? '' : ' disabled') + '>' +
       '<span class="topic-icon" aria-hidden="true">' +
-      (prestigeCycle(c.id)?.rank ? prestigeEmblem(c.id,prestigeCycle(c.id).rank) : badge(c.id, best ? Math.round(100 * best.score / MAX) : 0)) +
-      '</span><span class="txt"><b class="topic-title">' + esc(c.name) + '</b><small class="topic-status">' + (!ready(c) ? 'Coming soon' : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
+      (prestigeCycle(c.id)?.rank ? prestigeEmblem(c.id,prestigeCycle(c.id).rank) : badge(c.id, privateMode ? (coverage?.of ? Math.round(100 * coverage.seen / coverage.of) : 0) : best ? Math.round(100 * best.score / MAX) : 0)) +
+      '</span><span class="txt"><b class="topic-title">' + esc(c.name) + '</b><small class="topic-status">' + (!ready(c) ? 'Coming soon' : privateMode ? (coverage?.seen ? 'Learning in progress' : 'Ready to explore') : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
       (progress || '<small class="seen" aria-hidden="true"></small>') + '</span></button></li>';
   };
-  show('<h1 class="sr">RootTrainer</h1><div class="strip" aria-label="Your trivia">' +
-      '<div class="fire' + (streak ? ' on' : '') + '" title="Daily streak"><span class="e" aria-hidden="true">🔥</span>' + streak + '<span class="sr"> day streak</span></div>' +
+  const privateMode = competition() === 'collaborative';
+  show('<h1 class="sr">RootTrainer</h1>' + (privateMode ? '<p class="muted small private-learning-note">Your learning · private and voluntary</p>' : '') + '<div class="strip" aria-label="Your personal progress">' +
+      (privateMode ? '<div title="Rounds completed"><span class="e" aria-hidden="true">▤</span>' + (me.rounds || 0) + '<span class="sr"> rounds completed</span></div>' : '<div class="fire' + (streak ? ' on' : '') + '" title="Daily streak"><span class="e" aria-hidden="true">🔥</span>' + streak + '<span class="sr"> day streak</span></div>') +
       '<div title="Points"><span class="e" aria-hidden="true">⚡</span>' + (me.points || 0).toLocaleString() + '<span class="sr"> points</span></div>' +
       '<div title="Answers right"><span class="e" aria-hidden="true">🎯</span>' + pct + '<span class="sr"> right</span></div></div>' +
     (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
     (canLearn('reference') ? '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
     (canLearn('daily') ? dailyCard(me) : '') +
-    '<div class="row-btns home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '👥 ' : '🏆 ') + boardLabel() + '</a></div>' +
+    '<div class="row-btns home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
     (canLearn('practice') && me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
     (hasTopics ? '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
-    prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">The ring round each topic fills with your best round (1,500 is perfect). Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
+    prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
   app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => topicSheet(b.dataset.topic));
@@ -206,12 +213,12 @@ function dailyCard(me) {
   if (!d || !d.ready) return '';
   const day = new Date(d.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   let body;
-  if (!d.played) body = '<p>Ten mixed questions, the same for everyone. One go: make it count.</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
+  if (!d.played) body = '<p>' + (competition() === 'collaborative' ? 'An optional set of ten questions. Learn at your own pace.' : 'Ten mixed questions, the same for everyone. One go: make it count.') + '</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
   else if (!d.done) body = '<p>You’re partway through. Carry on whenever you like.</p><a class="btn gold wide" href="#/play">Carry on</a>';
-  else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() !== 'collaborative' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
+  else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() === 'competitive' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
     '<p class="muted" style="font-size:14px">Done for today. A new one at midnight. <a href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'See the board') + ' ›</a></p>';
   return '<section class="daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) +
-    (d.streak ? ' · 🔥 ' + d.streak + '-day streak' : '') + '</span></span></div>' + body + '</section>';
+    (competition() !== 'collaborative' && d.streak ? ' · 🔥 ' + d.streak + '-day streak' : '') + '</span></span></div>' + body + '</section>';
 }
 
 /** Topic coverage (TR-14): of this topic's questions, how many you've seen, got right, and got right first time. */
@@ -604,10 +611,10 @@ async function lessonRoute(hash) {
 /** Tapping a topic: play it for points, or practise it with no clock. */
 function topicSheet(id) {
   const c = CATS[id], best = ME && ME.best && ME.best[id];
-  const sheet = openSheet('<h3>' + badge(id, best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
+  const sheet = openSheet('<h3>' + badge(id, competition() === 'collaborative' ? (cov(id)?.of ? Math.round(100 * cov(id).seen / cov(id).of) : 0) : best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
     '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) + lessonEntry(id) +
     '<div class="choices">' +
-    (canLearn('quiz') ? '<button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>Play</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' : '') +
+    (canLearn('quiz') ? '<button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>' + (competition() === 'collaborative' ? 'Knowledge check' : 'Play') + '</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' : '') +
     (canLearn('practice') ? practiceDifficultyHtml(c) + '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button>' : '') + '</div>', c.name);
   const p=prestigeCycle(id);
   if(p?.rank||p?.ready){
@@ -901,7 +908,7 @@ async function answer(choice) {
     if (!visible()) return;
     if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
     render();
-    if (out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
+    if (competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
   } catch (e) {
     if (!visible()) {
       // A transport error may conceal a committed answer. Re-read on resume.
@@ -972,14 +979,14 @@ function quitSheet() {
 function renderDone() {
   const f = R.final, of = f.of, pctRight = Math.round(100 * f.right / of);
   const name = f.categoryName || catName(f.category) || f.category;
-  const [trophy, title] = f.right === of ? ['🏆', 'Flawless!'] : pctRight >= 80 ? ['🌟', 'Great round!'] : pctRight >= 50 ? ['✨', 'Nicely done!'] : ['📚', 'Every round teaches you something'];
+  const [trophy, title] = competition() === 'collaborative' ? ['▤', 'Round complete'] : f.right === of ? ['🏆', 'Flawless!'] : pctRight >= 80 ? ['🌟', 'Great round!'] : pctRight >= 50 ? ['✨', 'Nicely done!'] : ['📚', 'Every round teaches you something'];
   const tiles = f.practice
     ? [['Right', f.right + '/' + of, 'var(--ok)'], ['Best combo', '🔥 ' + (f.bestCombo || 0), 'var(--warn)'], ['Misses left', f.missed, 'var(--accent)']]
     : [['Points', '⚡ ' + f.score.toLocaleString(), 'var(--cb-gold)'], ['Right', pctRight + '%', 'var(--ok)'], ['Best combo', '🔥 ' + (f.bestCombo || 0), 'var(--warn)']];
   const pills = [];
   if (f.duel) pills.push(f.duel.result ? '<span class="pill">' + (f.duel.result.outcome === 'won' ? '🏆 You won ' : f.duel.result.outcome === 'lost' ? esc(f.duel.opponent.name) + ' won ' : '🤝 A tie ') + f.duel.result.you.score.toLocaleString() + '–' + f.duel.result.them.score.toLocaleString() + '</span>'
     : '<span class="pill v">⚔️ Waiting for ' + esc(f.duel.opponent.name) + ': check Duels for the result</span>');
-  else if (f.daily) { if (competition() !== 'collaborative' && f.daily.rank != null) pills.push('<span class="pill">#' + f.daily.rank + ' of ' + f.daily.of + ' today</span>'); pills.push('<span class="pill v">🔥 ' + f.daily.streak + '-day streak</span>'); }
+  else if (f.daily) { if (competition() === 'competitive' && f.daily.rank != null) pills.push('<span class="pill">#' + f.daily.rank + ' of ' + f.daily.of + ' today</span>'); if (competition() !== 'collaborative') pills.push('<span class="pill v">🔥 ' + f.daily.streak + '-day streak</span>'); }
   else if (f.record && competition() === 'competitive') pills.push('<span class="pill">🏆 Category record!</span>');
   else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + f.previousBest.toLocaleString() + ')') + '</span>');
   showBare('<div class="final" role="alert"><div class="trophy" aria-hidden="true">' + trophy + '</div><h1>' + esc(title) + '</h1><p class="muted" style="margin:0">' + esc(name + (f.practice && f.tier && f.tier !== 'all' ? ' · ' + tierName(f.tier) : '')) + '</p>' +
@@ -993,7 +1000,7 @@ function renderDone() {
   app.querySelector('a[href="#/"]').addEventListener('click', () => roundPointer(doneAccount, null));
   const again = document.getElementById('again');
   if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; roundPointer(doneAccount, null); R = null; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
-  if ((f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();
+  if (competition() !== 'collaborative' && (f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();
   if (f.achievements && f.achievements.length) sound('unlock');
   LAST = f;
   const node=app.querySelector('.final'), active = viewGuard();
@@ -1065,11 +1072,17 @@ async function boardsView() {
   try {
     const [boards, viewer] = await Promise.all([api('/boards'), api('/me').catch(()=>null)]);
     if (!active()) return;
-    b=boards; account.competitionMode=b.competitionMode; viewerUnlocked=competition()==='competitive' && hasPrestiged(viewer?.prestige);
+    b=boards; viewerUnlocked=competition()==='competitive' && hasPrestiged(viewer?.prestige);
+    if (b.competitionMode !== competition()) { show('<h1>Team Progress</h1><p class="note">Team policy changed. Reopen this page to refresh.</p><a class="btn ghost" href="#/">Back to topics</a>'); return; }
     if (competition()==='collaborative') {
-      const progress=await api('/team-progress');
-      if (!active()) return;
-      show('<a href="#/">‹ RootTrainer</a><h1>Team Progress</h1><p class="muted">Learn together. Individual scores, achievements and progress are private. Participation is voluntary; RootTrainer scores are not employee performance measures.</p>' + (progress.available ? '<div class="tiles team-progress-tiles"><div class="tile"><div class="h">Questions answered</div><div class="v">'+esc(progress.answered.toLocaleString())+'</div></div><div class="tile"><div class="h">Rounds completed</div><div class="v">'+esc(progress.rounds.toLocaleString())+'</div></div><div class="tile"><div class="h">Topics explored</div><div class="v">'+esc(progress.topics)+'</div></div></div><p class="muted">Shared totals from completed scored rounds.</p>' : '<p class="note">Shared totals appear after at least three players have completed scored rounds.</p>') + '<a class="btn ghost wide" href="#/achievements">Your achievements</a>');
+      const tile = (label,value) => '<div class="tile"><div class="h">'+label+'</div><div class="v">'+esc(Number(value || 0).toLocaleString())+'</div></div>';
+      show('<a href="#/">‹ RootTrainer</a><h1>Team Progress</h1><p class="muted">Learn together at your own pace. Participation is voluntary. Your learning activity and scores are private, not employee performance measures.</p>'+
+        '<h2>Your progress</h2>'+ (viewer ? '<div class="tiles team-progress-tiles">'+tile('Questions answered',viewer.answered)+tile('Rounds completed',viewer.rounds)+tile('Topics explored',Object.entries(viewer.coverage||{}).filter(([id,c])=>id!=='mixed'&&c.seen>0).length)+'</div>' : '<p class="note">Your progress is unavailable. Reopen this page to try again.</p>')+
+        '<p class="muted small">Only you can see these totals. Shared activity counts are not published, even for large teams.</p>'+
+        '<h2>Learn at your own pace</h2><a class="btn ghost wide" href="#/">Explore topics</a>'+
+        (canLearn('reference') ? '<a class="btn ghost wide" href="#/reference">Quick Reference</a>' : '')+
+        '<a class="btn ghost wide" href="#/achievements">Your achievements</a>'+
+        '<p class="muted small">Optional direct duels share results with the two participants, not the team.</p>');
       return;
     }
     if (!CATS) {
@@ -1086,11 +1099,11 @@ async function boardsView() {
     if (!tabs.some(([k])=>k===BOARD_TAB)) BOARD_TAB='today';
     let body = '';
     if (BOARD_TAB === 'today') {
-      body = '<p class="muted" style="font-size:14px">Today’s daily challenge. Unfinished rounds count at their score so far.</p>' +
-        list(b.daily, r => r.done ? r.right + '/10 right' : r.n + '/10 so far', 'No one has played today’s challenge yet. Be the first!', undefined, viewerUnlocked) +
+      body = '<p class="muted" style="font-size:14px">' + (friendly ? 'Completed daily challenges only.' : 'Today’s daily challenge. Unfinished rounds count at their score so far.') + '</p>' +
+        list(b.daily, r => r.done ? r.right + '/10 right' : r.n + '/10 so far', friendly ? 'No rankings published for this period.' : 'No one has played today’s challenge yet. Be the first!', undefined, viewerUnlocked) +
         (b.dailyYesterday.length ? '<h2>Yesterday</h2>' + list(b.dailyYesterday.slice(0, 10), r => r.right + '/10 right', undefined, undefined, viewerUnlocked) : '');
     } else if (BOARD_TAB === 'week') {
-      body='<p class="muted">Week of '+esc(b.weeklyStart)+'. Only completed daily challenges count. Resets Monday (Eastern).</p>'+list(b.weekly||[],r=>r.days+' completed daily challenges','No completed challenges this week.',undefined,viewerUnlocked);
+      body='<p class="muted">Week of '+esc(b.weeklyStart)+'. Only completed daily challenges count. Resets Monday (Eastern).</p>'+list(b.weekly||[],r=>r.days+' completed daily challenges',friendly ? 'No rankings published for this period.' : 'No completed challenges this week.',undefined,viewerUnlocked);
     } else if (BOARD_TAB === 'overall') {
       body = '<p class="muted" style="font-size:14px">Your best round in each topic, added up. Play every topic to climb.</p>' +
         list(b.overall, r => r.categories + ' of ' + Object.values(CATS).filter(c=>c.id!=='mixed'&&c.count>=10).length + ' topics' + (r.ach ? ' · 🏅 ' + r.ach : ''), 'No rounds played yet.', undefined, viewerUnlocked);
@@ -1105,9 +1118,9 @@ async function boardsView() {
         list(b.categories[BOARD_CAT] || [], r => r.right + '/10 right', 'No rounds in this topic yet.', undefined, viewerUnlocked);
     }
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
-      (friendly ? '<p class="muted">Short-term friendly competition. Other players are anonymous; these scores are not employee performance measures.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k, icon, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '><span class="board-tab-icon" aria-hidden="true">' + icon + '</span><span class="board-tab-label">' + n + '</span></button>').join('') + '</div>' + body);
-    app.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { BOARD_TAB = x.dataset.tab; draw(); });
-    app.querySelectorAll('[data-bcat]').forEach(x => x.onclick = () => { BOARD_CAT = x.dataset.bcat; draw(); });
+      (friendly ? '<p class="muted">Names are hidden. Only completed challenges in groups of at least five are shown. Scores may still be recognizable. Participation is voluntary; do not use scores to assess coworkers.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k, icon, n]) => '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === BOARD_TAB) + '"' + (k === 'ach' ? ' aria-label="Achievements"' : '') + '><span class="board-tab-icon" aria-hidden="true">' + icon + '</span><span class="board-tab-label">' + n + '</span></button>').join('') + '</div>' + body);
+    app.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { BOARD_TAB = x.dataset.tab; boardsView(); });
+    app.querySelectorAll('[data-bcat]').forEach(x => x.onclick = () => { BOARD_CAT = x.dataset.bcat; boardsView(); });
   };
   draw();
 }
@@ -1116,7 +1129,7 @@ function list(rows, detail, empty, key, viewerUnlocked=false) {
   if (!rows.length) return '<p class="muted">' + esc(empty || 'Nobody yet.') + '</p>';
   const medal = ['🥇', '🥈', '🥉'];
   return '<ol class="lb">' + rows.map(r => '<li class="' + (r.you ? 'you' : '') + '"><span class="rk">' + (medal[r.rank - 1] || r.rank) + '</span>' +
-    '<span class="nm">' + esc(r.name || 'Someone') + (r.you ? ' <span class="muted">(you)</span>' : '') + '<small>' + esc(detail(r)) + '</small>' + (viewerUnlocked?prestigeIdentity(r.prestige):'') + '</span><span class="pts">' + (r[key || 'score'] || 0).toLocaleString() + '</span></li>').join('') + '</ol>';
+    '<span class="nm">' + esc(r.name || 'Someone') + (r.you && r.name !== 'You' ? ' <span class="muted">(you)</span>' : '') + '<small>' + esc(detail(r)) + '</small>' + (viewerUnlocked?prestigeIdentity(r.prestige):'') + '</span><span class="pts">' + (r[key || 'score'] || 0).toLocaleString() + '</span></li>').join('') + '</ol>';
 }
 
 /* ---------- Achievements ---------- */
@@ -1130,7 +1143,7 @@ const WINGS = [['journey', 'First steps', 'Your first rounds'], ['skill', 'Skill
 let ACH_PLAYERS = 0;
 /** "Earned by 2 of 9": counts only, never names. */
 function whoHas(a) {
-  if (typeof a.by !== 'number' || ACH_PLAYERS < 2) return '';
+  if (competition() !== 'competitive' || typeof a.by !== 'number' || ACH_PLAYERS < 2) return '';
   if (a.earned) return a.by <= 1 ? 'Only you so far' : 'You and ' + (a.by - 1) + (a.by === 2 ? ' other' : ' others');
   return a.by ? 'Earned by ' + a.by + ' of ' + ACH_PLAYERS : 'Nobody has this yet';
 }
@@ -1156,8 +1169,9 @@ async function achievementsView() {
   ACH_PLAYERS = a.players || 0;
   const ratio = x => x.need ? (x.progress || 0) / x.need : 0;
   const draw = () => {
+    if (!active()) return;
     const got = a.list.filter(x => x.earned).sort((x, y) => y.earned - x.earned);
-    const left = a.list.filter(x => !x.earned);
+    const left = a.list.filter(x => !x.earned && (competition() !== 'collaborative' || x.group !== 'duel'));
     let body = '';
     if (ACH_TAB === 'close') {
       const close = left.filter(x => ratio(x) > 0).sort((x, y) => ratio(y) - ratio(x)).slice(0, 8);
@@ -1182,7 +1196,7 @@ async function achievementsView() {
     const soon = Object.entries(a.waiting || {}).filter(([k]) => MODES[k]).map(([k, n]) => n + ' with ' + MODES[k]).join(', ');
     const byRarity = Object.entries(RARITY).map(([r, [label, icon]]) => { const xs = a.list.filter(x => x.rarity === r); return xs.length ? '<span title="' + label + '">' + icon + ' ' + xs.filter(x => x.earned).length + '/' + xs.length + '</span>' : ''; }).join('');
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Hall of Achievements</h1>' +
-      '<div class="ach-sum"><div><b>' + a.points.toLocaleString() + '</b><span>points</span></div><div><b>' + a.earned + '</b><span>of ' + a.of + ' earned</span></div></div>' +
+      (competition() === 'collaborative' ? '<p class="muted small">Your achievements are private. Earn them at your own pace.</p>' : '') + '<div class="ach-sum"><div><b>' + a.points.toLocaleString() + '</b><span>points</span></div><div><b>' + a.earned + '</b><span>of ' + a.of + ' earned</span></div></div>' +
       '<p class="ach-rar" aria-label="Earned by rarity">' + byRarity + '</p>' +
       '<div class="tabs" role="tablist">' + [['hall', 'Hall'], ['close', 'Next up'], ['got', 'Earned']].map(([k, n]) => '<button role="tab" data-atab="' + k + '" aria-selected="' + (k === ACH_TAB) + '">' + n + '</button>').join('') + '</div>' + body +
       (soon ? '<p class="fan">Coming later: ' + esc(soon) + '.</p>' : ''));
@@ -1221,9 +1235,9 @@ async function duelsView() {
   const sec = (title, list) => list.length ? '<h2>' + title + '</h2><ul class="duels">' + list.map(duelItem).join('') + '</ul>' : '';
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>' +
     '<p class="sub">The same 10 questions for you and a friend. ' + r.hours + ' hours to play, whenever suits you. You see their score once you’ve finished yours.</p>' +
-    '<div class="strip" aria-label="Your duel record"><div><span class="e" aria-hidden="true">🏆</span>' + r.record.w + '<span class="sr"> won</span></div><div><span class="e" aria-hidden="true">💀</span>' + r.record.l + '<span class="sr"> lost</span></div><div><span class="e" aria-hidden="true">🤝</span>' + r.record.t + '<span class="sr"> tied</span></div></div>' +
+    (competition() === 'collaborative' ? '<p class="muted small">Optional head-to-head challenges. Results are shared only with the participants.</p>' : '<div class="strip" aria-label="Your duel record"><div><span class="e" aria-hidden="true">🏆</span>' + r.record.w + '<span class="sr"> won</span></div><div><span class="e" aria-hidden="true">💀</span>' + r.record.l + '<span class="sr"> lost</span></div><div><span class="e" aria-hidden="true">🤝</span>' + r.record.t + '<span class="sr"> tied</span></div></div>') +
     '<button class="btn ok wide" id="challenge"' + (r.friends.length ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
-    (r.friends.length ? '' : '<p class="muted">Duels are for people who’ve played RootTrainer: once a colleague has, you can challenge them.</p>') +
+    (r.friends.length ? '' : '<p class="muted">No eligible team members to invite.</p>') +
     sec('Your turn', turn) + sec('Waiting', waiting) + sec('Finished', done) +
     (r.duels.length ? '' : '<p class="muted" style="margin-top:18px">No duels yet.</p>'));
   const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends);
@@ -1281,7 +1295,7 @@ async function learningRoute(feature, render) {
     const me = await api('/auth/me');
     if (!active()) return;
     account.features = me.features;
-    account.competitionMode = me.competitionMode;
+
     if (canLearn(feature)) return render(hash);
     show('<h1>Not available</h1><p class="muted">This learning feature is not enabled for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');
   } catch (e) {
@@ -1473,7 +1487,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       (t.managed ? '<label>Rename team<input data-rename="' + esc(t.id) + '" maxlength="40" value="' + esc(t.name) + '"></label><div class="row-btns"><button class="btn ghost small" type="button" data-save-team="' + esc(t.id) + '">Save name</button>' +
         '<button class="btn ghost small" type="button" data-toggle-team="' + esc(t.id) + '" data-active="' + t.active + '"' + (t.id === account.team && t.active ? ' data-fixed="true" disabled' : '') + '>' + (t.active ? 'Disable' : 'Reactivate') + '</button></div>' :
         '<p class="muted small">Configured team — managed through the deployment secret.</p>') +
-      '<label>Competition mode<select data-competition="'+esc(t.id)+'">'+[['collaborative','Collaborative — private progress'],['friendly','Friendly — anonymous daily and weekly'],['competitive','Competitive — full rankings']].map(([id,label])=>'<option value="'+id+'"'+(id===(t.competitionMode||'competitive')?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button class="btn ghost small" type="button" data-save-competition="'+esc(t.id)+'">Save competition mode</button>' +
+      '<p class="muted small">Collaborative publishes no team activity totals. Friendly hides names but cannot guarantee anonymity. Competitive shows named comparisons.</p><label>Competition mode<select data-competition="'+esc(t.id)+'">'+[['collaborative','Collaborative — private progress'],['friendly','Friendly — limited daily and weekly rankings'],['competitive','Competitive — full rankings']].map(([id,label])=>'<option value="'+id+'"'+(id===(t.competitionMode||'competitive')?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button class="btn ghost small" type="button" data-save-competition="'+esc(t.id)+'">Save competition mode</button>' +
       '<details class="team-features"><summary>Learning access</summary><p class="muted small">Choose the learning activities this team can start. Current rounds can finish.</p>' +
       (data.catalog || []).map(f => '<label class="feature-choice"><input type="checkbox" data-learning-feature="' + esc(f.id) + '"' + (t.features?.[f.id] !== false ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>').join('') +
       '<button class="btn ghost small" type="button" data-save-features="' + esc(t.id) + '">Save learning access</button></details>' +
@@ -1522,7 +1536,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       status.textContent = message;
       // Creation selects the new team immediately; no extra account switch or deploy.
       if (path === '/teams/features' && body.team === account.team) account.features = result.features;
-      if (path === '/teams/competition' && body.team === account.team) { account.competitionMode=result.competitionMode; const nav=app.querySelector('.bottomnav a[href="#/leaderboard"]'); if(nav) nav.lastChild.textContent=competition()==='collaborative'?'Team':'Rankings'; }
+      if (path === '/teams/competition' && body.team === account.team) { POLICY_APPLIED=++POLICY_REQUEST; account.competitionMode=result.competitionMode; const nav=app.querySelector('.bottomnav a[href="#/leaderboard"]'); if(nav) nav.lastChild.textContent=competition()==='collaborative'?'Team':'Rankings'; }
       await refreshTeams(preferred || result.team?.id || account.team);
       if (panel.open) await draw();
       else loaded = false;
@@ -1672,4 +1686,13 @@ window.addEventListener('hashchange', () => {
 });
 boot();
 
+// Revalidate sensitive pages on foreground return, not on a polling timer.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !ACCOUNT || SHEET) return;
+  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review'].includes(location.hash) || /^#\/duel\//.test(location.hash)) route();
+  else if (location.hash === '#/play' && R?.done) {
+    const account = ACCOUNT, active = viewGuard(), before = competition();
+    api('/auth/me').then(() => { if (active() && ACCOUNT === account && competition() !== before && R?.done) render(); }).catch(() => {});
+  }
+});
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(()=>{});

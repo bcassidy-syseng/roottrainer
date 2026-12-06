@@ -28,9 +28,12 @@ test('competition policy is developer-only, isolated per team and preserves reco
  assert.ok(!Object.hasOwn((await get('/api/me',a.cookie)).daily,'rank'));
  assert.ok(!Object.hasOwn((await get('/api/rounds/last',a.cookie)).done,'record'));
  const ach=await get('/api/achievements',a.cookie);assert.ok(!Object.hasOwn(ach,'players'));assert.ok(ach.list.every(x=>!Object.hasOwn(x,'by')));
- assert.deepEqual(await get('/api/team-progress',a.cookie),{available:false,minimumContributors:3});
+ const privateResponse={available:false,reason:'private-progress'};
+ assert.deepEqual(await get('/api/team-progress',a.cookie),privateResponse);
  const c=await join('Chris','alpha');await playRound(c.cookie);await playRound(admin.cookie);
- const progress=await get('/api/team-progress',a.cookie);assert.equal(progress.available,true);assert.equal(progress.answered,30);assert.equal(progress.rounds,3);assert.ok(!JSON.stringify(progress).includes('Alice'));
+ assert.deepEqual(await get('/api/team-progress',a.cookie),privateResponse);
+ await playRound(c.cookie); assert.deepEqual(await get('/api/team-progress?team=beta&mode=competitive',a.cookie),privateResponse);
+ assert.equal((await req('/api/me',a.cookie)).headers.get('X-RootTrainer-Competition-Mode'),'collaborative');
  assert.equal((await set('alpha','friendly')).status,200);
  const friendly=await get('/api/boards',a.cookie);assert.equal(friendly.competitionMode,'friendly');
  for(const k of ['records','overall','categories','achievements'])assert.ok(!Object.hasOwn(friendly,k));
@@ -43,11 +46,80 @@ test('competition policy is developer-only, isolated per team and preserves reco
 });
 test('friendly projection is allowlisted and historical results are sanitized',()=>{
  const row={name:'Private name',id:'private-id',score:42,rank:1,right:5,n:10,done:true,you:false,prestige:{total:9},ach:10,at:123};
- const out=projectBoard('friendly',{daily:[row,{...row,you:true}],weekly:[{...row,days:2}],records:{secret:row},overall:[row],categories:{},achievements:[row]});
- assert.deepEqual(out.daily.map(r=>r.name),['Anonymous','You']);
+ const rows=[row,{...row,you:true},...Array.from({length:3},(_,i)=>({...row,score:40-i}))];
+ const out=projectBoard('friendly',{daily:rows,weekly:rows.map(r=>({...r,days:2})),records:{secret:row},overall:[row],categories:{},achievements:[row]});
+ assert.deepEqual(out.daily.map(r=>r.name),['Anonymous','You','Anonymous','Anonymous','Anonymous']);
  for(const s of ['Private name','private-id','prestige','records','overall','achievements','"at"','"ach"'])assert.ok(!JSON.stringify(out).includes(s),s);
  const old={feedback:{result:{done:{record:true,daily:{rank:1,of:3,streak:2},score:42}}}};
  const clean=projectPersonal('collaborative',old);
  assert.deepEqual(clean.feedback.result.done,{daily:{streak:2},score:42});
  assert.equal(old.feedback.result.done.record,true);
+ assert.deepEqual(projectPersonal('friendly',old),clean);
+});
+
+test('friendly cohorts cannot leak partial counts or rank gaps through smaller boards',()=>{
+ const rows=Array.from({length:5},(_,i)=>({score:100-i*10,rank:i+3,done:true,right:7,you:i===1,days:1}));
+ const partial={score:999,done:false,rank:1,name:'hidden partial',n:3};
+ const b=projectBoard('friendly',{daily:[partial,...rows.slice(0,4)],dailyYesterday:rows,weekly:rows.slice(0,4)});
+ assert.deepEqual(b.daily,[]);assert.deepEqual(b.weekly,[]);
+ assert.deepEqual(b.dailyYesterday.map(r=>r.rank),[1,2,3,4,5]);
+ assert.equal(b.dailyYesterday[1].name,'You');
+ assert.ok(!JSON.stringify(b).includes('hidden partial'));
+ const same=projectBoard('friendly',{daily:rows});
+ assert.deepEqual(same.daily,projectBoard('friendly',{daily:[partial,...rows]}).daily);
+});
+test('collaborative duel directory reveals membership, not activity; outsider and spoofed names rejected',async()=>{
+ const {call,join,playRound}=setup();
+ const owner=await join('Owner','alpha'), a=await join('Alice','alpha'), idle=await join('Idle','alpha'), outsider=await join('Other team','beta');
+ const get=async(path,cookie)=>(await call(path,{cookie})).json();
+ const id=(await get('/api/auth/me',owner.cookie)).id;
+ assert.equal((await call('/api/admin/developer?team=alpha',{body:{id,action:'grant'},headers:{Authorization:'Bearer '+ADMIN}})).status,200);
+ assert.equal((await call('/api/teams/competition',{cookie:owner.cookie,body:{team:'alpha',mode:'collaborative'}})).status,200);
+ const before=(await get('/api/duels?team=beta',a.cookie)).friends;
+ assert.deepEqual(before.map(x=>x.name),['Idle','Owner']);
+ await playRound(idle.cookie);
+ assert.deepEqual((await get('/api/duels',a.cookie)).friends,before);
+ const outside=(await get('/api/auth/me',outsider.cookie)).id;
+ assert.equal((await call('/api/duels',{cookie:a.cookie,body:{to:outside,recipient:{id:outside,name:'Spoof'},category:'mixed'}})).status,400);
+ const made=await join('Never played','alpha');
+ const to=(await get('/api/auth/me',made.cookie)).id;
+ const created=await call('/api/duels',{cookie:a.cookie,body:{to,recipient:{id:to,name:'Spoof'},category:'mixed'}});
+ assert.equal(created.status,201);
+ const d=(await created.json()).duel;
+ assert.equal(d.opponent.name,'Never played');
+ assert.equal((await call('/api/duels/'+d.id,{cookie:outsider.cookie})).status,404);
+ assert.equal((await call('/api/duels/'+d.id,{cookie:made.cookie})).status,200);
+});
+
+test('mode changes during a daily round govern final receipts, historical review and achievements',async()=>{
+ const {call,join}=setup();
+ const owner=await join('Owner','alpha'), player=await join('Player','alpha');
+ const get=async(path,cookie)=>(await call(path,{cookie})).json();
+ const id=(await get('/api/auth/me',owner.cookie)).id;
+ assert.equal((await call('/api/admin/developer?team=alpha',{body:{id,action:'grant'},headers:{Authorization:'Bearer '+ADMIN}})).status,200);
+ const set=async mode=>assert.equal((await call('/api/teams/competition',{cookie:owner.cookie,body:{team:'alpha',mode}})).status,200);
+ const started=await (await call('/api/rounds',{cookie:player.cookie,body:{category:'daily'}})).json();
+ assert.ok(started.round);
+ const answer=async n=>call('/api/rounds/'+started.round+'/answer',{cookie:player.cookie,body:{n,choice:0}});
+ let receipt;
+ for(let n=0;n<10;n++){
+  if(n===9)await set('collaborative');
+  const r=await answer(n);assert.equal(r.status,200);
+  if(n===9)assert.equal(r.headers.get('X-RootTrainer-Competition-Mode'),'collaborative');
+  receipt=await r.json();
+  if(receipt.more)assert.equal((await call('/api/rounds/'+started.round+'/next',{cookie:player.cookie,body:{}})).status,200);
+ }
+ assert.ok(receipt.done.daily);assert.ok(!('rank' in receipt.done.daily));assert.ok(!('of' in receipt.done.daily));
+ const before=await get('/api/me',player.cookie);
+ await set('friendly');
+ const friendly=await get('/api/rounds/last',player.cookie);
+ assert.equal(friendly.done.score,receipt.done.score);assert.ok(!('rank' in friendly.done.daily));
+ assert.deepEqual((await get('/api/boards',player.cookie)).daily,[]);
+ assert.ok(!('of' in (await get('/api/me',player.cookie)).daily));
+ assert.ok((await get('/api/achievements',player.cookie)).list.every(x=>!('by' in x)));
+ await set('competitive');
+ const restored=await get('/api/rounds/last',player.cookie);
+ assert.equal(restored.done.score,receipt.done.score);assert.equal(restored.done.daily.rank,1);
+ assert.equal((await get('/api/me',player.cookie)).points,before.points);
+ assert.equal((await get('/api/me',player.cookie)).rounds,before.rounds);
 });

@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Hub, easternDay } from './hub.js';
 import { POOL, BANK } from './questions.js';
 import { Accounts, sessionCookie, readCookie, expiredCookie, sameKey } from './accounts.js';
-import { projectBoard, projectPersonal } from './competition.js';
+import { projectBoard, projectPersonal, privateTeamProgress } from './competition.js';
 
 // Not exported: workerd treats every named export of the entry module as an entrypoint (class or handler only).
 const BUILD = 'roottrainer-0.1';
@@ -34,8 +34,8 @@ export class TriviaHub extends DurableObject {
     if (p === '/morning') return Response.json(await this.hub.morning());
     if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier));
     if (p === '/last') return Response.json(await this.hub.lastResult(who));
-    if (p === '/duels') return Response.json(await this.hub.duels(who));
-    if (p === '/duel/new') return Response.json(await this.hub.createDuel(who, url.searchParams.get('name') || '', body.to, body.category, body.rematchOf));
+    if (p === '/duels') return Response.json(await this.hub.duels(who, body.directory));
+    if (p === '/duel/new') return Response.json(await this.hub.createDuel(who, url.searchParams.get('name') || '', body.to, body.category, body.rematchOf, body.recipient));
     if (p === '/duel/get') return Response.json(await this.hub.duel(who, String(body.id || '')));
     if (p === '/duel/decline') return Response.json(await this.hub.declineDuel(who, String(body.id || '')));
     if (p === '/report') return Response.json(await this.hub.report(who, url.searchParams.get('name') || '', String(body.id || ''), String(body.reason || ''), body.note));
@@ -182,6 +182,7 @@ async function route(request, env, url) {
   const me=await auth('/auth/session',{token});
   if (!me.ok) return json({error:'Sign in to RootTrainer.',signIn:true},401);
   const res = await signedIn(request, env, url, p, token, me, auth);
+  if (p !== '/api/teams/competition') res.headers.set('X-RootTrainer-Competition-Mode', me.competitionMode || 'collaborative');
   if (me.renewed) res.headers.append('Set-Cookie', sessionCookie(token));
   return res;
 }
@@ -233,16 +234,31 @@ async function signedIn(request, env, url, p, token, me, auth) {
     if (mode !== 'competitive' && mode !== 'friendly') return json({competitionMode:'collaborative'});
     return json(projectBoard(mode, await hub('/boards')));
   }
-  if (p === '/api/team-progress' && request.method === 'GET') return json(await hub('/team-progress'));
+  if (p === '/api/team-progress' && request.method === 'GET') return json(privateTeamProgress());
   if (p === '/api/achievements' && request.method === 'GET') return json(personal(await hub('/achievements')));
   if (p === '/api/rounds/open' && request.method === 'GET') return json(personal(await hub('/open')));
   if (p === '/api/rounds/last' && request.method === 'GET') return json(personal(await hub('/last')));
   // Duels (NEX-199)
-  if (p === '/api/duels' && request.method === 'GET') return json(await hub('/duels'));
+  const duelDirectory = async () => {
+    const directory = await auth('/auth/duel-directory', { token });
+    return directory.ok && directory.team === me.team ? directory.members : null;
+  };
+  if (p === '/api/duels' && request.method === 'GET') {
+    const directory = can('duels') ? (mode === 'competitive' ? null : await duelDirectory()) : [];
+    if (mode !== 'competitive' && can('duels') && !directory) return denied();
+    return json(await hub('/duels', { directory }));
+  }
   if (p === '/api/duels' && request.method === 'POST') {
     if (!can('duels')) return denied();
     const body = await readJson(request);
-    const out = await hub('/duel/new', { to: body.to, category: body.category, rematchOf: body.rematchOf });
+    let recipient = null;
+    if (mode !== 'competitive') {
+      const directory = await duelDirectory();
+      if (!directory) return denied();
+      recipient = directory.find(member => member.id === body.to);
+      if (!recipient) return json({ error: 'Pick a member of your team.' }, 400);
+    }
+    const out = await hub('/duel/new', { to: body.to, category: body.category, rematchOf: body.rematchOf, recipient });
     return json(out, out.error ? 400 : 201);
   }
   const dm2 = p.match(/^\/api\/duels\/(d[0-9a-f]{20})(\/decline)?$/);

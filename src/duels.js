@@ -29,12 +29,13 @@ const link = id => ({ label: 'Open the duel', url: '/#/duel/' + id });
 
 export const duelMethods = {
   /** Challenge a friend: picks and keeps the questions, and DMs them. */
-  async createDuel(player, name, to, category, rematchOf) {
+  async createDuel(player, name, to, category, rematchOf, recipient = null) {
     to = String(to || ''); category = String(category || 'mixed');
     if (!isId(to)) return { error: 'Pick a friend to challenge.' };
     if (to === player) return { error: 'You can’t duel yourself.' };
     const known = (await this.storage.get('players')) || [];
-    const them = known.includes(to) && await this.storage.get('p:' + to);
+    // The Worker may supply a membership-verified recipient, never client-provided identity.
+    const them = recipient?.id === to ? recipient : known.includes(to) && await this.storage.get('p:' + to);
     if (!them) return { error: 'They haven’t played RootTrainer yet: duels are for people who have.' };
     if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a topic.' };
     const mine = await this.myDuels(player);
@@ -81,10 +82,10 @@ export const duelMethods = {
   },
 
   /** The Duels page: my duels and who I could challenge. */
-  async duels(player) {
+  async duels(player, directory = null) {
     const list = await this.myDuels(player);
-    const known = (await this.storage.get('players')) || [], friends = [];
-    for (const id of known) { if (id === player) continue; const p = await this.storage.get('p:' + id); if (p && p.name) friends.push({ id, name: p.name }); }
+    const friends = Array.isArray(directory) ? directory.map(({id,name}) => ({id,name})) : [];
+    if (!Array.isArray(directory)) for (const id of (await this.storage.get('players')) || []) { if (id === player) continue; const p = await this.storage.get('p:' + id); if (p && p.name) friends.push({ id, name: p.name }); }
     friends.sort((x, y) => x.name.localeCompare(y.name));
     const p = (await this.storage.get('p:' + player)) || {};
     return { duels: list.map(d => this.duelView(d, player)), friends, record: p.duelRecord || { w: 0, l: 0, t: 0 }, hours: DUEL_HOURS };

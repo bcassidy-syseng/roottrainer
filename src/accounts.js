@@ -95,6 +95,7 @@ export class Accounts {
   async handle(path, b = {}) {
     switch (path) {
       case '/auth/session': return this.session(b.token);
+      case '/auth/duel-directory': return this.duelDirectory(b.token);
       case '/auth/logout': return this.logout(b.token);
       case '/auth/join': return this.join(b);
       case '/auth/admin/bootstrap': return TEAM.test(b.team || '') ? this.join(b, b.team) : bad('Team required.', 400);
@@ -236,6 +237,15 @@ export class Accounts {
       await tx.put('competition:' + b.team, b.mode);
       return { ok: true, competitionMode: b.mode };
     });
+  }
+
+  // Directory membership is independent of quiz participation.
+  async duelDirectory(token) {
+    const me = await this.session(token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    if (!me.features?.duels) return bad('Duels are disabled for your team.', 403);
+    const result = await this.members(me.team);
+    return { ok: true, team: me.team, members: result.members.filter(m => m.id !== me.id).map(m => ({ id: m.id, name: m.name })) };
   }
 
   async managedMembers(token, team) {
