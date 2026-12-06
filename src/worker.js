@@ -1,3 +1,4 @@
+import {teamExport} from './privacy-export.js';
 import { DurableObject } from 'cloudflare:workers';
 import { Hub, easternDay } from './hub.js';
 import { POOL, BANK } from './questions.js';
@@ -24,6 +25,7 @@ export class TriviaHub extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url), p = url.pathname, body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     if (p.startsWith('/auth/')) return Response.json(await this.accounts.handle(p, body));
+    if (p === '/privacy/export' && request.method === 'GET') return Response.json({ok:true,data:await teamExport(this.hub.storage,url.searchParams.get('id')||'')});
     await this.dailyTick();
     const who = url.searchParams.get('id') || '';
     if (p === '/categories') return Response.json({ categories: this.hub.categories() });
@@ -194,6 +196,20 @@ async function route(request, env, url) {
 
 async function signedIn(request, env, url, p, token, me, auth) {
   if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.encounters?{encounters:true}:{}),competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if (p === '/api/auth/privacy/export' && request.method === 'GET') {
+    const first=await auth('/auth/privacy/export',{token});
+    if(!first.ok)return json({error:first.error,signIn:first.status===401},first.status||400);
+    const stub=env.HUB.get(env.HUB.idFromName('team:'+me.team));
+    const response=await stub.fetch('https://hub/privacy/export?id='+encodeURIComponent(me.id));
+    if(!response.ok)return json({error:'Export unavailable. Try again.'},503);
+    const team=await response.json();
+    if(!team.ok)return json({error:'Export unavailable. Try again.'},503);
+    // Recheck identity after reading the separate object; never release a
+    // partial export if the session has been revoked in the meantime.
+    const current=await auth('/auth/session',{token});
+    if(!current.ok||current.id!==me.id||current.team!==me.team)return json({error:'Sign in to RootTrainer.',signIn:true},401);
+    return json({schema:1,generatedAt:new Date().toISOString(),scope:'Personal records in this export; bounded history and device-only data are not exhaustive.',account:first.data,learning:team.data},200,{'Content-Disposition':'attachment; filename="roottrainer-personal-data.json"','Cache-Control':'private, no-store'});
+  }
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error, ...(out.status===401?{signIn:true}:{}) }, out.ok ? 200 : out.status || 400); };
   // Defense in depth for the administration surface. Accounts still rechecks
   // the current grant on every operation; never accept a client-supplied role.
