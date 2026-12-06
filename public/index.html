@@ -189,33 +189,52 @@ h2 { font: 22px/1.2 var(--cb-serif); font-weight: 400; margin: 28px 0 12px; }
 .ans.dim { opacity: .45; }
 .ans .mark { margin-left: auto; font-weight: 700; font-size: 20px; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-.checkbar { position: sticky; bottom: 0; padding: 14px 0 calc(env(safe-area-inset-bottom, 0px) + 14px); background: linear-gradient(transparent, var(--cb-frame) 30%); }
-.hint { text-align: center; font-size: 13px; color: var(--cb-muted); margin: 8px 0 0; }
-/* "I guessed": a right guess still scores, but the question comes back (1 Dec 2026) */
-.guess { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; margin: 0 0 10px; font-size: 16px; color: var(--cb-muted); cursor: pointer; user-select: none; }
-.guess input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.guess:has(input:checked) { color: var(--cb-parch); }
-.verdict .guessed { margin: 0 0 6px; font-size: 14px; color: var(--cb-parch); }
-.rv .gtag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 13px; background: #17352a; color: var(--accent-hi); }
-
-/* The feedback sheet after Check */
-.verdict { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; animation: rise .25s cubic-bezier(.2, .9, .3, 1.1); }
-.verdict .in { max-width: 640px; margin: 0 auto; box-sizing: border-box; padding: 18px 18px calc(env(safe-area-inset-bottom, 0px) + 16px); border-radius: 22px 22px 0 0; max-height: 70dvh; overflow-y: auto; }
-.verdict.ok .in { background: #213a17; border-top: 3px solid var(--ok); } .verdict.no .in { background: #43190f; border-top: 3px solid var(--no); }
-.verdict h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font: 28px/1.1 var(--cb-serif); font-weight: 400; }
-.verdict.ok h3 { color: var(--ok); } .verdict.no h3 { color: var(--no); }
-.verdict h3 .medal { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 700 22px/1 var(--cb-sans); flex: none; }
-.verdict.ok .medal { background: var(--ok); color: var(--on-ok); } .verdict.no .medal { background: var(--no); color: var(--on-no); }
-.verdict h3 .pts { margin-left: auto; font: 700 18px/1 var(--cb-sans); color: var(--cb-gold-hi); }
-.verdict .ans-was { font-weight: 700; margin: 0 0 6px; color: var(--no); }
-.verdict .why { margin: 0 0 4px; color: var(--cb-parch); }
-.verdict .tools { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; }
-.verdict .tools a, .verdict .tools .link { font-size: 14px; }
-.spacer { height: 280px; }
-/* Play-screen polish (design review PR 4, 1 Dec 2026) */
-.verdict .in { max-height: 55dvh; }
-@media (max-height: 700px) { .verdict .in { max-height: 46dvh; } .verdict h3 { font-size: 24px; } }
-.verdict .split { margin: -2px 0 6px; font-size: 13px; color: var(--cb-muted); }
+/* RTUX-08: normal page flow for selection and feedback; only the round bar is sticky. */
+.question-context { display:flex; flex-wrap:wrap; gap:4px 16px; color:var(--rt-text-2); font-size:13px; line-height:1.5; margin:10px 0; }
+.question-context:empty { display:none; }
+.question-context span { min-width:0; overflow-wrap:anywhere; }
+.question-context b { color:var(--rt-text); font-weight:600; }
+.qmeta { flex-wrap:wrap; }
+.qmeta .tag { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.qmeta .dot { flex:none; }
+.qtext { font:600 clamp(20px,4.6vw,26px)/1.45 var(--cb-sans); white-space:pre-wrap; overflow-wrap:anywhere; }
+.playbar ~ .code { max-width:100%; box-sizing:border-box; overscroll-behavior-x:contain; }
+.answers { grid-template-columns:minmax(0,1fr); }
+.ans { min-width:0; font-size:17px; line-height:1.45; align-items:flex-start; }
+.ans .answer-text { min-width:0; flex:1; white-space:pre-wrap; overflow-wrap:anywhere; }
+.ans .mark { flex:none; }
+.ans.dim { opacity:1; color:var(--rt-text-2); }
+.checkbar { position:static; padding:4px 0 14px; }
+.hint { text-align:center; font-size:13px; color:var(--cb-muted); margin:8px 0 0; }
+.confidence { min-width:0; border:0; margin:0 0 16px; padding:0; }
+.confidence legend { padding:0; margin:0 0 8px; font-size:15px; font-weight:600; }
+.confidence legend .muted { font-weight:400; }
+.confidence-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.confidence-choice { display:flex; align-items:center; gap:8px; min-height:48px; padding:9px; border:1px solid var(--rt-border-hi); border-radius:10px; color:var(--rt-text); background:var(--rt-surface); font-size:14px; cursor:pointer; overflow-wrap:anywhere; }
+.confidence-choice input { flex:none; width:19px; height:19px; margin:0; accent-color:var(--accent); }
+.confidence-choice:has(input:checked) { border-color:var(--accent); background:var(--rt-raised); }
+.confidence-choice:has(input:focus-visible) { outline:2px solid var(--rt-blue); outline-offset:2px; }
+#confidence-help { margin:8px 0 0; line-height:1.45; }
+.rv .gtag { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:10px; font-size:13px; background:#17352a; color:var(--accent-hi); }
+.verdict { position:static; margin:24px 0 12px; }
+.verdict .in { max-width:100%; box-sizing:border-box; padding:16px; border:1px solid var(--rt-border-hi); border-radius:14px; background:var(--rt-surface); overflow-wrap:anywhere; }
+.verdict.ok .in { border-top:3px solid var(--ok); }
+.verdict.no .in { border-top:3px solid var(--no); }
+.verdict h2 { display:flex; align-items:center; gap:8px; margin:0 0 8px; font:600 22px/1.3 var(--cb-sans); scroll-margin-top:calc(env(safe-area-inset-top,0px) + 84px); }
+.verdict.ok h2 { color:var(--ok); }
+.verdict.no h2 { color:var(--no); }
+.verdict h2 .medal { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font:700 18px/1 var(--cb-sans); flex:none; }
+.verdict.ok .medal { background:var(--ok); color:var(--on-ok); }
+.verdict.no .medal { background:var(--no); color:var(--on-no); }
+.verdict h2 .pts { margin-left:auto; font:700 16px/1 var(--cb-sans); color:var(--cb-gold-hi); }
+.verdict .ans-was { font-weight:600; margin:8px 0; color:var(--rt-text); white-space:pre-wrap; }
+.verdict .guessed,.verdict .split { margin:8px 0; font-size:14px; color:var(--rt-text-2); }
+.verdict .feedback-label { margin:16px 0 6px; font:600 15px/1.4 var(--cb-sans); }
+.verdict .why { margin:0 0 8px; color:var(--rt-text); white-space:pre-wrap; line-height:1.55; }
+.verdict .tools { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+.verdict .tools a,.verdict .tools .link { display:inline-flex; align-items:center; min-height:44px; font-size:14px; }
+.verdict #next { min-height:48px; }
+@media(max-width:360px) { .confidence-choice { padding:8px 6px; gap:5px; } .ans { padding:10px; gap:8px; } .verdict .in { padding:12px; } }
 .qn { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cb-muted); font-size: 14px; }
 
 /* Combo pop-ups */
