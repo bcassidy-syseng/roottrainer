@@ -582,11 +582,10 @@ export class Hub {
 
   /** The end of a round: totals, personal best, the category record, and (for the daily) today's rank. */
   async finish(round) {
-    const review = round.answers.map((a,i) => {
-      // Older in-flight rounds can recover metadata from their saved question
-      // snapshot, never from the live bank which may have since changed.
-      const snapshot = round.qs?.[i]?.id === a.id ? round.qs[i] : null;
-      const code = a.code ?? snapshot?.code, version = a.version ?? snapshot?.version;
+    const review = round.answers.map(a => {
+      // Do not backfill an older answer from a possibly rehydrated question
+      // snapshot or live bank: only use the metadata saved when it was answered.
+      const {code,version} = a;
       return { id: a.id, q: a.q, answer: a.answer, picked: a.picked === undefined ? null : a.picked, correct: a.correct, points: a.points || 0, ...(a.guess ? { guess: true } : {}),
         explain: a.explain || '', source: a.source || '', category: a.category || null,
         ...(typeof code === 'string' && code.length ? {code} : {}),
