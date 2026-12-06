@@ -11,3 +11,7 @@ Opt-in by the existing explicitly authorized Developer: Account → Team adminis
 
 ## Scope and verification
 Initial four rotating monsters are not yet matched to assigned topics; PR #90 is separate. Starter art can be replaced with a polished original sprite library. No individual encounter opt-out yet beyond team enablement; the developer should discuss aggregate visibility with members before enabling. Unit/integration and Playwright coverage added for rollover, duplicate credit, caps, privacy, team policy, lesson completion, deletion, dialogue placement, mobile widths and reduced motion. CI pending; no merge or deployment.
+
+## CI correction
+
+PR run 47617021015 on 88b0d31 passed npm test, bundle verification and 194/200 browser tests. Six failures were the same motion-preference assertion across all three team modes and both browser projects. Explicitly enforce no animation for the sprite under reduced motion; explicitly emulate normal and reduced motion in the browser test, verify the media query itself and assert both animation states. Layout, history, defeat and existing regression checks remain intact. New CI pending.
