@@ -9,10 +9,10 @@ export const ITEMS=Object.freeze({
  'devourer-hourglass':{name:'Hourglass of Containment',rarity:'Epic',kind:'Artifact',icon:'hourglass',lore:'A moment of calm preserved in the midst of chaos.'},
  'devourer-seal':{name:'Seal of the Final Resolution',rarity:'Legendary',kind:'Artifact',icon:'seal',lore:'A seal forged when the returned Devourer was contained.'}
 });
-const DROPS={'kernel-golem':['kernel-heart','kernel-crown'],'packet-wraith':['wraith-compass','wraith-lantern'],'automation-hydra':['hydra-grimoire','hydra-staff'],'incident-devourer':['devourer-hourglass','devourer-seal']};
+import {MONSTER_CATALOG} from './monster-catalog.js';
 const WEEK=604800000;
 const next=week=>new Date(Date.parse(week+'T00:00:00Z')+WEEK).toISOString().slice(0,10);
-export const dropFor=boss=>DROPS[boss.monster]?.[boss.generation>0?1:0];
+export const dropFor=boss=>MONSTER_CATALOG[boss.monster]?.drops[boss.generation>0?1:0];
 export function perfectMonthWeeks(month){
  const d=new Date(month+'-01T00:00:00Z'),days=[];
  d.setUTCDate(d.getUTCDate()+((8-d.getUTCDay())%7));

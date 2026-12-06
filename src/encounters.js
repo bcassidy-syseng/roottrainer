@@ -1,7 +1,8 @@
 import {syncRelics,publicRelics,spendRelic,refundRelic,sealKey} from './relics.js';
 import {ensureRewards,awardVictory,rewardProjection,dropFor} from './encounter-rewards.js';
 // Account DO transactions serialize cooperative credit and privacy policy.
-export const MONSTERS=['kernel-golem','packet-wraith','automation-hydra','incident-devourer'];
+import {MONSTERS,monsterSettings,DEFAULT_DAMAGE} from './monster-catalog.js';
+export {MONSTERS};
 export const PERSONAL_CAP=3000,HISTORY_LIMIT=12,FIRST_HP=1000;
 const WEEK=604800000;
 export function encounterWeek(at){
@@ -26,10 +27,12 @@ async function settleSeal(tx,state,week){
  delete state.shield;
 }
 async function loadState(tx,team,week){
- const key=teamKey(team),old=await tx.get(key);
+ const key=teamKey(team),old=await tx.get(key),policy=await tx.get(encounterPolicyKey(team)),settings=monsterSettings(policy);
  await settleSeal(tx,old,week);
- const state=roll(old,week),migrated=ensureRewards(state);
+ const state=roll(old,week,settings),migrated=ensureRewards(state);
  if(state!==old||migrated)await tx.put(key,state);
+ // A queued boss is a one-encounter choice. Do not consume it on previews or during an existing fight.
+ if(state!==old&&settings.nextMonster!=='auto')await tx.put(encounterPolicyKey(team),{...policy,settings:{...settings,nextMonster:'auto'}});
  return state;
 }
 export async function relicSource(tx,acct,now,action){
@@ -54,17 +57,24 @@ export async function forgetSeal(tx,acct){
  if(state?.shield?.player===acct.id){delete state.shield;await tx.put(key,state);}
  await tx.delete(sealKey(acct.id));
 }
-function roll(saved,week){
+function roll(saved,week,settings){
  if(saved?.current?.week>=week)return saved;
  if(saved)ensureRewards(saved);
  const history=saved?.current?[{...publicWeek(saved.current,saved.current.hp===0?'defeated':'survived'),earned:saved.current.earned},...(saved.history||[])].slice(0,HISTORY_LIMIT):[];
  const recent=history.filter(x=>x.earned>0).slice(0,3);
- const maxHp=recent.length?Math.max(300,Math.min(25000,Math.round((recent.reduce((n,x)=>n+x.earned,0)/recent.length)*.85/50)*50)):FIRST_HP;
+ const maxHp=settings.hpMode==='fixed'?settings.fixedHp:recent.length?Math.max(300,Math.min(25000,Math.round((recent.reduce((n,x)=>n+x.earned,0)/recent.length)*.85/50)*50)):FIRST_HP;
  const i=Math.floor(Date.parse(week+'T00:00:00Z')/WEEK);
- const prior=saved?.current,rematch=prior?.hp>0&&nextWeek(prior.week)===week;
- return {current:{week,monster:rematch?prior.monster:MONSTERS[((i%4)+4)%4],generation:rematch?Math.min(3,(prior.generation||0)+1):0,maxHp,hp:maxHp,earned:0},history,...(saved?.rewards?{rewards:saved.rewards}:{})};
+ const prior=saved?.current,roster=settings.roster,rematch=settings.nextMonster==='auto'&&settings.rematches&&prior?.hp>0&&nextWeek(prior.week)===week&&roster.includes(prior.monster);
+ let monster=rematch?prior.monster:settings.nextMonster!=='auto'?settings.nextMonster:roster[((i%roster.length)+roster.length)%roster.length];
+ if(!rematch&&settings.nextMonster==='auto'&&roster.length>1&&monster===prior?.monster)monster=roster[(roster.indexOf(monster)+1)%roster.length];
+ return {current:{week,monster,generation:rematch?Math.min(3,(prior.generation||0)+1):0,maxHp,hp:maxHp,earned:0,damagePolicy:{...settings.damage},personalCap:settings.personalCap},history,...(saved?.rewards?{rewards:saved.rewards}:{})};
 }
 const member=(saved,week)=>saved?.week===week?saved:{week,keys:[],earned:0,damage:0};
+// Developer projection: inspection never creates, rolls or modifies a live boss.
+export async function encounterAdminSummary(tx,team){
+ const policy=await tx.get(encounterPolicyKey(team)),state=await tx.get(teamKey(team));
+ return {enabled:enabledEncounter(policy),settings:monsterSettings(policy),current:state?.current?publicWeek(state.current,state.current.hp===0?'defeated':'active'):null};
+}
 export async function encounterView(tx,acct,now){
  if(!enabledEncounter(await tx.get(encounterPolicyKey(acct.team))))return {enabled:false};
  const state=await loadState(tx,acct.team,encounterWeek(now));
@@ -79,20 +89,20 @@ export async function recordEncounter(tx,acct,events,now){
  if(!valid.length)return 0;
  const key=teamKey(acct.team),state=await loadState(tx,acct.team,week);
  if(state.current.week!==week)return 0;
- const mine=member(await tx.get(memberKey(acct.id)),week),seen=new Set(mine.keys);
+ const mine=member(await tx.get(memberKey(acct.id)),week),seen=new Set(mine.keys),damagePolicy=state.current.damagePolicy||DEFAULT_DAMAGE,cap=state.current.personalCap||PERSONAL_CAP;
  let total=0,changed=false;
  function apply(key,damage){
-  if(seen.has(key)||mine.earned>=PERSONAL_CAP||!damage)return;
-  const credit=Math.min(damage,PERSONAL_CAP-mine.earned);
+  if(seen.has(key)||mine.earned>=cap||!damage)return;
+  const credit=Math.min(damage,cap-mine.earned);
   seen.add(key);mine.keys.push(key);mine.earned+=credit;
   const dealt=Math.min(state.current.hp,credit);
   mine.damage+=dealt;state.current.hp-=dealt;state.current.earned+=credit;total+=dealt;changed=true;
  }
  for(const e of valid){
   if(e.kind==='answer'){
-   if(e.correct===true&&typeof e.question==='string'&&/^[a-z0-9-]{1,100}$/.test(e.question))apply('q:'+e.question,(e.recall===true&&!e.guess?15:({1:10,2:15,3:20}[e.difficulty]||10))*(e.relicDouble===true?2:1));
-   if(e.dailyComplete===true&&typeof e.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.day)&&e.day>=week&&e.day<nextWeek(week))apply('daily:'+e.day,25);
-  }else if(e.kind==='lesson'&&typeof e.lesson==='string'&&/^[a-z0-9-]{1,100}$/.test(e.lesson))apply('lesson:'+e.lesson,30);
+   if(e.correct===true&&typeof e.question==='string'&&/^[a-z0-9-]{1,100}$/.test(e.question))apply('q:'+e.question,(e.recall===true&&!e.guess?damagePolicy.recall:(damagePolicy[({1:'foundation',2:'applied',3:'advanced'}[e.difficulty]||'foundation')]))*(e.relicDouble===true?2:1));
+   if(e.dailyComplete===true&&typeof e.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.day)&&e.day>=week&&e.day<nextWeek(week))apply('daily:'+e.day,damagePolicy.daily);
+  }else if(e.kind==='lesson'&&typeof e.lesson==='string'&&/^[a-z0-9-]{1,100}$/.test(e.lesson))apply('lesson:'+e.lesson,damagePolicy.lesson);
  }
  const rewarded=awardVictory(state.rewards,state.current);
  if(changed){await tx.put(key,state);await tx.put(memberKey(acct.id),mine);}
