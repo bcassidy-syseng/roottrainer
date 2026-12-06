@@ -1,3 +1,4 @@
+import {syncRelics,publicRelics,spendRelic,refundRelic,sealKey} from './relics.js';
 import {ensureRewards,awardVictory,rewardProjection,dropFor} from './encounter-rewards.js';
 // Account DO transactions serialize cooperative credit and privacy policy.
 export const MONSTERS=['kernel-golem','packet-wraith','automation-hydra','incident-devourer'];
@@ -13,6 +14,46 @@ export const memberKey=id=>'encounter-member:'+id;
 export const encounterPolicyKey=team=>'encounter-policy:'+team;
 export const enabledEncounter=p=>p?.enabled===true&&Number.isFinite(p.since);
 const publicWeek=(x,status)=>({week:x.week,monster:x.monster,generation:x.generation||0,maxHp:x.maxHp,hp:x.hp,status,...(x.hp===0?{dropId:dropFor(x)}:{})});
+async function settleSeal(tx,state,week){
+ if(!state?.shield||state.current.week>=week)return;
+ const shield=state.shield;
+ ensureRewards(state);
+ const protectedLoss=state.current.hp>0&&shield.week===state.current.week&&nextWeek(state.current.week)===week&&state.rewards.lastWin&&nextWeek(state.rewards.lastWin)===shield.week;
+ if(protectedLoss)state.rewards.protectedWeek=shield.week;
+ else if(await tx.get('acct:'+shield.player)){
+  const key=sealKey(shield.player),r=syncRelics(await tx.get(key),state.rewards.loot,['devourer-seal']);refundRelic(r,'devourer-seal');await tx.put(key,r);
+ }
+ delete state.shield;
+}
+async function loadState(tx,team,week){
+ const key=teamKey(team),old=await tx.get(key);
+ await settleSeal(tx,old,week);
+ const state=roll(old,week),migrated=ensureRewards(state);
+ if(state!==old||migrated)await tx.put(key,state);
+ return state;
+}
+export async function relicSource(tx,acct,now,action){
+ if(!enabledEncounter(await tx.get(encounterPolicyKey(acct.team))))return {enabled:false};
+ const week=encounterWeek(now),state=await loadState(tx,acct.team,week),key=sealKey(acct.id);
+ const r=syncRelics(await tx.get(key),state.rewards.loot,['devourer-seal']);
+ if(action==='arm'){
+  if(state.shield?.player!==acct.id){
+   if(state.shield)return {error:'The team already has a pledged Seal.'};
+   if(state.current.hp===0||!state.rewards.lastWin||nextWeek(state.rewards.lastWin)!==week)return {error:'There is no unbroken victory streak to protect this week.'};
+   if(!spendRelic(r,'devourer-seal','seal:'+week))return {error:'No Seal charge available.'};
+   state.shield={player:acct.id,week};await tx.put(teamKey(acct.team),state);
+  }
+ }else if(action==='disarm'&&state.shield?.player===acct.id){
+  refundRelic(r,'devourer-seal');r.receipts=r.receipts.filter(x=>x!=='seal:'+week);delete state.shield;await tx.put(teamKey(acct.team),state);
+ }
+ await tx.put(key,r);
+ return {enabled:true,loot:state.rewards.loot,seal:publicRelics(r,['devourer-seal'])[0]||null,shield:state.shield?{week:state.shield.week,yours:state.shield.player===acct.id}:null,canShield:state.current.hp>0&&!!state.rewards.lastWin&&nextWeek(state.rewards.lastWin)===week};
+}
+export async function forgetSeal(tx,acct){
+ const key=teamKey(acct.team),state=await tx.get(key);
+ if(state?.shield?.player===acct.id){delete state.shield;await tx.put(key,state);}
+ await tx.delete(sealKey(acct.id));
+}
 function roll(saved,week){
  if(saved?.current?.week>=week)return saved;
  if(saved)ensureRewards(saved);
@@ -26,9 +67,7 @@ function roll(saved,week){
 const member=(saved,week)=>saved?.week===week?saved:{week,keys:[],earned:0,damage:0};
 export async function encounterView(tx,acct,now){
  if(!enabledEncounter(await tx.get(encounterPolicyKey(acct.team))))return {enabled:false};
- const key=teamKey(acct.team),old=await tx.get(key),state=roll(old,encounterWeek(now));
- const migrated=ensureRewards(state);
- if(state!==old||migrated)await tx.put(key,state);
+ const state=await loadState(tx,acct.team,encounterWeek(now));
  const mine=member(await tx.get(memberKey(acct.id)),state.current.week),current=state.current;
  return {enabled:true,...publicWeek(current,current.hp===0?'defeated':'active'),nextWeek:nextWeek(current.week),yourDamage:mine.damage,history:state.history.map(x=>publicWeek(x,x.status)),rewards:rewardProjection(state)};
 }
@@ -38,9 +77,8 @@ export async function recordEncounter(tx,acct,events,now){
  if(!enabledEncounter(policy))return 0;
  const week=encounterWeek(now),valid=events.filter(e=>Number.isFinite(e?.at)&&e.at>=policy.since&&e.at<=now&&encounterWeek(e.at)===week);
  if(!valid.length)return 0;
- const key=teamKey(acct.team),old=await tx.get(key),state=roll(old,week);
+ const key=teamKey(acct.team),state=await loadState(tx,acct.team,week);
  if(state.current.week!==week)return 0;
- const migrated=ensureRewards(state);
  const mine=member(await tx.get(memberKey(acct.id)),week),seen=new Set(mine.keys);
  let total=0,changed=false;
  function apply(key,damage){
@@ -52,12 +90,12 @@ export async function recordEncounter(tx,acct,events,now){
  }
  for(const e of valid){
   if(e.kind==='answer'){
-   if(e.correct===true&&typeof e.question==='string'&&/^[a-z0-9-]{1,100}$/.test(e.question))apply('q:'+e.question,e.recall===true&&!e.guess?15:({1:10,2:15,3:20}[e.difficulty]||10));
+   if(e.correct===true&&typeof e.question==='string'&&/^[a-z0-9-]{1,100}$/.test(e.question))apply('q:'+e.question,(e.recall===true&&!e.guess?15:({1:10,2:15,3:20}[e.difficulty]||10))*(e.relicDouble===true?2:1));
    if(e.dailyComplete===true&&typeof e.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.day)&&e.day>=week&&e.day<nextWeek(week))apply('daily:'+e.day,25);
   }else if(e.kind==='lesson'&&typeof e.lesson==='string'&&/^[a-z0-9-]{1,100}$/.test(e.lesson))apply('lesson:'+e.lesson,30);
  }
  const rewarded=awardVictory(state.rewards,state.current);
  if(changed){await tx.put(key,state);await tx.put(memberKey(acct.id),mine);}
- else if(state!==old||migrated||rewarded)await tx.put(key,state);
+ else if(rewarded)await tx.put(key,state);
  return total;
 }
