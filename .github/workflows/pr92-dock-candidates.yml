@@ -1,0 +1,37 @@
+name: PR 92 dock visual candidates
+on:
+  push:
+    branches: [maintenance/pr92-reference-snapshots]
+permissions:
+  contents: read
+jobs:
+  candidates:
+    if: github.ref == 'refs/heads/maintenance/pr92-reference-snapshots'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: eb6c48122a7918862a989ecfa106f593ac13700f
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Local synthetic credentials
+        run: printf '%s\n' 'ROOTTRAINER_INVITES={"e2e-a-mobile":"test-invite-a-mobile","e2e-a-desktop":"test-invite-a-desktop","e2e-b-mobile":"test-invite-b-mobile","e2e-b-desktop":"test-invite-b-desktop","e2e-c-mobile":"test-invite-c-mobile","e2e-c-desktop":"test-invite-c-desktop","e2e-d-mobile":"test-invite-d-mobile","e2e-d-desktop":"test-invite-d-desktop"}' 'PASSKEY_RP_ID=localhost' 'PASSKEY_ORIGIN=http://localhost:8787' 'TRIVIA_ADMIN_KEY=roottrainer-e2e-local-only-key-1234567890' > .dev.vars
+      - name: Generate candidate images without changing comparison tolerance
+        run: npm run test:browser -- e2e/team-modes.spec.js --grep 'player Home and team view at supported widths' --update-snapshots=changed
+        env:
+          RT_REQUIRE_VISUAL_BASELINES: '1'
+      - name: Strict focused checks
+        run: npm run test:browser -- e2e/team-modes.spec.js e2e/design-system.spec.js e2e/playbooks.spec.js --update-snapshots=none
+        env:
+          RT_REQUIRE_VISUAL_BASELINES: '1'
+      - name: Upload exact candidates for review
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: pr92-dock-candidates
+          path: e2e/team-modes.spec.js-snapshots/visual-*.png
+          retention-days: 3
