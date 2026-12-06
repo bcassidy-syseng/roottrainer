@@ -557,16 +557,16 @@ export class Accounts {
       const features={reference:flags.reference===true,lessons:flags.lessons===true};
       const identity={id:acct.id,team:acct.team,binding};
       if(kind==='status')return {ok:true,...identity,features};
-      const signature=async(issued,expires)=>hash(JSON.stringify(['rt-offline-grant-v1',acct.id,acct.team,issued,expires,token]));
+      const signature=async(issued,expires,lessonAccess)=>hash(JSON.stringify(['rt-offline-grant-v1',acct.id,acct.team,issued,expires,lessonAccess,token]));
       if(kind==='pack'){
         if(!features.reference&&!features.lessons)return bad('Offline learning is disabled for your team.',403);
         const issued=now,expires=Math.min(now+OFFLINE_LEASE,session.expires);
-        return {ok:true,schema:1,...identity,features,issued,expires,grant:await signature(issued,expires),content:await offlineCatalog(features)};
+        return {ok:true,schema:1,...identity,features,issued,expires,grant:await signature(issued,expires,features.lessons),content:await offlineCatalog(features)};
       }
       const p=payload;
       if(!p||p.id!==acct.id||p.team!==acct.team||p.binding!==binding)return bad('Offline work belongs to a different session. Download again.',403);
       if(!features.lessons)return bad('Lessons are disabled for your team.',403);
-      if(!Number.isSafeInteger(p.issued)||!Number.isSafeInteger(p.expires)||p.issued>now||now-p.issued>=OFFLINE_SYNC_WINDOW||p.expires<=p.issued||p.expires>p.issued+OFFLINE_LEASE||p.grant!==await signature(p.issued,p.expires)||!validOfflineChecks(p.checks))return bad('Offline work has expired or is invalid. Download again.',400);
+      if(!Number.isSafeInteger(p.issued)||!Number.isSafeInteger(p.expires)||p.issued>now||now-p.issued>=OFFLINE_SYNC_WINDOW||p.expires<=p.issued||p.expires>p.issued+OFFLINE_LEASE||p.lessonAccess!==true||p.grant!==await signature(p.issued,p.expires,true)||!validOfflineChecks(p.checks))return bad('Offline work has expired or is invalid. Download again.',400);
       const progressKey='lesson-progress:'+acct.id;
       const result=await applyOfflineChecks(await tx.get(progressKey),p.checks);
       if(result.changed)await tx.put(progressKey,{lessons:result.progress.lessons});
