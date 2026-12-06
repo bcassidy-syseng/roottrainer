@@ -2268,7 +2268,7 @@ function accountView() {
     '<section class="security-group"><h3>Recovery code</h3><p class="muted">A backup for when you can’t use a passkey or another device. Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
     '<section class="security-group"><h3>Sessions</h3><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Before signing out, make sure you can get back in: another signed-in device (Link a device) or your recovery code.</p></section></section>' +
     '<section class="acct-sec"><h2>Personal data</h2><p class="muted small">Download a JSON file of your own account and learning records. Some older history and browser-only data are not included. Keep this file private.</p><a class="btn ghost" href="/api/auth/privacy/export" download="roottrainer-personal-data.json">Download my data</a></section>' +
-    '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
+    '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Requests deletion of your account and personal learning records. Past daily and duel scores remain as “Former player”; backup copies and disconnected devices may retain data. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>' + LEGAL_LINK);
   const haptic=app.querySelector('#haptic-toggle'),hapticStatus=app.querySelector('#haptic-status');
@@ -2323,7 +2323,13 @@ function accountView() {
   document.getElementById('delete').onclick = async () => {
     const confirmName = document.getElementById('confirm-name').value;
     if (confirmName !== ACCOUNT.name) return toast('Type your display name exactly to confirm.');
-    try { await api('/auth/delete', 'POST', { confirm: confirmName }); out('Your account was deleted.'); } catch (e) { if (active()) toast(e.message); }
+    const button=document.getElementById('delete');button.disabled=true;
+    try {
+      const result=await api('/auth/delete','POST',{confirm:confirmName});
+      if(ACCOUNT!==account)return;
+      try {localStorage.removeItem('roottrainer:reference-copies:v1:'+account.id);}catch{}
+      out(result.deleted?'Your account was deleted.':'Deletion requested. You have been signed out. Cleanup is pending; contact your service administrator if you need confirmation.');
+    } catch(e){if(active()){toast(e.message);button.disabled=false;}}
   };
 }
 async function boot() {
