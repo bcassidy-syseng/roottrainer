@@ -744,7 +744,12 @@ main[tabindex="-1"]:focus,h1[tabindex="-1"]:focus{outline:none}
 main{scroll-margin-top:80px;padding-bottom:max(100px,6rem)}
 main :is(a,button,input,select,summary,[tabindex]){scroll-margin-block:max(90px,5rem) max(100px,6rem)}
 .board-tabs button:focus-visible{outline-offset:-2px}
-.board-tabs button,.bottomnav a{overflow-wrap:anywhere;text-align:center}
+.board-tabs button{overflow-wrap:anywhere;text-align:center}
+/* At the supported 320px default-text viewport the five navigation
+   labels must keep their original single-line layout. Emergency wrapping
+   is reserved for narrower effective widths (including enlarged browser
+   default font sizes), not ordinary 320px navigation. */
+@media(max-width:19.99em){.bottomnav a{overflow-wrap:anywhere;text-align:center}}
 .board-tab-label{white-space:normal;max-width:100%}
 /* Preserve default narrow leaderboard geometry while allowing large-font reflow. */
 @media(max-width:22.5em){.board-tab-label{white-space:nowrap}}
