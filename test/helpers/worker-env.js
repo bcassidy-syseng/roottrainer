@@ -26,10 +26,10 @@ export function setup(envOverrides = {}) {
     return hubs.get(n).fetch(new Request(url, init));
   } }) };
   const ORIGIN = 'https://roottrainer.app';
-  const call = (path, { body, cookie = '', origin = ORIGIN, ip = '203.0.113.7', method, headers = {} } = {}) =>
+  const call = (path, { body, cookie = '', origin = ORIGIN, ip = '203.0.113.7', method, headers = {}, context } = {}) =>
     worker.fetch(new Request(ORIGIN + path, { method: method || (body !== undefined ? 'POST' : 'GET'),
       headers: { Origin: origin, Cookie: cookie, 'CF-Connecting-IP': ip, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
-      body: body !== undefined ? JSON.stringify(body) : undefined }), env);
+      body: body !== undefined ? JSON.stringify(body) : undefined }), env, context);
   const cookieOf = res => (res.headers.get('Set-Cookie') || '').split(';')[0];
   // Test-only invitations are seeded directly into isolated memory storage; no fixture grants a role.
   const join = async (name, team = 'alpha', ip) => {
