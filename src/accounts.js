@@ -1,3 +1,4 @@
+import {accountExport} from './privacy-export.js';
 import {encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
 import {playbookAction,deleteOwnedPlaybooks} from './playbooks.js';
 import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
@@ -102,6 +103,7 @@ export class Accounts {
   async handle(path, b = {}) {
     switch (path) {
       case '/auth/session': return this.session(b.token);
+      case '/auth/privacy/export': return this.exportPersonal(b.token);
       case '/auth/offline/status': return this.offlineLearning(b.token,'status');
       case '/auth/offline/pack': return this.offlineLearning(b.token,'pack');
       case '/auth/offline/sync': return this.offlineLearning(b.token,'sync',b.payload);
@@ -604,6 +606,17 @@ export class Accounts {
       const raw=await tx.get(progressKey),result=await applyOfflineChecks(raw,p.checks);
       if(result.changed){await tx.put(progressKey,{lessons:result.progress.lessons});const before=lessonProgress(raw).lessons;await recordEncounter(tx,acct,[...new Set(result.accepted)].filter(id=>!before[id]?.completed&&result.progress.lessons[id]?.completed).map(lesson=>({kind:'lesson',lesson,at:now})),now);}
       return {ok:true,accepted:result.accepted,rejected:result.rejected};
+    });
+  }
+
+  // Export remains accessible even if a team learning feature is disabled.
+  async exportPersonal(token) {
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    const key='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id);
+      if(!session||session.expires<=this.now()||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      return {ok:true,data:await accountExport(tx,acct)};
     });
   }
 
