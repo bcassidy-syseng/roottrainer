@@ -739,7 +739,9 @@ a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px
 .duel-preferences .duel-pref-label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .duel-preferences .duel-pref-label input{width:22px;height:22px;min-height:22px;padding:0;flex:none;accent-color:var(--rt-green)}
 .duel-preferences p{overflow-wrap:anywhere}
-.duel-decline{margin:6px 0 8px;min-height:44px;min-width:88px}
+/* Match the shared .btn.small specificity so the 44px touch target
+   wins without changing the dimensions of unrelated small buttons. */
+.btn.small.duel-decline{margin:6px 0 8px;min-height:var(--rt-touch,44px);min-width:88px}
 .duel-preferences summary:focus-visible,.duel-pref-label input:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
 
 </style>
