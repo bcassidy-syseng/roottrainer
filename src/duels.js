@@ -28,6 +28,7 @@ const transaction=(hub,fn)=>typeof hub.storage.transaction==='function'?hub.stor
 const prefKey=id=>'duel-pref:'+id;
 const sentKey=id=>'duel-sent:'+id;
 const pairKey=(a,b)=>'duel-pair:'+a+':'+b;
+const lastKey=(a,b)=>'duel-last:'+a+':'+b;
 const isId = id => /^\d{17,20}$/.test(String(id || ''));
 const clean = name => String(name || 'Someone').replace(/[*_~`|>@]/g, '').slice(0, 40);
 const catName = c => (c === 'mixed' ? 'Mixed' : (CATEGORY[c] || {}).name || c);
@@ -73,23 +74,27 @@ export const duelMethods = {
       if(recent.length>=DUEL_DAILY_SENT)return false;
       const cooldown=await tx.get(pairKey(player,to));
       if(Number.isFinite(cooldown)&&cooldown>now)return false;
+      // Directional last-invitation pointers keep pair limits independent
+      // of the bounded visible history, including old invitations.
+      const last=await tx.get(lastKey(player,to)),reverse=await tx.get(lastKey(to,player));
+      const candidates=new Set([...mine,...[last,reverse].filter(Boolean)]);
       let openSent=0,openPair=0;
-      for(const priorId of mine){
+      for(const priorId of candidates){
         const prior=await tx.get('duel:'+priorId);
-        if(!prior||prior.status!=='open')continue;
-        const pair=[prior.from.id,prior.to.id].includes(to);
-        if(prior.expires>now){if(prior.from.id===player)openSent++;if(pair)openPair++;}
-        // An unaccepted expired invitation has a quiet period even if it
-        // has not been lazily settled yet. No penalty for the recipient.
-        else if(pair&&prior.from.id===player&&!prior.plays[to]&&prior.expires+DUEL_COOLDOWN>now)return false;
-      }
-      // Previously settled expired invitations are also covered. A completed
-      // duel can be rematched immediately, subject to the rolling sender cap.
-      for(const priorId of mine){
-        const prior=await tx.get('duel:'+priorId);
-        if(prior?.from.id===player&&prior.to.id===to&&['declined','expired'].includes(prior.status)&&(prior.ended||prior.expires)+DUEL_COOLDOWN>now)return false;
+        if(!prior)continue;
+        const pair=[prior.from.id,prior.to.id].includes(player)&&[prior.from.id,prior.to.id].includes(to);
+        if(prior.status==='open'&&prior.expires>now){
+          if(prior.from.id===player)openSent++;
+          if(pair)openPair++;
+        }
+        if(pair&&prior.from.id===player){
+          if(prior.status==='open'&&prior.expires<=now&&!prior.plays[to]&&prior.expires+DUEL_COOLDOWN>now)return false;
+          if(prior.status==='declined'&&(prior.ended||prior.expires)+DUEL_COOLDOWN>now)return false;
+          if(prior.status==='expired'&&!prior.plays[to]&&prior.expires+DUEL_COOLDOWN>now)return false;
+        }
       }
       if(openSent>=DUEL_MAX_SENT||openPair>=DUEL_MAX_PAIR)return false;
+      await tx.put(lastKey(player,to),id);
       await tx.put('duel:'+id,duel);
       await tx.put('duels:'+player,[id,...mine].slice(0,101));
       await tx.put('duels:'+to,[id,...theirs].slice(0,101));
@@ -177,18 +182,25 @@ export const duelMethods = {
     const mine = d.plays[player];
     if (mine && mine.done) return { error: 'You’ve played this duel: the result comes when they finish.', played: true };
     if (mine) return { error: 'You’ve started this duel: carry on with it.', resume: true };
-    const blocked = await this.guardOpen(player, replace);
-    if (blocked) return blocked;
+    // Recheck decline and expiry atomically with opening the round. A
+    // concurrent decline must never be overwritten by stale play state.
+    return transaction(this,async tx=>{
+    const latest=await tx.get('duel:'+d.id);
+    if(!latest||latest.status!=='open'||this.now()>=latest.expires)return {error:'That duel has finished.',closed:true};
+    if(latest.plays[player])return {error:'You’ve started this duel: carry on with it.',resume:true};
+    const old=await tx.get('open:'+player),previous=old&&await tx.get('round:'+old);
+    if(previous&&previous.n>0&&replace!==previous.id)return {error:replace?'That round changed: have another look.':'You have a round in progress.',conflict:true,stale:!!replace,inProgress:{round:previous.id,category:previous.category,from:previous.from||null,practice:!!previous.practice,daily:previous.daily||null,n:previous.n,total:previous.ids.length,score:previous.score}};
+    if(old){await tx.delete('round:'+old);await tx.delete('open:'+player);}
     const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
     const round = { id, player, name: String(name || '').slice(0, 40), category: 'duel', duel: d.id, ids: d.ids, qs: d.qs, order: d.order[player], ...(d.bank ? { bank: d.bank } : {}),
       n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
-    d.plays[player] = { round: id, n: 0, score: 0, right: 0, base: 0, correct: [], started: this.now(), done: false };
-    await this.storage.put('duel:' + d.id, d);
-    await this.storage.put('round:' + id, round);
-    await this.storage.put('open:' + player, id);
-    await this.achRecord(player);
-    await this.storage.put('seen:' + player, [...d.ids, ...((await this.storage.get('seen:' + player)) || [])].slice(0, 300));
-    return { round: id, category: 'duel', total: d.ids.length, question: this.ask(round), duel: this.duelView(d, player) };
+    latest.plays[player] = { round: id, n: 0, score: 0, right: 0, base: 0, correct: [], started: this.now(), done: false };
+    await tx.put('duel:' + latest.id, latest);
+    await tx.put('round:' + id, round);
+    await tx.put('open:' + player, id);
+    await tx.put('seen:' + player, [...latest.ids, ...((await tx.get('seen:' + player)) || [])].slice(0, 300));
+    return { round: id, category: 'duel', total: latest.ids.length, question: this.ask(round), duel: this.duelView(latest, player) };
+    });
   },
 
   /** After each answer in a duel round: the duel keeps the running score; the last answer may settle it. */
