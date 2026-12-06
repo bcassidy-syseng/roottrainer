@@ -91,17 +91,32 @@ for (const [label, endpoint, hash, first] of [
 
 test('A → B → A ignores the first response even on the same hash and account', async ({ page }) => {
   const unexpected = await setup(page);
-  const gate = await delayFirst(page, 'achievements', 'old-awards', { json: awards(20) }, { json: awards(75) });
+  // RTUX-13 moves points into the secondary Catalog. Distinguish the
+  // responses by the actual earned record rendered in the default Overview.
+  const earnedAward = (id, name, points) => ({
+    ...awards(points), earned: 1, of: 1, milestones: [],
+    list: [{ id, name, group: 'journey', description: 'Synthetic earned award',
+      rarity: 'bronze', points, earned: Date.UTC(2026, 11, 4), progress: 1, need: 1, available: true }]
+  });
+  const gate = await delayFirst(page, 'achievements', 'old-awards',
+    { json: earnedAward('old-award', 'Old response award', 20) },
+    { json: earnedAward('new-award', 'New response award', 75) });
+  const recent = page.locator('#award-recent + .achs');
+  const current = recent.locator('[data-achievement-id="new-award"]');
+  const stale = recent.locator('[data-achievement-id="old-award"]');
   try {
     await page.goto('/#/achievements');
     await gate.entered;
     await account(page);
     await navigate(page, '#/achievements');
-    await expect(page.locator('.ach-sum')).toContainText('75');
+    await expect(current).toBeVisible();
+    await expect(current).toContainText('New response award');
   } finally { gate.release(); }
   await gate.settled();
-  await expect(page.locator('.ach-sum')).toContainText('75');
-  await expect(page.locator('.ach-sum')).not.toContainText('20');
+  await expect(current).toBeVisible();
+  await expect(current).toContainText('New response award');
+  await expect(stale).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/achievements$/);
   expect(unexpected).toEqual([]);
 });
 
