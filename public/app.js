@@ -294,6 +294,7 @@ async function home() {
       (privateMode ? stat(me.rounds || 0, 'Rounds') : stat(streak || 0, 'Day streak')) +
       stat((me.points || 0).toLocaleString(), 'Points') + stat(pct, 'Correct', 'Answers right') + '</div>' +
     recommendation +
+    (canLearn('practice')&&me.retention?'<a class="ref-entry home-retention" href="#/retention"><span aria-hidden="true">↻</span><span><b>Knowledge review</b><small>'+esc(me.retention.resume?'Resume your review':me.retention.due>0?me.retention.due+' ready to revisit':'Private · at your pace')+'</small></span><span aria-hidden="true">›</span></a>':'')+
     (canLearn('reference') ? '<a class="ref-entry home-reference" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
     (canLearn('daily') && !resumeDaily ? dailyCard(me) : '') +
     '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
@@ -873,7 +874,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
     try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier, ...(from === 'review' ? {reviewRound} : {}) } : {}) }, replace ? { replace } : {})); }
     catch (e) {
       if (!active()) return;
-      if (e.body && e.body.resume) { location.hash = '#/play'; return; }
+      if (e.body && e.body.resume) { R=null; if(location.hash==='#/play')play();else location.hash='#/play'; return; }
       // A round in progress (design review PR 3): it's only thrown away if you say so here.
       if (e.body && e.body.conflict && e.body.inProgress) {
         if (btn) btn.disabled = false;
@@ -975,7 +976,7 @@ function render() {
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
       '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
-    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : R.practice ? 'Practice · ' + (q.tier && q.tier !== 'all' ? tierName(q.tier) + ' · ' : '') : '') + (catName(q.category) || q.categoryName)) + '</span>' +
+    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : q.retention ? 'Knowledge review · ' : R.practice ? 'Practice · ' + (q.tier && q.tier !== 'all' ? tierName(q.tier) + ' · ' : '') : '') + (catName(q.category) || q.categoryName)) + '</span>' +
       (R.practice ? '<span class="timer off" aria-label="No clock">∞</span>'
         : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + ' pts</span>' +
           (res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>')) + '</div>' +
@@ -993,7 +994,7 @@ function render() {
       : '<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
         '<div class="confidence-options"><label class="confidence-choice"><input type="radio" name="confidence" id="confident"' + (R.confidence === 'confident' ? ' checked' : '') + '> <span>Confident</span></label>' +
         '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
-        '<p id="confidence-help" class="muted small">No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.</p></fieldset>' +
+        '<p id="confidence-help" class="muted small">'+(q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
         '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
         '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
   document.getElementById('quit').onclick = quitSheet;
@@ -1029,7 +1030,8 @@ function verdict(res) {
     '<h2 id="feedback-title" tabindex="-1"><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h2>' +
     (good && res.points > 100 ? '<p class="split">100 for the answer + ' + (res.points - 100) + ' speed bonus</p>' : good && res.points === 100 ? '<p class="split">100 for the answer (no speed bonus left)</p>' : '') +
     (good ? '' : '<p class="ans-was">Answer: ' + esc(q.answers[res.right]) + '</p>') +
-    (res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good && !R.practice ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
+    (q.retention?'<p class="guessed">'+(res.guess?'Marked not sure. ':'')+(good&&!res.guess?'Next review scheduled using your recall interval.':'This question will be scheduled for another review.')+'</p>':
+      res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good && !R.practice ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
     (res.explain ? '<h3 class="feedback-label">Explanation</h3><p class="why">' + esc(res.explain) + '</p>' : '') +
     '<div class="tools">' + (res.source ? '<a href="' + esc(res.source) + '" target="_blank" rel="noopener">Source ›</a>' : '<span></span>') +
       '<button class="link" id="report">⚑ Report</button></div>' +
@@ -1093,7 +1095,7 @@ async function answer(choice) {
     if (!visible()) return;
     if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
     render();
-    if (competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
+    if (!round.question?.retention && competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
   } catch (e) {
     if (!visible()) {
       // A transport error may conceal a committed answer. Re-read on resume.
@@ -1153,7 +1155,7 @@ async function next() {
 function quitSheet() {
   const daily = R.question && R.question.daily;
   const sheet = openSheet('<h3>Leave this round?</h3><p class="muted">' +
-    (R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
+    (R.question?.retention ? 'Your knowledge review stays open. Completed answers are saved; resume when you want.' : R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
       : 'It stays open, so you can carry on from RootTrainer (the speed bonus keeps shrinking on this question).') + '</p>' +
     '<div class="row-btns"><button class="btn ok" id="stay">Keep playing</button><button class="btn ghost" id="leave">Leave</button></div>', 'Leave this round?');
   sheet.querySelector('#stay').onclick = closeSheet;
@@ -1169,6 +1171,7 @@ function reviewStats(f) {
   return {rows,incorrect,uncertain,targets:rows.filter(x=>x.correct===false||x.guess===true).length};
 }
 function reviewPracticeHtml(f,stats) {
+  if(f.from==='retention')return canLearn('practice')?'<section class="review-next"><h2>Review intervals updated</h2><p>Return to your private queue whenever you want. There is no daily requirement.</p><a class="btn ghost wide" href="#/retention">Knowledge review</a></section>':'';
   if (!canLearn('practice') || !stats.targets || !f.reviewRound) return '';
   return '<section class="review-next"><h2>Recommended next step</h2><p>Practice the missed or uncertain questions from this round. Untimed, unscored, using the current question bank. Questions no longer available are skipped.</p><button class="btn ok wide" type="button" id="practice-review">Practice these questions</button></section>';
 }
@@ -1194,13 +1197,13 @@ function renderDone() {
     (completeRecap&&!stats.targets?'<p class="muted">No missed or marked-uncertain answers in this round.</p>':'')+
     '<a class="btn ghost wide" href="#/review">Review answers</a></section>'+
     reviewPracticeHtml(f,stats)+
-    '<details class="result-details"><summary>'+(f.practice?'Practice details':'Personal score · '+Number(f.score||0).toLocaleString()+' points')+'</summary><dl>'+
+    (f.from==='retention'?'':'<details class="result-details"><summary>'+(f.practice?'Practice details':'Personal score · '+Number(f.score||0).toLocaleString()+' points')+'</summary><dl>'+
     (f.practice?'<div><dt>Practice backlog</dt><dd>'+esc(f.missed??'Unavailable')+'</dd></div>':'<div><dt>Points</dt><dd>'+Number(f.score||0).toLocaleString()+'</dd></div>')+
-    '<div><dt>Best consecutive correct answers</dt><dd>'+esc(f.bestCombo||0)+'</dd></div></dl>'+pills.join('')+'</details>'+
+    '<div><dt>Best consecutive correct answers</dt><dd>'+esc(f.bestCombo||0)+'</dd></div></dl>'+pills.join('')+'</details>')+
     (f.achievements && f.achievements.length ? '<div class="unlocked" role="status"><h2>🏅 Unlocked</h2>' + achList(f.achievements) + '</div>' : '') +
     '<div class="row-btns result-actions"><a class="btn ghost wide" href="#/">Continue</a></div>' +
     '<div class="row-btns result-actions">'+
-    (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'Today’s board') + '</a>' : f.from==='review' || !canLearn(f.practice?'practice':'quiz') ? '' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practice again' : 'Play again') + '</button>') + '</div>');
+    (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'Today’s board') + '</a>' : ['review','retention'].includes(f.from) || !canLearn(f.practice?'practice':'quiz') ? '' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practice again' : 'Play again') + '</button>') + '</div>');
   const doneAccount = ACCOUNT;
   app.querySelector('a[href="#/"]').addEventListener('click', () => roundPointer(doneAccount, null));
   const again = document.getElementById('again');
@@ -1211,7 +1214,7 @@ function renderDone() {
   const node=app.querySelector('.final'), active = viewGuard();
   api('/me').then(me=>{
     if(!active()||!node?.isConnected||LAST!==f||!me.prestige)return;
-    ME=me;const box=document.createElement('div');box.innerHTML=prestigeReadyHtml();
+    ME=me;if(f.from==='retention')return;const box=document.createElement('div');box.innerHTML=prestigeReadyHtml();
     if(box.firstElementChild){node.after(box);wirePrestige(box);}
   }).catch(()=>{});
 }
@@ -1220,6 +1223,29 @@ function confetti() {
   box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
   box.innerHTML = Array.from({ length: 70 }, (_, i) => '<i style="left:' + (Math.random() * 100) + '%;background:' + colours[i % colours.length] + ';animation-duration:' + (1.6 + Math.random() * 1.6) + 's;animation-delay:' + (Math.random() * .5) + 's;transform:rotate(' + (Math.random() * 360) + 'deg)"></i>').join('');
   document.body.appendChild(box); setTimeout(() => box.remove(), 4000);
+}
+
+/* ---------- Private knowledge review ---------- */
+async function retentionView(){
+  const active=beginView();
+  show('<h1>Knowledge review</h1><p class="muted" role="status">Loading your private review queue…</p>');
+  let data;
+  try{data=await api('/retention');if(!active())return;}catch(e){if(active())retryView('Knowledge review',e);return;}
+  const number=n=>Number(n||0).toLocaleString();
+  const next=data.nextDue===null||!Number.isFinite(data.nextDue)?'':new Date(data.nextDue).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const topics=Object.entries(data.topics||{}).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Knowledge review</h1><p class="sub">Private, voluntary practice to help knowledge stick. No scores, awards or deadlines.</p>'+
+    '<section class="retention-panel"><h2>Ready to review</h2><p class="retention-due"><strong>'+number(data.due)+'</strong> questions ready</p>'+
+    (data.resume?'<p>You have a review in progress ('+number(data.resume.answered)+' of '+number(data.resume.total)+' answered).</p><a id="resume-retention" class="btn ok wide" href="#/play">Resume knowledge review</a>':
+     data.due>0?'<p>Review up to 10 questions at a time, oldest due first. No clock.</p><button class="btn ok wide" id="start-retention">Start knowledge review</button>':
+     '<p>'+(data.tracked?'Nothing is ready right now. Return whenever you want.' : 'Answer questions in a normal round or Practice to begin building your review queue.')+'</p>')+
+    (next?'<p class="muted small">Next scheduled review: '+esc(next)+'</p>':'')+
+    (topics.length?'<details class="retention-topics"><summary>Ready by topic</summary><ul>'+topics.map(([id,n])=>'<li><span>'+esc(catName(id)||id.replaceAll('-',' '))+'</span><b>'+number(n)+'</b></li>').join('')+'</ul></details>':'')+'</section>'+
+    '<section class="retention-panel"><h2>Your recall evidence</h2><dl class="retention-stats"><div><dt>Questions answered</dt><dd>'+number(data.tracked)+'</dd></div><div><dt>Recalled after an interval</dt><dd>'+number(data.recalled)+'</dd></div><div><dt>Longer interval</dt><dd>'+number(data.stable)+'</dd></div></dl>'+
+    '<p class="muted small">Questions answered counts distinct questions with recorded answers, not questions merely seen. Recalled after an interval counts questions answered correctly when due without marking Not sure. Longer interval means a current review interval of at least 7 days that is not yet due. These are learning signals, not proof of mastery or a rank.</p></section>'+
+    '<details class="result-details"><summary>How scheduling works</summary><p>Correct answers begin at one day. Correct answers when due gradually extend the interval (1, 3, 7, 14, 30, 60 days). Incorrect answers return in 10 minutes; correct answers marked Not sure return in one day. Correct answers before they are due do not advance the schedule. Your previous exposure, points and Prestige do not count as recall. Review is always optional.</p></details>');
+  const startBtn=app.querySelector('#start-retention');if(startBtn)startBtn.onclick=e=>start('practice',e.currentTarget,'retention');
+  const resumeBtn=app.querySelector('#resume-retention');if(resumeBtn)resumeBtn.onclick=()=>{R=null;};
 }
 
 /* ---------- The review ---------- */
@@ -1545,6 +1571,7 @@ function route() {
   if (/^#\/reference(?:\/[a-z0-9-]+\/[a-z0-9-]+)?$/.test(location.hash)) return learningRoute('reference', referenceView);
   if (location.hash === '#/play') return play();
   if (location.hash === '#/review') return review();
+  if (location.hash === '#/retention') return learningRoute('practice', retentionView);
   if (location.hash === '#/leaderboard') return boardsView();
     if (location.hash === '#/achievements') return achievementsView();
   if (location.hash === '#/duels') return learningRoute('duels', duelsView);

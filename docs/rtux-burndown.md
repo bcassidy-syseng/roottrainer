@@ -14,7 +14,7 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 integrated into main by #77; RTUX-08 passed CI and merged to the former stacked base by #78, included in the RTUX-09 direct-to-main PR. Independent review remains required. Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 integrated into main by #77; RTUX-08 and RTUX-09 are integrated into main by #79, with both CI checks passed. Independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -33,9 +33,10 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-05 | [PR #74](https://github.com/bcassidy-syseng/roottrainer/pull/74) | Candidate run 47589317649: 171 Node + 32/34 focused browser tests; Grid-only overflow corrected; 12 revised Home PNGs committed and 12 unchanged team PNGs verified; final PR Tests and [strict browser/bundle CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47589726607) passed; merged at 2571c82 | Claude review not independently verified | Production verification pending |
 | RTUX-06 | [PR #75](https://github.com/bcassidy-syseng/roottrainer/pull/75) merged to main | Strict CI result recorded in PR checks | Independent review unverified | Deployment unverified |
 | RTUX-07 | [PR #77](https://github.com/bcassidy-syseng/roottrainer/pull/77) merged to main | Tests and browser/bundle passed | Independent review unverified | Deployment unverified |
-| RTUX-08 | [PR #78](https://github.com/bcassidy-syseng/roottrainer/pull/78), merged into former stacked base; included as dependency of RTUX-09 to main | Tests and browser/bundle passed on b33d97f | Independent review unverified | Not deployed to main |
-| RTUX-09 | [PR #79](https://github.com/bcassidy-syseng/roottrainer/pull/79) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
-| RTUX-10–18 | — | Not run | Pending | Not deployed |
+| RTUX-08 | [PR #78](https://github.com/bcassidy-syseng/roottrainer/pull/78), integrated into main by #79 | Tests and browser/bundle passed | Independent review unverified | Deployment unverified |
+| RTUX-09 | [PR #79](https://github.com/bcassidy-syseng/roottrainer/pull/79) merged to main | Tests and browser/bundle passed on 69fe9c6 | Independent review unverified | Deployment unverified |
+| RTUX-10 | [PR #80](https://github.com/bcassidy-syseng/roottrainer/pull/80) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
+| RTUX-11–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -128,10 +129,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-10-A | Design private, testable spaced-review scheduling. | TODO |
-| RTUX-10-B | Track recall separately from exposure with clear definitions. | TODO |
-| RTUX-10-C | Provide voluntary private review queue and resumption. | TODO |
-| RTUX-10-D | Mastery and Prestige remain distinct; preserve existing earned progress. | TODO |
+| RTUX-10-A | Design private, testable spaced-review scheduling. | REVIEW |
+| RTUX-10-B | Track recall separately from exposure with clear definitions. | REVIEW |
+| RTUX-10-C | Provide voluntary private review queue and resumption. | REVIEW |
+| RTUX-10-D | Mastery and Prestige remain distinct; preserve existing earned progress. | REVIEW |
 
 ## Phase 3 — Cohesion and personalization (P2)
 
@@ -280,3 +281,11 @@ Keep the round progress bar sticky, but put confidence, Check answer and feedbac
 - Targeted practice uses the authenticated account's **latest completed receipt** and explicit receipt ID, with no arbitrary submitted question IDs. Deduplicate incorrect or explicitly uncertain question IDs, skip removed/pulled content, use the current reviewed question bank for new practice, and keep existing daily/open-round safeguards and practice feature gate. No background scheduling, new service or score changes. Stale receipts are rejected with a prompt to reopen Review.
 - Review always reloads the latest receipt. Store original code/version with accepted answers and include only saved metadata in new recaps. Historical finished receipts and legacy in-flight answers without recorded metadata remain readable; never backfill from the live bank. Existing receipt retention (latest completed round only) is unchanged.
 - Independent All / Incorrect / Not sure filters use original row indexes for reporting. Browser tests cover all competition modes, filtered report selection, 320–1280px, local code scrolling, optional practice, reload and empty filter. API/unit tests cover exact targets, privacy, stale IDs, removed questions, no points and snapshot preservation. CI acceptance pending; no baseline overrides.
+
+### RTUX-10 decision record — private knowledge retention
+
+- Use the server clock, exact elapsed intervals and deterministic oldest-due-first ordering, with question ID as a tie breaker. A first correct answer schedules one day. Correct, not-marked-uncertain answers when due advance through 1/3/7/14/30/60 days (cap 60); early correct answers do not advance or defer the next review. Incorrect answers reset to a 10-minute interval; correct answers marked Not sure reset to one day. A correct answer after a lapse starts at one day. No automatic reminders, mandatory sessions or daily penalties.
+- Recall evidence begins with actual selected answers accepted after this feature ships, including regular rounds and Practice. Exposure and previous scores/Prestige are not recall evidence; omitted optional confidence is not treated as a confidence measurement. Track distinct answered questions, questions with at least one correct non-uncertain due recall, and questions currently on an interval of at least seven days and not due. These are descriptive signals, not validated mastery or rank.
+- Private Knowledge review route, gated by the existing practice feature, presents due counts, optional topic breakdown and a start/resume control. Sessions use at most ten due questions from the current reviewed bank, excluding pulled or missing IDs; use the existing account-scoped open-round and receipt machinery, including daily-round safeguards. Scheduled reviews do not change points, achievements, Prestige, existing coverage or the missed-question practice list. Existing round types retain their original scoring and progression behavior while supplying recall evidence. A new review is never started by simply viewing its queue.
+- Store bounded per-player shards in the existing team Durable Object: 32 stable hash buckets, at most 256 records per bucket; prune removed questions on writes, then evict least recently answered if a bucket exceeds its cap. No new databases, dependencies, cron jobs or paid services. Delete the player's shards on account removal; no peer access, team aggregate or board projection. Recall records are associated with stable question IDs; content changes under an existing ID do not automatically reset recall evidence. Current storage bounds comfortably cover the current bank; future bank growth and question revision policy should be reviewed.
+- Tests: deterministic clock/intervals, receipt idempotency, no exposure-only evidence, no early advancement, due-only selection, short sessions, reload/resume, score/Prestige/achievement/coverage isolation, missing/pulled exclusion, account/team isolation, account removal, practice feature gate, responsive 320–1280px layout and voluntary start. CI acceptance pending. Existing strict gates and screenshot baselines unchanged.

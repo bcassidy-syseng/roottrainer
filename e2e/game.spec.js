@@ -405,7 +405,9 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   }
   await guest.goto('/#/');
   await expect(guest.locator('[data-topic="linux-cli"]')).toBeVisible();
-  await expect(guest.locator('.ref-entry')).toHaveCount(0);
+  // Quick Reference and Knowledge review share presentation, not authorization.
+  await expect(guest.locator('a[href="#/reference"]')).toHaveCount(0);
+  await expect(guest.locator('a[href="#/retention"]')).toBeVisible();
   await expect(guest.locator('[data-cat="daily"]')).toHaveCount(0);
   await guest.locator('[data-topic="linux-cli"]').click();
   await expect(guest.locator('[data-m="play"]')).toHaveCount(0);

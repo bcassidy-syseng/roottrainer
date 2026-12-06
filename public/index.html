@@ -629,6 +629,21 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .rv .tools { flex-wrap:wrap; gap:6px; }
 .rv .tools a,.rv .tools .link { display:inline-flex; align-items:center; min-height:44px; }
 
+
+/* RTUX-10: quiet, private recall evidence. No public rankings or streaks. */
+.home-retention { margin:10px 0; }
+.retention-panel { margin:16px 0; padding:16px; border:1px solid var(--rt-border); border-radius:12px; background:var(--rt-surface); overflow-wrap:anywhere; }
+.retention-panel h2 { font:600 18px/1.4 var(--cb-sans); margin:0 0 10px; }
+.retention-due { margin:6px 0 12px; color:var(--rt-text-2); }
+.retention-due strong { font-size:36px; color:var(--rt-green); font-variant-numeric:tabular-nums; }
+.retention-stats { margin:0 0 12px; }
+.retention-stats div,.retention-topics li { display:flex; align-items:baseline; justify-content:space-between; gap:12px; border-top:1px solid var(--rt-border); padding:10px 0; }
+.retention-stats dt,.retention-topics li span { min-width:0; color:var(--rt-text-2); }
+.retention-stats dd,.retention-topics li b { flex:none; font-variant-numeric:tabular-nums; font-weight:600; margin:0; }
+.retention-topics summary { cursor:pointer; min-height:44px; padding:10px 0; }
+.retention-topics ul { margin:0; padding:0; list-style:none; }
+.retention-panel .btn { min-height:48px; height:auto; white-space:normal; }
+
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
