@@ -1,0 +1,3 @@
+# Quick Reference content order
+
+Mobile-first layout requested from the Quick Reference screenshot: title, existing copy/inspect hint, Playbooks link, search/category/favorites controls, existing favorites status, command count and results, then version and general safety statement. Keep the two moved statements verbatim. Leave each command's caution and inspect details next to its command. No change to copy, filter, search, favorites, usage ordering, Playbooks, access control or bottom dock. The offline workspace is unchanged. Added a browser regression for layout order at 320, 390, 768 and 1280px, including filtered and empty results. CI pending; no merge or deploy.

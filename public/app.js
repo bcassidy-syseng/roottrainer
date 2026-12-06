@@ -642,16 +642,16 @@ async function referenceView(hash) {
     const contextual = Object.hasOwn(REFERENCE_GROUPS,group) && topicReferences(topic).some(([id])=>id===group);
     const back = contextual ? topicHref(topic) : '#/';
     show('<a class="lesson-back" href="'+esc(back)+'">'+(contextual?'‹ Topic hub':'‹ All topics')+'</a><h1>Quick Reference</h1>'+
-      '<p class="muted">Ubuntu 24.04 LTS · Check installed Ansible versions</p>'+
-      '<p class="ref-copy-hint">Tap a command to copy it. Inspect for details.</p><p class="ref-safety">Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.</p>'+
+      '<p class="ref-copy-hint">Tap a command to copy it. Inspect for details.</p>'+
+      '<a class="ref-entry" href="#/playbooks"><span aria-hidden="true">▤</span><span><b>Playbooks</b><small>Step-by-step troubleshooting and your own procedures</small></span><span aria-hidden="true">›</span></a>'+
       '<div class="ref-controls"><label for="ref-search">Search commands or tasks</label><input id="ref-search" type="search" placeholder="e.g. disk full, journalctl, SSH" autocomplete="off" spellcheck="false">'+
       '<label for="ref-category">Category</label><select id="ref-category"><option value="all">All categories</option>'+
       Object.entries(REFERENCE_GROUPS).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+
       '</select><label class="ref-favorites-filter"><input type="checkbox" id="ref-favorites-only"'+(favorites?'':' disabled')+'> Favorites only</label></div>'+
       '<p id="ref-favorite-status" class="muted small" role="status">'+(favorites?'Favorites are private and saved to your account.':'Favorites unavailable. Commands remain usable.')+'</p>'+
       (favorites?'':'<button class="btn ghost" id="ref-favorite-retry">Retry favorites</button>')+
-      '<a class="ref-entry" href="#/playbooks"><span aria-hidden="true">▤</span><span><b>Playbooks</b><small>Step-by-step troubleshooting and your own procedures</small></span><span aria-hidden="true">›</span></a>'+
       '<p id="ref-count" class="muted" role="status" aria-live="polite"></p><div id="ref-results" class="ref-results"></div>'+
+      '<footer class="ref-page-notes" aria-label="Reference version and safety"><p class="muted small">Ubuntu 24.04 LTS · Check installed Ansible versions</p><p class="ref-safety">Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.</p></footer>'+
       '<p id="ref-copy-status" class="sr" role="status" aria-live="polite"></p>');
     const search = app.querySelector('#ref-search'), category = app.querySelector('#ref-category');
     if (contextual) category.value = group;

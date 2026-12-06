@@ -66,3 +66,30 @@ test('reference-only policy hides learning links and failed favorites reads do n
  await expect(row.getByRole('link',{name:/Documentation/})).toBeVisible();
  expect(unexpected).toEqual([]);
 });
+
+// Keep metadata and the general safety note out of the primary mobile workflow.
+test('Playbooks precedes search and reference notes follow the command results',async({page})=>{
+ const unexpected=await installTeamFixture(page,'collaborative');
+ await page.goto('/#/reference');
+ await expect(page.locator('#ref-count')).toHaveText('51 of 51 commands');
+ const notes=page.locator('.ref-page-notes');
+ await expect(notes).toContainText('Ubuntu 24.04 LTS · Check installed Ansible versions');
+ await expect(notes.locator('.ref-safety')).toHaveText('Examples only. Replace sample paths, hosts and units; verify scope and authorization. RootTrainer never executes commands.');
+ const assertOrder=async()=>{
+  expect(await page.evaluate(()=>{
+   const rect=s=>document.querySelector(s).getBoundingClientRect();
+   return {playbooksAboveSearch:rect('main a[href="#/playbooks"]').bottom<=rect('.ref-controls').top,notesAfterResults:rect('.ref-page-notes').top>=rect('#ref-results').bottom,withinViewport:document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth+1};
+  })).toEqual({playbooksAboveSearch:true,notesAfterResults:true,withinViewport:true});
+ };
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:700});await assertOrder();
+ }
+ await page.getByRole('searchbox').fill('SSH');
+ await expect(page.locator('#ref-results .ref-row').first()).toBeVisible();await assertOrder();
+ await page.getByRole('searchbox').fill('zzzznonexistentcommandzzzz');
+ await expect(page.locator('#ref-results')).toContainText('No matching commands');await assertOrder();
+ await page.getByRole('searchbox').fill('');
+ await page.locator('#ref-favorites-only').check();
+ await expect(page.locator('#ref-results')).toContainText('No matching favorites');await assertOrder();
+ expect(unexpected).toEqual([]);
+});
