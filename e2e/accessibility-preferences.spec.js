@@ -3,8 +3,10 @@ import {installTeamFixture} from './fixtures/team-modes.js';
 test.use({serviceWorkers:'block',reducedMotion:'reduce'});
 test('device haptic preference persists, accessible label and motion remain independent',async({page})=>{
  const unexpected=await installTeamFixture(page,'collaborative');
+ await page.emulateMedia({reducedMotion:'reduce'});
  await page.route('**/api/auth/passkeys',r=>r.fulfill({json:{passkeys:[]}}));
  await page.goto('/#/account');
+ expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
  const toggle=page.getByRole('checkbox',{name:'Haptic feedback'});
  await expect(toggle).toBeChecked();
  await toggle.uncheck();
@@ -15,6 +17,9 @@ test('device haptic preference persists, accessible label and motion remain inde
  expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
  await toggle.focus();await page.keyboard.press('Space');await expect(toggle).toBeChecked();
  await page.reload();await expect(toggle).toBeChecked();
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
+ await expect(toggle).toBeChecked();
  expect(unexpected).toEqual([]);
 });
 test('keyboard route, leaderboard tabs and modal focus restoration',async({page})=>{
@@ -59,7 +64,18 @@ test('relative text sizing and mobile targets on reference, account and progress
  await page.setViewportSize({width:390,height:700});
  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
  expect(await page.locator('main h1').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(baseline*2,0);
- const reflow=()=>page.evaluate(()=>document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth+1);
+ const reflow=async()=>{
+  const result=await page.evaluate(()=>{
+   const main=document.querySelector('main'),bounds=main.getBoundingClientRect();
+   const offenders=[...main.querySelectorAll('*')].filter(el=>{
+    const r=el.getBoundingClientRect();
+    return r.width&&r.right>bounds.right+1&&!el.closest('pre,.code,.sr');
+   }).slice(0,10).map(el=>({tag:el.tagName,id:el.id,className:String(el.className),right:Math.round(el.getBoundingClientRect().right)}));
+   return {excess:main.scrollWidth-main.clientWidth,offenders};
+  });
+  expect(result.excess,JSON.stringify(result)).toBeLessThanOrEqual(1);
+  return result.excess<=1;
+ };
  expect(await reflow()).toBe(true);
  await page.goto('/#/account');
  await expect(page.getByRole('checkbox',{name:'Haptic feedback'})).toBeVisible();
