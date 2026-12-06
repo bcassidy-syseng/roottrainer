@@ -74,7 +74,7 @@ async function api(path, method, body) {
   if (requestAccount && ACCOUNT === requestAccount && policyRequest >= POLICY_APPLIED && ['collaborative','friendly','competitive'].includes(policy)) {
     POLICY_APPLIED = policyRequest; requestAccount.competitionMode = policy;
   }
-  if (!res.ok && !out.gone && !out.soon) { const err = new Error(out.error || 'Something went wrong (' + res.status + ').'); err.body = out; throw err; }
+  if (!res.ok && !out.gone && !out.soon) { const err = new Error(out.error || 'Something went wrong (' + res.status + ').'); err.body = out; err.status = res.status; throw err; }
   return out;
 }
 
@@ -1647,6 +1647,7 @@ function route() {
   if (!ACCOUNT) { if (!SIGNIN_BUSY) return loginView(); return; }
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
+  if(location.hash==='#/account/admin') return adminView();
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
   const topic = location.hash.match(/^#\/topic\/([a-z0-9-]+)$/); if (topic) return topicRoute(topic[1]);
   if (/^#\/reference(?:\/[a-z0-9-]+\/[a-z0-9-]+)?$/.test(location.hash)) return learningRoute('reference', referenceView);
@@ -1783,6 +1784,18 @@ function qrSheet(url, title, note, big) {
   if (big) q('qr-full').onclick = () => { const el = sheet.querySelector('.qr'); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => el.classList.toggle('qr-big')); };
   q('qr-done').onclick = closeSheet;
 }
+// All administrator requests use the server's current grant. If a grant is
+// revoked while this page is open, clear the privileged DOM on a denied request.
+function adminDenied(){
+  if(ACCOUNT){ACCOUNT.developer=false;ACCOUNT.owner=false;}
+  beginView();
+  show('<a class="review-back" href="#/account">‹ Account</a><h1>Administration unavailable</h1><p class="muted" role="alert">Team administration requires a current developer grant.</p>');
+}
+async function adminApi(path,method,body){
+  const active=viewGuard();
+  try{return await api(path,method,body);}
+  catch(e){if(e.status===403&&active()&&location.hash==='#/account/admin')adminDenied();throw e;}
+}
 async function loadInvites() {
   const box = document.getElementById('invites'); if (!box) return;
   try {
@@ -1790,7 +1803,7 @@ async function loadInvites() {
     if (team === '') return;
     const requestId = (box.inviteRequestId || 0) + 1;
     box.inviteRequestId = requestId;
-    const r = await api('/invites' + (team ? '?team=' + encodeURIComponent(team) : ''));
+    const r = await adminApi('/invites' + (team ? '?team=' + encodeURIComponent(team) : ''));
     if (!box.isConnected || box.inviteRequestId !== requestId || document.getElementById('invite-team')?.value !== team) return;
     const label = { active: 'Active', used: 'Used', expired: 'Expired', cancelled: 'Cancelled' };
     box.innerHTML = r.invites.length ? '<h3>Recent invites</h3><ul class="invite-list">' + r.invites.map(i =>
@@ -1800,11 +1813,11 @@ async function loadInvites() {
     box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       try {
-        await api('/invites/revoke', 'POST', { iid: b.dataset.cancel, ...(team ? { team } : {}) });
+        await adminApi('/invites/revoke', 'POST', { iid: b.dataset.cancel, ...(team ? { team } : {}) });
         if (box.isConnected && document.getElementById('invite-team')?.value === team) loadInvites();
       } catch (e) { if (box.isConnected) { b.disabled = false; toast(e.message); } }
     });
-  } catch { if (box.isConnected) box.textContent = 'Could not load invitations. Refresh Account to try again.'; }
+  } catch { if (box.isConnected) box.textContent = 'Could not load invitations. Refresh Team administration to try again.'; }
 }
 /** Only the server-authorized developer can load or change teams. */
 function wireManageTeams(refreshTeams, selector, inviteBusy) {
@@ -1820,7 +1833,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
     list.querySelectorAll('button,input,select').forEach(el => { el.disabled = value || el.dataset.fixed === 'true'; });
   };
   const draw = async () => {
-    const data = await api('/teams');
+    const data = await adminApi('/teams');
     if (!active()) return;
     list.innerHTML = data.teams.map(t => '<section class="team-row"><p><b>' + esc(t.name) + '</b> <span class="pill">' + (t.active ? 'Active' : 'Disabled') + '</span></p>' +
       (t.managed ? '<label>Rename team<input data-rename="' + esc(t.id) + '" maxlength="40" value="' + esc(t.name) + '"></label><div class="row-btns"><button class="btn ghost small" type="button" data-save-team="' + esc(t.id) + '">Save name</button>' +
@@ -1857,7 +1870,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       button.disabled = true;
       target.textContent = 'Loading members…';
       try {
-        const r = await api('/teams/members?team=' + encodeURIComponent(button.dataset.teamMembers));
+        const r = await adminApi('/teams/members?team=' + encodeURIComponent(button.dataset.teamMembers));
         if (!active() || !target.isConnected) return;
         target.textContent = r.members.length ? r.members.map(m => m.name).join(', ') : 'No members yet.';
       } catch (e) { if (active() && target.isConnected) target.textContent = e.message; }
@@ -1869,7 +1882,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
     if (inviteBusy()) { status.textContent = 'Finish generating the invitation first.'; return; }
     lock(true); status.textContent = 'Saving…';
     try {
-      const result = await api(path, 'POST', body);
+      const result = await adminApi(path, 'POST', body);
       if (!active()) return;
       if (path === '/teams/create') field.value = '';
       status.textContent = message;
@@ -1896,47 +1909,41 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
   });
 }
 
-function accountView() {
-  const account = ACCOUNT, active = beginView();
-  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.developer ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
-    '<a class="ref-entry account-progress" href="#/progress"><span aria-hidden="true">▤</span><span><b>My progress</b><small>Private learning records and earned awards</small></span><span aria-hidden="true">›</span></a>'+
-    '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
-    (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' : '') + '</details>' +
+const ACCOUNT_FEATURE_LABELS=[['quiz','Scored quizzes'],['practice','Practice and knowledge review'],['lessons','Lessons'],['reference','Quick Reference'],['daily','Daily challenge'],['duels','Duels']];
+const TEAM_MODE_COPY={
+ collaborative:['Collaborative','Your personal learning records stay private. No team activity totals or named rankings. Optional duels are visible to participants.'],
+ friendly:['Friendly','Limited daily and weekly rankings use anonymous labels and minimum group sizes. Anonymity is not guaranteed. Optional duels are visible to participants.'],
+ competitive:['Competitive','Named rankings and comparative records are available to teammates. Your personal learning dashboard stays private.']
+};
+function teamPolicyHtml(current){
+  const [label,description]=TEAM_MODE_COPY[current.competitionMode]||['Policy unavailable','Refresh to verify the current policy.'];
+  return '<p><b>'+esc(label)+'</b></p><p class="muted small">'+esc(description)+'</p><details class="account-feature-list"><summary>Learning access</summary><ul>'+ACCOUNT_FEATURE_LABELS.map(([id,name])=>'<li><span>'+esc(name)+'</span><span class="muted">'+(current.features?.[id]===true?'Enabled':'Disabled')+'</span></li>').join('')+'</ul><p class="muted small">Your team’s settings determine which activities you can start. Previously earned records are kept.</p></details>';
+}
+async function adminView(){
+  stopClock();
+  const account=ACCOUNT,active=beginView();
+  const back='<a class="review-back" href="#/account">‹ Account</a>';
+  show(back+'<h1>Team administration</h1><p role="status" class="muted">Verifying developer access…</p>');
+  try{
+    // Never rely on a cached badge, URL, query string or client role. The existing
+    // authenticated /teams API checks the current explicit developer grant.
+    const data=await adminApi('/teams');
+    if(!active())return;
+    if(!data.ok||!Array.isArray(data.teams))throw Error('Could not verify administration access.');
+    account.developer=true;
+    show(back+'<h1>Team administration</h1><p class="muted small">Developer access · manage team policy and invitations. Changes do not switch your account to another team.</p>'+
     (ACCOUNT.developer ? '<section class="acct-sec developer-teams" id="developer-teams"><h2>Create a team</h2><p class="muted">Create a new private group. Your own team and progress stay the same.</p><form id="team-create"><label>New team name<input id="team-name" required maxlength="40" autocomplete="off" placeholder="e.g. Friends"></label><button type="submit" class="btn wide">Create team</button></form><p id="team-status" class="muted small" role="status" aria-live="polite"></p><details id="manage-teams"><summary>Manage existing teams</summary><div id="team-list"></div></details></section>' : '') +
     (ACCOUNT.developer ? '<section class="acct-sec"><h2>Invite people</h2><p class="muted">Each invite is a QR code and a link; nobody types a code.</p>' +
       (ACCOUNT.developer ? '<label>Destination team<select id="invite-team" disabled><option value="">Loading teams…</option></select></label><p class="muted small">Invitations join the selected team only. Your own team does not change.</p>' : '') +
       '<div class="row-btns"><button id="inv-one" class="btn"' + (ACCOUNT.developer ? ' disabled' : '') + '>Invite one person</button><button id="inv-room" class="btn ghost"' + (ACCOUNT.developer ? ' disabled' : '') + '>Room invite</button></div>' +
       '<div class="room-opts"><label>Seats <input id="room-uses" type="number" min="2" max="100" value="25"></label><label>Open for <select id="room-min"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>' +
       '<div id="invites" class="invites" aria-live="polite"></div></section>' : '') +
-    (PASSKEYS ? '<section class="acct-sec"><h2>Passkeys</h2><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"></ul><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '') +
-    '<section class="acct-sec"><h2>Link a device</h2><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
-    '<section class="acct-sec"><h2>Recovery code</h2><p class="muted">A backup for when you can’t use a passkey or another device. Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
-    '<section class="acct-sec"><h2>Sessions</h2><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Before signing out, make sure you can get back in: another signed-in device (Link a device) or your recovery code.</p></section>' +
-    '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
-    '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
-    '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
-  const out = message => { if (ACCOUNT !== account) return; roundPointer(account, null); ACCOUNT = null; if (message) { try { sessionStorage.setItem('rt-toast', message); } catch {} } history.replaceState(null, '', '/'); location.reload(); };
-  const idInput = document.getElementById('account-player-id');
-  document.getElementById('copy-player-id').onclick = async () => {
-    if (!idInput.value) return;
-    try { await navigator.clipboard.writeText(idInput.value); toast('Player ID copied.'); }
-    catch { idInput.focus(); idInput.select(); toast('Player ID selected. Copy it manually.'); }
-  };
-  if (PASSKEYS) {
-    const list = document.getElementById('passkeys');
-    const draw = keys => {
-      if (!active() || !list.isConnected) return;
-      list.innerHTML = keys.length ? keys.map(k => '<li><span><b>' + esc(k.label) + '</b><br><span class="muted small">Added ' + esc(clock(k.created)) + (k.used ? ' · last used ' + esc(clock(k.used)) : '') + '</span></span><button class="btn ghost small" data-rm="' + esc(k.cred) + '">Remove</button></li>').join('') : '<li class="muted">No passkeys yet.</li>';
-      list.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Remove this passkey? It won’t sign you in here any more.')) return; try { draw((await api('/auth/passkey/remove', 'POST', { cred: b.dataset.rm })).passkeys); } catch (e) { if (active()) toast(e.message); } });
-    };
-    api('/auth/passkeys').then(r => draw(r.passkeys)).catch(() => {});
-    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) toast('Passkey saved.'); } catch (e) { if (active()) toast(passkeyError(e)); } };
+      '<p class="muted small">Personal sign-in, recovery and account deletion remain in Account.</p>');
+  }catch(e){
+    if(!active())return;
+    if(e.status===403){adminDenied();return;}
+    retryView('Team administration',e);return;
   }
-  document.getElementById('link-dev').onclick = async () => {
-    const active = viewGuard();
-    try { const r = await api('/auth/link', 'POST', {}); if (!active()) return; qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
-    catch (e) { if (active()) toast(e.message); }
-  };
   if (ACCOUNT.developer) {
     const account = ACCOUNT, one = document.getElementById('inv-one'), many = document.getElementById('inv-room');
     const selector = document.getElementById('invite-team'), box = document.getElementById('invites');
@@ -1950,7 +1957,7 @@ function accountView() {
       try {
         const body = room ? { kind: 'room', uses: Number(document.getElementById('room-uses').value), minutes: Number(document.getElementById('room-min').value) } : { kind: 'personal' };
         if (team) body.team = team;
-        const r = await api('/invites', 'POST', body);
+        const r = await adminApi('/invites', 'POST', body);
         if (!active()) return;
         const label = team ? selector.selectedOptions[0]?.textContent || team : '';
         const destination = team ? 'Joins ' + label + ' only. ' : '';
@@ -1970,17 +1977,76 @@ function accountView() {
         selector.disabled = one.disabled = many.disabled = true;
         box.textContent = '';
         try {
-          const r = await api('/invites/teams');
+          const r = await adminApi('/invites/teams');
           if (!active() || requestId !== refreshId) return;
           selector.replaceChildren(...r.teams.map(team => new Option(r.labels?.[team] || team, team)));
           selector.value = r.teams.includes(preferred) ? preferred : r.teams.includes(account.team) ? account.team : '';
           buttons(); loadInvites();
-        } catch { if (active() && requestId === refreshId) { selector.replaceChildren(new Option('Teams unavailable', '')); box.textContent = 'Could not load teams. Refresh Account to try again.'; } }
+        } catch { if (active() && requestId === refreshId) { selector.replaceChildren(new Option('Teams unavailable', '')); box.textContent = 'Could not load teams. Refresh Team administration to try again.'; } }
       };
       refreshTeams(account.team);
       wireManageTeams(refreshTeams, selector, () => busy);
     } else loadInvites();
   }
+}
+
+function accountView() {
+  const account = ACCOUNT, active = beginView();
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b> <span id="account-role"></span></p><p class="muted">Current team: <b id="account-team-name">' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
+    '<a class="ref-entry account-progress" href="#/progress"><span aria-hidden="true">▤</span><span><b>My progress</b><small>Private learning records and earned awards</small></span><span aria-hidden="true">›</span></a>'+
+    '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
+    '</details>' +
+    '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
+    '<div id="account-admin-entry"></div>'+
+    '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
+    (PASSKEYS ? '<section class="security-group"><h3>Passkeys</h3><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"><li class="muted">Loading passkeys…</li></ul><p id="passkey-status" class="muted small" role="status"></p><button type="button" class="btn ghost" id="passkey-retry" hidden>Retry passkeys</button><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '<p class="muted small">Passkeys are not available in this browser. Use a device link or recovery code.</p>') +
+    '<section class="security-group"><h3>Link a device</h3><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
+    '<section class="security-group"><h3>Recovery code</h3><p class="muted">A backup for when you can’t use a passkey or another device. Lost it, or think someone else has it? Make a new one. The old code stops working and your other devices are signed out.</p><button id="rotate" class="btn ghost">New recovery code</button></section>' +
+    '<section class="security-group"><h3>Sessions</h3><button id="logout" class="btn ghost">Sign out</button> <button id="logout-all" class="btn ghost">Sign out everywhere</button><p class="muted">Before signing out, make sure you can get back in: another signed-in device (Link a device) or your recovery code.</p></section></section>' +
+    '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
+    '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
+    '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
+  const policy=app.querySelector('#account-policy'),retryPolicy=app.querySelector('#policy-retry'),adminEntry=app.querySelector('#account-admin-entry');
+  const refreshPolicy=async()=>{
+    retryPolicy.hidden=true;adminEntry.replaceChildren();app.querySelector('#account-role').textContent='';policy.textContent='Checking current team policy…';
+    try{
+      const current=await api('/auth/me');
+      if(!active())return;
+      if(current.id!==account.id||!current.features)throw Error('Account policy unavailable.');
+      account.features=current.features;account.developer=current.developer===true;account.owner=current.owner===true;
+      account.teamName=current.teamName||current.team;
+      app.querySelector('#account-team-name').textContent=account.teamName;
+      app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';
+      const duelNav=app.querySelector('.bottomnav a[href="#/duels"]');if(!canLearn('duels')&&duelNav)duelNav.remove();
+      policy.innerHTML=teamPolicyHtml(current);
+      if(account.developer)adminEntry.innerHTML='<a class="ref-entry account-admin" href="#/account/admin"><span aria-hidden="true">⚙</span><span><b>Team administration</b><small>Developer access · teams, invitations and learning policy</small></span><span aria-hidden="true">›</span></a>';
+    }catch(e){if(active()){policy.textContent='Could not verify current team policy. Try again.';retryPolicy.hidden=false;}}
+  };
+  retryPolicy.onclick=refreshPolicy;refreshPolicy();
+  const out = message => { if (ACCOUNT !== account) return; roundPointer(account, null); ACCOUNT = null; if (message) { try { sessionStorage.setItem('rt-toast', message); } catch {} } history.replaceState(null, '', '/'); location.reload(); };
+  const idInput = document.getElementById('account-player-id');
+  document.getElementById('copy-player-id').onclick = async () => {
+    if (!idInput.value) return;
+    try { await navigator.clipboard.writeText(idInput.value); toast('Player ID copied.'); }
+    catch { idInput.focus(); idInput.select(); toast('Player ID selected. Copy it manually.'); }
+  };
+  if (PASSKEYS) {
+    const list = document.getElementById('passkeys');
+    const draw = keys => {
+      if (!active() || !list.isConnected) return;
+      list.innerHTML = keys.length ? keys.map(k => '<li><span><b>' + esc(k.label) + '</b><br><span class="muted small">Added ' + esc(clock(k.created)) + (k.used ? ' · last used ' + esc(clock(k.used)) : '') + '</span></span><button class="btn ghost small" data-rm="' + esc(k.cred) + '">Remove</button></li>').join('') : '<li class="muted">No passkeys yet.</li>';
+      list.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Remove this passkey? It won’t sign you in here any more.')) return; try { draw((await api('/auth/passkey/remove', 'POST', { cred: b.dataset.rm })).passkeys); } catch (e) { if (active()) toast(e.message); } });
+    };
+    const retry=document.getElementById('passkey-retry'),status=document.getElementById('passkey-status');
+    const refresh=async()=>{retry.hidden=true;status.textContent='Loading passkeys…';try{const r=await api('/auth/passkeys');if(active()){draw(r.passkeys);status.textContent='';}}catch(e){if(active()){list.replaceChildren();status.textContent='Could not load passkeys.';retry.hidden=false;}}};
+    retry.onclick=refresh;refresh();
+    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) toast('Passkey saved.'); } catch (e) { if (active()) toast(passkeyError(e)); } };
+  }
+  document.getElementById('link-dev').onclick = async () => {
+    const active = viewGuard();
+    try { const r = await api('/auth/link', 'POST', {}); if (!active()) return; qrSheet(location.origin + '/#link=' + r.code, 'Sign in on another device', 'Scan with the other device’s camera. Works once, until ' + clock(r.expires) + '. Don’t share it: it signs in as you.', false); }
+    catch (e) { if (active()) toast(e.message); }
+  };
   document.getElementById('logout').onclick = async () => { try { await api('/auth/logout', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
   document.getElementById('logout-all').onclick = async () => { if (!confirm('Sign out on every device, including this one?')) return; try { await api('/auth/logout-all', 'POST', {}); out(); } catch (e) { if (active()) toast(e.message); } };
   document.getElementById('rotate').onclick = async () => {
@@ -2029,7 +2095,7 @@ boot();
 // Revalidate sensitive pages on foreground return, not on a polling timer.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !ACCOUNT || SHEET) return;
-  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review', '#/progress'].includes(location.hash) || /^#\/(?:duel|topic|lessons)\//.test(location.hash)) route();
+  if (['', '#/', '#/leaderboard', '#/achievements', '#/duels', '#/review', '#/progress', '#/account/admin'].includes(location.hash) || /^#\/(?:duel|topic|lessons)\//.test(location.hash)) route();
   else if (location.hash === '#/play' && R?.done) {
     const account = ACCOUNT, active = viewGuard(), before = competition();
     api('/auth/me').then(() => { if (active() && ACCOUNT === account && competition() !== before && R?.done) render(); }).catch(() => {});
