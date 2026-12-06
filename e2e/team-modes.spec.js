@@ -21,6 +21,18 @@ async function layout(page, width) {
   expect(strayText, 'No visible text outside the application root').toEqual([]);
   expect(nav.length).toBeGreaterThan(0);
   expect(nav.every(r => r.left >= -1 && r.right <= width + 1 && r.width >= 44 && r.height >= 44)).toBe(true);
+  // A wrapped Rankings label enlarged the entire 320px bottom bar. Check
+  // actual rendered text fragments in addition to the unchanged snapshots.
+  if(width===320){
+    const labels=await page.locator('.bottomnav a').evaluateAll(links=>links.map(a=>{
+      const node=[...a.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
+      if(!node)return {label:a.textContent.trim(),lines:0};
+      const range=document.createRange();range.selectNodeContents(node);
+      const tops=new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top)));
+      return {label:node.textContent.trim(),lines:tops.size};
+    }));
+    expect(labels.every(x=>x.lines===1),JSON.stringify(labels)).toBe(true);
+  }
 }
 
 async function visual(page, info, name) {
