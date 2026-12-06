@@ -562,7 +562,7 @@ async function referenceView(hash) {
     const {REFERENCE_GROUPS, REFERENCE_ENTRIES, REFERENCE_TOPIC_LINKS, REFERENCE_LESSON_LINKS, findRecipes, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
     let favorites=null;
     try{const saved=await api('/reference/favorites');if(Array.isArray(saved.favorites))favorites=new Set(saved.favorites);else throw Error('Invalid favorites response');}
-    catch(e){if(!active())return;if(e.body?.signIn||!canLearn('reference'))throw e;}
+    catch(e){if(!active())return;if(e.body||!canLearn('reference'))throw e;}
     if (!active()) return;
     const [, , group, topic] = hash.split('/');
     const contextual = Object.hasOwn(REFERENCE_GROUPS,group) && topicReferences(topic).some(([id])=>id===group);
@@ -586,10 +586,10 @@ async function referenceView(hash) {
     let favoriteBusy=false;
     const retry=app.querySelector('#ref-favorite-retry');if(retry)retry.onclick=()=>route();
     const byId=new Map(REFERENCE_ENTRIES.map(e=>[e.id,e]));
-    const topicAllowed=()=>canLearn('quiz')||canLearn('practice')||canLearn('lessons');
+    const topicAllowed=id=>canLearn('quiz')||canLearn('practice')||(canLearn('lessons')&&LESSON_CATEGORIES.has(id));
     const linksFor=entry=>{
       const related=REFERENCE_TOPIC_LINKS[entry.category],lesson=REFERENCE_LESSON_LINKS[entry.id];
-      return (topicAllowed()&&related?'<a href="'+esc(topicHref(related))+'">Related topic ›</a>':'')+(canLearn('lessons')&&lesson?'<a href="#/lesson/'+esc(lesson)+'">Related lesson ›</a>':'');
+      return (related&&topicAllowed(related)?'<a href="'+esc(topicHref(related))+'">Related topic ›</a>':'')+(canLearn('lessons')&&lesson?'<a href="#/lesson/'+esc(lesson)+'">Related lesson ›</a>':'');
     };
     // Personal preference only: store bounded command IDs/counts, never command text or clipboard contents.
     let storage;
@@ -602,7 +602,7 @@ async function referenceView(hash) {
       recipes.innerHTML=recipeMatches.length?'<details class="ref-recipe-list"'+(search.value.trim()?' open':'')+'><summary>Troubleshooting recipes ('+recipeMatches.length+')</summary><p class="muted small">Ordered diagnostic steps. Read the guidance before copying each command. Never run the entire sequence blindly.</p>'+recipeMatches.map(recipe=>'<details class="ref-recipe" data-recipe="'+esc(recipe.id)+'"><summary>'+esc(recipe.title)+'</summary><p>'+esc(recipe.intro)+'</p><ol>'+recipe.steps.map(([id,why])=>{
         const entry=byId.get(id);
         return '<li><h3>'+esc(entry.title)+'</h3><p>'+esc(why)+'</p><p class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</p><p class="ref-note">'+esc(entry.note)+'</p><button class="ref-command" type="button" data-recipe-copy="'+esc(id)+'" aria-label="Copy recipe step '+esc(entry.title)+'"><code>'+esc(entry.command)+'</code><span aria-hidden="true">Copy</span></button></li>';
-      }).join('')+'</ol><p class="ref-recipe-stop"><b>Stop / next decision:</b> '+esc(recipe.stop)+'</p>'+(topicAllowed()?'<a class="ref-recipe-link" href="'+esc(topicHref(recipe.topic))+'">Related topic ›</a>':'')+'</details>').join('')+'</details>':'';
+      }).join('')+'</ol><p class="ref-recipe-stop"><b>Stop / next decision:</b> '+esc(recipe.stop)+'</p>'+(topicAllowed(recipe.topic)?'<a class="ref-recipe-link" href="'+esc(topicHref(recipe.topic))+'">Related topic ›</a>':'')+'</details>').join('')+'</details>':'';
       const {popular, remaining} = orderReferences(matches, usage, category.value === 'all');
       count.textContent = matches.length+' of '+REFERENCE_ENTRIES.length+' commands';
       const row = entry => {
