@@ -348,8 +348,8 @@ async function home() {
     suggested ? next('topic', '<button class="home-next-action" data-next-topic="' + esc(suggested.id) + '"><span><b>' + (incomplete ? 'Continue ' : 'Explore ') + esc(suggested.name) + '</b><small>' + (incomplete ? 'Build on what you have already learned.' : 'A topic you have not explored yet.') + '</small></span><span aria-hidden="true">›</span></button>') : '';
   // Voluntary review tools belong below the main topic library, not above
   // the daily utilities. Do not duplicate the missed-practice action.
-  const reviewActions=(hasMisses?'<button type="button" class="home-next-action" id="misses"><span><b>Practice your misses</b><small>'+esc(missedText)+' · retry incorrect or uncertain answers</small></span><span aria-hidden="true">›</span></button>':'')+
-    (canLearn('practice')&&me.retention?'<a class="ref-entry home-retention" href="#/retention"><span aria-hidden="true">↻</span><span><b>Knowledge review</b><small>'+esc(me.retention.resume?'Resume your review · revisit past questions':me.retention.due>0?me.retention.due+' questions ready · check what you remember':'Revisit past questions over time · no scores')+'</small></span><span aria-hidden="true">›</span></a>':'');
+  const reviewActions=(hasMisses?'<button type="button" class="home-next-action" id="misses"><span class="home-emoji" aria-hidden="true">🎯</span><span class="home-review-copy"><b>Practice your misses</b><small>'+esc(missedText)+' · retry incorrect or uncertain answers</small></span><span aria-hidden="true">›</span></button>':'')+
+    (canLearn('practice')&&me.retention?'<a class="ref-entry home-retention" href="#/retention"><span class="home-emoji" aria-hidden="true">🧠</span><span><b>Knowledge review</b><small>'+esc(me.retention.resume?'Resume your review · revisit past questions':me.retention.due>0?me.retention.due+' questions ready · check what you remember':'Revisit past questions over time · no scores')+'</small></span><span aria-hidden="true">›</span></a>':'');
   const reviewSection=reviewActions?'<section class="home-review-tools" aria-labelledby="home-review-title"'+(hasMisses&&!inRound?' data-next-step="missed"':'')+'><h2 id="home-review-title">Optional practice</h2>'+reviewActions+'</section>':'';
   const topic = c => {
     const best = me.best && me.best[c.id];
@@ -362,17 +362,17 @@ async function home() {
       (progress || '<small class="seen" aria-hidden="true"></small>') + '</span></button></li>';
   };
   const privateMode = competition() === 'collaborative';
-  const stat = (value,label,title=label) => '<div title="' + esc(title) + '"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
+  const stat = (value,label,emoji,title=label) => '<div title="' + esc(title) + '"><b><span class="home-stat-emoji" aria-hidden="true">'+emoji+'</span> ' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
   show('<h1 class="sr">RootTrainer</h1><div class="home-overview">' +
-    (canLearn('reference') ? '<a class="ref-entry home-reference" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
-    (canLearn('daily') ? (resumeDaily ? '<div data-next-step="daily">'+dailyCard(me)+'</div>' : dailyCard(me)) : '') +
-    '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
     '<div class="home-intro"><h2>Your learning</h2>' + (privateMode ? '<span class="muted">Private · voluntary</span>' : '') + '</div>' +
     '<a class="strip home-summary" href="#/progress" aria-label="Your personal progress — open dashboard" title="Open your personal progress dashboard">' +
-      (privateMode ? stat(me.rounds || 0, 'Rounds') : stat(streak || 0, 'Day streak')) +
-      stat((me.points || 0).toLocaleString(), 'Points') + stat(pct, 'Correct', 'Answers right') + '</a>' +
+      (privateMode ? stat(me.rounds || 0, 'Rounds', '📚') : stat(streak || 0, 'Day streak', '🔥')) +
+      stat((me.points || 0).toLocaleString(), 'Points', '⚡') + stat(pct, 'Correct', '🎯', 'Answers right') + '</a>' +
+    (canLearn('reference') ? '<a class="ref-entry home-reference" href="#/reference"><span class="home-emoji" aria-hidden="true">🖥️</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
+    (canLearn('daily') ? (resumeDaily ? '<div data-next-step="daily">'+dailyCard(me)+'</div>' : dailyCard(me)) : '') +
+    '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard"><span aria-hidden="true">' + (competition() === 'collaborative' ? '👥' : '🏆') + '</span> ' + boardLabel() + '</a></div>' +
     recommendation + '</div>' +
-    '<div class="row-btns home-achievements"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
+    '<div class="row-btns home-achievements"><a class="btn ghost" href="#/achievements"><span aria-hidden="true">🏅</span> Achievements</a></div>' +
     (hasTopics ? topicBrowser(cats.categories,topic) : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     prestigeCollectionLink(me.prestige) + reviewSection + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
@@ -387,7 +387,7 @@ async function home() {
 /** Today's challenge: play it, carry on, or how you did. */
 function dailyCard(me) {
   const d = me.daily;
-  if (!d || !d.ready) return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span><b class="t">Daily challenge</b><span class="when">Not available yet</span></span></div></section>';
+  if (!d || !d.ready) return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">Not available yet</span></span></div></section>';
   const day = new Date(d.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   let body;
   if (!d.played) body = '<p class="muted">Ten mixed questions' + (competition() === 'collaborative' ? ' · optional' : '') + '</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
