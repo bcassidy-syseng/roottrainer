@@ -284,6 +284,8 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   })).status()).toBe(200);
   await page.goto('/#/account');
   await page.reload();
+  await expect(page.locator('#invite-team,#team-create')).toHaveCount(0);
+  await page.getByRole('link',{name:/Team administration/}).click();
   await expect(page.getByLabel('Destination team')).toHaveValue(grantMe.team);
   const made = page.waitForResponse(r => r.url().endsWith('/api/invites') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Invite one person' }).click();
@@ -323,10 +325,13 @@ test('organizer invite: QR link joins with only a nickname, once; the team code 
   const ownTeam = self.team;
   const target = 'friends-test';
   const requests = [];
+  await page.getByRole('link',{name:'‹ Account',exact:true}).click();
   await expect(page.getByText('Current team:', { exact: false })).toContainText(ownTeam);
   await page.getByText('Account details', { exact: true }).click();
   await expect(page.getByLabel('Player ID')).toHaveValue(self.id);
-  await expect(page.locator('#developer-form, #developer-activation')).toHaveCount(0);
+  await expect(page.locator('#developer-form, #developer-activation,#team-create')).toHaveCount(0);
+  await page.getByRole('link',{name:/Team administration/}).click();
+  await expect(page.getByRole('heading',{name:'Team administration'})).toBeVisible();
   await page.route('**/api/invites/teams', route => route.fulfill({ json: { ok: true, teams: [ownTeam, target] } }));
   await page.route(/\/api\/invites(?:\?.*)?$/, async route => {
     const req = route.request();

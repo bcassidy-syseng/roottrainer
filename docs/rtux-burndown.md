@@ -38,8 +38,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-10 | [PR #80](https://github.com/bcassidy-syseng/roottrainer/pull/80) merged to main | Tests and browser/bundle passed on 845e643 | Independent review unverified | Deployment unverified |
 | RTUX-11 | [PR #81](https://github.com/bcassidy-syseng/roottrainer/pull/81) merged to main | Tests and browser/bundle passed on 8f00f06 | Independent review unverified | Deployment unverified |
 | RTUX-12 | [PR #82](https://github.com/bcassidy-syseng/roottrainer/pull/82) merged to main | Tests and browser/bundle passed on b709924 | Independent review unverified | Deployment unverified |
-| RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) to main | Strict CI pending; local suite not run | Claude review and naming decision required | Not deployed |
-| RTUX-14–18 | — | Not run | Pending | Not deployed |
+| RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) merged to main | Tests and browser/bundle passed on 3e77746 | Independent review and naming decision unverified | Deployment unverified |
+| RTUX-14 | [PR #84](https://github.com/bcassidy-syseng/roottrainer/pull/84) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
+| RTUX-15–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -170,10 +171,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-14-A | Separate personal settings from administrative actions. | TODO |
-| RTUX-14-B | Consolidate security and session controls without weakening authorization. | TODO |
-| RTUX-14-C | Developer-only admin area is server-authorized and inaccessible to other roles. | TODO |
-| RTUX-14-D | Team policy is discoverable and its implications understandable. | TODO |
+| RTUX-14-A | Separate personal settings from administrative actions. | REVIEW |
+| RTUX-14-B | Consolidate security and session controls without weakening authorization. | REVIEW |
+| RTUX-14-C | Developer-only admin area is server-authorized and inaccessible to other roles. | REVIEW |
+| RTUX-14-D | Team policy is discoverable and its implications understandable. | REVIEW |
 
 ### RTUX-15 — Shared design system
 
@@ -324,3 +325,10 @@ The current ladder uses employment/seniority titles (Intern, Junior, Associate, 
 Recommended option: keep the existing numerical P1–P10+ rank and existing emblem art, and display **Prestige 1**, **Prestige 2**, ... **Prestige 10**, **Prestige 11**, etc. without job titles. This is the least disruptive and most accurate label. Alternative: retain the existing titles with the new explanatory copy. A third option is an authored, non-career-themed title ladder, but that introduces new names and requires a separate approval decision.
 
 **No names were changed in this PR.** Bryan's explicit naming choice is required before altering displayed titles. A subsequent title-only change must not modify numerical ranks, IDs, progress, emblems, equipped choices, award conditions, thresholds or records. Related career-themed achievement titles remain untouched and can be reviewed separately if requested.
+
+### RTUX-14 decision record — account and team administration
+
+- Personal Account retains progress, own player ID, account deletion and grouped sign-in/security controls. Passkeys, device links, recovery rotation and individual/all-device sign-out retain the existing routes, confirmations, account deletion requirements and session semantics. Passkey read failures now offer retry; unsupported browsers explain fallback access. No new sign-in step, credential store or session policy.
+- Team administration is a separate #/account/admin route, accessible from a freshly verified developer-only Account link. The route must obtain an authorized /api/teams response before rendering privileged controls. Team/invitation API routes explicitly require the server-derived developer grant; existing Accounts-level authorization and transaction checks remain in place. No reliance on owner aliases, query flags or local preferences. Revoke/deny clears the current privileged view, and a foreground revisit revalidates it when no sheet is open. Previously viewed/copied material and requests already authorized cannot be retroactively erased; no polling or new privilege delegation. Existing bearer-admin endpoints remain separate.
+- Read-only team policy is available to ordinary members and developers through refreshed /api/auth/me: the current mode, comparative visibility implications and enabled/disabled learning features. Friendly anonymity limitations and participant-only optional duels are explicit. No other team or member data is fetched for ordinary Account. Policy is refreshed on entry/retry; not a live push subscription. No bottom-navigation changes or new costs.
+- Existing organizer invitation E2E flow now exercises the separate route; added Worker tests for unauthenticated/ordinary/revoked access, CSRF and personal access, and browser coverage for current policy, mobile widths, direct-link denial and revocation. No test or visual thresholds relaxed. CI and independent review pending.
