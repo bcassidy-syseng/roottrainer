@@ -14,7 +14,7 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 and RTUX-07 proposed (stacked). Independent review remains required. Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 and RTUX-08 proposed (stacked). Independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -33,7 +33,8 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-05 | [PR #74](https://github.com/bcassidy-syseng/roottrainer/pull/74) | Candidate run 47589317649: 171 Node + 32/34 focused browser tests; Grid-only overflow corrected; 12 revised Home PNGs committed and 12 unchanged team PNGs verified; final PR Tests and [strict browser/bundle CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47589726607) passed; merged at 2571c82 | Claude review not independently verified | Production verification pending |
 | RTUX-06 | [PR #75](https://github.com/bcassidy-syseng/roottrainer/pull/75) | Local git ls-remote failed (DNS); Node, browser and bundle checks not executed locally; strict CI pending | Claude review required | Not deployed |
 | RTUX-07 | [PR #76](https://github.com/bcassidy-syseng/roottrainer/pull/76) (stacked on #75) | Local git ls-remote failed (DNS); Node, Playwright and bundle checks not executed locally; strict CI pending | Claude review required | Not deployed |
-| RTUX-08–18 | — | Not run | Pending | Not deployed |
+| RTUX-08 | Current PR | Strict CI pending; local full suite not executed | Claude review required | Not deployed |
+| RTUX-09–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -108,10 +109,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-08-A | Confidence and uncertainty choices are clear and nonpunitive. | TODO |
-| RTUX-08-B | Show difficulty and version where applicable without inventing metadata. | TODO |
-| RTUX-08-C | Long questions and code remain legible and scroll locally. | TODO |
-| RTUX-08-D | Compare inline and fixed feedback; document choice and mobile checks. | TODO |
+| RTUX-08-A | Confidence and uncertainty choices are clear and nonpunitive. | REVIEW |
+| RTUX-08-B | Show difficulty and version where applicable without inventing metadata. | REVIEW |
+| RTUX-08-C | Long questions and code remain legible and scroll locally. | REVIEW |
+| RTUX-08-D | Compare inline and fixed feedback; document choice and mobile checks. | REVIEW |
 
 ### RTUX-09 — Results and review
 
@@ -262,3 +263,12 @@ RTUX-04 deployment 47589078233 and main strict CI 47589051415 succeeded. RTUX-05
 Focused run 47589317649: 171 Node tests and bundle passed; 32/34 browser tests passed. All catalog and team-mode tests passed, but both live grid-layout cases detected overflow at 320px. Trace (artifact 15961403158) identifies the first and fourth troubleshooting tiles (SSH and Network Troubleshooting). Restored original Grid overflow-wrap:anywhere; Compact layout continues to use full-width, normally wrapping text. Added topic IDs to the existing overflow assertion diagnostics; no assertion weakened. Compact candidate screenshots are unaffected by the Grid-only correction. Final strict CI must verify the correction.
 
 Visual candidate artifact 15962271024: inspected 320px and desktop Compact previews. All 12 revised Home PNG Git blob hashes match original bytes; all 12 team-page PNGs byte-identical to previous approved baselines. Collaborative full-page height at 390px fell from 3003px to 2277px (24.2%); at 320px from 3116px to 2461px (21%). These Compact screenshots are unaffected by the subsequent Grid-only CSS correction. Candidate capture and read-only transfer confined to separate nonmerge branch; strict visual and deployment workflows unchanged. Final CI expected 106 browser executions; review required before merge.
+
+### RTUX-08 decision record — feedback layout
+
+| Alternative | Strengths | Risks |
+|---|---|---|
+| Fixed bottom feedback (previous) | Immediate visual response, Continue near thumb | Occludes answers at short heights; nested scrolling and spacer calculations; lengthy explanations compete with viewport |
+| Inline feedback (selected) | Natural document flow, no answer overlay or nested vertical scroll; keyboard focus on outcome; explicit Continue after explanation | More page scrolling on long questions; Continue may be below fold |
+
+Keep the round progress bar sticky, but put confidence, Check answer and feedback in the normal flow. Bring the feedback heading into view with scroll margin and focus; never auto-advance. The server's current speed bonus and guess semantics remain unchanged. Confidence is optional; both skipped and explicitly confident map to the existing false guess flag, with no new tracking. Use only authored difficulty/version, omitting unknown metadata; pre-existing feedback snapshots may lack version/difficulty. Full review snapshot changes remain RTUX-09. Test matrix: 320/360/390/412/768/1280 widths, 568px short viewport, long unbroken text, local code scrolling with indentation, minimum 44px controls, focus and retry. Synthetic stress test and real server unit coverage added; actual results pending CI. No baseline overrides or relaxed regression thresholds.
