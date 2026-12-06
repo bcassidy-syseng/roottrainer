@@ -159,6 +159,90 @@ const badge = (id, pct) => { const [e, c] = look(id); const face = id === 'boot-
 
 /* ---------- Home ---------- */
 let CATS = null, ME = null;
+// Presentation-only tab preference. No search history or progress is stored here.
+let TOPIC_VIEW = 'compact';
+try { if (sessionStorage.getItem('rt-topic-view') === 'grid') TOPIC_VIEW = 'grid'; } catch {}
+const TOPIC_GROUPS = [
+  { id:'core', label:'Core skills & mixed practice', ids:['mixed','linux-cli','linux-admin','networking-dns'] },
+  { id:'automation', label:'Automation', ids:['ansible-core','ansible-playbooks'] },
+  { id:'service', label:'IT service management', ids:['itil','crucial-conversations'] },
+  { id:'ubuntu', label:'Ubuntu troubleshooting', ids:[], description:'Ubuntu 24.04 LTS · diagnose before changing systems.' },
+  { id:'labs', label:'Technical labs', ids:['incident-response','spot-the-bug'], description:'Synthetic incidents and code reviews. No live systems.' },
+  { id:'other', label:'Other subjects', ids:[] }
+];
+const TOPIC_ALIASES = {
+  mixed:'variety review random all subjects',
+  'linux-cli':'terminal shell bash command line commands cli grep find pipes',
+  'linux-admin':'system administration sysadmin permissions users groups packages services filesystem storage',
+  'networking-dns':'network tcp ip dns domain name resolution routing connectivity ports',
+  'ansible-core':'ansible automation inventory modules configuration management yaml',
+  'ansible-playbooks':'ansible automation roles yaml tasks handlers templates playbook',
+  itil:'ITIL ITSM service management incident problem change service desk continual improvement',
+  'crucial-conversations':'communication conflict feedback difficult conversations',
+  'ssh-troubleshooting':'ssh secure shell remote login keys authentication connection refused',
+  'log-collection':'logs logging journalctl journald syslog troubleshooting',
+  'boot-recovery':'boot startup recovery grub systemd emergency rescue',
+  'network-troubleshooting':'network networking tcp ip dns connectivity ping routing firewall troubleshooting',
+  'incident-response':'incident troubleshooting diagnosis triage outage postmortem',
+  'spot-the-bug':'debugging code review bug error syntax script'
+};
+const normalizeTopic = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function topicGroup(c) {
+  return TOPIC_GROUPS.find(g=>g.ids.includes(c.id)) || TOPIC_GROUPS.find(g=>g.id===(c.troubleshooting?'ubuntu':'other'));
+}
+const topicSearchText = c => normalizeTopic([c.name,c.id,TOPIC_ALIASES[c.id],topicGroup(c).label].filter(Boolean).join(' '));
+function topicCanOpen(c) {
+  return ((canLearn('quiz') || canLearn('practice')) && c.count >= 10) || (canLearn('lessons') && LESSON_CATEGORIES.has(c.id));
+}
+function topicBrowser(categories, renderTopic) {
+  const eligible=categories.filter(topicCanOpen);
+  // Do not label a team-disabled feature "coming soon". A lesson-enabled topic
+  // remains available even if its quiz bank has not reached ten questions.
+  const soon=canLearn('quiz') || canLearn('practice') ? categories.filter(c=>!topicCanOpen(c) && c.count<10) : [];
+  const groups=TOPIC_GROUPS.map(g=>{
+    const items=eligible.filter(c=>topicGroup(c).id===g.id);
+    return items.length ? '<section class="topic-group" aria-labelledby="topic-group-'+g.id+'"><h3 id="topic-group-'+g.id+'">'+esc(g.label)+'</h3>'+
+      (g.description?'<p class="topic-group-description">'+esc(g.description)+'</p>':'')+
+      '<ul class="topics">'+items.map(renderTopic).join('')+'</ul></section>' : '';
+  }).join('');
+  return '<section class="topic-browser" data-topic-view="'+TOPIC_VIEW+'" aria-labelledby="topics-title"><div class="topic-browser-head"><h2 id="topics-title">Explore topics</h2>'+
+    '<div class="topic-view-switch" role="group" aria-label="Topic layout"><button type="button" data-topic-layout="compact" aria-pressed="'+(TOPIC_VIEW==='compact')+'">Compact</button><button type="button" data-topic-layout="grid" aria-pressed="'+(TOPIC_VIEW==='grid')+'">Grid</button></div></div>'+
+    '<div class="topic-search"><label class="sr" for="topic-search">Search topics</label><input id="topic-search" type="search" autocomplete="off" placeholder="Search topics, e.g. SSH, logs" aria-controls="topic-results"><button type="button" id="topic-clear" aria-label="Clear topic search" hidden>Clear</button></div>'+
+    '<p class="topic-result-count muted" id="topic-count" role="status"></p><div id="topic-results">'+groups+
+    (soon.length?'<section class="topic-group topic-upcoming" aria-labelledby="topic-soon-title"><h3 id="topic-soon-title">Coming soon</h3><ul>'+soon.map(c=>'<li data-topic-search="'+esc(topicSearchText(c))+'"><span>'+esc(c.name)+'</span><small>In development</small></li>').join('')+'</ul></section>':'')+
+    '<p class="note topic-empty" hidden>No topics match your search. Try a different term or clear the search.</p></div></section>';
+}
+function wireTopicBrowser() {
+  const root=app.querySelector('.topic-browser');
+  if(!root)return;
+  const input=root.querySelector('#topic-search'), clear=root.querySelector('#topic-clear'), groups=[...root.querySelectorAll('.topic-group')];
+  const filter=()=>{
+    const query=normalizeTopic(input.value), words=query.split(' ').filter(Boolean);
+    let available=0, upcoming=0;
+    for(const group of groups){
+      let matches=0;
+      for(const item of group.querySelectorAll('[data-topic-search]')){
+        const visible=words.every(word=>item.dataset.topicSearch.includes(word));
+        item.hidden=!visible;
+        if(visible){matches++; if(group.classList.contains('topic-upcoming'))upcoming++;else available++;}
+      }
+      group.hidden=matches===0;
+    }
+    root.querySelector('#topic-count').textContent=available+' available topic'+(available===1?'':'s')+(upcoming?' · '+upcoming+' coming soon':'');
+    root.querySelector('.topic-empty').hidden=available+upcoming!==0;
+    clear.hidden=!input.value;
+  };
+  input.addEventListener('input',filter);
+  clear.onclick=()=>{input.value='';filter();input.focus();};
+  root.querySelectorAll('[data-topic-layout]').forEach(btn=>btn.onclick=()=>{
+    TOPIC_VIEW=btn.dataset.topicLayout;
+    root.dataset.topicView=TOPIC_VIEW;
+    root.querySelectorAll('[data-topic-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    try{sessionStorage.setItem('rt-topic-view',TOPIC_VIEW);}catch{}
+  });
+  root.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>topicSheet(b.dataset.topic));
+  filter();
+}
 async function home() {
   stopClock();
   // A slow /categories or /me must not draw Home over a page the player has since opened.
@@ -180,8 +264,7 @@ async function home() {
   const hasMisses = canLearn('practice') && Number(me.missed) > 0;
   // Choose one suggestion using only this account's already-loaded data.
   // Never auto-start a round, use a team comparison, or hide the other entry points.
-  const candidates = cats.categories.filter(c => c.id !== 'mixed' &&
-    (((canLearn('quiz') || canLearn('practice')) && ready(c)) || (canLearn('lessons') && LESSON_CATEGORIES.has(c.id))));
+  const candidates = cats.categories.filter(c => c.id !== 'mixed' && topicCanOpen(c));
   const incomplete = candidates.find(c => {
     const p = me.coverage?.[c.id];
     return p?.seen > 0 && p.seen < p.of;
@@ -197,11 +280,10 @@ async function home() {
     const best = me.best && me.best[c.id];
     const progress = ready(c) ? prestigeSummary(c.id) : '';
     const privateMode = competition() === 'collaborative', coverage = me.coverage?.[c.id];
-    const enabled = (canLearn('quiz') || canLearn('practice')) ? ready(c) : canLearn('lessons') && LESSON_CATEGORIES.has(c.id);
-    return '<li><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '"' + (enabled ? '' : ' disabled') + '>' +
+    return '<li data-topic-search="'+esc(topicSearchText(c))+'"><button class="topic' + prestigeClass(c.id) + '" data-topic="' + esc(c.id) + '">' +
       '<span class="topic-icon" aria-hidden="true">' +
       (prestigeCycle(c.id)?.rank ? prestigeEmblem(c.id,prestigeCycle(c.id).rank) : badge(c.id, privateMode ? (coverage?.of ? Math.round(100 * coverage.seen / coverage.of) : 0) : best ? Math.round(100 * best.score / MAX) : 0)) +
-      '</span><span class="txt"><b class="topic-title">' + esc(c.name) + '</b><small class="topic-status">' + (!ready(c) ? 'Coming soon' : privateMode ? (coverage?.seen ? 'Learning in progress' : 'Ready to explore') : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
+      '</span><span class="txt"><b class="topic-title">' + esc(c.name) + '</b><small class="topic-status">' + (!ready(c) ? 'Lessons available' : privateMode ? (coverage?.seen ? 'Learning in progress' : 'Ready to explore') : best ? 'Best ' + best.score.toLocaleString() : c.id === 'mixed' ? 'A bit of everything' : 'Not played yet') + '</small>' +
       (progress || '<small class="seen" aria-hidden="true"></small>') + '</span></button></li>';
   };
   const privateMode = competition() === 'collaborative';
@@ -216,12 +298,12 @@ async function home() {
     (canLearn('daily') && !resumeDaily ? dailyCard(me) : '') +
     '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
     (inRound && hasMisses ? '<button class="home-secondary" id="misses">Practice your misses <span class="muted">(' + Number(me.missed).toLocaleString() + ')</span></button>' : '') + '</div>' +
-    (hasTopics ? '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
+    (hasTopics ? topicBrowser(cats.categories,topic) : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
-  app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => topicSheet(b.dataset.topic));
+  wireTopicBrowser();
   const suggestedButton = app.querySelector('[data-next-topic]');
   if (suggestedButton) suggestedButton.onclick = () => topicSheet(suggestedButton.dataset.nextTopic);
   const m = document.getElementById('misses'); if (m) m.onclick = () => start('practice', m, 'missed');
@@ -634,8 +716,8 @@ function topicSheet(id) {
   const sheet = openSheet('<h3>' + badge(id, competition() === 'collaborative' ? (cov(id)?.of ? Math.round(100 * cov(id).seen / cov(id).of) : 0) : best ? Math.round(100 * best.score / MAX) : 0) + esc(c.name) + '</h3>' +
     '<p class="muted">' + esc(c.blurb || '') + (best ? ' · Your best: ' + best.score.toLocaleString() + ' (' + best.right + '/10)' : '') + '</p>' + coverageHtml(id) + lessonEntry(id) +
     '<div class="choices">' +
-    (canLearn('quiz') ? '<button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>' + (competition() === 'collaborative' ? 'Knowledge check' : 'Play') + '</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' : '') +
-    (canLearn('practice') ? practiceDifficultyHtml(c) + '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button>' : '') + '</div>', c.name);
+    (canLearn('quiz') && c.count >= 10 ? '<button class="mode" data-m="play"><span class="e" aria-hidden="true">⚡</span><span><b>' + (competition() === 'collaborative' ? 'Knowledge check' : 'Play') + '</b><span>10 questions · no time limit · right answers score 100, quick ones up to +50</span></span></button>' : '') +
+    (canLearn('practice') && c.count >= 10 ? practiceDifficultyHtml(c) + '<button class="mode" data-m="practice"><span class="e" aria-hidden="true">🧘</span><span><b>Practice</b><span>No clock, no points: learn at your selected level</span></span></button>' : '') + '</div>', c.name);
   const p=prestigeCycle(id);
   if(p?.rank||p?.ready){
     const choices=sheet.querySelector('.choices');

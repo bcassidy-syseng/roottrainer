@@ -49,6 +49,8 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     const unexpected = await installTeamFixture(page, mode);
     await page.goto('/');
     await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+    await expect(page.locator('.topic-browser')).toHaveAttribute('data-topic-view','compact');
+    await expect(page.locator('#topic-count')).toHaveText('13 available topics');
     await expect(page.locator('.strip')).toContainText('3,450');
     await expect(page.locator('[data-next-step]')).toHaveCount(1);
     await expect(page.locator('[data-next-step=missed]')).toContainText('Practice your misses');

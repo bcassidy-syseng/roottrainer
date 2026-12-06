@@ -42,6 +42,8 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   // Check the entire screen, not just dimensions within individual rows.
   const originalViewport = page.viewportSize();
   async function assertTopicLayout(label) {
+    await page.getByRole('button',{name:'Grid',exact:true}).click();
+    await expect(page.locator('.topic-browser')).toHaveAttribute('data-topic-view','grid');
     for (const width of [320, 360, 390, 412, 768]) {
       await page.setViewportSize({width,height:844});
       const layout = await page.locator('.topics').evaluateAll(groups => {
@@ -50,7 +52,7 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
         return {
           groups: groups.map(g => [...g.querySelectorAll('li > .topic')].map(b => {
             const r=rect(b);
-            return {x:r.x,y:r.y,h:r.height,w:r.width,
+            return {id:b.dataset.topic,x:r.x,y:r.y,h:r.height,w:r.width,
               icon:offset(b.querySelector('.topic-icon'),r),
               title:offset(b.querySelector('.topic-title'),r),
               status:offset(b.querySelector('.topic-status'),r),
@@ -61,7 +63,7 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
           nav:[...document.querySelectorAll('.bottomnav a')].map(a=>({left:rect(a).left,right:rect(a).right,w:rect(a).width}))
         };
       });
-      expect(layout.groups.map(g=>g.length)).toEqual([7,4,2]);
+      expect(layout.groups.map(g=>g.length)).toEqual([4,2,1,4,2]);
       const tiles=layout.groups.flat();
       const near = (values) => expect(Math.max(...values)-Math.min(...values)).toBeLessThanOrEqual(1);
       near(tiles.map(t=>t.w));
@@ -71,7 +73,7 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
         expect(Math.abs(group[i].y-group[i+1].y)).toBeLessThanOrEqual(1);
         expect(group[i+1].x).toBeGreaterThan(group[i].x);
       }
-      expect(tiles.some(t=>t.overflow)).toBe(false);
+      expect(tiles.filter(t=>t.overflow).map(t=>t.id), 'Topics with overflowing content at '+width+'px').toEqual([]);
       expect(layout.documentOverflow).toBe(false);
       expect(layout.nav.every(a=>a.left>=0&&a.right<=width+1&&a.w>=44)).toBe(true);
       if (width===390) await info.attach('topic-grid-'+label+'-390', {body:await page.screenshot({fullPage:true}),contentType:'image/png'});
@@ -79,9 +81,9 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   }
   await assertTopicLayout('fresh');
   const topicOrder = await page.locator('.topics').first().locator('[data-topic]').evaluateAll(els=>els.map(el=>el.dataset.topic));
-  expect(topicOrder.slice(0,3)).toEqual(['mixed','linux-cli','itil']);
+  expect(topicOrder).toEqual(['mixed','linux-cli','linux-admin','networking-dns']);
   const mixedTile = await page.locator('[data-topic=mixed]').boundingBox();
-  const itilTile = await page.locator('[data-topic=itil]').boundingBox();
+  const itilTile = await page.locator('[data-topic=linux-admin]').boundingBox();
   expect(Math.abs(mixedTile.x-itilTile.x)).toBeLessThanOrEqual(1);
   expect(itilTile.y).toBeGreaterThan(mixedTile.y);
   await expect(page.locator('[data-topic=itil]')).toBeEnabled();
