@@ -1563,20 +1563,50 @@ const ENCOUNTER_MONSTERS=Object.freeze({
  'incident-devourer':{name:'The Incident Devourer',colors:['#372947','#684c81','#ab85c0','#ffe1a1'],lines:['Chaos approaches. Bring your knowledge.','Your evidence weakens the chaos.','The incident is nearly contained.','Incident resolved. Your team stands together.','The chaos fades, but I shall return.'],shape:['...33........33...','..333........333..','..3333......3333..','...333333333333...','..33222222222233..','.332244222244233..','.332222222222233..','..332233332233....','.333322222233333..','332223344433222233','332233344433332233','.333333333333333..','...332222222233...','....333222333.....','.....333333.......','...333....333.....']}
 });
 let ENCOUNTER_LAST=null;
+function encounterCharacter(id,generation=0){
+ const base=ENCOUNTER_MONSTERS[id];if(!base)return null;
+ if(!generation)return base;
+ const prefix=generation>=3?'Ascendant':generation===2?'Empowered':'Corrupted';
+ return {...base,name:'The '+prefix+' '+base.name.replace(/^The /,''),colors:['#382640','#70498a','#bb94d1','#f3c6ff'],evolved:true,generation};
+}
+const RELIC_PIXELS={
+ gem:['..3333..','.322223.','32244223','32444423','.322223.','..3223..','...33...','...3....'],
+ crown:['3......3','33.33.33','32322323','32422423','32222223','.333333.','........','........'],
+ compass:['..3333..','.322223.','32244223','32244223','32422223','34222223','.322223.','..3333..'],
+ lantern:['...33...','..3333..','..3443..','.334433.','.344443.','.344443.','.333333.','..3333..'],
+ book:['333.333.','32233223','32433423','32233223','32233223','32233223','33333333','...33...'],
+ staff:['....333.','...34443','...34443','....333.','...33...','..33....','.33.....','33......'],
+ hourglass:['33333333','.344443.','..3443..','...33...','...33...','..3443..','.344443.','33333333'],
+ seal:['..3333..','.322223.','32444423','32433423','32433423','32444423','.322223.','..3333..']
+};
+function relicArt(item){
+ const rows=RELIC_PIXELS[item.icon]||RELIC_PIXELS.gem,colors=item.rarity==='Legendary'?['','#69430f','#bc8940','#e1c16e','#fff1b0']:['','#35294d','#7650a4','#b08cde','#f0d9ff'];
+ return '<svg class="relic-art" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">'+rows.map((row,y)=>[...row].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+colors[Number(v)]+'"/>').join('')).join('')+'</svg>';
+}
+function relicTile(item,drop=false){
+ return '<div class="relic-tile'+(drop?' relic-drop':'')+'">'+relicArt(item)+'<div><span class="muted small">'+(drop?'MAGIC ITEM ACQUIRED':'')+'</span><b>'+esc(item.name)+'</b><span class="relic-rarity '+(item.rarity==='Legendary'?'legendary':'epic')+'">'+esc(item.rarity)+' · '+esc(item.kind)+(item.count?' · ×'+esc(item.count):'')+'</span><p class="muted small">'+esc(item.lore)+'</p></div></div>';
+}
+function encounterRewardsHtml(rewards){
+ if(!rewards)return '';
+ return '<div class="encounter-rewards"><div class="encounter-streak"><span>Victory streak <b>'+Number(rewards.streak||0)+'</b></span><span>Best streak <b>'+Number(rewards.bestStreak||0)+'</b></span><span>Victories <b>'+Number(rewards.wins||0)+'</b></span></div>'+
+  (rewards.drop?relicTile(rewards.drop,true)+(rewards.redemption?'<p class="encounter-award">🏆 Redemption trophy earned</p>':'')+(rewards.perfectMonth?'<p class="encounter-award">🏆 Perfect month trophy earned</p>':''):'')+
+  '<details class="encounter-loot"><summary>Magic item collection</summary><p class="muted small">Shared team relics. Cosmetic rewards only; nothing changes scores or learning access.</p>'+(rewards.loot?.length?rewards.loot.map(x=>relicTile(x)).join(''):'<p class="muted small">Defeat your first monster to earn a magic item.</p>')+'<p class="muted small">Redemption trophies: '+Number(rewards.redemptions||0)+' · Perfect months: '+Number(rewards.perfectMonths||0)+'</p></details></div>';
+}
+
 function encounterSprite(monster,state,hit){
- return '<svg class="encounter-sprite encounter-'+state+(hit?' encounter-hit':'')+'" viewBox="0 0 18 16" role="img" aria-label="'+esc(monster.name)+'" shape-rendering="crispEdges">'+monster.shape.map((row,y)=>[...row].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+monster.colors[Number(v)-1]+'"/>').join('')).join('')+'</svg>';
+ return '<svg class="encounter-sprite encounter-'+state+(monster.evolved?' encounter-evolved':'')+(hit?' encounter-hit':'')+'" viewBox="0 0 18 16" role="img" aria-label="'+esc(monster.name)+'" shape-rendering="crispEdges">'+monster.shape.map((row,y)=>[...row].map((v,x)=>v==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+monster.colors[Number(v)-1]+'"/>').join('')).join('')+'</svg>';
 }
 function encounterDialog(monster,line){
  return '<div class="encounter-dialog" role="group" aria-label="'+esc(monster.name)+' dialogue"><span class="encounter-speaker">'+esc(monster.name)+'</span><p>'+esc(line)+'</p></div>';
 }
 function encounterHtml(encounter,unavailable=false){
  if(!encounter?.enabled)return unavailable?'<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Encounter unavailable. Your learning progress is safe; reopen this page to try again.</p></section>':'';
- const monster=ENCOUNTER_MONSTERS[encounter.monster];if(!monster)return '';
+ const monster=encounterCharacter(encounter.monster,encounter.generation);if(!monster)return '';
  const ratio=Math.max(0,Math.min(1,encounter.hp/encounter.maxHp)),state=encounter.status==='defeated'?'defeated':ratio<=.25?'enraged':ratio<.75?'damaged':'idle';
  const key=ACCOUNT?.id+':'+encounter.week,hit=ENCOUNTER_LAST?.key===key&&encounter.yourDamage>ENCOUNTER_LAST.damage&&state!=='defeated';
  ENCOUNTER_LAST={key,damage:encounter.yourDamage};
- const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0],number=v=>Number(v||0).toLocaleString();
- return '<section class="encounter-card" aria-labelledby="encounter-title"><div class="encounter-heading"><h2 id="encounter-title">Weekly Encounter</h2><span class="muted small">Resets Monday · Eastern</span></div><div class="encounter-arena">'+encounterSprite(monster,state,hit)+'</div>'+encounterDialog(monster,line)+'<div class="encounter-hp-label"><b>'+ (state==='defeated'?'Defeated':'Remaining health')+'</b><span>'+number(encounter.hp)+' / '+number(encounter.maxHp)+' HP</span></div><div class="encounter-hp" role="progressbar" aria-label="Monster health" aria-valuemin="0" aria-valuemax="'+Number(encounter.maxHp)+'" aria-valuenow="'+Number(encounter.hp)+'"><i style="width:'+Math.round(ratio*100)+'%"></i></div><div class="encounter-totals"><span>Team damage <b>'+number(encounter.maxHp-encounter.hp)+'</b></span><span>Your damage <b>'+number(encounter.yourDamage)+'</b></span></div><p class="muted small">'+(state==='defeated'?'🏆 Your team earned this week’s trophy. Keep learning at your own pace.':'Correct answers and completed lessons help defeat this monster. No speed bonuses, penalties or damage rankings.')+'</p><details class="encounter-history"><summary>Encounter history</summary>'+(encounter.history.length?'<ul>'+encounter.history.map(r=>{const m=ENCOUNTER_MONSTERS[r.monster];return '<li><span aria-hidden="true">'+(r.status==='defeated'?'🏆':'◇')+'</span> <b>'+esc(m?.name||'Encounter')+'</b> <span class="muted small">'+esc(r.week)+' · '+(r.status==='defeated'?'Defeated':'Survived')+'</span></li>';}).join('')+'</ul>'+(encounter.history[0].status==='survived'&&ENCOUNTER_MONSTERS[encounter.history[0].monster]?encounterDialog(ENCOUNTER_MONSTERS[encounter.history[0].monster],ENCOUNTER_MONSTERS[encounter.history[0].monster].lines[4]):''):'<p class="muted small">Your first encounter is in progress.</p>')+'</details></section>';
+ const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0]+(encounter.rewards?.drop?' Take '+encounter.rewards.drop.name+'. You have earned it.':state==='idle'&&monster.evolved?' I have returned with new defenses.':''),number=v=>Number(v||0).toLocaleString();
+ return '<section class="encounter-card" aria-labelledby="encounter-title"><div class="encounter-heading"><h2 id="encounter-title">Weekly Encounter</h2><span class="muted small">'+(monster.evolved?'Rematch · ':'')+'Resets Monday · Eastern</span></div><div class="encounter-arena">'+encounterSprite(monster,state,hit)+'</div>'+encounterDialog(monster,line)+'<div class="encounter-hp-label"><b>'+ (state==='defeated'?'Defeated':'Remaining health')+'</b><span>'+number(encounter.hp)+' / '+number(encounter.maxHp)+' HP</span></div><div class="encounter-hp" role="progressbar" aria-label="Monster health" aria-valuemin="0" aria-valuemax="'+Number(encounter.maxHp)+'" aria-valuenow="'+Number(encounter.hp)+'"><i style="width:'+Math.round(ratio*100)+'%"></i></div><div class="encounter-totals"><span>Team damage <b>'+number(encounter.maxHp-encounter.hp)+'</b></span><span>Your damage <b>'+number(encounter.yourDamage)+'</b></span></div><p class="muted small">'+(state==='defeated'?'🏆 Your team earned this week’s trophy. Keep learning at your own pace.':'Correct answers and completed lessons help defeat this monster. No speed bonuses, penalties or damage rankings.')+'</p>'+encounterRewardsHtml(encounter.rewards)+'<details class="encounter-history"><summary>Encounter Chronicle</summary>'+(encounter.history.length?'<ul>'+encounter.history.map(r=>{const m=encounterCharacter(r.monster,r.generation),item=encounter.rewards?.loot?.find(x=>x.id===r.dropId);return '<li><span aria-hidden="true">'+(r.status==='defeated'?'🏆':'◇')+'</span> <b>'+esc(m?.name||'Encounter')+'</b> <span class="muted small">'+esc(r.week)+' · '+(r.status==='defeated'?'Defeated':'Survived')+'</span>'+(item?'<span class="muted small">✦ '+esc(item.name)+'</span>':'')+'</li>';}).join('')+'</ul>'+(encounter.history[0].status==='survived'&&ENCOUNTER_MONSTERS[encounter.history[0].monster]?encounterDialog(encounterCharacter(encounter.history[0].monster,encounter.history[0].generation),ENCOUNTER_MONSTERS[encounter.history[0].monster].lines[4]):''):'<p class="muted small">Your first encounter is in progress.</p>')+'</details></section>';
 }
 
 /* Monster Intrusions: only safe, completed browsing views. Never overlay controls. */
@@ -1607,7 +1637,7 @@ function considerIntrusion(){
  // Claim only on a randomly selected safe page transition, not per render or poll.
  api('/encounters/intrusion','POST',{context}).then(out=>{
    if(!active()||ACCOUNT!==account||nav!==INTRUSION_NAV||interaction!==INTRUSION_INTERACTION||hash!==location.hash||INTRUSION_PREF===false||!intrusionSafe()||!out.intrusion)return;
-   const taunt=out.intrusion,monster=ENCOUNTER_MONSTERS[taunt.monster];
+   const taunt=out.intrusion,monster=encounterCharacter(taunt.monster,taunt.generation);
    if(!monster||typeof taunt.line!=='string'||!['idle','damaged','enraged','defeated'].includes(taunt.state))return;
    dismissIntrusion();
    const el=document.createElement('aside');el.className='monster-intrusion';el.setAttribute('aria-label','Weekly monster');

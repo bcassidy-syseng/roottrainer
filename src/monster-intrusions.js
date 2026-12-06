@@ -345,5 +345,5 @@ export async function claimIntrusion(tx,acct,context,now,rng=Math.random){
  if(!line)return {intrusion:null};
  const defeated=encounter.status==='defeated'||encounter.hp===0;
  await tx.put(intrusionKey(acct.id),{...saved,day,count:count+1,lastAt:now,lastWeek:encounter.week,farewellWeek:defeated?encounter.week:saved.farewellWeek,recent:[line.id,...saved.recent.filter(id=>id!==line.id)].slice(0,RECENT_LIMIT)});
- return {intrusion:{id:line.id,line:line.line,monster:encounter.monster,week:encounter.week,state:defeated?'defeated':encounter.hp/encounter.maxHp<=.25?'enraged':encounter.hp/encounter.maxHp<.75?'damaged':'idle'}};
+ return {intrusion:{id:line.id,line:line.line,monster:encounter.monster,generation:encounter.generation||0,week:encounter.week,state:defeated?'defeated':encounter.hp/encounter.maxHp<=.25?'enraged':encounter.hp/encounter.maxHp<.75?'damaged':'idle'}};
 }

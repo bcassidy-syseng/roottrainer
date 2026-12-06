@@ -24,7 +24,7 @@ for(const mode of ['collaborative','friendly','competitive'])test(mode+': cooper
   const layout=await card.evaluate(el=>({fits:el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,dialogAfter:el.querySelector('.encounter-dialog').getBoundingClientRect().top>=el.querySelector('.encounter-arena').getBoundingClientRect().bottom,animation:getComputedStyle(el.querySelector('.encounter-sprite')).animationName}));
   expect(layout).toEqual({fits:true,dialogAfter:true,animation:'none'});
  }
- await card.locator('summary').click();await expect(card.locator('.encounter-history')).toContainText('The Packet Wraith');await expect(card.locator('.encounter-history')).toContainText('Defeated');
+ await card.locator('.encounter-history summary').click();await expect(card.locator('.encounter-history')).toContainText('The Packet Wraith');await expect(card.locator('.encounter-history')).toContainText('Defeated');
  hp=0;mine=300;await page.reload();
  await expect(card.locator('.encounter-sprite')).toHaveClass(/encounter-defeated/);await expect(card.locator('.encounter-sprite')).toHaveCSS('animation-name','none');await expect(dialog).toContainText('You worked as one');await expect(card).toContainText('trophy');
  expect(unexpected).toEqual([]);

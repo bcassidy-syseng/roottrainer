@@ -44,7 +44,7 @@ test('worker authenticates account preference, claims and ignores forged identit
  assert.equal((await call(path,{cookie:a.cookie,body:{context:'quiz'}})).status,400);
  assert.equal((await call(pref,{cookie:a.cookie,body:{enabled:'false'}})).status,400);
  assert.equal((await call(pref,{cookie:a.cookie,body:{enabled:false},origin:'https://evil.example'})).status,403);
- const first=await (await call(path,{cookie:a.cookie,body:{context:'home',team:'beta',id:b.out.id}})).json();assert.ok(first.intrusion);assert.deepEqual(Object.keys(first.intrusion).sort(),['id','line','monster','state','week']);
+ const first=await (await call(path,{cookie:a.cookie,body:{context:'home',team:'beta',id:b.out.id}})).json();assert.ok(first.intrusion);assert.deepEqual(Object.keys(first.intrusion).sort(),['generation','id','line','monster','state','week']);
  assert.equal((await (await call(path,{cookie:a.cookie,body:{context:'home'}})).json()).intrusion,null);
  assert.equal((await (await call(path,{cookie:b.cookie,body:{context:'home'}})).json()).intrusion,null);
  await call(pref,{cookie:a.cookie,body:{enabled:false}});
