@@ -365,7 +365,7 @@ async function home() {
   const privateMode = competition() === 'collaborative';
   const stat = (value,label,emoji,title=label) => '<div title="' + esc(title) + '"><b><span class="home-stat-emoji" aria-hidden="true">'+emoji+'</span> ' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
   show('<h1 class="sr">RootTrainer</h1><div class="home-overview">' +
-    '<div class="home-intro"><h2>Your learning</h2>' + (privateMode ? '<span class="muted">Private · voluntary</span>' : '') + '</div>' +
+    '<div class="home-intro"><h2>Your learning</h2>' + (privateMode ? '<span class="muted">Private</span>' : '') + '</div>' +
     '<a class="strip home-summary" href="#/progress" aria-label="Your personal progress — open dashboard" title="Open your personal progress dashboard">' +
       (privateMode ? stat(me.rounds || 0, 'Rounds', '📚') : stat(streak || 0, 'Day streak', '🔥')) +
       stat((me.points || 0).toLocaleString(), 'Points', '⚡') + stat(pct, 'Correct', '🎯', 'Answers right') + '</a>' +
@@ -375,7 +375,7 @@ async function home() {
     recommendation + '</div>' +
     '<div class="row-btns home-achievements"><a class="btn ghost" href="#/achievements"><span aria-hidden="true">🏅</span> Achievements</a></div>' +
     (hasTopics ? topicBrowser(cats.categories,topic) : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
-    prestigeCollectionLink(me.prestige) + reviewSection + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
+    prestigeCollectionLink(me.prestige) + reviewSection + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
   wireTopicBrowser();
@@ -391,7 +391,7 @@ function dailyCard(me) {
   if (!d || !d.ready) return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">Not available yet</span></span></div></section>';
   const day = new Date(d.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   let body;
-  if (!d.played) body = '<p class="muted">Ten mixed questions' + (competition() === 'collaborative' ? ' · optional' : '') + '</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
+  if (!d.played) body = '<p class="muted">Ten mixed questions</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
   else if (!d.done) body = '<p class="muted">In progress · resume at your own pace</p><a class="btn gold wide" href="#/play">Resume daily challenge</a>';
   else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() === 'competitive' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
     '<p class="muted home-daily-status">Completed · new challenge at midnight Eastern</p>';
@@ -1471,7 +1471,7 @@ async function progressView(){
   const topicAllowed=id=>canLearn('quiz')||canLearn('practice')||(canLearn('lessons')&&LESSON_CATEGORIES.has(id));
   const section=(id,title,body)=>'<section class="personal-panel" aria-labelledby="'+id+'"><h2 id="'+id+'">'+esc(title)+'</h2>'+body+'</section>';
   const earned=Array.isArray(awards.recent)?awards.recent:[];
-  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>My progress</h1><p class="sub">Your own learning records. Private in every team mode. Not a measure of job performance.</p>'+
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>My progress</h1><p class="sub">Track your growth, revisit what you’ve learned and see how far you’ve come.</p>'+
     section('personal-coverage','Question coverage','<dl class="personal-metrics">'+metric('Recorded coverage',fraction(c.seen,c.of))+metric('Distinct scored-correct',n(c.right))+metric('Correct on first record',n(c.first))+'</dl>'+
       '<p class="muted small">Coverage is based on recorded question history in the current active bank, including older exposure records. It is not recall or proof of mastery. Scored-correct counts distinct questions answered correctly in scored play.</p>'+
       (rows.length?'<details class="personal-topics"><summary>Coverage by topic</summary><ul>'+rows.map(t=>{
@@ -1595,13 +1595,13 @@ async function boardsView(restoreTab=false,restoreCategory=false) {
     if (b.competitionMode !== competition()) { show('<h1>Team Progress</h1><p class="note">Team policy changed. Reopen this page to refresh.</p><a class="btn ghost" href="#/">Back to topics</a>'); return; }
     if (competition()==='collaborative') {
       const tile = (label,value) => '<div class="tile"><div class="h">'+label+'</div><div class="v">'+esc(Number(value || 0).toLocaleString())+'</div></div>';
-      show('<a href="#/">‹ RootTrainer</a><h1>Team Progress</h1><p class="muted">Learn together at your own pace. Participation is voluntary. Your learning activity and scores are private, not employee performance measures.</p>'+
+      show('<a href="#/">‹ RootTrainer</a><h1>Team Progress</h1><p class="muted">Build your skills. Take on challenges. Grow stronger together.</p>'+
         encounterHtml(b.encounter,b.encounterUnavailable)+'<h2>Your progress</h2>'+ (viewer ? '<div class="tiles team-progress-tiles">'+tile('Questions answered',viewer.answered)+tile('Rounds completed',viewer.rounds)+tile('Topics explored',Object.entries(viewer.coverage||{}).filter(([id,c])=>id!=='mixed'&&c.seen>0).length)+'</div>' : '<p class="note">Your progress is unavailable. Reopen this page to try again.</p>')+
-        '<p class="muted small">Only you can see these totals. '+(b.encounter?.enabled?'Only shared monster health and encounter history are published; no individual damage rankings.':'Shared activity counts are not published, even for large teams.')+'</p>'+
-        '<h2>Learn at your own pace</h2><a class="btn ghost wide" href="#/">Explore topics</a>'+
+        '<p class="muted small">Only you can see these totals.</p>'+
+        '<h2>Keep exploring</h2><a class="btn ghost wide" href="#/">Explore topics</a>'+
         (canLearn('reference') ? '<a class="btn ghost wide" href="#/reference">Quick Reference</a>' : '')+
         '<a class="btn ghost wide" href="#/achievements">Your achievements</a>'+
-        '<p class="muted small">Optional direct duels share results with the two participants, not the team.</p>');
+        '<p class="muted small">See <a href="#/account">Account</a> for your team’s visibility settings.</p>');
       return;
     }
     if (!CATS) {
@@ -1637,7 +1637,7 @@ async function boardsView(restoreTab=false,restoreCategory=false) {
         list(b.categories[BOARD_CAT] || [], r => r.right + '/10 right', 'No rounds in this topic yet.', undefined, viewerUnlocked);
     }
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
-      encounterHtml(b.encounter,b.encounterUnavailable)+(friendly ? '<p class="muted">Names are hidden. Only completed challenges in groups of at least five are shown. Scores may still be recognizable. Participation is voluntary; do not use scores to assess coworkers.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k,icon,n])=>uiViewButton(k,n,k===BOARD_TAB,{board:true,icon,accessibleName:k==='ach'?'Achievements':''})).join('') + '</div>' + body);
+      encounterHtml(b.encounter,b.encounterUnavailable)+(friendly ? '<p class="muted">Names are hidden; rankings require at least five finishers. Scores may still be recognizable.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k,icon,n])=>uiViewButton(k,n,k===BOARD_TAB,{board:true,icon,accessibleName:k==='ach'?'Achievements':''})).join('') + '</div>' + body);
     const controls=[...app.querySelectorAll('[data-tab]')];
     controls.forEach((x,i)=>{
       x.id='board-tab-'+x.dataset.tab;
@@ -1734,7 +1734,7 @@ async function achievementsView() {
       const soon=Object.entries(a.waiting||{}).filter(([k])=>MODES[k]).map(([k,n])=>n+' with '+MODES[k]).join(', ');
       if(soon)body+='<p class="muted small">Future catalog entries: '+esc(soon)+'.</p>';
     }
-    show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="sub">Recognize what you have learned, at your own pace. Achievements are not a measure of job performance.</p>'+
+    show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="sub">Celebrate your milestones and discover your next challenge.</p>'+
       '<p class="award-total"><strong>'+earned.length+'</strong> earned · including retired awards</p>'+
       '<div class="tabs award-tabs" role="group" aria-label="Achievement views">'+[['overview','Overview'],['got','Earned'],['hall','Catalog']].map(([k,name])=>uiViewButton(k,name,tab===k)).join('')+'</div>'+body);
     const switchTab=next=>{tab=next;draw(true);};
@@ -1990,7 +1990,7 @@ function wireForm(id, submit) {
 const BRAND = () => '<h1 class="brand">' + LOGO + '<span>Root<b>Trainer</b></span></h1><p class="sub">Train your brain. Elevate your privileges.</p>';
 const NAME_FIELD = '<label>Display name<input name="name" maxlength="32" required autocomplete="nickname" placeholder="A nickname is fine"></label>';
 const LEGAL_LINK = '<p class="muted small"><a href="/legal.html" target="_blank" rel="noopener noreferrer">Legal &amp; Privacy (opens in a new tab)</a></p>';
-const FOOT = '<p id="login-error" class="note err" role="alert" hidden></p><p class="muted small">Voluntary play. Use a nickname. No employer credentials required.</p>' + LEGAL_LINK;
+const FOOT = '<p id="login-error" class="note err" role="alert" hidden></p><p class="muted small">Choose a nickname to get started.</p>' + LEGAL_LINK;
 function loginView() {
   stopClock(); closeSheet();
   const expired = EXPIRED_ACCOUNT ? '<p class="note" role="status">Your session expired. Sign in again to continue.</p>' : '';
@@ -2173,8 +2173,8 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
 
 const ACCOUNT_FEATURE_LABELS=[['quiz','Scored quizzes'],['practice','Practice and knowledge review'],['lessons','Lessons'],['reference','Quick Reference'],['daily','Daily challenge'],['duels','Duels']];
 const TEAM_MODE_COPY={
- collaborative:['Collaborative','Your personal learning records stay private. No named rankings. Optional Weekly Encounters shares monster health, and duels are visible to participants.'],
- friendly:['Friendly','Limited daily and weekly rankings use anonymous labels and minimum group sizes. Anonymity is not guaranteed. Optional duels are visible to participants.'],
+ collaborative:['Collaborative','Your personal learning records stay private. No team activity totals or rankings are shared, except shared monster health and encounter history when Weekly Encounters is enabled. Duel results are visible to participants. Small teams may infer activity from shared health changes.'],
+ friendly:['Friendly','Daily and weekly rankings hide names and require groups of at least five finishers. Scores may still be recognizable. Duel results are visible to participants.'],
  competitive:['Competitive','Named rankings and comparative records are available to teammates. Your personal learning dashboard stays private.']
 };
 function teamPolicyHtml(current){
@@ -2270,7 +2270,7 @@ function accountView() {
     '<section class="acct-sec"><h2>Personal data</h2><p class="muted small">Download a JSON file of your own account and learning records. Some older history and browser-only data are not included. Keep this file private.</p><a class="btn ghost" href="/api/auth/privacy/export" download="roottrainer-personal-data.json">Download my data</a></section>' +
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
-    '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>' + LEGAL_LINK);
+    LEGAL_LINK);
   const haptic=app.querySelector('#haptic-toggle'),hapticStatus=app.querySelector('#haptic-status');
   haptic.onchange=()=>{const saved=setHaptics(haptic.checked);hapticStatus.textContent=saved?'Preference saved on this device.':'Preference applied for this visit; browser storage is unavailable.';};
   const policy=app.querySelector('#account-policy'),retryPolicy=app.querySelector('#policy-retry'),adminEntry=app.querySelector('#account-admin-entry');
