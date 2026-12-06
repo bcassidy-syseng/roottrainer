@@ -37,6 +37,9 @@ test('Worker achievement suggestions obey current policy across modes without al
  const {call,join,hubs}=setup(),a=await join('Alice','alpha'),b=await join('Bob','alpha');
  const id=(await (await call('/api/auth/me',{cookie:a.cookie})).json()).id;
  const peer=(await (await call('/api/auth/me',{cookie:b.cookie})).json()).id;
+ // Team Durable Objects are instantiated lazily. Exercise an authenticated
+ // read-only team route before seeding the isolated test fixture.
+ assert.equal((await call('/api/progress',{cookie:a.cookie})).status,200);
  const team=hubs.get('team:alpha').hub,storage=team.storage;
  const own=blankRecord(Date.now()-10000),other=blankRecord(Date.now()-10000);
  own.backfilled=true;other.backfilled=true;
