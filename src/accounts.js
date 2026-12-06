@@ -464,7 +464,7 @@ export class Accounts {
     if (bootstrapTeam === null) {
       const invKey = SHORT.test(code) ? 'invite:' + await hash(code) : null;
       const inv = invKey && await this.storage.get(invKey);
-      if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || (inv.by&&await this.storage.get('deleted:'+inv.by)) || !await this.teamState(inv.team)) {
+      if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || (inv.by&&(await this.storage.get('deleted:'+inv.by)||(await this.storage.get('acct:'+inv.by))?.suspendedAt!=null)) || !await this.teamState(inv.team)) {
         return bad(invKey ? 'That invite has expired or been used. Ask for a new one.' : 'Invalid invite.');
       }
       team = inv.team; consume = invKey;
@@ -486,7 +486,7 @@ export class Accounts {
       if (members.length >= TEAM_MAX) return bad('This team is full. Ask the organizer.', 403);
       if (consume) {
         const inv = await tx.get(consume);
-        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || (inv.by&&await tx.get('deleted:'+inv.by)) || !await this.teamState(inv.team, tx)) return bad('That invite has expired or been used. Ask for a new one.');
+        if (!inv || inv.revoked || inv.expires <= this.now() || inv.used >= inv.max || (inv.by&&(await tx.get('deleted:'+inv.by)||(await tx.get('acct:'+inv.by))?.suspendedAt!=null)) || !await this.teamState(inv.team, tx)) return bad('That invite has expired or been used. Ask for a new one.');
         inv.used++; inv.joined = [...(inv.joined || []), { id, name, at: this.now() }];
         await tx.put(consume, inv);
       } else {
@@ -659,7 +659,7 @@ export class Accounts {
     const id = typeof entry === 'string' ? entry : entry.id;
     if (await this.storage.get('deleted:' + id)) return null;
     const have = await this.storage.get('acct:' + id);
-    if (have) return have;
+    if (have) return have.suspendedAt!=null?null:have;
     // A recovery pointer is not authority to recreate a missing account.
     return null;
   }
