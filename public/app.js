@@ -175,7 +175,24 @@ async function home() {
   const ready = c => c.count >= 10;
   const pct = me.answered ? Math.round(100 * me.right / me.answered) + '%' : '—';
   const streak = me.daily ? me.daily.streak : 0;
-  const inRound = me.open && (!canLearn('daily') || !(me.daily && me.daily.played && !me.daily.done));
+  const inRound = !!me.open;
+  const resumeDaily = inRound && canLearn('daily') && me.daily?.ready && me.daily.played && !me.daily.done;
+  const hasMisses = canLearn('practice') && Number(me.missed) > 0;
+  // Choose one suggestion using only this account's already-loaded data.
+  // Never auto-start a round, use a team comparison, or hide the other entry points.
+  const candidates = cats.categories.filter(c => c.id !== 'mixed' &&
+    (((canLearn('quiz') || canLearn('practice')) && ready(c)) || (canLearn('lessons') && LESSON_CATEGORIES.has(c.id))));
+  const incomplete = candidates.find(c => {
+    const p = me.coverage?.[c.id];
+    return p?.seen > 0 && p.seen < p.of;
+  });
+  const suggested = !inRound && !hasMisses ? (incomplete || candidates.find(c => !me.coverage?.[c.id]?.seen)) : null;
+  const next = (kind, inner) => '<section class="home-next" aria-label="Continue learning" data-next-step="' + kind + '"><h2>Continue learning</h2>' + inner + '</section>';
+  const missedText = Number(me.missed).toLocaleString() + ' missed or guessed question' + (me.missed === 1 ? '' : 's');
+  const recommendation = resumeDaily ? next('daily', dailyCard(me)) :
+    inRound ? next('resume', '<a class="home-next-action" href="#/play"><span><b>Resume your round</b><small>Pick up where you left off.</small></span><span aria-hidden="true">›</span></a>') :
+    hasMisses ? next('missed', '<button class="home-next-action" id="misses"><span><b>Practice your misses</b><small>' + esc(missedText) + ' · no clock</small></span><span aria-hidden="true">›</span></button>') :
+    suggested ? next('topic', '<button class="home-next-action" data-next-topic="' + esc(suggested.id) + '"><span><b>' + (incomplete ? 'Continue ' : 'Explore ') + esc(suggested.name) + '</b><small>' + (incomplete ? 'Build on what you have already learned.' : 'A topic you have not explored yet.') + '</small></span><span aria-hidden="true">›</span></button>') : '';
   const topic = c => {
     const best = me.best && me.best[c.id];
     const progress = ready(c) ? prestigeSummary(c.id) : '';
@@ -188,21 +205,25 @@ async function home() {
       (progress || '<small class="seen" aria-hidden="true"></small>') + '</span></button></li>';
   };
   const privateMode = competition() === 'collaborative';
-  show('<h1 class="sr">RootTrainer</h1>' + (privateMode ? '<p class="muted small private-learning-note">Your learning · private and voluntary</p>' : '') + '<div class="strip" aria-label="Your personal progress">' +
-      (privateMode ? '<div title="Rounds completed"><span class="e" aria-hidden="true">▤</span>' + (me.rounds || 0) + '<span class="sr"> rounds completed</span></div>' : '<div class="fire' + (streak ? ' on' : '') + '" title="Daily streak"><span class="e" aria-hidden="true">🔥</span>' + streak + '<span class="sr"> day streak</span></div>') +
-      '<div title="Points"><span class="e" aria-hidden="true">⚡</span>' + (me.points || 0).toLocaleString() + '<span class="sr"> points</span></div>' +
-      '<div title="Answers right"><span class="e" aria-hidden="true">🎯</span>' + pct + '<span class="sr"> right</span></div></div>' +
-    (inRound ? '<div class="note">You have a round in progress. <a href="#/play">Carry on ›</a></div>' : '') +
-    (canLearn('reference') ? '<a class="ref-entry" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
-    (canLearn('daily') ? dailyCard(me) : '') +
-    '<div class="row-btns home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
-    (canLearn('practice') && me.missed ? '<button class="misses" id="misses"><span class="ico" aria-hidden="true">🎯</span><span><b>Practice your misses</b><span>' + me.missed + ' question' + (me.missed === 1 ? '' : 's') + ' missed or guessed · no clock</span></span><i aria-hidden="true">›</i></button>' : '') +
+  const stat = (value,label,title=label) => '<div title="' + esc(title) + '"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
+  show('<h1 class="sr">RootTrainer</h1><div class="home-overview">' +
+    '<div class="home-intro"><h2>Your learning</h2>' + (privateMode ? '<span class="muted">Private · voluntary</span>' : '') + '</div>' +
+    '<div class="strip home-summary" aria-label="Your personal progress">' +
+      (privateMode ? stat(me.rounds || 0, 'Rounds') : stat(streak || 0, 'Day streak')) +
+      stat((me.points || 0).toLocaleString(), 'Points') + stat(pct, 'Correct', 'Answers right') + '</div>' +
+    recommendation +
+    (canLearn('reference') ? '<a class="ref-entry home-reference" href="#/reference"><span aria-hidden="true">&gt;_</span><span><b>Quick Reference</b><small>Find and copy commands</small></span><span aria-hidden="true">›</span></a>' : '') +
+    (canLearn('daily') && !resumeDaily ? dailyCard(me) : '') +
+    '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? '▤ ' : competition() === 'friendly' ? '☷ ' : '🏆 ') + boardLabel() + '</a></div>' +
+    (inRound && hasMisses ? '<button class="home-secondary" id="misses">Practice your misses <span class="muted">(' + Number(me.missed).toLocaleString() + ')</span></button>' : '') + '</div>' +
     (hasTopics ? '<h2>Pick a topic</h2><ul class="topics">' + cats.categories.filter(c=>!c.troubleshooting&&!['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('') + '</ul><h2>Ubuntu troubleshooting</h2><p class="muted">Ubuntu 24.04 LTS baseline · diagnose before changing systems.</p><ul class="topics">' + cats.categories.filter(c=>c.troubleshooting).map(topic).join('') + '</ul><h2>Technical labs</h2><p class="muted">Synthetic incidents and code reviews. Nothing connects to a real system.</p><ul class="topics">'+cats.categories.filter(c=>['incident-response','spot-the-bug'].includes(c.id)).map(topic).join('')+'</ul>' : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     prestigeCollectionLink(me.prestige) + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
   app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => topicSheet(b.dataset.topic));
+  const suggestedButton = app.querySelector('[data-next-topic]');
+  if (suggestedButton) suggestedButton.onclick = () => topicSheet(suggestedButton.dataset.nextTopic);
   const m = document.getElementById('misses'); if (m) m.onclick = () => start('practice', m, 'missed');
   app.querySelectorAll('[data-cat="daily"]').forEach(b => b.onclick = () => start('daily', b));
 }
@@ -210,15 +231,14 @@ async function home() {
 /** Today's challenge: play it, carry on, or how you did. */
 function dailyCard(me) {
   const d = me.daily;
-  if (!d || !d.ready) return '';
+  if (!d || !d.ready) return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span><b class="t">Daily challenge</b><span class="when">Not available yet</span></span></div></section>';
   const day = new Date(d.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   let body;
-  if (!d.played) body = '<p>' + (competition() === 'collaborative' ? 'An optional set of ten questions. Learn at your own pace.' : 'Ten mixed questions, the same for everyone. One go: make it count.') + '</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
-  else if (!d.done) body = '<p>You’re partway through. Carry on whenever you like.</p><a class="btn gold wide" href="#/play">Carry on</a>';
+  if (!d.played) body = '<p class="muted">Ten mixed questions' + (competition() === 'collaborative' ? ' · optional' : '') + '</p><button class="btn gold wide" data-cat="daily">Start today’s challenge</button>';
+  else if (!d.done) body = '<p class="muted">In progress · resume at your own pace</p><a class="btn gold wide" href="#/play">Resume daily challenge</a>';
   else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() === 'competitive' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
-    '<p class="muted" style="font-size:14px">Done for today. A new one at midnight. <a href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'See the board') + ' ›</a></p>';
-  return '<section class="daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) +
-    (competition() !== 'collaborative' && d.streak ? ' · 🔥 ' + d.streak + '-day streak' : '') + '</span></span></div>' + body + '</section>';
+    '<p class="muted home-daily-status">Completed · new challenge at midnight Eastern</p>';
+  return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) + '</span></span></div>' + body + '</section>';
 }
 
 /** Topic coverage (TR-14): of this topic's questions, how many you've seen, got right, and got right first time. */

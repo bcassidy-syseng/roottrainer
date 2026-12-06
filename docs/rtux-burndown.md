@@ -8,13 +8,13 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 
 ## Status snapshot — 2026-12-05
 
-- Main inspected: `1db761dfb127ce778fed0c65187fb460806d1d32` (PRs #66, #67, #68, #70, #72 merged). PR [#65](https://github.com/bcassidy-syseng/roottrainer/pull/65) merged; its [production workflow](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47582024566) succeeded. Direct live health check unavailable in this session; workflow is evidence, not a fresh device test.
+- Main inspected: `95a128af11a2567d814d2c982e96885f29871c34` (PRs #66, #67, #68, #70, #71, #72 merged). PR [#65](https://github.com/bcassidy-syseng/roottrainer/pull/65) merged; its [production workflow](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47582024566) succeeded. Direct live health check unavailable in this session; workflow is evidence, not a fresh device test.
 - PR #66 head `ac550677a7bef9da841bc55c74342b332627f8d9` passed Tests, Reviewdog workflow lint and [Browser and bundle verification](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47583073279): 168 Node tests and 18 browser tests passed; dry-run Worker bundle 1119.97 KiB / gzip 216.18 KiB. New branch CI pending; local clone remains unavailable. GitHub review list for #66 is empty; independent review not verified.
 - PR #67 head `1fc5b2fe7e07368b0a9bf77345f34ab4ba31eae3` passed [browser and bundle CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47583517887): 168 Node tests and 18 browser tests passed; bundle 1119.97 KiB / gzip 216.18 KiB. No recorded GitHub review for #67. Corrected artifact 15959591946 downloaded, all 24 PNGs reviewed in contact sheets; 20 unique Git blobs match original file bytes. The three targeted defects are resolved in the corrected candidates. Latest recorded successful deployment cfef402 ([run 47585230806](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47585230806)); #70 not yet deployed.
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02A is merged, consolidated #71 passed standalone CI and is being integrated with merged RTUX-03 (#72). Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 is proposed; independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -29,7 +29,8 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-02A integration | [PR #70](https://github.com/bcassidy-syseng/roottrainer/pull/70) (merged) | 168 Node and 38 browser tests passed; strict snapshots | Claude review unverified | Not deployed |
 | RTUX-02 consolidated | [PR #71](https://github.com/bcassidy-syseng/roottrainer/pull/71) | 168 Node + 68 browser tests passed on corrected head 02d88c6 (run 47587629128); combined CI pending | Open; Claude review unverified | Not deployed |
 | RTUX-03 | [PR #72](https://github.com/bcassidy-syseng/roottrainer/pull/72) | Candidate run 47587064819: 170 Node and 12 team-mode browser tests passed; 16 revised PNGs, eight unchanged Competitive hashes; merged at 1db761d with 171 Node + 42 browser tests passing (run 47587586906) | Claude review unverified | Not deployed |
-| RTUX-04–18 | — | Not run | Pending | Not deployed |
+| RTUX-04 | Home simplification branch | New deterministic browser coverage; intentional Home screenshot updates pending | Claude review required | Not deployed |
+| RTUX-05–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -68,10 +69,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-04-A | Reduce visual clutter at 320px without removing core access. | TODO |
-| RTUX-04-B | Show at most one relevant private next-step recommendation. | TODO |
-| RTUX-04-C | Prioritize an open round or missed questions over generic prompts. | TODO |
-| RTUX-04-D | Quick Reference and Daily Challenge remain directly accessible. | TODO |
+| RTUX-04-A | Reduce visual clutter at 320px without removing core access. | REVIEW |
+| RTUX-04-B | Show at most one relevant private next-step recommendation. | REVIEW |
+| RTUX-04-C | Prioritize an open round or missed questions over generic prompts. | REVIEW |
+| RTUX-04-D | Quick Reference and Daily Challenge remain directly accessible. | REVIEW |
 
 ### RTUX-05 — Topic browsing
 
@@ -240,3 +241,7 @@ Session-only lesson completion (07); review code retention (09); stale async vie
 Original head 803c954: 168 Node tests passed, strict browser runs 47586304954 and 47586312242 both reported 64 passed / 2 failed (one case in mobile and desktop). Downloaded failure artifact 15960841969 and inspected error-context.md and network trace: after interrupted /rounds/open and /next, the resumed /rounds/open returned none; the new round-pointer reconciliation GET /api/rounds/last hit the fixture fallback 501. The real Hub.lastResult returns {none:true} when no receipt exists. Corrected fixture explicitly returns that server response; verifies exactly one receipt lookup, Home route and pointer removal. Added separate test for connection loss during receipt lookup and explicit retry recovering the matching result. No production code, workflow, timeout, screenshot baseline or scoring change. Expected 68 browser executions; final CI pending. Claude review still required.
 
 Combined integration: #71 corrected standalone head 02d88c6 passed 168 Node and 68 browser tests; #72 merged main 1db761d passed 171 Node and 42 browser tests. Non-destructive merge commit with both parents; retain all main files including fixture revisions and 16 new PNGs. Expected combined 171 Node and 72 browser tests; not verified until CI finishes. No main update or deployment.
+
+## RTUX-04 implementation
+
+One main-targeted PR. Compact Home-only summary and action stack; one optional Continue learning recommendation derived exclusively from existing /categories and /me data: open round (including active daily), then missed/guessed questions if practice enabled, then first partially explored eligible topic or first unseen eligible topic in catalog order. No suggestion if nothing eligible. No writes until an explicit user action; existing start conflict safeguards remain. Quick Reference and Daily stay directly accessible when enabled; completed daily remains visible with own results, leaderboard follows it; secondary missed practice remains accessible when a round takes priority. Keep topic grid/order, all core modes, achievement/Prestige entry points, Duels at bottom and current bottom navigation unchanged. No extra requests, storage, dependencies, backend or scoring changes. A stale open ID is reconciled by existing round-resume logic, not a new Home request. Topic recommendation is a coverage hint, not a mastery assessment. Mobile layout and recommendation tests; strict visual gates unchanged, candidate review required before baseline replacement. All four tasks REVIEW pending CI and independent review.
