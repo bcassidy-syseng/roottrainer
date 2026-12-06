@@ -23,6 +23,11 @@ for(const file of walk(publicDir.pathname)){
  if(!entry)errors.push('Unregistered public media: '+p);
  else if(entry.rightsReview!=='approved')pending.push('Media: '+p);
 }
+for(const file of walk(publicDir.pathname)){
+ const p='public/'+relative(publicDir.pathname,file).replaceAll('\\','/');
+ const entry=manifest.pendingCode?.[p];
+ if(entry&&entry.rightsReview!=='approved')pending.push('Code: '+p);
+}
 const lock=JSON.parse(read('package-lock.json')),entries=Object.entries(lock.packages).filter(([p])=>p);
 const licenses={};
 for(const [p,v] of entries){if(!v.license)errors.push('Missing dependency license metadata: '+p);else licenses[v.license]=(licenses[v.license]||0)+1;}
