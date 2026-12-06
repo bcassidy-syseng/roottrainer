@@ -18,16 +18,16 @@ test('every category has its own Prestige motif (no generic fallback) and a topi
 
 test('no inherited Nexus, Discord, Magic or Work Trivia branding reaches players', () => {
   const visible = [app, html.replace(/\/\*[\s\S]*?\*\//g, ''), ...DEFS.map(d => d.name + ' ' + d.description)].join('\n');
-  for (const word of [/nexus/i, /discord/i, /work trivia/i, /grimoire/i, /professional role/i]) assert.doesNotMatch(visible, word);
+  for (const word of [/nexus/i, /discord/i, /work trivia/i, /professional role/i]) assert.doesNotMatch(visible, word);
   // The original ban on Magic branding predates Weekly Encounters. Permit only the
   // three intentional, exact loot labels in app.js; preserve the word ban elsewhere.
-  const approvedLootLabels = ['MAGIC ITEM ACQUIRED', 'Magic item collection', 'Defeat your first monster to earn a magic item.'];
+  const approvedLootLabels = ['MAGIC ITEM ACQUIRED', 'Magic item collection', 'Defeat your first monster to earn a magic item.', 'Grimoire of Many Tasks', 'hydra-grimoire', 'Grimoire retry: choose another answer.', 'Heart, Grimoire and Staff'];
   let checkedApp = app;
   for (const label of approvedLootLabels) {
     assert.ok(app.includes(label), 'intentional encounter label: ' + label);
     checkedApp = checkedApp.replaceAll(label, '');
   }
-  assert.doesNotMatch([checkedApp, html.replace(/\/\*[\s\S]*?\*\//g, ''), ...DEFS.map(d => d.name + ' ' + d.description)].join('\n'), /\bmagic\b/i);
+  assert.doesNotMatch([checkedApp, html.replace(/\/\*[\s\S]*?\*\//g, ''), ...DEFS.map(d => d.name + ' ' + d.description)].join('\n'), /\bmagic\b|grimoire/i);
 });
 
 

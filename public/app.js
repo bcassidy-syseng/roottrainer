@@ -1148,7 +1148,7 @@ async function play() {
     // Between questions (design review PR 3): show the last answer's feedback again, then Next as usual.
     if (open.feedback) {
       const f = open.feedback;
-      resumed.question = Object.assign(f.question, { until: null }); resumed.pick = f.choice === undefined ? null : f.choice;
+      resumed.question = Object.assign(f.question, { until: null }); resumed.pick = f.result.enchanted ? f.result.firstPicked : f.choice === undefined ? null : f.choice;
       resumed.result = Object.assign({}, f.result, { picked: resumed.pick, more: true }); resumed.combo = f.result.combo || 0;
       R = resumed; render(); return;
     }
@@ -1195,9 +1195,9 @@ function render() {
       : (enchanted?questionRelicsHtml(q):'')+'<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
         '<div class="confidence-options"><label class="confidence-choice"><input type="radio" name="confidence" id="confident"' + (R.confidence === 'confident' ? ' checked' : '') + '> <span>Confident</span></label>' +
         '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
-        '<p id="confidence-help" class="muted small">'+(q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
+        '<p id="confidence-help" class="muted small">'+(q.enchanted?'Your first answer is used for learning records. Relic points are personal and unranked.':q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
         '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
-        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
+        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice&&!q.enchanted ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
   document.getElementById('quit').onclick = quitSheet;
   if (res) {
     const go = document.getElementById('next'); go.onclick = next;
@@ -1248,7 +1248,7 @@ function pick(i) {
   R.pick = R.pick === i ? null : i;
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
-  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
+  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice&&!R.question?.enchanted ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
 }
 function check() { if (R.pick !== null) answer(R.pick); }
 
@@ -1352,7 +1352,7 @@ async function next() {
     }
     if (!current()) return;
     if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
-    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
+    round.question = arrived(out.question); if(out.question.enchanted)round.combo=out.question.combo||0; round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
     if (visible()) { render(); window.scrollTo(0, 0); }
   } catch (e) {
     if (visible()) { roundRetry(e.message, () => next(), 'Retry next question'); btn.disabled = true; }
@@ -1363,7 +1363,7 @@ async function next() {
 function quitSheet() {
   const daily = R.question && R.question.daily;
   const sheet = openSheet('<h3>Leave this round?</h3><p class="muted">' +
-    (R.question?.retention ? 'Your knowledge review stays open. Completed answers are saved; resume when you want.' : R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
+    (R.question?.retention ? 'Your knowledge review stays open. Completed answers are saved; resume when you want.' : R.question?.enchanted?'Your enchanted round stays open. Used relic charges are not restored.':R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
       : 'It stays open, so you can carry on from RootTrainer (the speed bonus keeps shrinking on this question).') + '</p>' +
     '<div class="row-btns"><button class="btn ok" id="stay">Keep playing</button><button class="btn ghost" id="leave">Leave</button></div>', 'Leave this round?');
   sheet.querySelector('#stay').onclick = closeSheet;
@@ -1596,7 +1596,7 @@ async function activateQuestionRelic(item){
   if(!out.question)throw Error('Could not confirm relic use.');
   round.question=arrived(out.question);if(round.pick===round.question.eliminated)round.pick=null;
   LASTSEC=null;if(active())render();
- }catch(e){if(active()){toast(e.message);render();}else if(R===round)R=null;}
+ }catch(e){if(active()){toast(e.message);R=null;finishRoundAction(action);await play();}else if(R===round)R=null;}
  finally{finishRoundAction(action);}
 }
 async function relicsView(){

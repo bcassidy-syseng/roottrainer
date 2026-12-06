@@ -655,6 +655,10 @@ export class Hub {
       round.retry={choice:picked,guess:!!guess};
       await this.missed(player,q.id,true);
       await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct:false,guess:!!guess});
+      const rec=await this.achRecord(player);
+      await this.prestigeAnswer(player,q,false);
+      round.retry.unseen=noteAnswer(rec,{id:q.id,category:q.category,difficulty:q.difficulty||1,correct:false,scored:false,roundId:round.id,now});
+      await this.storage.put('ach:'+player,rec);
       await this.storage.put('round:'+round.id,round);
       return {retry:true,question:this.ask(round),score:round.score,correct:false};
     }
@@ -676,9 +680,9 @@ export class Hub {
     const spaced=round.practice&&round.from==='retention';
     // Separate recall from exposure and earned progression. Duplicate receipts
     // cannot advance the scheduler twice, including after a lost response.
-    if(firstPicked!==null)await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct,guess:guessed});
-    let unseen=false;
-    if(!spaced){
+    if(firstPicked!==null&&!round.retry)await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct,guess:guessed});
+    let unseen=round.retry?.unseen||false;
+    if(!spaced&&!round.retry){
       const rec = await this.achRecord(player);
       await this.prestigeAnswer(player, q, correct);
       unseen = noteAnswer(rec, { id: q.id, category: q.category, difficulty: q.difficulty || 1, correct, scored: !round.practice, roundId: round.id, now });
