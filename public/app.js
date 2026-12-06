@@ -372,8 +372,8 @@ async function home() {
       (privateMode ? stat(me.rounds || 0, 'Rounds') : stat(streak || 0, 'Day streak')) +
       stat((me.points || 0).toLocaleString(), 'Points') + stat(pct, 'Correct', 'Answers right') + '</a>' +
     recommendation + '</div>' +
+    '<div class="row-btns home-achievements"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     (hasTopics ? topicBrowser(cats.categories,topic) : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
-    '<div class="row-btns" style="margin-top:24px"><a class="btn ghost" href="#/achievements">🏅 Achievements</a></div>' +
     prestigeCollectionLink(me.prestige) + reviewSection + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
@@ -1350,7 +1350,7 @@ async function retentionView(){
   const number=n=>Number(n||0).toLocaleString();
   const next=data.nextDue===null||!Number.isFinite(data.nextDue)?'':new Date(data.nextDue).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const topics=Object.entries(data.topics||{}).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Knowledge review</h1><p class="sub">See what you still remember from questions you answered before. Questions come back after a delay so you can practise recalling the answer, not just recognize it. Private, optional, no scores or deadlines.</p>'+
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Knowledge review</h1><p class="sub">See what you still remember from questions you answered before. Questions come back after a delay so you can practice recalling the answer, not just recognize it. Private, optional, no scores or deadlines.</p>'+
     '<section class="retention-panel"><h2>Ready to review</h2><p class="retention-due"><strong>'+number(data.due)+'</strong> questions ready</p>'+
     (data.resume?'<p>You have a review in progress ('+number(data.resume.answered)+' of '+number(data.resume.total)+' answered).</p><a id="resume-retention" class="btn ok wide" href="#/play">Resume knowledge review</a>':
      data.due>0?'<p>Answer up to 10 past questions. If you remember an answer, you will see it less often; if you miss it or are not sure, it returns sooner. No clock.</p><button class="btn ok wide" id="start-retention">Start knowledge review</button>':
