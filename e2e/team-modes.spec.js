@@ -64,6 +64,7 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     await expect(page.locator('.topic-browser')).toHaveAttribute('data-topic-view','compact');
     await expect(page.locator('#topic-count')).toHaveText('13 available topics');
     await expect(page.locator('.strip')).toContainText('3,450');
+    await expect(page.locator('.home-intro')).not.toContainText('voluntary');
     await expect(page.locator('.home-stat-emoji')).toHaveText([mode==='collaborative'?'📚':'🔥','⚡','🎯']);
     await expect(page.locator('.home-reference .home-emoji')).toHaveText('🖥️');
     await expect(page.locator('#misses .home-emoji')).toHaveText('🎯');

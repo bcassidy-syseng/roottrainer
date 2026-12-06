@@ -110,6 +110,7 @@ export class Hub {
   categories() {
     const counts = ids => Object.fromEntries(PRACTICE_TIERS.map(tier => [tier, ids.filter(id => tierMatches(this.pool.byId[id], tier)).length]));
     const list = CATEGORIES.filter(c=>this.allowedTopic(c.id)).map(c => ({ ...c, count: this.pool.byCategory[c.id].length, tiers: counts(this.pool.byCategory[c.id]) }));
+    if (Array.isArray(this.topicIds) && !list.length) return [];
     return [{ id: 'mixed', name: 'Mixed', blurb: 'A bit of everything', count: list.reduce((t, c) => t + c.count, 0), tiers: counts(this.allowedIds()) }, ...list];
   }
 
@@ -196,9 +197,9 @@ export class Hub {
     const categories = {};
     for (const [cat, ids] of Object.entries(active)) {
       const c = rec.categories[cat] || { rank: 0, seen: {}, ready: false };
-      if (!ids.length && !c.rank && !c.ready) continue;
+      if ((!this.allowedTopic(cat) && !c.rank) || (!ids.length && !c.rank && !c.ready)) continue;
       categories[cat] = { rank: c.rank, seen: ids.filter(id => Object.hasOwn(c.seen, id)).length,
-        right: ids.filter(id => c.seen[id] === true).length, of: ids.length, ready: !!c.ready };
+        right: ids.filter(id => c.seen[id] === true).length, of: ids.length, ready: this.allowedTopic(cat) && !!c.ready };
     }
     const total = Object.values(rec.categories).reduce((n, c) => n + c.rank, 0);
     return { categories, total, equipped: rec.equipped || null };

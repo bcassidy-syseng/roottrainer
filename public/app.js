@@ -376,7 +376,7 @@ async function home() {
     '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard"><span aria-hidden="true">' + (competition() === 'collaborative' ? '👥' : '🏆') + '</span> ' + boardLabel() + '</a></div>' +
     recommendation + '</div>' +
     '<div class="row-btns home-achievements"><a class="btn ghost" href="#/achievements"><span aria-hidden="true">🏅</span> Achievements</a></div>' +
-    (hasTopics ? topicBrowser(cats.categories,topic) : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
+    (hasTopics ? (cats.categories.length ? topicBrowser(cats.categories,topic) : '<p class="muted">No topics are assigned to your team yet.</p>') : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     prestigeCollectionLink(me.prestige) + reviewSection + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
@@ -1711,20 +1711,21 @@ async function duelsView() {
     '<p class="muted small">Participation is optional. Declining never costs points or counts as a loss.</p>'+
     (!allowed?'<p class="muted">New duels are disabled for your team. You can still view or decline existing invitations.</p>':!enabled?'<p class="muted">New challenges are paused or your preference could not be confirmed.</p>':'')+
     '<a class="btn ghost wide" href="#/account">Manage duel participation in Account</a>'+
-    '<button class="btn ok wide" id="challenge"' + (allowed&&enabled&&r.friends.length ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
+    '<button class="btn ok wide" id="challenge"' + (allowed&&enabled&&r.friends.length&&(!Array.isArray(r.availableTopics)||r.availableTopics.length) ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
     (allowed&&enabled&&!r.friends.length ? '<p class="muted">No eligible team members to invite.</p>' : '') +
     sec('Your turn', turn) + sec('Waiting', waiting) + sec('Finished', done) +
     (r.duels.length ? '' : '<p class="muted" style="margin-top:18px">No duels yet.</p>'));
-  const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends);
+  const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends,undefined,r.availableTopics);
   app.querySelectorAll('[data-decline-duel]').forEach(btn=>btn.onclick=async()=>{
     btn.disabled=true;
     try{await api('/duels/'+btn.dataset.declineDuel+'/decline','POST');if(active()){toast('Challenge declined. No result recorded.');duelsView();}}
     catch(e){if(active()){btn.disabled=false;toast(e.message);}}
   });
 }
-function challengeSheet(friends, preset) {
-  let who = preset && friends.some(f=>f.id===preset.to) ? preset.to : null, topic = preset && preset.category || 'mixed';
-  const topics = [{ id: 'mixed', name: 'Mixed' }].concat(Object.values(CATS || {}).filter(c => c.id !== 'mixed' && c.count >= 10));
+function challengeSheet(friends, preset, availableTopics) {
+  const topics = Array.isArray(availableTopics)?availableTopics:[{ id: 'mixed', name: 'Mixed' }].concat(Object.values(CATS || {}).filter(c => c.id !== 'mixed' && c.count >= 10));
+  if(!topics.length)return toast('No topics are available for a new challenge.');
+  let who = preset && friends.some(f=>f.id===preset.to) ? preset.to : null, topic = topics.some(t=>t.id===preset?.category)?preset.category:topics[0].id;
   const sheet = openSheet('<h3>Challenge a friend</h3><p class="muted">Who?</p><div class="pickgrid" role="group" aria-label="Friend">' +
     friends.map(f => '<button class="chipbtn" data-who="' + esc(f.id) + '" aria-pressed="' + (f.id === who) + '">' + esc(f.name) + '</button>').join('') + '</div>' +
     '<p class="muted small">Send one invitation at a time. Your teammate can decline or ignore it without penalty.</p><p class="muted">Topic</p><div class="pickgrid" role="group" aria-label="Topic">' + topics.map(t => '<button class="chipbtn" data-topic="' + esc(t.id) + '" aria-pressed="' + (t.id === topic) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
@@ -1759,7 +1760,7 @@ async function duelPage(id) {
     (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
   const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
   const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {toast('Challenge declined. No result recorded.');location.hash='#/duels';} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
-  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id });} } catch (e) { if (active()) toast(e.message); } };
+  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id }, r.availableTopics);} } catch (e) { if (active()) toast(e.message); } };
 }
 function duelCard(me) {
   const s = me.duels;

@@ -275,7 +275,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
     return json(projectBoard(mode, await hub('/boards')));
   }
   if (p === '/api/team-progress' && request.method === 'GET') return json(privateTeamProgress());
-  if (p === '/api/achievements' && request.method === 'GET') return json(achievementPresentation(personal(await hub('/achievements')),me.features));
+  if (p === '/api/achievements' && request.method === 'GET') return json(achievementPresentation(personal(await hub('/achievements')),me.features,me.topics));
   if (p === '/api/rounds/open' && request.method === 'GET') return json(personal(await hub('/open')));
   if (p === '/api/rounds/last' && request.method === 'GET') return json(personal(await hub('/last')));
   // Duels (NEX-199)
@@ -287,7 +287,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
     const directory = can('duels') ? await duelDirectory() : [];
     if (can('duels') && !directory) return denied();
     const out=await hub('/duels',{directory});
-    return json({...out,enabled:can('duels'),duels:out.duels.map(d=>({...d,canPlay:can('duels')&&d.canPlay}))});
+    return json({...out,availableTopics:(await hub('/categories')).categories.filter(c=>c.count>=10).map(({id,name})=>({id,name})),enabled:can('duels'),duels:out.duels.map(d=>({...d,canPlay:can('duels')&&d.canPlay}))});
   }
   // This is the caller's preference even when the team disables Duels.
   if(p==='/api/duels/preference'){
