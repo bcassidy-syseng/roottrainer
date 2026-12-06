@@ -39,8 +39,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-11 | [PR #81](https://github.com/bcassidy-syseng/roottrainer/pull/81) merged to main | Tests and browser/bundle passed on 8f00f06 | Independent review unverified | Deployment unverified |
 | RTUX-12 | [PR #82](https://github.com/bcassidy-syseng/roottrainer/pull/82) merged to main | Tests and browser/bundle passed on b709924 | Independent review unverified | Deployment unverified |
 | RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) merged to main | Tests and browser/bundle passed on 3e77746 | Independent review and naming decision unverified | Deployment unverified |
-| RTUX-14 | [PR #84](https://github.com/bcassidy-syseng/roottrainer/pull/84) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
-| RTUX-15–18 | — | Not run | Pending | Not deployed |
+| RTUX-14 | [PR #84](https://github.com/bcassidy-syseng/roottrainer/pull/84) merged to main | Tests and browser/bundle passed on 6f8c604 | Independent review unverified | Deployment unverified |
+| RTUX-15 | [PR #85](https://github.com/bcassidy-syseng/roottrainer/pull/85) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
+| RTUX-16–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -180,10 +181,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-15-A | Consolidate overlapping CSS and tokens without visual drift. | TODO |
-| RTUX-15-B | Standardize button, card and tab states. | TODO |
-| RTUX-15-C | Standardize navigation and utility icons with accessible labels. | TODO |
-| RTUX-15-D | Unify loading, empty and error states with meaningful recovery. | TODO |
+| RTUX-15-A | Consolidate overlapping CSS and tokens without visual drift. | REVIEW |
+| RTUX-15-B | Standardize button, card and tab states. | REVIEW |
+| RTUX-15-C | Standardize navigation and utility icons with accessible labels. | REVIEW |
+| RTUX-15-D | Unify loading, empty and error states with meaningful recovery. | REVIEW |
 
 ### RTUX-16 — Accessibility preferences
 
@@ -332,3 +333,10 @@ Recommended option: keep the existing numerical P1–P10+ rank and existing embl
 - Team administration is a separate #/account/admin route, accessible from a freshly verified developer-only Account link. The route must obtain an authorized /api/teams response before rendering privileged controls. Team/invitation API routes explicitly require the server-derived developer grant; existing Accounts-level authorization and transaction checks remain in place. No reliance on owner aliases, query flags or local preferences. Revoke/deny clears the current privileged view, and a foreground revisit revalidates it when no sheet is open. Previously viewed/copied material and requests already authorized cannot be retroactively erased; no polling or new privilege delegation. Existing bearer-admin endpoints remain separate.
 - Read-only team policy is available to ordinary members and developers through refreshed /api/auth/me: the current mode, comparative visibility implications and enabled/disabled learning features. Friendly anonymity limitations and participant-only optional duels are explicit. No other team or member data is fetched for ordinary Account. Policy is refreshed on entry/retry; not a live push subscription. No bottom-navigation changes or new costs.
 - Existing organizer invitation E2E flow now exercises the separate route; added Worker tests for unauthenticated/ordinary/revoked access, CSRF and personal access, and browser coverage for current policy, mobile widths, direct-link denial and revocation. No test or visual thresholds relaxed. CI and independent review pending.
+
+### RTUX-15 decision record — shared design system
+
+- Consolidate the two competing root token blocks into one canonical effective RootTrainer palette. Preserve the legacy border distinction (#52705f versus #4f6a5f), current font stack, shadow and accent values. Keep compatibility aliases so existing component and emblem geometry remain intact; no broad theme rewrite. Shared radius, padding, focus and touch tokens replace repeated declarations where values are identical. Group shared lesson/reference entries and recall/personal panels while retaining context-specific spacing, dimensions, selected fills and card variations. Remove overwritten bottom navigation declarations. CSS stays inline to avoid introducing another asset request or changing cache behavior.
+- Reuse existing native button variants and a shared view-button renderer for Leaderboards and Awards. Retain each view's established semantics and active styling; no new navigation destination or removal of existing roles. Existing focus and touch values are tokenized, not represented as a full accessibility audit (RTUX-16). Common icon registry preserves path geometry and viewBoxes, marks decorative icons aria-hidden/focusable=false, and keeps visible labels or explicit accessible names for navigation, copy and inspect actions. Topic artwork, Prestige emblems, emojis and QR graphics are unchanged.
+- Common loading/status, error/alert, empty and retry markup is reused across main learning, score, account administration and session routes. Failures remain distinct from genuine empty data; retry remains user-initiated and route-guarded. Keep existing error messages and retry IDs where relevant. Context-specific feedback, input forms and progress announcements remain specialized. No automatic action, policy change or new network call. A small amount of intentional state markup normalization is included; strict screenshot comparisons are not regenerated or loosened.
+- Tests: parse the complete browser script, assert single canonical root and effective palette/legacy border, and browser coverage of actual computed colors, accessible navigation/reference icons, selected views, loading/error/retry/empty distinctions and narrow widths. Existing strict browser and bundle CI unchanged; local full suite not executed. Independent review and CI acceptance remain pending. No new hosting services or dependencies.
