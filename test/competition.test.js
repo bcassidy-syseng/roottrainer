@@ -90,3 +90,36 @@ test('collaborative duel directory reveals membership, not activity; outsider an
  assert.equal((await call('/api/duels/'+d.id,{cookie:outsider.cookie})).status,404);
  assert.equal((await call('/api/duels/'+d.id,{cookie:made.cookie})).status,200);
 });
+
+test('mode changes during a daily round govern final receipts, historical review and achievements',async()=>{
+ const {call,join}=setup();
+ const owner=await join('Owner','alpha'), player=await join('Player','alpha');
+ const get=async(path,cookie)=>(await call(path,{cookie})).json();
+ const id=(await get('/api/auth/me',owner.cookie)).id;
+ assert.equal((await call('/api/admin/developer?team=alpha',{body:{id,action:'grant'},headers:{Authorization:'Bearer '+ADMIN}})).status,200);
+ const set=async mode=>assert.equal((await call('/api/teams/competition',{cookie:owner.cookie,body:{team:'alpha',mode}})).status,200);
+ const started=await (await call('/api/rounds',{cookie:player.cookie,body:{category:'daily'}})).json();
+ assert.ok(started.round);
+ const answer=async n=>call('/api/rounds/'+started.round+'/answer',{cookie:player.cookie,body:{n,choice:0}});
+ let receipt;
+ for(let n=0;n<10;n++){
+  if(n===9)await set('collaborative');
+  const r=await answer(n);assert.equal(r.status,200);
+  if(n===9)assert.equal(r.headers.get('X-RootTrainer-Competition-Mode'),'collaborative');
+  receipt=await r.json();
+  if(receipt.more)assert.equal((await call('/api/rounds/'+started.round+'/next',{cookie:player.cookie,body:{}})).status,200);
+ }
+ assert.ok(receipt.done.daily);assert.ok(!('rank' in receipt.done.daily));assert.ok(!('of' in receipt.done.daily));
+ const before=await get('/api/me',player.cookie);
+ await set('friendly');
+ const friendly=await get('/api/rounds/last',player.cookie);
+ assert.equal(friendly.done.score,receipt.done.score);assert.ok(!('rank' in friendly.done.daily));
+ assert.deepEqual((await get('/api/boards',player.cookie)).daily,[]);
+ assert.ok(!('of' in (await get('/api/me',player.cookie)).daily));
+ assert.ok((await get('/api/achievements',player.cookie)).list.every(x=>!('by' in x)));
+ await set('competitive');
+ const restored=await get('/api/rounds/last',player.cookie);
+ assert.equal(restored.done.score,receipt.done.score);assert.equal(restored.done.daily.rank,1);
+ assert.equal((await get('/api/me',player.cookie)).points,before.points);
+ assert.equal((await get('/api/me',player.cookie)).rounds,before.rounds);
+});
