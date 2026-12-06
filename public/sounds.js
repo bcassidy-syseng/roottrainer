@@ -40,7 +40,7 @@
   'battle-enraged':[[note(0,.07,72,.40),note(.065,.11,76,.40),p(.15,.17,180,310,.32,.125,21,24),n(.16,.12,2300,700,.15)]],
   'boss-hit':[[n(0,.09,6500,1500,.36),p(.01,.115,210,105,.45,.125)]],
   'boss-enraged':[[p(0,.25,185,270,.42,.125,23,30),n(.04,.18,2200,800,.22),p(.22,.12,310,170,.28)]],
-  'boss-victory':[[note(0,.10,55,.43),note(.10,.10,62,.43),note(.20,.10,67,.43),note(.30,.10,71,.43),note(.40,.10,74,.43),note(.50,.38,79,.44),tri(.50,.38,392,392,.36),note(.56,.28,86,.18)]],
+  'boss-victory':[[note(0,.10,55,.43),note(.10,.10,62,.43),note(.20,.10,67,.43),note(.30,.10,71,.43),note(.40,.10,74,.43),note(.50,.38,79,.44),tri(.50,.38,392,392,.36),note(.56,.28,86,.18),note(.78,.08,88,.24),note(.86,.17,91,.23)]],
   loot:[[note(0,.07,76,.34),note(.07,.07,81,.34),note(.14,.08,85,.34),note(.22,.23,88,.36),tri(.22,.23,554,554,.23)]],
   sync:[[tri(0,.11,330,495,.4),tri(.11,.11,495,660,.4),p(.22,.12,880,880,.27)]],
   // Individually designed DMG-style pulse, quantized wavetable, and LFSR noise creature voices.
@@ -59,7 +59,7 @@
  };
  const names=Object.freeze(Object.keys(bank));
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
- const priority=name=>name.startsWith('cry-')?3:['achievement','prestige','boss-victory','loot','cat-nap','protect','relic-trigger'].includes(name)?4:['select','menu','back','next'].includes(name)?1:2;
+ const priority=name=>name.startsWith('cry-')?3:['achievement','prestige','boss-victory','loot','cat-nap','protect','relic-trigger','daily-complete','round-complete','duel-complete','lesson-complete'].includes(name)?4:['select','menu','back','next'].includes(name)?1:2;
  // PCM rendering is deterministic, downsampled to the original handheld-style 4-bit wave shapes.
  // DC blocking and a modest low-pass round harsh edges without removing the chip character.
  function render(name,variation=0){
@@ -110,7 +110,7 @@
   function play(name,once,force=false){
    if(!enabled||!ctx||ctx.state!=='running'||doc?.hidden||(!force&&clock()-lastGesture>30000)||!names.includes(name)||once&&seen.has(once))return false;
    const now=clock(),level=priority(name);
-   if(source&&!force&&(level<=rank||now-started<35&&level<4))return false;
+   if(source&&!force&&(level<rank||(level===rank&&level!==4)||now-started<35&&level<4))return false;
    if(!force&&now-started<90&&level<4)return false;
    try{
     if(source)stop();
@@ -129,12 +129,13 @@
   function readStorage(e){if(e.key!==KEY&&e.key!==null)return;try{enabled=env.localStorage.getItem(KEY)==='on';}catch{enabled=false;}stop();updateControls();}
   function updateControls(){doc?.querySelectorAll?.('[data-sound-toggle]').forEach(el=>{el.checked=enabled;});doc?.querySelectorAll?.('[data-sound-preview]').forEach(el=>{el.disabled=!enabled;});}
   function wireControls(root){
-   const toggle=root.querySelector('[data-sound-toggle]'),test=root.querySelector('[data-sound-preview]'),status=root.querySelector('[data-sound-status]');
+   const toggle=root.querySelector('[data-sound-toggle]'),test=root.querySelector('[data-sound-preview]'),status=root.querySelector('[data-sound-status]'),picker=root.querySelector('[data-sound-picker]');
    if(!toggle||!test||!status)return;
    const refresh=()=>{toggle.checked=enabled;test.disabled=!enabled;};
+   if(picker){picker.replaceChildren();for(const name of names){const option=doc.createElement('option');option.value=name;option.textContent=name.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');picker.append(option);}picker.value='correct';}
    refresh();
    toggle.onchange=()=>{const saved=setEnabled(toggle.checked);refresh();status.textContent=saved?'Sound preference saved on this device.':'Sound preference applies for this visit; storage unavailable.';if(enabled)void preview('confirm');};
-   test.onclick=async()=>{status.textContent=await preview('correct')?'Sound preview played.':'Sound unavailable in this browser or blocked by device settings.';};
+   test.onclick=async()=>{status.textContent=await preview(picker?.value||'correct')?'Sound preview played.':'Sound unavailable in this browser or blocked by device settings.';};
   }
   doc?.addEventListener?.('pointerdown',gesture,{capture:true,passive:true});
   doc?.addEventListener?.('keydown',gesture,{capture:true});
