@@ -984,7 +984,7 @@ function render() {
       (typeof (q.version || res?.version) === 'string' && (q.version || res?.version).trim() ? '<span>Version: <b>'+esc(q.version || res.version)+'</b></span>' : '') +
     '</div><h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
     codeBlock(q.code) +
-    '<div class="answers" role="group" aria-labelledby="qtext">' + q.answers.map((a, i) => {
+    '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
       const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
       const mark = !res ? '' : i === res.right ? '<span class="mark" aria-label="Right answer">✓</span>' : i === res.picked ? '<span class="mark" aria-label="Your answer">✗</span>' : '';
       return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + mark + '</button>';
@@ -1029,7 +1029,7 @@ function verdict(res) {
     '<h2 id="feedback-title" tabindex="-1"><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h2>' +
     (good && res.points > 100 ? '<p class="split">100 for the answer + ' + (res.points - 100) + ' speed bonus</p>' : good && res.points === 100 ? '<p class="split">100 for the answer (no speed bonus left)</p>' : '') +
     (good ? '' : '<p class="ans-was">Answer: ' + esc(q.answers[res.right]) + '</p>') +
-    (res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
+    (res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good && !R.practice ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
     (res.explain ? '<h3 class="feedback-label">Explanation</h3><p class="why">' + esc(res.explain) + '</p>' : '') +
     '<div class="tools">' + (res.source ? '<a href="' + esc(res.source) + '" target="_blank" rel="noopener">Source ›</a>' : '<span></span>') +
       '<button class="link" id="report">⚑ Report</button></div>' +
