@@ -1,3 +1,4 @@
+import {claimIntrusion,intrusionPreference,intrusionKey,CONTEXTS} from './monster-intrusions.js';
 import {encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
 import {playbookAction,deleteOwnedPlaybooks} from './playbooks.js';
 import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
@@ -132,6 +133,8 @@ export class Accounts {
       case '/auth/teams/encounters': return this.setTeamEncounters(b.token,b);
       case '/auth/encounters/view': return this.encounter(b.token);
       case '/auth/encounters/credit': return this.encounter(b.token,b.event);
+      case '/auth/encounters/intrusion': return this.monsterIntrusion(b.token,'claim',b.context);
+      case '/auth/encounters/intrusion/preference': return this.monsterIntrusion(b.token,'preference',b.enabled);
       case '/auth/invites': return this.listInvites(b.token, b.team);
       case '/auth/invites/create': return this.createInvite(b.token, b);
       case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''), b.team);
@@ -280,6 +283,20 @@ export class Accounts {
       if(!session||session.expires<=now||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
       if(event!==undefined){await recordEncounter(tx,acct,[event],now);return {ok:true};}
       return {ok:true,...await encounterView(tx,acct,now)};
+    });
+  }
+
+  async monsterIntrusion(token,kind,value){
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    if(kind==='claim'&&!CONTEXTS.includes(value))return bad('Invalid browsing context.',400);
+    if(kind==='preference'&&value!==undefined&&typeof value!=='boolean')return bad('Choose a valid preference.',400);
+    const key='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id),now=this.now();
+      if(!session||session.expires<=now||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      if(kind==='preference')return {ok:true,...await intrusionPreference(tx,acct,value)};
+      if(!enabledEncounter(await tx.get(encounterPolicyKey(acct.team))))return {ok:true,intrusion:null};
+      return {ok:true,...await claimIntrusion(tx,acct,value,now)};
     });
   }
 
@@ -730,6 +747,7 @@ export class Accounts {
       await tx.delete('lesson-progress:' + acct.id);
       await tx.delete('reference-favorites:' + acct.id);
       await tx.delete(memberKey(acct.id));
+      await tx.delete(intrusionKey(acct.id));
       await deleteOwnedPlaybooks(tx,acct);
       await tx.delete('acct:' + acct.id);
     });
