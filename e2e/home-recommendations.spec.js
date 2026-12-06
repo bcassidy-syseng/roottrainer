@@ -26,15 +26,16 @@ for(const mode of ['collaborative','friendly','competitive']) {
     await expect(page.locator('[data-next-step]')).toHaveCount(1);
     await expect(page.locator('[data-next-step=resume] a')).toHaveAttribute('href','#/play');
     await expect(page.locator('#misses')).toBeVisible();
-    await expect(page.locator('[data-next-step] #misses')).toHaveCount(0);
-    await expect(page.locator('.ref-entry')).toHaveAttribute('href','#/reference');
+    await expect(page.locator('[data-next-step=resume] #misses')).toHaveCount(0);
+    await expect(page.locator('.home-review-tools #misses')).toBeVisible();
+    await expect(page.locator('.home-reference')).toHaveAttribute('href','#/reference');
     await expect(page.locator('[data-cat=daily]')).toBeVisible();
     expect(requests.filter(x=>x.startsWith('POST '))).toEqual([]);
     expect(requests.filter(x=>x.startsWith('GET ')).sort()).toEqual(['GET /api/auth/me','GET /api/categories','GET /api/me'].sort());
     expect(unexpected).toEqual([]);
   });
 }
-test('in-progress daily is the sole recommendation and single resume link',async({page})=>{
+test('in-progress daily remains in the priority stack with a single resume link',async({page})=>{
   const {unexpected}=await home(page,r=>{r['/api/me'].open='daily-round';r['/api/me'].daily.done=false;});
   await expect(page.locator('[data-next-step]')).toHaveCount(1);
   await expect(page.locator('[data-next-step=daily] .daily')).toHaveCount(1);
@@ -45,7 +46,7 @@ test('in-progress daily is the sole recommendation and single resume link',async
 });
 test('missed practice starts the existing practice route only on explicit tap',async({page})=>{
   const {unexpected,requests}=await home(page,()=>{});
-  await expect(page.locator('[data-next-step=missed] #misses')).toBeVisible();
+  await expect(page.locator('.home-review-tools #misses')).toBeVisible();
   const writes=[];
   await page.route('**/api/rounds',route=>{
     writes.push(route.request().postDataJSON());
@@ -76,7 +77,7 @@ test('fresh account suggests one eligible topic; disabled practice and daily nev
 test('no eligible learning feature means no recommendation, while permitted reference stays direct',async({page})=>{
   const {unexpected}=await home(page,r=>features(r,{quiz:false,practice:false,lessons:false,daily:false,duels:false}));
   await expect(page.locator('[data-next-step]')).toHaveCount(0);
-  await expect(page.locator('.ref-entry')).toHaveAttribute('href','#/reference');
+  await expect(page.locator('.home-reference')).toHaveAttribute('href','#/reference');
   await expect(page.locator('.daily,.duelcard,#misses')).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
@@ -87,7 +88,7 @@ test('all topic coverage complete leaves recommendations quiet',async({page})=>{
   });
   await expect(page.locator('[data-next-step]')).toHaveCount(0);
   await expect(page.locator('.daily')).toBeVisible();
-  await expect(page.locator('.ref-entry')).toBeVisible();
+  await expect(page.locator('.home-reference')).toBeVisible();
   expect(unexpected).toEqual([]);
 });
 
@@ -109,4 +110,15 @@ test('enabled but unavailable Daily Challenge is explained without a dead start 
   await expect(page.getByRole('region',{name:'Daily challenge'})).toContainText('Not available yet');
   await expect(page.locator('[data-cat=daily]')).toHaveCount(0);
   expect(unexpected).toEqual([]);
+});
+
+test('both review actions are below the topic library, without duplicating active daily or round actions',async({page})=>{
+ const {unexpected,requests}=await home(page,r=>{r['/api/me'].retention={due:3,tracked:8,resume:null};});
+ const ordered=await page.locator('main').evaluate(main=>['.home-summary','.home-reference','.home-daily','.home-leaderboard','.home-achievements','.topic-browser','#misses','.home-retention','.duelcard'].map(selector=>{const node=main.querySelector(selector);return node?node.getBoundingClientRect().top:null;}).filter(x=>x!==null));
+ expect(ordered).toEqual([...ordered].sort((a,b)=>a-b));
+ await expect(page.locator('.home-review-tools #misses')).toHaveCount(1);
+ await expect(page.locator('.home-review-tools .home-retention')).toContainText('3 questions ready · check what you remember');
+ await expect(page.locator('.home-retention .home-emoji')).toHaveText('🧠');
+ expect(requests.filter(x=>x.startsWith('POST '))).toEqual([]);
+ expect(unexpected).toEqual([]);
 });

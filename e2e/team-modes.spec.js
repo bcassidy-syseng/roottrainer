@@ -64,9 +64,13 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     await expect(page.locator('.topic-browser')).toHaveAttribute('data-topic-view','compact');
     await expect(page.locator('#topic-count')).toHaveText('13 available topics');
     await expect(page.locator('.strip')).toContainText('3,450');
+    await expect(page.locator('.home-stat-emoji')).toHaveText([mode==='collaborative'?'📚':'🔥','⚡','🎯']);
+    await expect(page.locator('.home-reference .home-emoji')).toHaveText('🖥️');
+    await expect(page.locator('#misses .home-emoji')).toHaveText('🎯');
+    await expect(page.locator('.home-daily .badge')).toHaveText('☀️');
     await expect(page.locator('[data-next-step]')).toHaveCount(1);
     await expect(page.locator('[data-next-step=missed]')).toContainText('Practice your misses');
-    await expect(page.locator('.ref-entry')).toBeVisible();
+    await expect(page.locator('.home-reference')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Daily challenge' })).toBeVisible();
     const collaborative = mode === 'collaborative';
     await expect(page.locator('.home-leaderboard a')).toContainText(collaborative ? 'Team Progress' : 'Leaderboards');
@@ -78,15 +82,21 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
 
     for (const width of widthsFor(info)) {
       await layout(page, width);
-      const positions = await page.locator('.home-overview').evaluate(el => {
-        const rect = selector => { const r = el.querySelector(selector).getBoundingClientRect(); return {top:r.top,bottom:r.bottom,height:r.height}; };
-        return { next:rect('.home-next-action'), reference:rect('.ref-entry'), daily:rect('.daily'), board:rect('.home-leaderboard a'), nav:document.querySelector('.bottomnav').getBoundingClientRect().top };
+      const positions = await page.locator('main').evaluate(el => {
+        const rect = selector => { const node=el.querySelector(selector);if(!node)return null;const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height}; };
+        return { reference:rect('.home-reference'), daily:rect('.daily'), board:rect('.home-leaderboard a'), personal:rect('.home-summary'), awards:rect('.home-achievements'), topics:rect('.topic-browser'), review:rect('.home-review-tools'), misses:rect('#misses'), retention:rect('.home-retention'), duels:rect('.duelcard'), nav:document.querySelector('.bottomnav').getBoundingClientRect().top };
       });
-      expect(positions.next.bottom).toBeLessThanOrEqual(positions.reference.top);
       expect(positions.reference.bottom).toBeLessThanOrEqual(positions.daily.top);
       expect(positions.daily.bottom).toBeLessThanOrEqual(positions.board.top);
       expect(positions.board.bottom).toBeLessThanOrEqual(positions.nav);
-      expect([positions.next.height,positions.reference.height,positions.board.height].every(h=>h>=44)).toBe(true);
+      expect(positions.personal.bottom).toBeLessThanOrEqual(positions.reference.top);
+      expect(positions.board.bottom).toBeLessThanOrEqual(positions.awards.top);
+      expect(positions.awards.bottom).toBeLessThanOrEqual(positions.topics.top);
+      expect(positions.topics.bottom).toBeLessThanOrEqual(positions.review.top);
+      expect(positions.misses.height).toBeGreaterThanOrEqual(44);
+      if(positions.retention){expect(positions.misses.bottom).toBeLessThanOrEqual(positions.retention.top);expect(positions.retention.height).toBeGreaterThanOrEqual(44);}
+      if(positions.duels)expect(positions.review.bottom).toBeLessThanOrEqual(positions.duels.top);
+      expect([positions.reference.height,positions.board.height,positions.awards.height].every(h=>h>=44)).toBe(true);
       if (captureWidths.has(width)) await visual(page, info, mode + '-home-' + width);
     }
 
