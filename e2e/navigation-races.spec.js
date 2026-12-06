@@ -298,3 +298,33 @@ test('Continue response loss retries the current server question without advanci
   expect(calls).toBe(2);
   expect(unexpected).toEqual([]);
 });
+
+test('boot service failure is not a sign-out and retry can restore the session', async ({ page }) => {
+  const unexpected = await setup(page);
+  let calls = 0;
+  await page.route('**/api/auth/me', route => ++calls === 1 ? route.fulfill({ status: 503, json: { error: 'Unavailable' } }) : route.fulfill({ json: { ok: true, id: 'fixture-player', name: 'Sample Engineer', team: 'fixture-team' } }));
+  await page.goto('/#/account');
+  await expect(page.getByRole('heading', { name: 'Connection unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await stillAccount(page);
+  expect(unexpected).toEqual([]);
+});
+test('unrelated latest receipt is not shown for a remembered round', async ({ page }) => {
+  const unexpected = await setup(page);
+  await openQuestion(page);
+  await page.unroute('**/api/rounds/open');
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
+  await page.route('**/api/rounds/last', route => route.fulfill({ json: { round: 'different-round', done: { practice: true, right: 1, of: 10 } } }));
+  await page.reload();
+  await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  await expect(page.locator('.final')).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+test('explicit session expiration offers sign-in with a distinct explanation', async ({ page }) => {
+  const unexpected = await setup(page);
+  await page.route('**/api/achievements', route => route.fulfill({ status: 401, json: { signIn: true, error: 'Sign in again' } }));
+  await page.goto('/#/achievements');
+  await expect(page.getByText('Your session expired. Sign in again to continue.')).toBeVisible();
+  await expect(page.getByText(/invite-only/)).toBeVisible();
+  expect(unexpected).toEqual([]);
+});

@@ -708,7 +708,14 @@ async function start(category, btn, from, replace, tier = 'all') {
     R = { round: out.round, category, practice: !!out.practice, total: out.total, score: 0, combo: 0, question: arrived(out.question), pick: null, result: null };
     sound('shuffle');
     location.hash === '#/play' ? render() : (location.hash = '#/play');
-  } catch (e) { if (e.connection && action && ACCOUNT === action.account && R === previous) R = null; if (active()) toast(e.connection ? 'Round status is uncertain. Open your round to check before starting again.' : e.message); } finally { if (action) finishRoundAction(action); if (btn) btn.disabled = false; }
+  } catch (e) {
+    if (e.connection && action && ACCOUNT === action.account && R === previous) R = null;
+    if (active() && e.connection) {
+      const sheet = openSheet('<h3>Round status unavailable</h3><p>RootTrainer could not confirm whether the round started. Check your existing round before starting another.</p><a class="btn wide" href="#/play" id="check-round">Check round</a><button class="btn ghost wide" id="cancel-check">Close</button>', 'Round status unavailable');
+      sheet.querySelector('#check-round').onclick = () => { closeSheet(); R = null; if (location.hash === '#/play') play(); };
+      sheet.querySelector('#cancel-check').onclick = closeSheet;
+    } else if (active()) toast(e.message);
+  } finally { if (action) finishRoundAction(action); if (btn) btn.disabled = false; }
 }
 
 /** #/play: the round in memory, or the open one on the server after a reload. */
@@ -877,11 +884,13 @@ async function answer(choice) {
     const out = await api('/rounds/' + round.round + '/answer', 'POST', submission);
     if (ACCOUNT !== action.account) return;
     if (out.gone) {
+      if (current()) roundPointer(action.account, null);
       if (visible()) { toast(out.error); R = null; location.hash = '#/'; }
       else if (current()) R = null;
       return;
     }
     if (out.error) throw new Error(out.error);
+    if (typeof out.correct !== 'boolean' || typeof out.score !== 'number') throw connectionError('Answer confirmation was incomplete.');
     // A successful final receipt is useful even if the player left the round.
     if (out.done) LAST = out.done;
     if (!current()) return;
@@ -934,6 +943,7 @@ async function next() {
   try {
     const out = await api('/rounds/' + round.round + '/next', 'POST');
     if (out.gone) {
+      if (current()) roundPointer(action.account, null);
       if (visible()) { toast(out.error); R = null; location.hash = '#/'; }
       else if (current()) R = null;
       return;
@@ -1284,7 +1294,7 @@ function route() {
   closeSheet();
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
   if (AUTH_STATE !== 'ready') return;
-  if (!ACCOUNT) return loginView();
+  if (!ACCOUNT) { if (!SIGNIN_BUSY) return loginView(); return; }
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
