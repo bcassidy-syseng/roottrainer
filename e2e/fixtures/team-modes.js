@@ -24,16 +24,18 @@ export function teamResponses(mode, { available = true } = {}) {
     coverage: { 'linux-cli': { of: 50, seen: 20, right: 16, first: 12 } },
     prestige: { total: 0, categories: { 'linux-cli': { rank: 0, seen: 20, right: 16, of: 50, ready: false } } }
   };
-  if (mode !== 'collaborative') Object.assign(me.daily, { rank: 2, of: 2 });
+  if (mode === 'competitive') Object.assign(me.daily, { rank: 2, of: 2 });
   const rows = [
     { rank: 1, name: mode === 'friendly' ? 'Anonymous' : otherPlayer, you: false, score: 1300, right: 9, n: 10, done: true },
     { rank: 2, name: mode === 'friendly' ? 'You' : account.name, you: true, score: 1200, right: 8, n: 10, done: true }
   ];
   // Model the public response contracts, not the policy implementation itself:
   // real authorization and projections remain covered by test/competition.test.js.
+  if (mode === 'friendly' && available) for (let i=0;i<3;i++) rows.push({ rank:3+i,name:'Anonymous',you:false,score:1100-i*100,right:7-i,n:10,done:true });
+  const visibleRows = mode === 'friendly' && !available ? [] : rows;
   const boards = mode === 'collaborative' ? { competitionMode: mode } : {
     competitionMode: mode, today: day, yesterday: '2026-12-04', weeklyStart: '2026-11-30',
-    daily: rows, dailyYesterday: [], weekly: rows.map(r => ({ ...r, days: 2 })),
+    daily: visibleRows, dailyYesterday: [], weekly: visibleRows.map(r => ({ ...r, days: 2 })),
     ...(mode === 'competitive' ? {
       records: { mixed: rows[0] }, overall: rows.map(r => ({ ...r, categories: 2 })),
       categories: Object.fromEntries(categories.map(c => [c.id, rows])),
@@ -44,8 +46,8 @@ export function teamResponses(mode, { available = true } = {}) {
     '/api/auth/me': account, '/api/categories': { categories, features, competitionMode: mode }, '/api/me': me,
     '/api/boards': boards,
     ...(mode === 'collaborative' ? { '/api/team-progress': available ?
-      { available: true, answered: 90, rounds: 9, topics: 4 } :
-      { available: false, minimumContributors: 3 } } : {})
+      { available: false, reason: 'private-progress' } :
+      { available: false, reason: 'private-progress' } } : {})
   };
 }
 export async function installTeamFixture(page, mode, options) {
@@ -58,7 +60,7 @@ export async function installTeamFixture(page, mode, options) {
       unexpected.push(request.method() + ' ' + path);
       return route.fulfill({ status: 501, json: { error: 'Unexpected fixture request' } });
     }
-    return route.fulfill({ json: responses[path] });
+    return route.fulfill({ json: responses[path], headers: { 'X-RootTrainer-Competition-Mode': mode } });
   });
   return unexpected;
 }
