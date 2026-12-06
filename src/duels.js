@@ -184,7 +184,7 @@ export const duelMethods = {
     if (mine) return { error: 'You’ve started this duel: carry on with it.', resume: true };
     // Recheck decline and expiry atomically with opening the round. A
     // concurrent decline must never be overwritten by stale play state.
-    return transaction(this,async tx=>{
+    const opened=await transaction(this,async tx=>{
     const latest=await tx.get('duel:'+d.id);
     if(!latest||latest.status!=='open'||this.now()>=latest.expires)return {error:'That duel has finished.',closed:true};
     if(latest.plays[player])return {error:'You’ve started this duel: carry on with it.',resume:true};
@@ -201,18 +201,25 @@ export const duelMethods = {
     await tx.put('seen:' + player, [...latest.ids, ...((await tx.get('seen:' + player)) || [])].slice(0, 300));
     return { round: id, category: 'duel', total: latest.ids.length, question: this.ask(round), duel: this.duelView(latest, player) };
     });
+    if(opened.round)await this.achRecord(player);
+    return opened;
   },
 
   /** After each answer in a duel round: the duel keeps the running score; the last answer may settle it. */
-  async duelProgress(round, correct, points) {
-    const d = await this.storage.get('duel:' + round.duel);
-    if (!d || !d.plays[round.player]) return null;
-    const p = d.plays[round.player];
-    p.n = round.n; p.score = round.score; p.right = round.right; p.base += correct ? 100 : 0; p.correct.push(!!correct);
-    if (round.n >= round.ids.length) { p.done = true; p.at = this.now(); }
-    await this.storage.put('duel:' + d.id, d);
-    const other = d.from.id === round.player ? d.to.id : d.from.id;
-    if (p.done && d.plays[other] && d.plays[other].done) await this.settle(d, round.player);
+  async duelProgress(round,correct,points){
+    const d=await transaction(this,async tx=>{
+      const latest=await tx.get('duel:'+round.duel);
+      if(!latest||latest.status!=='open'||!latest.plays[round.player])return null;
+      const p=latest.plays[round.player];
+      if(p.n>=round.n)return latest;
+      p.n=round.n;p.score=round.score;p.right=round.right;p.base+=correct?100:0;p.correct.push(!!correct);
+      if(round.n>=round.ids.length){p.done=true;p.at=this.now();}
+      await tx.put('duel:'+latest.id,latest);
+      return latest;
+    });
+    if(!d)return null;
+    const other=d.from.id===round.player?d.to.id:d.from.id;
+    if(d.plays[round.player].done&&d.plays[other]?.done)await this.settle(d,round.player);
     return d;
   },
 
