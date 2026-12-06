@@ -210,10 +210,6 @@ async function route(request, env, url,ctx) {
       const b=await readJson(request);
       const out=await auth('/auth/recovery/reconcile',{id:b.id,team,requested:b.requested});
       if(!out.ok)return json(out,out.status||400);
-      // Re-scan the team even if a restored snapshot contained a completed
-      // marker. For subsequent pages use ordinary member-removal retries.
-      const reset=await stub.fetch('https://hub/privacy/recovery/reset',{method:'POST',body:JSON.stringify({id:out.id})});
-      if(!reset.ok||!(await reset.json()).ok)return json({ok:true,pending:true},202);
       const complete=await finishDeletion(env,auth,out);
       return json({ok:true,complete,pending:!complete},complete?200:202);
     }
@@ -260,6 +256,13 @@ async function finishDeletion(env,auth,out){
   if(out.complete)return true;
   if(!out.accountReady)return false;
   try{
+    if(out.needsReset){
+      if(env.ROOTTRAINER_RECOVERY_HOLD!=='1')return false;
+      const reset=await env.HUB.get(env.HUB.idFromName('team:'+out.team)).fetch('https://hub/privacy/recovery/reset',{method:'POST',body:JSON.stringify({id:out.id})});
+      if(!reset.ok||!(await reset.json()).ok)return false;
+      const ack=await auth('/auth/recovery/reset-ack',{id:out.id,team:out.team});
+      if(!ack.ok)return false;
+    }
     const response=await env.HUB.get(env.HUB.idFromName('team:'+out.team)).fetch('https://hub/forget',{method:'POST',body:JSON.stringify({id:out.id})});
     if(!response.ok)return false;
     const result=await response.json();
