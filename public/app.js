@@ -28,7 +28,11 @@ function setHaptics(enabled){
   try{localStorage.setItem(HAPTIC_KEY,hapticEnabled?'on':'off');return true;}catch{return false;}
 }
 window.addEventListener('storage',e=>{
-  if(e.key===HAPTIC_KEY||e.key===null){try{hapticEnabled=localStorage.getItem(HAPTIC_KEY)!=='off';}catch{}}
+  if(e.key===HAPTIC_KEY||e.key===null){
+    try{hapticEnabled=localStorage.getItem(HAPTIC_KEY)!=='off';}catch{}
+    if(!hapticEnabled){try{navigator.vibrate?.(0);}catch{}}
+    const control=document.getElementById('haptic-toggle');if(control)control.checked=hapticEnabled;
+  }
 });
 const buzz=ms=>{if(!hapticEnabled)return;try{navigator.vibrate?.(ms);}catch{}};
 const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
