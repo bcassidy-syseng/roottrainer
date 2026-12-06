@@ -1784,6 +1784,18 @@ function qrSheet(url, title, note, big) {
   if (big) q('qr-full').onclick = () => { const el = sheet.querySelector('.qr'); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => el.classList.toggle('qr-big')); };
   q('qr-done').onclick = closeSheet;
 }
+// All administrator requests use the server's current grant. If a grant is
+// revoked while this page is open, clear the privileged DOM on a denied request.
+function adminDenied(){
+  if(ACCOUNT){ACCOUNT.developer=false;ACCOUNT.owner=false;}
+  beginView();
+  show('<a class="review-back" href="#/account">‹ Account</a><h1>Administration unavailable</h1><p class="muted" role="alert">Team administration requires a current developer grant.</p>');
+}
+async function adminApi(path,method,body){
+  const active=viewGuard();
+  try{return await api(path,method,body);}
+  catch(e){if(e.status===403&&active()&&location.hash==='#/account/admin')adminDenied();throw e;}
+}
 async function loadInvites() {
   const box = document.getElementById('invites'); if (!box) return;
   try {
@@ -1791,7 +1803,7 @@ async function loadInvites() {
     if (team === '') return;
     const requestId = (box.inviteRequestId || 0) + 1;
     box.inviteRequestId = requestId;
-    const r = await api('/invites' + (team ? '?team=' + encodeURIComponent(team) : ''));
+    const r = await adminApi('/invites' + (team ? '?team=' + encodeURIComponent(team) : ''));
     if (!box.isConnected || box.inviteRequestId !== requestId || document.getElementById('invite-team')?.value !== team) return;
     const label = { active: 'Active', used: 'Used', expired: 'Expired', cancelled: 'Cancelled' };
     box.innerHTML = r.invites.length ? '<h3>Recent invites</h3><ul class="invite-list">' + r.invites.map(i =>
@@ -1801,7 +1813,7 @@ async function loadInvites() {
     box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       try {
-        await api('/invites/revoke', 'POST', { iid: b.dataset.cancel, ...(team ? { team } : {}) });
+        await adminApi('/invites/revoke', 'POST', { iid: b.dataset.cancel, ...(team ? { team } : {}) });
         if (box.isConnected && document.getElementById('invite-team')?.value === team) loadInvites();
       } catch (e) { if (box.isConnected) { b.disabled = false; toast(e.message); } }
     });
@@ -1821,7 +1833,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
     list.querySelectorAll('button,input,select').forEach(el => { el.disabled = value || el.dataset.fixed === 'true'; });
   };
   const draw = async () => {
-    const data = await api('/teams');
+    const data = await adminApi('/teams');
     if (!active()) return;
     list.innerHTML = data.teams.map(t => '<section class="team-row"><p><b>' + esc(t.name) + '</b> <span class="pill">' + (t.active ? 'Active' : 'Disabled') + '</span></p>' +
       (t.managed ? '<label>Rename team<input data-rename="' + esc(t.id) + '" maxlength="40" value="' + esc(t.name) + '"></label><div class="row-btns"><button class="btn ghost small" type="button" data-save-team="' + esc(t.id) + '">Save name</button>' +
@@ -1858,7 +1870,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       button.disabled = true;
       target.textContent = 'Loading members…';
       try {
-        const r = await api('/teams/members?team=' + encodeURIComponent(button.dataset.teamMembers));
+        const r = await adminApi('/teams/members?team=' + encodeURIComponent(button.dataset.teamMembers));
         if (!active() || !target.isConnected) return;
         target.textContent = r.members.length ? r.members.map(m => m.name).join(', ') : 'No members yet.';
       } catch (e) { if (active() && target.isConnected) target.textContent = e.message; }
@@ -1870,7 +1882,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
     if (inviteBusy()) { status.textContent = 'Finish generating the invitation first.'; return; }
     lock(true); status.textContent = 'Saving…';
     try {
-      const result = await api(path, 'POST', body);
+      const result = await adminApi(path, 'POST', body);
       if (!active()) return;
       if (path === '/teams/create') field.value = '';
       status.textContent = message;
@@ -1915,7 +1927,7 @@ async function adminView(){
   try{
     // Never rely on a cached badge, URL, query string or client role. The existing
     // authenticated /teams API checks the current explicit developer grant.
-    const data=await api('/teams');
+    const data=await adminApi('/teams');
     if(!active())return;
     if(!data.ok||!Array.isArray(data.teams))throw Error('Could not verify administration access.');
     account.developer=true;
@@ -1929,7 +1941,7 @@ async function adminView(){
       '<p class="muted small">Personal sign-in, recovery and account deletion remain in Account.</p>');
   }catch(e){
     if(!active())return;
-    if(e.status===403){account.developer=false;account.owner=false;show(back+'<h1>Administration unavailable</h1><p class="muted" role="alert">Team administration requires a current developer grant.</p>');return;}
+    if(e.status===403){adminDenied();return;}
     retryView('Team administration',e);return;
   }
   if (ACCOUNT.developer) {
@@ -1945,7 +1957,7 @@ async function adminView(){
       try {
         const body = room ? { kind: 'room', uses: Number(document.getElementById('room-uses').value), minutes: Number(document.getElementById('room-min').value) } : { kind: 'personal' };
         if (team) body.team = team;
-        const r = await api('/invites', 'POST', body);
+        const r = await adminApi('/invites', 'POST', body);
         if (!active()) return;
         const label = team ? selector.selectedOptions[0]?.textContent || team : '';
         const destination = team ? 'Joins ' + label + ' only. ' : '';
@@ -1965,7 +1977,7 @@ async function adminView(){
         selector.disabled = one.disabled = many.disabled = true;
         box.textContent = '';
         try {
-          const r = await api('/invites/teams');
+          const r = await adminApi('/invites/teams');
           if (!active() || requestId !== refreshId) return;
           selector.replaceChildren(...r.teams.map(team => new Option(r.labels?.[team] || team, team)));
           selector.value = r.teams.includes(preferred) ? preferred : r.teams.includes(account.team) ? account.team : '';
@@ -1980,10 +1992,10 @@ async function adminView(){
 
 function accountView() {
   const account = ACCOUNT, active = beginView();
-  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b>' + (ACCOUNT.developer ? ' <span class="pill">Organizer</span>' : '') + (ACCOUNT.developer ? ' <span class="pill">Developer</span>' : '') + '</p><p class="muted">Current team: <b>' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
+  show('<h1>Account</h1><p><b>' + esc(ACCOUNT.name) + '</b> <span id="account-role"></span></p><p class="muted">Current team: <b id="account-team-name">' + esc(ACCOUNT.teamName || ACCOUNT.team || 'Unavailable — refresh to check') + '</b></p>' +
     '<a class="ref-entry account-progress" href="#/progress"><span aria-hidden="true">▤</span><span><b>My progress</b><small>Private learning records and earned awards</small></span><span aria-hidden="true">›</span></a>'+
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
-    (ACCOUNT.developer ? '<p class="muted">Developer invitation access is active.</p>' : '') + '</details>' +
+    '</details>' +
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
     '<div id="account-admin-entry"></div>'+
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
@@ -1996,12 +2008,16 @@ function accountView() {
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
   const policy=app.querySelector('#account-policy'),retryPolicy=app.querySelector('#policy-retry'),adminEntry=app.querySelector('#account-admin-entry');
   const refreshPolicy=async()=>{
-    retryPolicy.hidden=true;adminEntry.replaceChildren();policy.textContent='Checking current team policy…';
+    retryPolicy.hidden=true;adminEntry.replaceChildren();app.querySelector('#account-role').textContent='';policy.textContent='Checking current team policy…';
     try{
       const current=await api('/auth/me');
       if(!active())return;
       if(current.id!==account.id||!current.features)throw Error('Account policy unavailable.');
       account.features=current.features;account.developer=current.developer===true;account.owner=current.owner===true;
+      account.teamName=current.teamName||current.team;
+      app.querySelector('#account-team-name').textContent=account.teamName;
+      app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';
+      const duelNav=app.querySelector('.bottomnav a[href="#/duels"]');if(!canLearn('duels')&&duelNav)duelNav.remove();
       policy.innerHTML=teamPolicyHtml(current);
       if(account.developer)adminEntry.innerHTML='<a class="ref-entry account-admin" href="#/account/admin"><span aria-hidden="true">⚙</span><span><b>Team administration</b><small>Developer access · teams, invitations and learning policy</small></span><span aria-hidden="true">›</span></a>';
     }catch(e){if(active()){policy.textContent='Could not verify current team policy. Try again.';retryPolicy.hidden=false;}}
