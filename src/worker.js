@@ -249,6 +249,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
     const out=await auth('/auth/reference/favorites',{token,action});
     return json(out.ok?out:{error:out.error,...(out.status===401?{signIn:true}:{})},out.ok?200:out.status||400);
   }
+  if((p==='/api/offline/status'||p==='/api/offline/pack')&&request.method==='GET')return authed('/auth/offline/'+p.split('/').at(-1));
+  if(p==='/api/offline/sync'&&request.method==='POST')return authed('/auth/offline/sync',{payload:await readJson(request)});
   if (p === '/api/lessons/progress') {
     if (!can('lessons')) return denied();
     const action = request.method === 'POST' ? await readJson(request) : undefined;
