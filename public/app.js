@@ -89,12 +89,12 @@ async function api(path, method, body) {
     throw new Error(out.error || 'Sign in again.');
   }
   if(res.status===428&&out.terms?.required&&requestAccount&&ACCOUNT===requestAccount){
-    requestAccount.terms=out.terms;globalThis.OfflineStore?.invalidate();
+    requestAccount.terms=out.terms;
     if(path!=='/auth/terms/accept')queueMicrotask(()=>{if(ACCOUNT===requestAccount&&requestAccount.terms?.required)termsView();});
   }
   if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount){
     requestAccount&&(requestAccount.terms=out.terms||null);
-    if(out.terms?.required){globalThis.OfflineStore?.invalidate();if(requestAccount&&!SIGNIN_BUSY)queueMicrotask(()=>{if(ACCOUNT===requestAccount&&requestAccount.terms?.required&&!document.querySelector('#terms-agree'))termsView();});}
+    if(out.terms?.required){if(requestAccount&&!SIGNIN_BUSY)queueMicrotask(()=>{if(ACCOUNT===requestAccount&&requestAccount.terms?.required&&!document.querySelector('#terms-agree'))termsView();});}
     else globalThis.OfflineStore?.observe(out);
   }
   const policy = res.headers.get('X-RootTrainer-Competition-Mode') || (['/boards','/categories','/auth/me'].includes(path) ? out.competitionMode : null);
@@ -2391,7 +2391,7 @@ async function boot() {
     const { res, out } = await requestJson('/api/auth/me');
     // Hash changes while checking intentionally do not start login or private views.
     if (AUTH_STATE !== 'checking') return;
-    if (res.ok && out.ok && out.id) {ACCOUNT = out;if(out.terms?.required)globalThis.OfflineStore?.invalidate();else globalThis.OfflineStore?.observe(out);}
+    if (res.ok && out.ok && out.id) {ACCOUNT = out;if(!out.terms?.required)globalThis.OfflineStore?.observe(out);}
     else if (res.status === 401 && out.signIn) {globalThis.OfflineStore?.invalidate();ACCOUNT = null;}
     else throw connectionError('Could not verify your session. Try again.');
   } catch (e) {
