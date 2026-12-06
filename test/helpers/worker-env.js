@@ -9,7 +9,7 @@ export function memoryStorage() {
     get: async k => structuredClone(m.get(k)),
     put: async (k, v) => { m.set(k, structuredClone(v)); },
     delete: async k => { if (Array.isArray(k)) { let n = 0; for (const x of k) n += m.delete(x) ? 1 : 0; return n; } return m.delete(k); },
-    list: async ({ prefix = '', limit = Infinity } = {}) => new Map([...m.entries()].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a < b ? -1 : 1).slice(0, limit).map(([k, v]) => [k, structuredClone(v)])),
+    list: async ({ prefix = '', limit = Infinity, startAfter } = {}) => new Map([...m.entries()].filter(([k]) => k.startsWith(prefix) && (!startAfter || k > startAfter)).sort(([a], [b]) => a < b ? -1 : 1).slice(0, limit).map(([k, v]) => [k, structuredClone(v)])),
     transaction: async fn => fn(storage)
   };
   return storage;
