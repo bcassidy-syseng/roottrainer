@@ -128,6 +128,10 @@ export class Accounts {
       case '/auth/admin/members': return this.members(String(b.team || ''));
       case '/auth/admin/remove': return this.remove(String(b.id || ''), b.team);
       case '/auth/admin/deletions': return this.pendingDeletions(b.team);
+      case '/auth/maintenance/claim': return this.maintenanceClaim(b.manual===true);
+      case '/auth/maintenance/preview': return this.maintenancePreview();
+      case '/auth/recovery/ledger': return this.deletionLedger(b.team,b.cursor);
+      case '/auth/recovery/reconcile': return this.reconcileDeletion(b.id,b.team,b.requested);
       case '/auth/deletion/complete': return this.completeDeletion(b.id,b.team);
       case '/auth/admin/owner': return bad('Per-team organizer privileges are retired.', 410);
       case '/auth/admin/developer': return this.setDeveloper(b.team, b.id, b.action);
@@ -328,17 +332,105 @@ export class Accounts {
   }
   ipKey(ip) { return hash(String(ip || 'unknown').slice(0, 128)); }
 
-  /** Once a day (per instance), drop expired rate-limit windows and sessions so storage doesn't grow forever. */
-  async sweep() {
-    const day = Math.floor(this.now() / DAY);
-    if (this.swept === day || typeof this.storage.list !== 'function') return;
-    this.swept = day;
-    const now = this.now();
-    for (const prefix of ['fail:', 'joins:', 'limit:', 'session:', 'link:', 'chal:', 'pkopt:']) {
-      const stale = [];
-      for (const [k, v] of await this.storage.list({ prefix, limit: 5000 })) if (!v || (v.until ?? v.expires ?? 0) <= now) stale.push(k);
-      for (let i = 0; i < stale.length; i += 128) await this.storage.delete(stale.slice(i, i + 128));
+  // Existing security expiries only. A durable per-prefix cursor ensures live
+  // records at the beginning of a key range cannot starve expired later rows.
+  expiryPrefixes(){return ['fail:','joins:','limit:','session:','link:','chal:','pkopt:','invite:'];}
+  expiredRow(prefix,row,now){
+    const expiry=prefix==='invite:'?row?.expires:row?.until??row?.expires;
+    return Number.isFinite(expiry)&&expiry+(prefix==='invite:'?30*DAY:0)<=now;
+  }
+  async maintenancePreview(){
+    if(typeof this.storage.list!=='function')return bad('Maintenance unavailable.',503);
+    const sample={};
+    for(const prefix of this.expiryPrefixes()){
+      const rows=await this.storage.list({prefix,limit:64});
+      sample[prefix]={scanned:rows.size,eligible:[...rows.values()].filter(v=>this.expiredRow(prefix,v,this.now())).length,more:rows.size===64};
     }
+    return {ok:true,sample,scope:'First page per category only; no writes.'};
+  }
+  async sweep(continueCycle=false){
+    if(typeof this.storage.list!=='function')return;
+    const day=Math.floor(this.now()/DAY),key='maintenance:expiry-v1';
+    if(!continueCycle&&this.swept===day)return;
+    const saved=await this.storage.get(key);
+    // Continue an unfinished pass across date boundaries, then start a new
+    // pass on the next invocation. Never restart a long scan at midnight.
+    const state=saved&&(!saved.complete||saved.day===day)?saved:{day,cursors:{},complete:false};
+    if(state.complete){this.swept=day;return;}
+    const now=this.now();
+    for(const prefix of this.expiryPrefixes()){
+      const cursor=state.cursors[prefix];
+      if(cursor===false)continue;
+      const rows=await this.storage.list({prefix,limit:64,...(cursor?{startAfter:cursor}:{})});
+      let last=cursor;
+      for(const [k,v] of rows){
+        last=k;
+        if(!this.expiredRow(prefix,v,now))continue;
+        // Keep secondary account and invitation indexes consistent.
+        if(prefix==='session:'||prefix==='link:'){
+          const acct=v.id&&await this.storage.get('acct:'+v.id);
+          if(acct){
+            if(prefix==='session:')acct.sessions=(acct.sessions||[]).filter(h=>h!==k.slice(prefix.length));
+            else if(acct.link===k.slice(prefix.length))delete acct.link;
+            await this.storage.put('acct:'+v.id,acct);
+          }
+        }
+        if(prefix==='invite:'&&TEAM.test(v.team||'')){
+          const index='invites:'+v.team,ids=(await this.storage.get(index))||[];
+          if(ids.includes(k.slice(prefix.length)))await this.storage.put(index,ids.filter(h=>h!==k.slice(prefix.length)));
+        }
+        await this.storage.delete(k);
+      }
+      state.cursors[prefix]=rows.size<64?false:last;
+      await this.storage.put(key,state);
+    }
+    state.complete=this.expiryPrefixes().every(p=>state.cursors[p]===false);
+    await this.storage.put(key,state);
+    this.swept=day;
+  }
+
+  // Globally persisted throttle; one bounded batch per 15 minutes of use.
+  // Manual operator invocations bypass the interval, not the batch limits.
+  async maintenanceClaim(manual=false){
+    if(typeof this.storage.list!=='function')return {ok:false};
+    const now=this.now(),key='maintenance:claim-v1';
+    const state=(await this.storage.get(key))||{};
+    if(!manual&&Number.isFinite(state.at)&&now-state.at<15*60000)return {ok:true,skipped:true};
+    await this.storage.put(key,{...state,at:now});
+    await this.sweep(true);
+    let rows=await this.storage.list({prefix:'deletion:',limit:1,...(state.cursor?{startAfter:state.cursor}:{})});
+    if(!rows.size&&state.cursor)rows=await this.storage.list({prefix:'deletion:',limit:1});
+    const next=rows.entries().next().value;
+    await this.storage.put(key,{at:now,cursor:next?.[0]||null});
+    if(!next)return {ok:true,job:null};
+    const job=next[1];
+    if(!PLAYER.test(job?.id||'')||!TEAM.test(job?.team||''))return {ok:false};
+    return {ok:true,job:await this.resumeDeletion(job.id,job.team)};
+  }
+
+  async deletionLedger(team,cursor){
+    if(!TEAM.test(team||'')||(cursor!=null&&!PLAYER.test(cursor)))return bad('Invalid ledger request.',400);
+    const rows=await this.storage.list({prefix:'deleted:',limit:100,...(cursor?{startAfter:'deleted:'+cursor}:{})});
+    const entries=[];
+    let last=null;
+    for(const [k,v] of rows){
+      last=k.slice('deleted:'.length);
+      if(v?.team===team&&PLAYER.test(last)&&Number.isFinite(v.requested))entries.push({id:last,team,requested:v.requested});
+    }
+    return {ok:true,entries,nextCursor:rows.size===100?last:null};
+  }
+
+  // Only reachable through the bearer-protected recovery-hold route.
+  async reconcileDeletion(id,team,requested){
+    if(!PLAYER.test(id||'')||!TEAM.test(team||'')||!Number.isFinite(requested)||requested<0||requested>this.now())return bad('Invalid deletion record.',400);
+    const marker=await this.storage.get('deleted:'+id),acct=await this.storage.get('acct:'+id);
+    if((marker&&marker.team!==team)||(acct&&acct.team!==team))return bad('That player is not in this team.',404);
+    const key='deletion:'+team+':'+id;
+    await this.txn(async tx=>{
+      await tx.put('deleted:'+id,{team,requested:Math.min(requested,marker?.requested??requested)});
+      if(!await tx.get(key))await tx.put(key,{id,team,requested,phase:acct?'account':'team'});
+    });
+    return this.resumeDeletion(id,team);
   }
 
   /* ---------- sign-up, recovery, sessions ---------- */
