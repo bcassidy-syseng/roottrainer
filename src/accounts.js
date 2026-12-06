@@ -120,7 +120,9 @@ export class Accounts {
       case '/auth/logout-all': return this.logoutAll(b.token);
       case '/auth/delete': return this.deleteSelf(b.token);
       case '/auth/admin/members': return this.members(String(b.team || ''));
-      case '/auth/admin/remove': return this.remove(String(b.id || ''));
+      case '/auth/admin/remove': return this.remove(String(b.id || ''), b.team);
+      case '/auth/admin/deletions': return this.pendingDeletions(b.team);
+      case '/auth/deletion/complete': return this.completeDeletion(b.id,b.team);
       case '/auth/admin/owner': return bad('Per-team organizer privileges are retired.', 410);
       case '/auth/admin/developer': return this.setDeveloper(b.team, b.id, b.action);
       case '/auth/developer/activate': return bad('Developer access is assigned privately by the site administrator.', 403);
@@ -365,7 +367,7 @@ export class Accounts {
     if (!await this.bump('joins:' + ip, JOIN_LIMIT, JOIN_WINDOW)) return bad('Too many new accounts from this network. Try again later.', 429);
     let id;
     do id = '1' + BigInt('0x' + hex(crypto.getRandomValues(new Uint8Array(8)))).toString().padStart(19, '0').slice(-19);
-    while (await this.storage.get('acct:' + id));
+    while (await this.storage.get('acct:' + id) || await this.storage.get('deleted:' + id));
     const recovery = random(), recoveryHash = await hash(recovery);
     const acct = { id, name, team, recovery: recoveryHash, sessions: [], created: this.now() };
     // Seat, roster, account and recovery entry are written together, or not at all.
@@ -544,6 +546,7 @@ export class Accounts {
   async account(entry) {
     if (!entry) return null;
     const id = typeof entry === 'string' ? entry : entry.id;
+    if (await this.storage.get('deleted:' + id)) return null;
     const have = await this.storage.get('acct:' + id);
     if (have) return have;
     if (typeof entry !== 'object') return null;
@@ -552,6 +555,7 @@ export class Accounts {
 
   /** A new session for the account; the oldest are revoked past SESSIONS_MAX devices. */
   async issue(acct) {
+    if(await this.storage.get('deleted:'+acct.id))return bad('Account removed.',401);
     const token = random(), h = await hash(token);
     await this.storage.put('session:' + h, { id: acct.id, name: acct.name, team: acct.team, expires: this.now() + TTL });
     const sessions = [h, ...(acct.sessions || [])];
@@ -566,6 +570,7 @@ export class Accounts {
     if (typeof token !== 'string' || !TOKEN.test(token)) return { ok: false };
     const key = 'session:' + await hash(token), s = await this.storage.get(key);
     if (!s || s.expires <= this.now()) { if (s) await this.storage.delete(key); return { ok: false }; }
+    if(await this.storage.get('deleted:'+s.id))return {ok:false};
     const state = await this.teamState(s.team);
     if (!state) return { ok: false };
     let renewed = false;
@@ -724,34 +729,86 @@ export class Accounts {
     return { ok: true };
   }
 
-  /** Deletes the account itself (the caller then deletes the team's game data). */
+  // Persist the request and identity tombstone before deleting any credential.
+  // The worker may crash after either object commits; the operator can retry
+  // using the original team and player id without authenticating the player.
   async forget(acct) {
-    await this.revokeAll(acct);
-    if (acct.recovery) await this.storage.delete('recovery:' + acct.recovery);
-    const members = (await this.storage.get('team:' + acct.team)) || [];
-    await this.storage.put('team:' + acct.team, members.filter(x => x !== acct.id));
-    if ((await this.storage.get('owner:' + acct.team)) === acct.id) await this.storage.put('owner:' + acct.team, 'vacant');   // never hand invites to someone else silently
-    for (const h of (await this.storage.get('invites:' + acct.team)) || []) {
-      const inv = await this.storage.get('invite:' + h);
-      if (!inv?.joined?.some(j => j.id === acct.id)) continue;
-      inv.joined = inv.joined.map(j => j.id === acct.id ? { id: 'gone', name: 'Former player', at: j.at } : j);
-      await this.storage.put('invite:' + h, inv);
-    }
-    for (const p of acct.passkeys || []) await this.storage.delete('pk:' + p.cred);
-    await this.txn(async tx => {
-      if (await tx.get('developer:invites') === acct.id) await tx.delete('developer:invites');
-      await tx.delete('lesson-progress:' + acct.id);
-      await tx.delete('reference-favorites:' + acct.id);
-      await tx.delete(memberKey(acct.id));
-      await deleteOwnedPlaybooks(tx,acct);
-      await tx.delete('acct:' + acct.id);
+    const id=acct.id,team=acct.team,key='deletion:'+team+':'+id;
+    await this.txn(async tx=>{
+      if(!await tx.get('deleted:'+id)){
+        await tx.put('deleted:'+id,{team,requested:this.now()});
+        await tx.put(key,{id,team,phase:'account',requested:this.now()});
+      }
     });
-    return { ok: true, id: acct.id, team: acct.team };
+    return this.resumeDeletion(id,team);
+  }
+
+  async resumeDeletion(id,team) {
+    const key='deletion:'+team+':'+id;
+    const marker=await this.storage.get('deleted:'+id);
+    if(!marker||marker.team!==team)return bad('That player is not in this team.',404);
+    const job=await this.storage.get(key);
+    if(!job)return {ok:true,id,team,complete:true};
+    if(job.phase==='team')return {ok:true,id,team,accountReady:true};
+    try{
+      await this.txn(async tx=>{
+        const current=await tx.get(key);
+        if(!current||current.phase!=='account')return;
+        const acct=await tx.get('acct:'+id);
+        if(!acct||acct.team!==team)throw Error('Account deletion requires reconciliation.');
+        for(const h of acct.sessions||[])await tx.delete('session:'+h);
+        if(acct.link)await tx.delete('link:'+acct.link);
+        if(acct.recovery)await tx.delete('recovery:'+acct.recovery);
+        for(const p of acct.passkeys||[])await tx.delete('pk:'+p.cred);
+        const members=(await tx.get('team:'+team))||[];
+        await tx.put('team:'+team,members.filter(x=>x!==id));
+        if(await tx.get('owner:'+team)===id)await tx.put('owner:'+team,'vacant');
+        // A developer may have issued invitations to multiple teams.
+        const developer=await tx.get('developer:invites')===id;
+        const teams=developer?[...new Set([team,...(await this.teamRows(tx)).map(t=>t.id)])]:[team];
+        for(const t of teams)for(const h of (await tx.get('invites:'+t))||[]){
+          const inv=await tx.get('invite:'+h);
+          if(!inv)continue;
+          const joined=(inv.joined||[]).some(j=>j.id===id);
+          if(!joined&&inv.by!==id)continue;
+          if(joined)inv.joined=inv.joined.map(j=>j.id===id?{id:'gone',name:'Former player',at:j.at}:j);
+          if(inv.by===id){inv.by='gone';inv.revoked=true;}
+          await tx.put('invite:'+h,inv);
+        }
+        if(developer)await tx.delete('developer:invites');
+        await tx.delete('lesson-progress:'+id);
+        await tx.delete('reference-favorites:'+id);
+        await tx.delete(memberKey(id));
+        await deleteOwnedPlaybooks(tx,acct);
+        await tx.delete('acct:'+id);
+        await tx.put(key,{...current,phase:'team'});
+      });
+    }catch{
+      // Marker and job remain durable. Never report completion on failure.
+      return {ok:true,id,team,accountReady:false};
+    }
+    return {ok:true,id,team,accountReady:true};
+  }
+
+  async pendingDeletions(team) {
+    if(!TEAM.test(team||''))return bad('Team required.',400);
+    const rows=await this.storage.list({prefix:'deletion:'+team+':',limit:100});
+    return {ok:true,pending:[...rows.values()].map(j=>({id:j.id,phase:j.phase,requested:j.requested})),more:rows.size===100};
+  }
+
+  async completeDeletion(id,team) {
+    if(!PLAYER.test(id||'')||!TEAM.test(team||''))return bad('Invalid deletion.',400);
+    const marker=await this.storage.get('deleted:'+id);
+    if(marker?.team!==team)return bad('Deletion not found.',404);
+    const key='deletion:'+team+':'+id,job=await this.storage.get(key);
+    if(job&&job.phase!=='team')return bad('Account cleanup pending.',409);
+    await this.storage.delete(key);
+    return {ok:true};
   }
 
   async deleteSelf(token) {
-    const acct = await this.me(token);
-    if (!acct) return bad('Sign in to RootTrainer.', 401);
+    const acct=await this.me(token);
+    if(!acct)return bad('Sign in to RootTrainer.',401);
     return this.forget(acct);
   }
 
@@ -860,10 +917,12 @@ export class Accounts {
     return { ok: true, team, members: out };
   }
 
-  async remove(id) {
-    if (!PLAYER.test(id)) return bad('Player id required.', 400);
-    const acct = await this.storage.get('acct:' + id);
-    if (!acct) return bad('No such player.', 404);
+  async remove(id,team) {
+    if(!PLAYER.test(id)||!TEAM.test(team||''))return bad('Player and team required.',400);
+    const marker=await this.storage.get('deleted:'+id);
+    if(marker)return this.resumeDeletion(id,team);
+    const acct=await this.storage.get('acct:'+id);
+    if(!acct||acct.team!==team)return bad('That player is not in this team.',404);
     return this.forget(acct);
   }
 }
