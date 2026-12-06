@@ -80,6 +80,6 @@
   p.checks=p.checks.filter(c=>!ids.includes(c.lesson));
   return persist(p);
  }
- function syncPayload(p){return {id:p.id,team:p.team,binding:p.binding,issued:p.issued,expires:p.expires,grant:p.grant,checks:p.checks};}
+ function syncPayload(p){return {id:p.id,team:p.team,binding:p.binding,issued:p.issued,expires:p.expires,grant:p.grant,lessonAccess:p.features?.lessons===true,checks:p.checks};}
  g.OfflineStore=Object.freeze({PACK,MARKER,observe,invalidate,forget,read,save,restrict,queue,acknowledge,syncPayload});
 })(globalThis);
