@@ -14,7 +14,7 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 proposed. Independent review remains required. Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 and RTUX-07 proposed (stacked). Independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -32,7 +32,8 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-04 | [PR #73](https://github.com/bcassidy-syseng/roottrainer/pull/73) | Candidate run 47588278058: 171 Node + 30 focused browser tests passed; 12 revised Home PNGs committed, 12 unchanged team PNGs verified; final strict CI run 47588591634 succeeded; merged at 98a667d | Claude review unverified | Deployed 98a667d (run 47589078233 succeeded) |
 | RTUX-05 | [PR #74](https://github.com/bcassidy-syseng/roottrainer/pull/74) | Candidate run 47589317649: 171 Node + 32/34 focused browser tests; Grid-only overflow corrected; 12 revised Home PNGs committed and 12 unchanged team PNGs verified; final PR Tests and [strict browser/bundle CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47589726607) passed; merged at 2571c82 | Claude review not independently verified | Production verification pending |
 | RTUX-06 | [PR #75](https://github.com/bcassidy-syseng/roottrainer/pull/75) | Local git ls-remote failed (DNS); Node, browser and bundle checks not executed locally; strict CI pending | Claude review required | Not deployed |
-| RTUX-07–18 | — | Not run | Pending | Not deployed |
+| RTUX-07 | [PR #76](https://github.com/bcassidy-syseng/roottrainer/pull/76) (stacked on #75) | Local git ls-remote failed (DNS); Node, Playwright and bundle checks not executed locally; strict CI pending | Claude review required | Not deployed |
+| RTUX-08–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -98,10 +99,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-07-A | Save completed lessons per authenticated account; preserve all other progression. | TODO |
-| RTUX-07-B | Synchronize across devices with account isolation and tested conflicts. | TODO |
-| RTUX-07-C | Resume unfinished lessons after reload and on other devices. | TODO |
-| RTUX-07-D | All lessons remain freely navigable without mandatory gates. | TODO |
+| RTUX-07-A | Save completed lessons per authenticated account; preserve all other progression. | REVIEW |
+| RTUX-07-B | Synchronize across devices with account isolation and tested conflicts. | REVIEW |
+| RTUX-07-C | Resume unfinished lessons after reload and on other devices. | REVIEW |
+| RTUX-07-D | All lessons remain freely navigable without mandatory gates. | REVIEW |
 
 ### RTUX-08 — Question interface
 

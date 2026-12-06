@@ -7,6 +7,7 @@
  *
  * Storage keys
  *   acct:<id>          { id, name, team, recovery: <hash>, sessions: [<hash>], created }
+ *   lesson-progress:<id>  bounded personal unscored lesson state (deleted with account)
  *   recovery:<hash>    the player id (older records hold { id, name, team })
  *   session:<hash>     { id, name, team, expires }
  *   team:<team>        [player ids] (for the admin's member list and the team size cap)
@@ -88,6 +89,7 @@ export function readInvites(env) {
 }
 
 import { verifyRegistration, verifyAssertion, b64u } from './webauthn.js';
+import { lessonProgress, changeLessonProgress, validateLessonAction } from './lesson-progress.js';
 
 export class Accounts {
   constructor(storage, env, { now = () => Date.now() } = {}) { this.storage = storage; this.env = env; this.now = now; }
@@ -95,6 +97,8 @@ export class Accounts {
   async handle(path, b = {}) {
     switch (path) {
       case '/auth/session': return this.session(b.token);
+      case '/auth/lessons/progress': return this.lessonsProgress(b.token, b.action);
+
       case '/auth/duel-directory': return this.duelDirectory(b.token);
       case '/auth/logout': return this.logout(b.token);
       case '/auth/join': return this.join(b);
@@ -531,6 +535,27 @@ export class Accounts {
     return { ok: true, id: s.id, name: s.name, team: s.team, features, competitionMode: competitionMode(await this.storage.get('competition:' + s.team)), ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }
 
+  // Account-scoped, not team game state. Validate session and team feature
+  // in the same transaction as the write so deletion/revocation cannot race it.
+  async lessonsProgress(token, action) {
+    if (typeof token !== 'string' || !TOKEN.test(token)) return bad('Sign in to RootTrainer.',401);
+    const key = 'session:' + await hash(token);
+    return this.txn(async tx => {
+      const session = await tx.get(key);
+      const acct = session && await tx.get('acct:' + session.id);
+      if (!session || session.expires <= this.now() || !acct || acct.team !== session.team ||
+          !await this.teamState(acct.team,tx)) return bad('Sign in to RootTrainer.',401);
+      if (!featureFlags(await tx.get('features:' + acct.team)).lessons) return bad('This learning feature is disabled for your team.',403);
+      const progressKey = 'lesson-progress:' + acct.id;
+      if (action !== undefined && !validateLessonAction(action)) return bad('Invalid lesson action.',400);
+      const raw = await tx.get(progressKey);
+      if (action === undefined) return {ok:true,progress:lessonProgress(raw)};
+      const result = changeLessonProgress(raw,action);
+      if (result.changed) await tx.put(progressKey,{lessons:result.progress.lessons});
+      return {ok:true,progress:result.progress,...(result.conflict?{conflict:true}:{})};
+    });
+  }
+
   async logout(token) {
     if (typeof token === 'string' && TOKEN.test(token)) {
       const h = await hash(token), s = await this.storage.get('session:' + h);
@@ -600,6 +625,7 @@ export class Accounts {
     for (const p of acct.passkeys || []) await this.storage.delete('pk:' + p.cred);
     await this.txn(async tx => {
       if (await tx.get('developer:invites') === acct.id) await tx.delete('developer:invites');
+      await tx.delete('lesson-progress:' + acct.id);
       await tx.delete('acct:' + acct.id);
     });
     return { ok: true, id: acct.id, team: acct.team };

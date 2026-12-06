@@ -430,6 +430,40 @@ test('link a device, recovery code, rotation and account deletion', async ({ pag
   await tablet.getByRole('button', { name: 'Sign in here' }).click();
   await expect(tablet.locator('[data-topic=linux-cli]')).toBeVisible();
 
+  // Both browsers use genuine sessions with the same account. Open a later
+  // lesson first: there is no gate, and a wrong answer survives a device switch.
+  await page.goto('/#/lessons/ssh-troubleshooting');
+  await page.locator('a[href="#/lesson/ssh-keys"]').click();
+  await expect(page.getByRole('heading',{name:'Diagnose rejected keys'})).toBeVisible();
+  await page.locator('[data-lesson-option="1"]').click();
+  await expect(page.locator('#lesson-save-status')).toContainText('Progress saved');
+  await page.reload();
+  await expect(page.locator('[data-lesson-option="1"]')).toHaveAttribute('aria-pressed','true');
+  await tablet.goto('/#/lessons/ssh-troubleshooting');
+  await expect(tablet.locator('.lesson-resume')).toContainText('Diagnose rejected keys');
+  await tablet.locator('.lesson-resume').click();
+  await expect(tablet.locator('[data-lesson-option="1"]')).toHaveAttribute('aria-pressed','true');
+  await expect(tablet.locator('#lesson-feedback')).toContainText('Try again');
+  await tablet.locator('[data-lesson-option="0"]').click();
+  await expect(tablet.locator('#lesson-save-status')).toContainText('Check completed');
+  await page.goto('/#/lessons/ssh-troubleshooting');
+  await expect(page.locator('.lesson-count')).toContainText('1 of 6');
+  await expect(page.locator('.lesson-resume')).toHaveCount(0);
+  await expect(page.locator('a[href="#/lesson/ssh-keys"]')).toContainText('Check completed');
+  await page.locator('a[href="#/lesson/ssh-stages"]').click();
+  await expect(page.getByRole('heading',{name:'Locate the SSH failure'})).toBeVisible();
+  await page.context().route('**/api/lessons/progress',async route=> {
+    if(route.request().method()==='POST' && route.request().postDataJSON().action==='answer') return route.abort();
+    return route.continue();
+  },{times:1});
+  await page.locator('[data-lesson-option="1"]').click();
+  await expect(page.locator('#lesson-save-status')).toContainText('Progress not confirmed');
+  await expect(page.getByRole('button',{name:'Retry save'})).toBeVisible();
+  await page.getByRole('button',{name:'Retry save'}).click();
+  await expect(page.locator('#lesson-save-status')).toContainText('Check completed');
+  await page.goto('/#/lessons/ssh-troubleshooting');
+  await expect(page.locator('.lesson-count')).toContainText('2 of 6');
+
   const other = await browser.newContext();
   const phone = await other.newPage();
   await phone.goto('/');
