@@ -109,7 +109,7 @@ function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
   return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
-    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + ">' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
+    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
 function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
 /** Playing hides the app bar: just the round, like a lesson. */
@@ -582,7 +582,7 @@ const REFERENCE_KIND = {inspect:'Inspect',probe:'Active check',change:'Changes s
 async function referenceView(hash) {
   stopClock();
   const account = ACCOUNT, active = beginView();
-  show('<h1>Quick Reference</h1>'+uiState('loading','Loading commands…')+'');
+  show('<h1>Quick Reference</h1>'+uiState('loading','Loading commands…'));
   try {
     if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
     const {REFERENCE_GROUPS, REFERENCE_ENTRIES, REFERENCE_TOPIC_LINKS, REFERENCE_LESSON_LINKS, findRecipes, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
@@ -847,7 +847,7 @@ function topicReferenceHtml(id) {
 async function topicRoute(id) {
   stopClock();
   const account = ACCOUNT, active = beginView();
-  show('<a class="lesson-back" href="#/">‹ All topics</a>'+uiState('loading','Loading topic…')+'');
+  show('<a class="lesson-back" href="#/">‹ All topics</a>'+uiState('loading','Loading topic…'));
   try {
     // Fresh account-scoped progress and feature policy, including direct links.
     const [cats, me] = await Promise.all([api('/categories'),api('/me')]);
@@ -1294,7 +1294,7 @@ function confetti() {
 /* ---------- Private knowledge review ---------- */
 async function retentionView(){
   const active=beginView();
-  show('<h1>Knowledge review</h1>'+uiState('loading','Loading your private review queue…')+'');
+  show('<h1>Knowledge review</h1>'+uiState('loading','Loading your private review queue…'));
   let data;
   try{data=await api('/retention');if(!active())return;}catch(e){if(active())retryView('Knowledge review',e);return;}
   const number=n=>Number(n||0).toLocaleString();
@@ -1318,7 +1318,7 @@ async function retentionView(){
 async function progressView(){
   stopClock();
   const account=ACCOUNT,active=beginView();
-  show('<h1>My progress</h1>'+uiState('loading','Loading your private learning records…')+'');
+  show('<h1>My progress</h1>'+uiState('loading','Loading your private learning records…'));
   let data;
   try{data=await api('/progress');if(!active())return;if(!data.scored||!data.coverage||!data.achievements||!data.features)throw Error('Progress response incomplete. Try again.');}
   catch(e){if(active())retryView('My progress',e);return;}
@@ -1354,7 +1354,7 @@ let LAST = null;
 async function review() {
   stopClock();
   const account=ACCOUNT,active=beginView();
-  show('<h1>Review</h1>'+uiState('loading','Loading your latest completed round…')+'');
+  show('<h1>Review</h1>'+uiState('loading','Loading your latest completed round…'));
   try {
     const [kept,me]=await Promise.all([api('/rounds/last'),api('/auth/me')]);
     if(!active())return;
@@ -1420,7 +1420,7 @@ function reportSheet(id, text) {
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
 async function boardsView() {
   stopClock();
-  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>'+uiState('loading','Loading…')+'');
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>'+uiState('loading','Loading…'));
   const account=ACCOUNT, active=beginView();
   let b;
   // Do not advertise other players' emblems to a viewer who has not discovered Prestige.
@@ -1517,7 +1517,7 @@ function achList(items,{catalog=false,players=0}={}) {
 async function achievementsView() {
   stopClock();
   const active = beginView();
-  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1>'+uiState('loading','Loading your achievements…')+'');
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1>'+uiState('loading','Loading your achievements…'));
   let a;
   try { a = await api('/achievements'); if(!Array.isArray(a.list))throw Error('Achievement records unavailable. Try again.'); }
   catch (e) { if (active()) retryView('Hall of Achievements', e); return; }
@@ -1588,7 +1588,7 @@ function duelItem(d) {
 async function duelsView() {
   stopClock();
   const active = beginView();
-  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>'+uiState('loading','Loading…')+'');
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>'+uiState('loading','Loading…'));
   let r;
   try { r = await api('/duels'); } catch (e) { if (!active()) return; retryView('Duels', e); return; }
   if (!active()) return;
@@ -1624,7 +1624,7 @@ function challengeSheet(friends, preset) {
 async function duelPage(id) {
   stopClock();
   const active = beginView();
-  show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1>'+uiState('loading','Loading…')+'');
+  show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1>'+uiState('loading','Loading…'));
   let d;
   try { d = (await api('/duels/' + id)).duel; } catch (e) { if (!active()) return; retryView('Duel', e); return; }
   if (!active()) return;
