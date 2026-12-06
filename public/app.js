@@ -979,66 +979,61 @@ function render() {
       (R.practice ? '<span class="timer off" aria-label="No clock">∞</span>'
         : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + ' pts</span>' +
           (res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>')) + '</div>' +
-    '<p class="qtext" id="qtext">' + esc(q.q) + '</p>' +
+    '<div class="question-context">' +
+      ([1,2,3].includes(q.difficulty) ? '<span>Difficulty: <b>'+esc(tierName(['','foundation','applied','advanced'][q.difficulty]))+'</b></span>' : '') +
+      (typeof (q.version || res?.version) === 'string' && (q.version || res?.version).trim() ? '<span>Version: <b>'+esc(q.version || res.version)+'</b></span>' : '') +
+    '</div><h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
     codeBlock(q.code) +
-    '<div class="answers" role="group" aria-label="Answers">' + q.answers.map((a, i) => {
+    '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
       const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
       const mark = !res ? '' : i === res.right ? '<span class="mark" aria-label="Right answer">✓</span>' : i === res.picked ? '<span class="mark" aria-label="Your answer">✗</span>' : '';
-      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span>' + esc(a) + '</span>' + mark + '</button>';
+      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + mark + '</button>';
     }).join('') + '</div>' +
-    (res ? '<div class="spacer"></div>' + verdict(res)
-      : '<div class="checkbar"><label class="guess"><input type="checkbox" id="guess"' + (R.guess ? ' checked' : '') + '> 🤔 I guessed</label>' +
-        '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check</button>' +
-        '<p class="hint">' + (R.pick === null ? 'Tap an answer' : R.practice ? 'Take your time' : 'No rush: quicker answers just earn a bonus') + '</p></div>'));
+    (res ? verdict(res)
+      : '<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
+        '<div class="confidence-options"><label class="confidence-choice"><input type="radio" name="confidence" id="confident"' + (R.confidence === 'confident' ? ' checked' : '') + '> <span>Confident</span></label>' +
+        '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
+        '<p id="confidence-help" class="muted small">No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.</p></fieldset>' +
+        '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
+        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
   document.getElementById('quit').onclick = quitSheet;
   if (res) {
-    const go = document.getElementById('next'); go.focus({ preventScroll: true }); go.onclick = next;
-    keepAnswersInView();
+    const go = document.getElementById('next'); go.onclick = next;
+    // Bring the explanation into view, not the Continue button. Native page
+    // scrolling keeps the question and all answers available above it.
+    const heading = document.getElementById('feedback-title');
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'start',behavior:'instant'});
     const rp = document.getElementById('report'); if (rp) rp.onclick = () => reportSheet(res.id, q.q);
     return;
   }
   app.querySelectorAll('.ans').forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
   document.getElementById('check').onclick = check;
-  document.getElementById('guess').onchange = e => { R.guess = e.target.checked; };
+  app.querySelectorAll('input[name="confidence"]').forEach(input => input.onchange = () => {
+    if (!input.checked || !R || R.pendingAnswer || pendingRoundAction()) return;
+    R.guess = input.id === 'guess';
+    R.confidence = R.guess ? 'unsure' : 'confident';
+  });
   if (R.pendingAnswer) {
     const pending = R.pendingAnswer;
-    app.querySelectorAll('.ans, #check, #guess').forEach(b => b.disabled = true);
+    app.querySelectorAll('.ans, #check, input[name="confidence"]').forEach(b => b.disabled = true);
     roundRetry('Answer confirmation was lost. Retry the same answer, or leave and resume your round.', () => answer(pending.choice), 'Retry answer');
   } else if (!R.practice) tick();
 }
 
-/** The coloured sheet after Check: right or not, why, the source, report, and Continue. */
+/** Inline feedback: outcome, answer, explanation, source and Continue. */
 function verdict(res) {
   const q = R.question, good = res.correct, late = !good && (res.late || res.picked === null);
-  const cheers = ['Nice!', 'Correct!', 'Spot on!', 'Brilliant!', 'You know your stuff!'];
-  const title = good ? (res.combo >= 3 ? res.combo + ' in a row!' : cheers[(q.n + res.points) % cheers.length]) : late ? 'Out of time' : 'Not quite';
-  return '<section class="verdict ' + (good ? 'ok' : 'no') + '" aria-live="assertive"><div class="in">' +
-    '<h3><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h3>' +
+  const title = good ? 'Correct' : late ? 'No answer recorded' : 'Not quite';
+  return '<section class="verdict ' + (good ? 'ok' : 'no') + '" aria-labelledby="feedback-title"><div class="in">' +
+    '<h2 id="feedback-title" tabindex="-1"><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h2>' +
     (good && res.points > 100 ? '<p class="split">100 for the answer + ' + (res.points - 100) + ' speed bonus</p>' : good && res.points === 100 ? '<p class="split">100 for the answer (no speed bonus left)</p>' : '') +
     (good ? '' : '<p class="ans-was">Answer: ' + esc(q.answers[res.right]) + '</p>') +
-    (good && res.guess ? '<p class="guessed">🤔 Lucky guess! ' + (R.practice ? 'It stays in Practice until you know it.' : 'It’ll come back in Practice and in later rounds.') + '</p>' : '') +
-    (res.explain ? '<p class="why">' + esc(res.explain) + '</p>' : '') +
+    (res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good && !R.practice ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
+    (res.explain ? '<h3 class="feedback-label">Explanation</h3><p class="why">' + esc(res.explain) + '</p>' : '') +
     '<div class="tools">' + (res.source ? '<a href="' + esc(res.source) + '" target="_blank" rel="noopener">Source ›</a>' : '<span></span>') +
       '<button class="link" id="report">⚑ Report</button></div>' +
     '<button class="btn ' + (good ? 'ok' : 'no') + ' wide" id="next">' + (res.more ? 'Continue' : 'See results') + '</button></div></section>';
-}
-
-/* The feedback sheet never hides the answers (design review PR 4): the space under the page matches the
- * sheet, and the page scrolls so the right answer (and yours) sit just above it. */
-function keepAnswersInView() {
-  const sheet = app.querySelector('.verdict .in'), spacer = app.querySelector('.spacer');
-  if (!sheet || !spacer) return;
-  spacer.style.height = (sheet.offsetHeight + 16) + 'px';
-  const right = app.querySelector('.ans.right');
-  if (!right) return;
-  // Both marks when they fit; otherwise the right answer comes first (the sticky bar is about 70px).
-  const marks = [...app.querySelectorAll('.ans.right, .ans.wrong')].map(m => m.getBoundingClientRect());
-  const room = window.innerHeight - sheet.offsetHeight - 12, bar = 70;
-  const fits = rs => Math.max(...rs.map(r => r.bottom)) - Math.min(...rs.map(r => r.top)) <= room - bar;
-  const use = fits(marks) ? marks : [right.getBoundingClientRect()];
-  let by = Math.max(...use.map(r => r.bottom)) - room;            // scroll until the lowest one clears the sheet
-  by = Math.min(by, Math.min(...use.map(r => r.top)) - bar);      // but not past the top one
-  if (by > 0) window.scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' });
 }
 
 function pick(i) {
@@ -1046,7 +1041,7 @@ function pick(i) {
   R.pick = R.pick === i ? null : i;
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
-  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Tap an answer' : R.practice ? 'Take your time' : 'No rush: quicker answers just earn a bonus';
+  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
 }
 function check() { if (R.pick !== null) answer(R.pick); }
 
@@ -1074,7 +1069,7 @@ async function answer(choice) {
   app.querySelector('#round-retry')?.remove();
   app.querySelectorAll('.ans').forEach(b => b.disabled = true);
   const ck = document.getElementById('check'); if (ck) ck.disabled = true;
-  const gb = document.getElementById('guess'); if (gb) gb.disabled = true;
+  app.querySelectorAll('input[name="confidence"]').forEach(input => input.disabled = true);
   const current = () => ACCOUNT === action.account && R === round;
   const visible = () => current() && active();
   try {
@@ -1147,7 +1142,7 @@ async function next() {
     }
     if (!current()) return;
     if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
-    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; LASTSEC = null;
+    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
     if (visible()) { render(); window.scrollTo(0, 0); }
   } catch (e) {
     if (visible()) { roundRetry(e.message, () => next(), 'Retry next question'); btn.disabled = true; }
