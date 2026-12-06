@@ -998,12 +998,13 @@ export class Hub {
     const GONE = 'Former player';
     const open = await this.storage.get('open:' + player);
     if (open) await this.storage.delete('round:' + open);
-    for (const k of ['p:', 'ach:', 'prestige:', 'seen:', 'miss:', 'open:', 'last:', 'duels:']) await this.storage.delete(k + player);
+    for (const k of ['p:', 'ach:', 'prestige:', 'seen:', 'miss:', 'open:', 'last:', 'duels:', 'duel-pref:', 'duel-sent:']) await this.storage.delete(k + player);
     if (typeof this.storage.list === 'function') {
-      for (const prefix of ['day:' + player + ':', 'duelDms:' + player + ':', 'recall:' + player + ':']) {
+      for (const prefix of ['day:' + player + ':', 'duelDms:' + player + ':', 'recall:' + player + ':', 'duel-pair:' + player + ':']) {
         const keys = [...(await this.storage.list({ prefix })).keys()];
         for (let i = 0; i < keys.length; i += 128) await this.storage.delete(keys.slice(i, i + 128));
       }
+      for (const k of (await this.storage.list({prefix:'duel-pair:'})).keys())if(k.endsWith(':'+player))await this.storage.delete(k);
       for (const [k, scores] of await this.storage.list({ prefix: 'dscore:' })) {
         if (scores && scores[player]) { scores[player] = { ...scores[player], name: GONE }; await this.storage.put(k, scores); }
       }
