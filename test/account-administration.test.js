@@ -12,6 +12,7 @@ test('administration API denies ordinary members and revoked grants, without blo
   ['/api/teams/create',{name:'Unauthorized team',developer:true}],
   ['/api/teams/update',{team:'beta',name:'Unauthorized rename'}],
   ['/api/teams/features',{team:'beta',enabled:[]}],
+  ['/api/teams/topics',{team:'beta',enabled:[]}],
   ['/api/teams/competition',{team:'beta',mode:'competitive'}],
   ['/api/invites/teams'],['/api/invites?team=beta'],
   ['/api/invites',{kind:'personal',team:'beta',owner:true}],

@@ -18,10 +18,13 @@
    const flags=identity.features;
    // Invalidate all tabs when a previously verified permission is withdrawn.
    const reduced=flags&&['reference','lessons'].some(k=>m?.features?.[k]===true&&flags[k]===false);
-   if(!m||m.id!==identity.id||m.team!==identity.team||reduced||(identity.binding&&m.binding&&m.binding!==identity.binding)){
+   const topics=Array.isArray(identity.topics)?identity.topics:null;
+   const topicReduced=topics&&(!Array.isArray(m?.topics)||m.topics.some(id=>!topics.includes(id)));
+   if(!m||m.id!==identity.id||m.team!==identity.team||reduced||topicReduced||(identity.binding&&m.binding&&m.binding!==identity.binding)){
     forget();m={epoch:g.crypto.randomUUID(),id:identity.id,team:identity.team};
    }
    if(identity.binding)m.binding=identity.binding;
+   if(topics)m.topics=topics;
    if(flags)m.features={reference:flags.reference===true,lessons:flags.lessons===true};
    g.localStorage.setItem(MARKER,JSON.stringify(m));
    return m;

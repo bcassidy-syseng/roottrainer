@@ -1,0 +1,512 @@
+[
+  {
+    "id": "crucial-conversations-0001",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "A deployment disagreement has become emotional, and the outcome matters to both engineers. What makes this conversation especially important to handle carefully?",
+    "answers": [
+      "High stakes, differing views and strong emotions",
+      "A scheduled meeting with a written agenda",
+      "A disagreement between employees of different seniority",
+      "A conversation with more than two participants"
+    ],
+    "explain": "Important conversations combine meaningful consequences, disagreement and emotion; job titles and meeting format are not the defining conditions.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0002",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "Before raising a repeated handoff problem, what should you clarify first?",
+    "answers": [
+      "The outcome and relationship you want to protect",
+      "The exact wording of your opening accusation",
+      "Which colleague would support your argument",
+      "The evidence needed to prove the other person wrong"
+    ],
+    "explain": "Start with Heart directs attention to your genuine purpose rather than a short-term urge to defeat the other person.",
+    "source": "https://cruciallearning.com/blog/crucial-conversations-skill-summary-start-with-heart/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0003",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "Which statement distinguishes an observation from an interpretation?",
+    "answers": [
+      "The ticket was reopened twice on Tuesday.",
+      "You clearly did not care about the ticket.",
+      "You rushed because you dislike this project.",
+      "The team intentionally ignored our process."
+    ],
+    "explain": "An observation is something verifiable; the other responses assign motives or intent that have not been established.",
+    "source": "https://cruciallearning.com/blog/crucial-conversations-skill-summary-master-my-stories/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0004",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "A teammate stops contributing after receiving feedback. Which is the most useful initial interpretation?",
+    "answers": [
+      "They may not feel comfortable speaking openly.",
+      "They have accepted the feedback without reservation.",
+      "They are deliberately refusing to do their job.",
+      "They no longer have any ideas about the issue."
+    ],
+    "explain": "Withdrawal can indicate a problem with conversational safety; it is a signal to investigate, not proof of a particular motive.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0005",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "What does mutual purpose mean during an engineering disagreement?",
+    "answers": [
+      "Finding an outcome both sides genuinely care about",
+      "Obtaining unanimous approval for the original proposal",
+      "Assigning equal numbers of tasks to each participant",
+      "Agreeing to avoid the disputed subject permanently"
+    ],
+    "explain": "A shared aim provides a reason to stay in dialogue without requiring the participants to prefer the same solution.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0006",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "What is a useful distinction between respect and agreement?",
+    "answers": [
+      "You can value a colleague while disputing their proposal.",
+      "Respect requires accepting a colleague's technical judgment.",
+      "Agreement is necessary before treating someone fairly.",
+      "Disagreement should be reserved for written communication."
+    ],
+    "explain": "Mutual respect protects the relationship; it does not require agreement on the facts or the decision.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0007",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "Which action best supports exploring another person's perspective?",
+    "answers": [
+      "Ask what led them to their conclusion.",
+      "Present your conclusions again in more detail.",
+      "Request a yes-or-no answer about their loyalty.",
+      "Wait quietly for their position to change."
+    ],
+    "explain": "Curiosity and attentive listening help uncover the reasoning behind a different view rather than assuming it.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0008",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "Which is an example of stating a concern tentatively?",
+    "answers": [
+      "I may be missing context; this looks like a risk.",
+      "This is clearly the only possible explanation.",
+      "Anyone competent would reach the same conclusion.",
+      "The outcome proves our process is always wrong."
+    ],
+    "explain": "Tentative wording communicates your interpretation without treating incomplete evidence as certainty.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0009",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "What is the main purpose of a contrasting statement?",
+    "answers": [
+      "Correct a misunderstanding of your intent.",
+      "Show why the other person's view is inconsistent.",
+      "Replace a specific concern with a broad compliment.",
+      "Delay a decision until everyone agrees with you."
+    ],
+    "explain": "Contrasting clarifies what you do not intend and what you do intend when your purpose has been misunderstood.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0010",
+    "category": "crucial-conversations",
+    "difficulty": 1,
+    "q": "After a difficult but productive incident review, what should participants establish?",
+    "answers": [
+      "Specific next steps, owners and follow-up timing",
+      "A transcript recording who made the strongest arguments",
+      "A rule that future incidents cannot be discussed",
+      "A commitment to revisit every past disagreement"
+    ],
+    "explain": "Move to Action turns a useful discussion into concrete commitments that people can follow through on.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0011",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "An engineer says, 'Your change broke everything.' What response best reopens dialogue?",
+    "answers": [
+      "Which symptoms did you see, and when did they start?",
+      "You have no idea how that system works.",
+      "That cannot be true because my tests passed.",
+      "Raise it with management before speaking to me."
+    ],
+    "explain": "Asking for concrete evidence makes room for both accounts and shifts the discussion from blame toward diagnosis.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0012",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "A peer believes you are trying to embarrass them in a retrospective. What would best clarify your intent?",
+    "answers": [
+      "I'm not trying to assign blame; I want us to prevent a repeat.",
+      "I am only being objective, so you should not feel embarrassed.",
+      "Everyone else already agrees with my view of the incident.",
+      "We can ignore the incident if talking about it bothers you."
+    ],
+    "explain": "The response directly corrects the perceived intent and identifies a constructive purpose without withdrawing the concern.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0013",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "Your colleague advocates an immediate rollback while you favor a fix-forward. Which first step establishes common ground?",
+    "answers": [
+      "Agree that restoring service safely is the immediate goal.",
+      "Insist on comparing your personal success rates first.",
+      "Let the loudest engineer choose the technical approach.",
+      "Settle which proposal was correct in the last outage."
+    ],
+    "explain": "The shared goal can guide an evidence-based choice between competing technical approaches.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0014",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "You learn that an engineer missed a handoff because an alert never reached them. What should you do with your earlier assumption that they were careless?",
+    "answers": [
+      "Revise the assumption and discuss the notification gap.",
+      "Keep the assumption until the engineer apologizes.",
+      "Treat the new evidence as irrelevant to the incident.",
+      "Avoid discussing the handoff to protect the relationship."
+    ],
+    "explain": "Revising the story when new facts emerge helps you act on evidence rather than an unsupported judgment.",
+    "source": "https://cruciallearning.com/blog/crucial-conversations-skill-summary-master-my-stories/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0015",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "A manager asks why you raised a reliability issue. Which answer keeps the discussion centered on a constructive motive?",
+    "answers": [
+      "I want the team to understand the risk before the next release.",
+      "I wanted to show that my original design was better.",
+      "I wanted the other team to lose authority over changes.",
+      "I wanted to demonstrate that nobody listens to me."
+    ],
+    "explain": "A purpose tied to a safer release invites joint problem-solving instead of personal vindication.",
+    "source": "https://cruciallearning.com/blog/crucial-conversations-skill-summary-start-with-heart/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0016",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "A normally vocal teammate becomes quiet during a design debate. Which response is best?",
+    "answers": [
+      "Pause and invite their perspective without demanding agreement.",
+      "Tell them silence will be recorded as a vote in favor.",
+      "Ask them to justify their lack of participation publicly.",
+      "Finish the decision before they can raise objections."
+    ],
+    "explain": "An invitation that leaves room to disagree helps restore participation without pressuring someone into agreement.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0017",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "You disagree with a proposed monitoring threshold. Which opener best combines facts, a concern and curiosity?",
+    "answers": [
+      "Alerts rose from 5 to 40 yesterday; could this threshold be too sensitive?",
+      "This threshold is a disaster and everyone knows why.",
+      "Five alerts is the only correct target for a mature team.",
+      "I think your monitoring judgment needs serious improvement."
+    ],
+    "explain": "The opener identifies measurable information, offers an interpretation as a possibility and asks for the other person's reasoning.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0018",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "An engineer admits they misunderstood a change request. Which response is most likely to preserve conversational safety?",
+    "answers": [
+      "Thanks for saying that. How can we make the request clearer?",
+      "I will remind everyone that you made that error.",
+      "We should remove you from all future change reviews.",
+      "Let's avoid discussing how the confusion happened."
+    ],
+    "explain": "Acknowledging openness and investigating the process supports accountability without unnecessary humiliation.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0019",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "You are frustrated about an unreviewed script. Before speaking, which question challenges an unhelpful story?",
+    "answers": [
+      "What facts do I have, and what might I not know?",
+      "How can I make the author feel equally frustrated?",
+      "Which mistake can I mention to strengthen my case?",
+      "Why is the author always unwilling to cooperate?"
+    ],
+    "explain": "Checking your evidence and looking for missing context can prevent an interpretation from controlling your response.",
+    "source": "https://cruciallearning.com/blog/crucial-conversations-skill-summary-master-my-stories/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0020",
+    "category": "crucial-conversations",
+    "difficulty": 2,
+    "q": "Two teams agree to improve incident handoffs, but nobody has accepted an action. Which next step is best?",
+    "answers": [
+      "Name an owner and deadline for the agreed change.",
+      "Declare success because the discussion was respectful.",
+      "Ask every participant to propose a different framework.",
+      "Schedule a meeting without assigning any work yet."
+    ],
+    "explain": "Actionable commitments require clarity about responsibility and timing, not just agreement with a goal.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0021",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "During an outage, a colleague objects sharply to your remediation plan. There is an immediate risk to service. What best balances dialogue with the incident process?",
+    "answers": [
+      "Ask for the concrete risk, then follow the authorized incident decision process.",
+      "Suspend all remediation until everyone reaches a unanimous agreement.",
+      "Dismiss the objection because the colleague spoke disrespectfully.",
+      "Transfer incident authority to whoever expresses the strongest concern."
+    ],
+    "explain": "The concern may reveal operational risk; concise clarification and the established incident authority allow safety and timely action to coexist.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0022",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "Your team has repeatedly missed peer-review commitments. You want to address the recurring pattern rather than re-litigate one missed review. Which opener is best?",
+    "answers": [
+      "Three recent releases lacked the agreed review. What is making the process hard to follow?",
+      "The last release was late, so tell me who is responsible.",
+      "We should require approval for everything, regardless of impact.",
+      "I will assume the next review will be missed as well."
+    ],
+    "explain": "Addressing the observed pattern and asking about barriers targets the actual problem without inventing motives.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0023",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "A teammate says your feedback sounds like a judgment of their competence. You agree that your opening was unnecessarily harsh. What is the best repair?",
+    "answers": [
+      "Acknowledge the harsh wording, apologize and restate the specific concern.",
+      "Explain that technically correct feedback cannot be disrespectful.",
+      "Withdraw the concern permanently so they feel comfortable.",
+      "Ask another engineer to deliver the same criticism instead."
+    ],
+    "explain": "A sincere apology for the harm can restore safety; the underlying issue can still be discussed respectfully.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0024",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "You believe a colleague ignored a runbook on purpose. The only evidence is that the recorded commands differ from the runbook. Which response best separates the fact from your story?",
+    "answers": [
+      "Describe the difference, ask about the decision and test your assumption.",
+      "Present intentional noncompliance as the established root cause.",
+      "Ask the team to vote on whether the colleague meant to ignore it.",
+      "Assume the runbook was wrong so no discussion is required."
+    ],
+    "explain": "The command difference is observable, while intent remains a hypothesis that should be explored.",
+    "source": "https://cruciallearning.com/blog/crucial-conversations-skill-summary-master-my-stories/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0025",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "Two engineers agree on reliability but disagree on whether to use redundancy or faster recovery. What is the strongest next move?",
+    "answers": [
+      "Compare alternatives against shared reliability goals and explicit constraints.",
+      "Treat agreement on reliability as approval of your preferred design.",
+      "Avoid quantitative criteria until personal disagreements disappear.",
+      "Split implementation equally between both proposals without evaluating them."
+    ],
+    "explain": "Shared purpose can guide comparison of alternatives without requiring either side to abandon its perspective prematurely.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0026",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "A senior engineer insists you should not question their decision in front of the team. What is the best approach when a material safety risk remains?",
+    "answers": [
+      "Raise the specific risk respectfully and use the established escalation path if needed.",
+      "Stay silent because authority always takes precedence over risk.",
+      "Publicly question the engineer's qualifications to establish credibility.",
+      "Make the disputed change secretly to prove your recommendation works."
+    ],
+    "explain": "Respectful dialogue does not require concealing a material risk; appropriate escalation can protect service and accountability.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0027",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "A colleague says, 'Fine, do it your way,' while sounding resigned. A decision is not urgent. What should you do?",
+    "answers": [
+      "Check whether their concern has actually been understood before finalizing.",
+      "Treat the statement as evidence of genuine consensus.",
+      "Record the remark as a binding approval and end the meeting.",
+      "Restate the technical argument until they express enthusiasm."
+    ],
+    "explain": "Apparent agreement can mask withdrawal; checking for unresolved concerns helps distinguish consent from silence.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0028",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "After a disagreement, the team has gathered the relevant views but the accountable owner must decide. Which action is best?",
+    "answers": [
+      "Make the decision method explicit and document the chosen action.",
+      "Require unanimous consensus even when the owner has authority.",
+      "Treat a conversation as productive only if your choice wins.",
+      "Avoid documenting a decision that some participants opposed."
+    ],
+    "explain": "Productive dialogue improves decision inputs; it does not require consensus, and clear ownership supports execution.",
+    "source": "https://cruciallearning.com/glossary/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0029",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "A teammate reports a problem you helped create. You feel tempted to defend yourself immediately. Which response is best?",
+    "answers": [
+      "Ask for details, acknowledge your contribution and discuss how to prevent recurrence.",
+      "Explain your intentions before hearing the rest of the evidence.",
+      "Identify a different person's mistake to establish shared blame.",
+      "Request that the incident be omitted from the retrospective."
+    ],
+    "explain": "Owning your contribution and seeking facts serves learning better than protecting your reputation at the expense of dialogue.",
+    "source": "https://cruciallearning.com/blog/crucial-conversations-skill-summary-start-with-heart/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  },
+  {
+    "id": "crucial-conversations-0030",
+    "category": "crucial-conversations",
+    "difficulty": 3,
+    "q": "A disagreement ends with an agreed experiment but no definition of success. Which follow-up will make the agreement useful?",
+    "answers": [
+      "Set a measurable outcome, responsible owner and review date.",
+      "Leave success undefined so either team can declare victory.",
+      "Make the test permanent before collecting any evidence.",
+      "Assign success criteria only after the results are known."
+    ],
+    "explain": "Clear measures and follow-up convert an agreement into a testable commitment and reduce future ambiguity.",
+    "source": "https://cruciallearning.com/solutions/crucial-conversations-for-dialogue/",
+    "platform": "Workplace dialogue",
+    "version": "Crucial Conversations — Mastering Dialogue",
+    "reviewed": true
+  }
+]

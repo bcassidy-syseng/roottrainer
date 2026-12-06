@@ -15,9 +15,10 @@ export function validateLessonAction(action) {
 // Only stable catalog IDs can enter the bounded record. The counter is server
 // ordered; a browser clock is never trusted. Reopening a completed lesson does
 // not disturb its saved completion or the most recent unfinished lesson.
-export function lessonProgress(raw) {
+export function lessonProgress(raw, topics) {
   const rows = {};
   for (const [id,lesson] of catalog) {
+    if (Array.isArray(topics) && !topics.includes(lesson.category)) continue;
     const row = raw?.lessons?.[id];
     if (!row || !Number.isSafeInteger(row.order) || row.order < 1) continue;
     const completed = row.completed === true;
@@ -65,13 +66,14 @@ export function changeLessonProgress(raw, action) {
 }
 
 // Dashboard aggregation never includes submitted choices or raw lesson state.
-export function lessonSummary(raw) {
-  const progress=lessonProgress(raw),topics={};
-  for(const lesson of LESSONS){
+export function lessonSummary(raw, allowed) {
+  const progress=lessonProgress(raw,allowed),topics={};
+  const lessons=LESSONS.filter(l=>!Array.isArray(allowed)||allowed.includes(l.category));
+  for(const lesson of lessons){
     const row=topics[lesson.category]||={total:0,completed:0,started:0};
     row.total++;
     if(progress.lessons[lesson.id]?.completed)row.completed++;
     else if(progress.lessons[lesson.id])row.started++;
   }
-  return {total:LESSONS.length,completed:Object.values(topics).reduce((n,t)=>n+t.completed,0),started:Object.values(topics).reduce((n,t)=>n+t.started,0),topics};
+  return {total:lessons.length,completed:Object.values(topics).reduce((n,t)=>n+t.completed,0),started:Object.values(topics).reduce((n,t)=>n+t.started,0),topics};
 }

@@ -45,6 +45,7 @@ const LOOK = {
   'boot-recovery': ['⏻', '#e1b86d'],
   'network-troubleshooting': ['🔌', '#bca1e8'],
   'itil': ['🔄', '#69c9c7'],
+  'crucial-conversations': ['💬', '#c4a7e7'],
   mixed: ['🎲', '#5fc79a'], daily: ['☀️', '#dcb462'], practice: ['🎯', '#5fc79a'],
   'networking-dns': ['🌐','#75b6ed'], 'incident-response': ['🚨','#e1b86d'], 'spot-the-bug': ['🐛','#bca1e8'],
   'linux-cli': ['⌨️', '#7fb0d8'], 'linux-admin': ['🖥️', '#e0c35a'], 'ansible-core': ['🛰️', '#e08a8a'], 'ansible-playbooks': ['📋', '#8fd46f'],
@@ -249,6 +250,7 @@ const TOPIC_ALIASES = {
   'ansible-core':'ansible automation inventory modules configuration management yaml',
   'ansible-playbooks':'ansible automation roles yaml tasks handlers templates playbook',
   itil:'ITIL ITSM service management incident problem change service desk continual improvement',
+  'crucial-conversations':'crucial conversation dialogue communication conflict feedback workplace teamwork psychological safety accountability',
   'crucial-conversations':'communication conflict feedback difficult conversations',
   'ssh-troubleshooting':'ssh secure shell remote login keys authentication connection refused',
   'log-collection':'logs logging journalctl journald syslog troubleshooting',
@@ -324,6 +326,7 @@ async function home() {
   catch (e) { if (active()) retryView('RootTrainer', e); return; }
   if (!active()) return;
   if (cats.features) account.features = cats.features;
+  if (Array.isArray(cats.topics)) account.topics = cats.topics;
 
   CATS = Object.fromEntries(cats.categories.map(c => [c.id, c])); ME = me;
   const hasTopics = canLearn('quiz') || canLearn('practice') || canLearn('lessons');
@@ -364,7 +367,7 @@ async function home() {
   const privateMode = competition() === 'collaborative';
   const stat = (value,label,emoji,title=label) => '<div title="' + esc(title) + '"><b><span class="home-stat-emoji" aria-hidden="true">'+emoji+'</span> ' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
   show('<h1 class="sr">RootTrainer</h1><div class="home-overview">' +
-    '<div class="home-intro"><h2>Your learning</h2>' + (privateMode ? '<span class="muted">Private · voluntary</span>' : '') + '</div>' +
+    '<div class="home-intro"><h2>Your learning</h2></div>' +
     '<a class="strip home-summary" href="#/progress" aria-label="Your personal progress — open dashboard" title="Open your personal progress dashboard">' +
       (privateMode ? stat(me.rounds || 0, 'Rounds', '📚') : stat(streak || 0, 'Day streak', '🔥')) +
       stat((me.points || 0).toLocaleString(), 'Points', '⚡') + stat(pct, 'Correct', '🎯', 'Answers right') + '</a>' +
@@ -373,7 +376,7 @@ async function home() {
     '<div class="home-leaderboard"><a class="btn ghost" href="#/leaderboard"><span aria-hidden="true">' + (competition() === 'collaborative' ? '👥' : '🏆') + '</span> ' + boardLabel() + '</a></div>' +
     recommendation + '</div>' +
     '<div class="row-btns home-achievements"><a class="btn ghost" href="#/achievements"><span aria-hidden="true">🏅</span> Achievements</a></div>' +
-    (hasTopics ? topicBrowser(cats.categories,topic) : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
+    (hasTopics ? (cats.categories.length ? topicBrowser(cats.categories,topic) : '<p class="muted">No topics are assigned to your team yet.</p>') : '<p class="muted">Topic quizzes and lessons are not enabled for your team.</p>') + prestigeReadyHtml() +
     prestigeCollectionLink(me.prestige) + reviewSection + (canLearn('duels') ? duelCard(me) : '') + '<p class="fan">' + (privateMode ? 'Topic rings show your question coverage, not a ranking. Your scores and achievements are yours.' : 'The ring round each topic fills with your best round (1,500 is perfect).') + ' Technical practice with documented answers. All incidents and code examples are synthetic.</p>');
   wirePrestige(app);
   const vault=document.getElementById('prestige-vault');if(vault)vault.onclick=prestigeVault;
@@ -409,6 +412,7 @@ const prestigeName = rank => rank > 10 ? 'Hall of Fame' : PRESTIGE_NAMES[rank] |
 // metal climbs in order (bronze, silver, gold, enamelled gold, platinum-gold), so a higher rank never looks cheaper.
 // Ranks above 11 share the Hall of Fame crest and keep their own number on the badge.
 const PRESTIGE_MOTIFS = {
+  "crucial-conversations": {"color":"#c4a7e7","label":"Crucial Conversations","art":"<path d=\"M19 25H66V52H42L29 63V52H19ZM48 60H68L81 71V42H74\" stroke-linejoin=\"round\"/><path d=\"M29 37H56M29 44H48\"/>"},
   "itil": {"color":"#69c9c7","label":"ITIL","art":"<circle cx=\"50\" cy=\"48\" r=\"10\"/><path d=\"M27 47A23 23 0 0 1 62 28L68 34M68 25V35H58M73 49A23 23 0 0 1 38 68L32 62M32 71V61H42\"/>"},
   "ssh-troubleshooting": {"color":"#75b6ed","label":"SSH Troubleshooting","art":"<circle cx=\"39\" cy=\"39\" r=\"11\"/><path d=\"M47 47 70 70M60 60l8-8M66 66l7-7\"/>"},
   "log-collection": {"color":"#8fd46f","label":"Log Collection & Analysis","art":"<rect x=\"30\" y=\"25\" width=\"40\" height=\"49\" rx=\"4\"/><path d=\"M38 36H62M38 46H62M38 56H62M38 66H55\"/>"},
@@ -587,7 +591,7 @@ function prestigeConfirm(id) {
 }
 function wirePrestige(root){root.querySelectorAll('[data-prestige-claim]').forEach(b=>b.onclick=()=>prestigeConfirm(b.dataset.prestigeClaim));}
 function prestigeReadyHtml(onlyId){
-  const entries=Object.entries(ME?.prestige?.categories||{}).filter(([id,p])=>p.ready&&(!onlyId||id===onlyId));
+  const entries=Object.entries(ME?.prestige?.categories||{}).filter(([id,p])=>p.ready&&(!Array.isArray(ACCOUNT?.topics)||ACCOUNT.topics.includes(id))&&(!onlyId||id===onlyId));
   if(!entries.length)return '';
   const first=!hasPrestiged(ME?.prestige);
   return '<div class="prestige-discovery">'+entries.map(([id,p])=>'<button data-prestige-claim="'+esc(id)+'"><span>'+esc(CATS?.[id]?.name||id)+(first?' completed':' · Prestige '+(p.rank+1))+'</span><small>'+(first?'Claim reward':'Claim')+' ›</small></button>').join('')+'</div>';
@@ -780,6 +784,8 @@ async function lessonRoute(hash) {
     const { LESSONS, LESSON_TOPICS } = await lessonModule;
     if (!active()) return;
     const slug = hash.split('/')[2];
+    const topicId=hash.startsWith('#/lessons/')?slug:LESSONS.find(l=>l.id===slug)?.category;
+    if (Array.isArray(account.topics)&&!account.topics.includes(topicId)) { show('<h1>Topic not available</h1><p class="muted">This topic is not available for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');return; }
     if (hash.startsWith('#/lessons/')) {
       const topic = Object.hasOwn(LESSON_TOPICS, slug) ? LESSON_TOPICS[slug] : '';
       if (!topic) { location.hash = '#/'; return; }
@@ -900,6 +906,7 @@ async function topicRoute(id) {
     const [cats, me] = await Promise.all([api('/categories'),api('/me')]);
     if (!active()) return;
     if (cats.features) account.features = cats.features;
+    if (Array.isArray(cats.topics)) account.topics = cats.topics;
     CATS = Object.fromEntries(cats.categories.map(c=>[c.id,c])); ME = me;
     const c = Object.hasOwn(CATS,id) ? CATS[id] : null;
     if (!c || !topicCanOpen(c)) {
@@ -1704,20 +1711,21 @@ async function duelsView() {
     '<p class="muted small">Participation is optional. Declining never costs points or counts as a loss.</p>'+
     (!allowed?'<p class="muted">New duels are disabled for your team. You can still view or decline existing invitations.</p>':!enabled?'<p class="muted">New challenges are paused or your preference could not be confirmed.</p>':'')+
     '<a class="btn ghost wide" href="#/account">Manage duel participation in Account</a>'+
-    '<button class="btn ok wide" id="challenge"' + (allowed&&enabled&&r.friends.length ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
+    '<button class="btn ok wide" id="challenge"' + (allowed&&enabled&&r.friends.length&&(!Array.isArray(r.availableTopics)||r.availableTopics.length) ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
     (allowed&&enabled&&!r.friends.length ? '<p class="muted">No eligible team members to invite.</p>' : '') +
     sec('Your turn', turn) + sec('Waiting', waiting) + sec('Finished', done) +
     (r.duels.length ? '' : '<p class="muted" style="margin-top:18px">No duels yet.</p>'));
-  const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends);
+  const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends,undefined,r.availableTopics);
   app.querySelectorAll('[data-decline-duel]').forEach(btn=>btn.onclick=async()=>{
     btn.disabled=true;
     try{await api('/duels/'+btn.dataset.declineDuel+'/decline','POST');if(active()){toast('Challenge declined. No result recorded.');duelsView();}}
     catch(e){if(active()){btn.disabled=false;toast(e.message);}}
   });
 }
-function challengeSheet(friends, preset) {
-  let who = preset && friends.some(f=>f.id===preset.to) ? preset.to : null, topic = preset && preset.category || 'mixed';
-  const topics = [{ id: 'mixed', name: 'Mixed' }].concat(Object.values(CATS || {}).filter(c => c.id !== 'mixed' && c.count >= 10));
+function challengeSheet(friends, preset, availableTopics) {
+  const topics = Array.isArray(availableTopics)?availableTopics:[{ id: 'mixed', name: 'Mixed' }].concat(Object.values(CATS || {}).filter(c => c.id !== 'mixed' && c.count >= 10));
+  if(!topics.length)return toast('No topics are available for a new challenge.');
+  let who = preset && friends.some(f=>f.id===preset.to) ? preset.to : null, topic = topics.some(t=>t.id===preset?.category)?preset.category:topics[0].id;
   const sheet = openSheet('<h3>Challenge a friend</h3><p class="muted">Who?</p><div class="pickgrid" role="group" aria-label="Friend">' +
     friends.map(f => '<button class="chipbtn" data-who="' + esc(f.id) + '" aria-pressed="' + (f.id === who) + '">' + esc(f.name) + '</button>').join('') + '</div>' +
     '<p class="muted small">Send one invitation at a time. Your teammate can decline or ignore it without penalty.</p><p class="muted">Topic</p><div class="pickgrid" role="group" aria-label="Topic">' + topics.map(t => '<button class="chipbtn" data-topic="' + esc(t.id) + '" aria-pressed="' + (t.id === topic) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
@@ -1752,7 +1760,7 @@ async function duelPage(id) {
     (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
   const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
   const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {toast('Challenge declined. No result recorded.');location.hash='#/duels';} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
-  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id });} } catch (e) { if (active()) toast(e.message); } };
+  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id }, r.availableTopics);} } catch (e) { if (active()) toast(e.message); } };
 }
 function duelCard(me) {
   const s = me.duels;
@@ -1768,6 +1776,7 @@ async function learningRoute(feature, render) {
     const me = await api('/auth/me');
     if (!active()) return;
     account.features = me.features;
+    if (Array.isArray(me.topics)) account.topics = me.topics;
 
     if (canLearn(feature)) return render(hash);
     show('<h1>Not available</h1><p class="muted">This learning feature is not enabled for your team.</p><a class="btn ghost" href="#/">Back to topics</a>');
@@ -1983,6 +1992,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       '<details class="team-features"><summary>Learning access</summary><p class="muted small">Choose the learning activities this team can start. Current rounds can finish.</p>' +
       (data.catalog || []).map(f => '<label class="feature-choice"><input type="checkbox" data-learning-feature="' + esc(f.id) + '"' + (t.features?.[f.id] !== false ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>').join('') +
       '<button class="btn ghost small" type="button" data-save-features="' + esc(t.id) + '">Save learning access</button></details>' +
+      (Array.isArray(data.topicCatalog)?'<details class="team-topics"><summary>Assigned topics · '+(t.topics?.length||0)+' of '+data.topicCatalog.length+'</summary><p class="muted small">Choose the topics available in this team’s library, mixed rounds and practice. Existing progress is kept.</p><div class="row-btns"><button class="btn ghost small" type="button" data-topics-all>All topics</button><button class="btn ghost small" type="button" data-topics-none>Clear all</button></div>'+data.topicCatalog.map(c=>'<label class="feature-choice"><input type="checkbox" data-team-topic="'+esc(c.id)+'"'+(t.topics?.includes(c.id)?' checked':'')+'><span>'+esc(c.name)+'</span></label>').join('')+'<button class="btn ghost small" type="button" data-save-topics="'+esc(t.id)+'">Save assigned topics</button></details>':'')+
       '<button class="btn ghost small" type="button" data-team-members="' + esc(t.id) + '">View members</button><div class="team-members" aria-live="polite"></div></section>').join('');
     loaded = true;
     lock(busy);
@@ -2004,6 +2014,11 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
     list.querySelectorAll('[data-save-features]').forEach(button => button.onclick = () => {
       const enabled = [...button.closest('.team-features').querySelectorAll('[data-learning-feature]:checked')].map(el => el.dataset.learningFeature);
       mutate('/teams/features', { team: button.dataset.saveFeatures, enabled }, 'Learning access saved.', selector.value);
+    });
+    list.querySelectorAll('[data-topics-all],[data-topics-none]').forEach(button=>button.onclick=()=>{button.closest('.team-topics').querySelectorAll('[data-team-topic]').forEach(el=>{el.checked=button.hasAttribute('data-topics-all');});});
+    list.querySelectorAll('[data-save-topics]').forEach(button=>button.onclick=()=>{
+      const enabled=[...button.closest('.team-topics').querySelectorAll('[data-team-topic]:checked')].map(el=>el.dataset.teamTopic);
+      mutate('/teams/topics',{team:button.dataset.saveTopics,enabled},'Assigned topics saved.',selector.value);
     });
     list.querySelectorAll('[data-team-members]').forEach(button => button.onclick = async () => {
       const target = button.closest('.team-row').querySelector('.team-members');
@@ -2028,6 +2043,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       status.textContent = message;
       // Creation selects the new team immediately; no extra account switch or deploy.
       if (path === '/teams/features' && body.team === account.team) account.features = result.features;
+      if (path === '/teams/topics' && body.team === account.team) {account.topics=result.topics;globalThis.OfflineStore?.observe(account);}
       if (path === '/teams/competition' && body.team === account.team) { POLICY_APPLIED=++POLICY_REQUEST; account.competitionMode=result.competitionMode; const nav=app.querySelector('.bottomnav a[href="#/leaderboard"]'); if(nav) nav.lastChild.textContent=competition()==='collaborative'?'Team':'Rankings'; }
       await refreshTeams(preferred || result.team?.id || account.team);
       if (panel.open) await draw();
@@ -2157,7 +2173,7 @@ function accountView() {
       const current=await api('/auth/me');
       if(!active())return;
       if(current.id!==account.id||!current.features)throw Error('Account policy unavailable.');
-      account.features=current.features;account.developer=current.developer===true;account.owner=current.owner===true;
+      account.features=current.features;if(Array.isArray(current.topics))account.topics=current.topics;account.developer=current.developer===true;account.owner=current.owner===true;
       account.teamName=current.teamName||current.team;
       app.querySelector('#account-team-name').textContent=account.teamName;
       app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';

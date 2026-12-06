@@ -50,7 +50,7 @@ export const duelMethods = {
     // The Worker may supply a membership-verified recipient, never client-provided identity.
     const them = recipient?.id === to ? recipient : known.includes(to) && await this.storage.get('p:' + to);
     if (!them) return { error: 'They haven’t played RootTrainer yet: duels are for people who have.' };
-    if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a topic.' };
+    if (category !== 'mixed' && (!CATEGORY[category] || !this.allowedTopic(category))) return { error: 'This topic is not available for your team.' };
     // Fast rejection before selecting questions; authoritative checks repeat
     // inside the transaction that commits the invitation.
     if(await this.storage.get(prefKey(to))===false||await this.storage.get(prefKey(player))===false)return unavailable();
@@ -111,7 +111,7 @@ export const duelMethods = {
   async duelPick(a, b, category) {
     const pulled = await this.pulled();
     const seenA = new Set((await this.storage.get('seen:' + a)) || []), seenB = new Set((await this.storage.get('seen:' + b)) || []);
-    const all = (category === 'mixed' ? Object.values(this.pool.byCategory).flat() : this.pool.byCategory[category] || []).filter(id => !pulled.has(id));
+    const all = (category === 'mixed' ? this.allowedIds() : this.allowedTopic(category) ? this.pool.byCategory[category] || [] : []).filter(id => !pulled.has(id));
     const tiers = [all.filter(id => !seenA.has(id) && !seenB.has(id)), all.filter(id => seenA.has(id) !== seenB.has(id)), all.filter(id => seenA.has(id) && seenB.has(id))];
     let chosen = tiers.flatMap(t => this.shuffle(t));
     if (category === 'mixed') chosen = this.spread(chosen, this.rng);
@@ -169,7 +169,7 @@ export const duelMethods = {
     return { id: d.id, status: d.status, category: d.category, categoryName: catName(d.category), created: d.created, expires: d.expires, you, rematchOf: d.rematchOf || null,
       opponent: { id: other.id, name: other.name }, mine: side(mine, true), theirs: side(theirs, reveal),
       ...(r ? { result: { outcome: r.draw ? 'tied' : r.winner === me ? 'won' : 'lost', you: r.scores[me], them: r.scores[other.id] } } : {}),
-      canPlay: d.status === 'open' && !(mine && mine.done) && this.now() < d.expires,
+      canPlay: d.status === 'open' && !(mine && mine.done) && this.now() < d.expires && (!!mine || this.allowedSnapshot(d)),
       canDecline: you === 'to' && d.status === 'open' && !mine && this.now()<d.expires };
   },
 
@@ -188,6 +188,7 @@ export const duelMethods = {
     const latest=await tx.get('duel:'+d.id);
     if(!latest||latest.status!=='open'||this.now()>=latest.expires)return {error:'That duel has finished.',closed:true};
     if(latest.plays[player])return {error:'You’ve started this duel: carry on with it.',resume:true};
+    if(!this.allowedSnapshot(latest))return {error:'This challenge contains a topic that is no longer available.'};
     const old=await tx.get('open:'+player),previous=old&&await tx.get('round:'+old);
     if(previous&&previous.n>0&&replace!==previous.id)return {error:replace?'That round changed: have another look.':'You have a round in progress.',conflict:true,stale:!!replace,inProgress:{round:previous.id,category:previous.category,from:previous.from||null,practice:!!previous.practice,daily:previous.daily||null,n:previous.n,total:previous.ids.length,score:previous.score}};
     if(old){await tx.delete('round:'+old);await tx.delete('open:'+player);}

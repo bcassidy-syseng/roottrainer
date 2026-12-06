@@ -1,3 +1,5 @@
+import {CATEGORIES,topicIds,validTopicIds} from './questions.js';
+import {LESSONS} from '../public/lessons.mjs';
 import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
 /*
  * RootTrainer accounts (RT-02, hardened in RT-11): invite-based sign-up, opaque sessions and recovery codes.
@@ -125,6 +127,7 @@ export class Accounts {
       case '/auth/teams/update': return this.changeTeam(b.token, 'update', b);
       case '/auth/teams/members': return this.managedMembers(b.token, b.team);
       case '/auth/teams/features': return this.setTeamFeatures(b.token, b);
+      case '/auth/teams/topics': return this.setTeamTopics(b.token, b);
       case '/auth/teams/competition': return this.setTeamCompetition(b.token, b);
       case '/auth/invites': return this.listInvites(b.token, b.team);
       case '/auth/invites/create': return this.createInvite(b.token, b);
@@ -175,7 +178,7 @@ export class Accounts {
     if (!me.ok) return bad('Sign in to RootTrainer.', 401);
     if (!me.developer) return bad('Not allowed.', 403);
     const teams = await this.teamRows();
-    return { ok: true, catalog: LEARNING_FEATURES, teams: await Promise.all(teams.map(async t => ({ ...t, features: featureFlags(await this.storage.get('features:' + t.id)), competitionMode: competitionMode(await this.storage.get('competition:' + t.id)) }))) };
+    return { ok: true, catalog: LEARNING_FEATURES, topicCatalog: CATEGORIES.map(({id,name,optIn})=>({id,name,optIn:!!optIn})), teams: await Promise.all(teams.map(async t => ({ ...t, features: featureFlags(await this.storage.get('features:' + t.id)), topics: topicIds(await this.storage.get('topics:' + t.id)), competitionMode: competitionMode(await this.storage.get('competition:' + t.id)) }))) };
   }
 
   async changeTeam(token, action, b) {
@@ -231,6 +234,23 @@ export class Accounts {
       const enabled = featureIds.filter(id => b.enabled.includes(id));
       await tx.put('features:' + b.team, enabled);
       return { ok: true, features: featureFlags(enabled) };
+    });
+  }
+
+  async setTeamTopics(token, b) {
+    const me = await this.session(token);
+    if (!me.ok) return bad('Sign in to RootTrainer.', 401);
+    if (!me.developer) return bad('Not allowed.', 403);
+    if (typeof b.team !== 'string' || !TEAM.test(b.team) || !validTopicIds(b.enabled)) return bad('Select valid learning topics.', 400);
+    const sessionKey = 'session:' + await hash(token);
+    return this.txn(async tx => {
+      const session = await tx.get(sessionKey), acct = await tx.get('acct:' + me.id);
+      if (!session || session.id !== me.id || session.expires <= this.now() || !acct || acct.team !== me.team || !await this.teamState(me.team, tx)) return bad('Sign in to RootTrainer.', 401);
+      if (await tx.get('developer:invites') !== me.id) return bad('Not allowed.', 403);
+      if (!(await this.teamRows(tx)).some(t => t.id === b.team)) return bad('Team not found.', 404);
+      const enabled = topicIds(b.enabled);
+      await tx.put('topics:' + b.team, enabled);
+      return { ok: true, topics: enabled };
     });
   }
 
@@ -539,7 +559,7 @@ export class Accounts {
     // Keep the Organizer badge as a compatibility alias of the sole Developer grant.
     const owner = developer;
     const features = featureFlags(await this.storage.get('features:' + s.team));
-    return { ok: true, id: s.id, name: s.name, team: s.team, features, competitionMode: competitionMode(await this.storage.get('competition:' + s.team)), ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
+    return { ok: true, id: s.id, name: s.name, team: s.team, features, topics: topicIds(await this.storage.get('topics:' + s.team)), competitionMode: competitionMode(await this.storage.get('competition:' + s.team)), ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }
 
   // Account-scoped, not team game state. Validate session and team feature
@@ -555,20 +575,21 @@ export class Accounts {
       if(!session||session.expires<=now||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
       const flags=featureFlags(await tx.get('features:'+acct.team));
       const features={reference:flags.reference===true,lessons:flags.lessons===true};
-      const identity={id:acct.id,team:acct.team,binding};
+      const topics=topicIds(await tx.get('topics:'+acct.team));
+      const identity={id:acct.id,team:acct.team,binding,topics};
       if(kind==='status')return {ok:true,...identity,features};
       const signature=async(issued,expires,lessonAccess)=>hash(JSON.stringify(['rt-offline-grant-v1',acct.id,acct.team,issued,expires,lessonAccess,token]));
       if(kind==='pack'){
         if(!features.reference&&!features.lessons)return bad('Offline learning is disabled for your team.',403);
         const issued=now,expires=Math.min(now+OFFLINE_LEASE,session.expires);
-        return {ok:true,schema:1,...identity,features,issued,expires,grant:await signature(issued,expires,features.lessons),content:await offlineCatalog(features)};
+        return {ok:true,schema:1,...identity,features,issued,expires,grant:await signature(issued,expires,features.lessons),content:await offlineCatalog(features,topics)};
       }
       const p=payload;
       if(!p||p.id!==acct.id||p.team!==acct.team||p.binding!==binding)return bad('Offline work belongs to a different session. Download again.',403);
       if(!features.lessons)return bad('Lessons are disabled for your team.',403);
       if(!Number.isSafeInteger(p.issued)||!Number.isSafeInteger(p.expires)||p.issued>now||now-p.issued>=OFFLINE_SYNC_WINDOW||p.expires<=p.issued||p.expires>p.issued+OFFLINE_LEASE||p.lessonAccess!==true||p.grant!==await signature(p.issued,p.expires,true)||!validOfflineChecks(p.checks))return bad('Offline work has expired or is invalid. Download again.',400);
       const progressKey='lesson-progress:'+acct.id;
-      const result=await applyOfflineChecks(await tx.get(progressKey),p.checks);
+      const result=await applyOfflineChecks(await tx.get(progressKey),p.checks,topics);
       if(result.changed)await tx.put(progressKey,{lessons:result.progress.lessons});
       return {ok:true,accepted:result.accepted,rejected:result.rejected};
     });
@@ -586,10 +607,12 @@ export class Accounts {
       const progressKey = 'lesson-progress:' + acct.id;
       if (action !== undefined && !validateLessonAction(action)) return bad('Invalid lesson action.',400);
       const raw = await tx.get(progressKey);
-      if (action === undefined) return {ok:true,progress:lessonProgress(raw)};
+      const topics=topicIds(await tx.get('topics:'+acct.team));
+      if (action !== undefined && !topics.includes(LESSONS.find(l=>l.id===action.lesson)?.category)) return bad('This topic is disabled for your team.',403);
+      if (action === undefined) return {ok:true,progress:lessonProgress(raw,topics)};
       const result = changeLessonProgress(raw,action);
       if (result.changed) await tx.put(progressKey,{lessons:result.progress.lessons});
-      return {ok:true,progress:result.progress,...(result.conflict?{conflict:true}:{})};
+      return {ok:true,progress:lessonProgress(result.progress,topics),...(result.conflict?{conflict:true}:{})};
     });
   }
 

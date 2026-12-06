@@ -100,11 +100,18 @@ export class Hub {
     this.liveDefs = live(pool);   // the achievements this game can award (see achievements.js)
   }
 
+  allowedTopic(id) { return !Array.isArray(this.topicIds) || this.topicIds.includes(id); }
+  allowedQuestion(id) { return !!this.pool.byId[id] && this.allowedTopic(this.pool.byId[id].category); }
+  allowedEntries() { return Object.entries(this.pool.byCategory).filter(([id])=>this.allowedTopic(id)); }
+  allowedIds() { return this.allowedEntries().flatMap(([,ids])=>ids); }
+  allowedSnapshot(record) { return record.ids.every((id,i)=>this.allowedTopic(record.qs?.[i]?.category || this.pool.byId[id]?.category)); }
+
   /** The categories with how many questions each has (0 = coming soon), plus Mixed. */
   categories() {
     const counts = ids => Object.fromEntries(PRACTICE_TIERS.map(tier => [tier, ids.filter(id => tierMatches(this.pool.byId[id], tier)).length]));
-    const list = CATEGORIES.map(c => ({ ...c, count: this.pool.byCategory[c.id].length, tiers: counts(this.pool.byCategory[c.id]) }));
-    return [{ id: 'mixed', name: 'Mixed', blurb: 'A bit of everything', count: list.reduce((t, c) => t + c.count, 0), tiers: counts(Object.values(this.pool.byCategory).flat()) }, ...list];
+    const list = CATEGORIES.filter(c=>this.allowedTopic(c.id)).map(c => ({ ...c, count: this.pool.byCategory[c.id].length, tiers: counts(this.pool.byCategory[c.id]) }));
+    if (Array.isArray(this.topicIds) && !list.length) return [];
+    return [{ id: 'mixed', name: 'Mixed', blurb: 'A bit of everything', count: list.reduce((t, c) => t + c.count, 0), tiers: counts(this.allowedIds()) }, ...list];
   }
 
   shuffle(list, rng = this.rng) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -190,9 +197,9 @@ export class Hub {
     const categories = {};
     for (const [cat, ids] of Object.entries(active)) {
       const c = rec.categories[cat] || { rank: 0, seen: {}, ready: false };
-      if (!ids.length && !c.rank && !c.ready) continue;
+      if ((!this.allowedTopic(cat) && !c.rank) || (!ids.length && !c.rank && !c.ready)) continue;
       categories[cat] = { rank: c.rank, seen: ids.filter(id => Object.hasOwn(c.seen, id)).length,
-        right: ids.filter(id => c.seen[id] === true).length, of: ids.length, ready: !!c.ready };
+        right: ids.filter(id => c.seen[id] === true).length, of: ids.length, ready: this.allowedTopic(cat) && !!c.ready };
     }
     const total = Object.values(rec.categories).reduce((n, c) => n + c.rank, 0);
     return { categories, total, equipped: rec.equipped || null };
@@ -212,7 +219,7 @@ export class Hub {
   }
 
   async claimPrestige(player, category, expectedRank) {
-    if (!CATEGORY[category] || !Number.isSafeInteger(expectedRank) || expectedRank < 0) return { error: 'Invalid Prestige request.' };
+    if (!CATEGORY[category] || !this.allowedTopic(category) || !Number.isSafeInteger(expectedRank) || expectedRank < 0) return { error: 'Invalid Prestige request.' };
     return this.prestigeTxn(player, async (rec, active, st) => {
       const c = rec.categories[category];
       if (!c) return { error: 'Complete the category first.' };
@@ -239,7 +246,7 @@ export class Hub {
   /** Ten questions for this player: unseen this cycle first, then recent history. */
   async pick(player, category, tier = 'all') {
     const seen = new Set((await this.storage.get('seen:' + player)) || []), pulled = await this.pulled();
-    const ids = (category === 'mixed' ? Object.values(this.pool.byCategory).flat() : this.pool.byCategory[category] || []).filter(id => !pulled.has(id) && tierMatches(this.pool.byId[id], tier));
+    const ids = (category === 'mixed' ? this.allowedIds() : this.allowedTopic(category) ? this.pool.byCategory[category] || [] : []).filter(id => !pulled.has(id) && tierMatches(this.pool.byId[id], tier));
     // Read only: starting a round doesn't write the Prestige record.
     const rec = await this.prestigeLoad(this.storage, player);
     const cycleSeen = id => Object.hasOwn(rec.categories[this.pool.byId[id].category]?.seen || {}, id);
@@ -258,11 +265,15 @@ export class Hub {
   /** The day's challenge: picked the first time anyone asks, then fixed for the day. */
   async daily(day) {
     const have = await this.storage.get('daily:' + day);
-    if (have) { if (await this.hydrate(have)) await this.storage.put('daily:' + day, have); return have; }
+    if (have) {
+      // A shared scored daily must remain identical once any attempt exists.
+      if (this.allowedSnapshot(have)) { if (await this.hydrate(have)) await this.storage.put('daily:' + day, have); return have; }
+      if (Object.keys((await this.storage.get('dscore:' + day)) || {}).length) return null;
+    }
     const rng = seededFrom('roottrainer:' + day), pulled = await this.pulled();
     // Topics too small to keep a daily fresh wait until they reach DAILY_MIN_TOPIC (until three topics do, every topic counts).
-    const big = Object.entries(this.pool.byCategory).filter(([, ids]) => ids.length >= DAILY_MIN_TOPIC);
-    const all = (big.length >= 3 ? big : Object.entries(this.pool.byCategory)).flatMap(([, ids]) => ids).filter(id => !pulled.has(id)).sort();   // (a tiny test pool: every topic)
+    const big = this.allowedEntries().filter(([, ids]) => ids.length >= DAILY_MIN_TOPIC);
+    const all = (big.length >= 3 ? big : this.allowedEntries()).flatMap(([, ids]) => ids).filter(id => !pulled.has(id)).sort();   // (a tiny test pool: every topic)
     const spread = this.spread(this.shuffle(all, rng), rng, Infinity);
     // The mix: walk the spread (so topics stay varied) taking each difficulty until its share is full,
     // then fill any gap from what's left, so a thin pool still makes a daily.
@@ -302,7 +313,7 @@ export class Hub {
     if (category === 'duel') return this.startDuel(player, name, from, replace);
     if (await this.dailyOpen(player)) return DAILY_OPEN;
     if (category === 'practice') return this.startPractice(player, name, from, replace, tier, reviewRound);
-    if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a category.' };
+    if (category !== 'mixed' && (!CATEGORY[category] || !this.allowedTopic(category))) return { error: 'This topic is not available for your team.' };
     const day = easternDay(this.now()), dayKey = 'day:' + player + ':' + day;
     const today = (await this.storage.get(dayKey)) || 0;
     if (today >= DAILY_ROUNDS) return { error: `That’s ${DAILY_ROUNDS} rounds today. More tomorrow!` };
@@ -393,7 +404,7 @@ export class Hub {
       await Promise.all(Array.from({length:SHARDS},(_,i)=>this.storage.get(prefix+i)));
     const pulled=await this.pulled(), records=[];
     for(const shard of shards)for(const [id,entry] of Object.entries(shard||{})){
-      if(Object.hasOwn(this.pool.byId,id)&&!pulled.has(id)&&Number.isFinite(entry?.dueAt))records.push({id,entry});
+      if(this.allowedQuestion(id)&&!pulled.has(id)&&Number.isFinite(entry?.dueAt))records.push({id,entry});
     }
     return records;
   }
@@ -431,15 +442,15 @@ export class Hub {
       if (!last || last.round !== reviewRound || !Array.isArray(last.result?.done?.recap)) return {error:'Your latest round has changed. Open Review again to practice it.'};
       const pulled = await this.pulled();
       ids = [...new Set(last.result.done.recap.filter(a=>a && (a.correct === false || a.guess === true)).map(a=>a.id))]
-        .filter(id=>typeof id==='string' && Object.hasOwn(this.pool.byId,id) && !pulled.has(id)).slice(0,ROUND);
+        .filter(id=>typeof id==='string' && this.allowedQuestion(id) && !pulled.has(id)).slice(0,ROUND);
       if (!ids.length) return {error:'No questions from that review are currently available for practice.',soon:true};
     } else if (from === 'missed') {
       if (tier !== 'all') return { error: 'Practice your misses includes all difficulty levels.' };
       const pulled = await this.pulled();
-      ids = this.shuffle(((await this.storage.get('miss:' + player)) || []).filter(id => this.pool.byId[id] && !pulled.has(id))).slice(0, ROUND);
+      ids = this.shuffle(((await this.storage.get('miss:' + player)) || []).filter(id => this.allowedQuestion(id) && !pulled.has(id))).slice(0, ROUND);
       if (!ids.length) return { error: 'No missed questions to practise. Nice!', soon: true };
     } else {
-      if (from !== 'mixed' && !CATEGORY[from]) return { error: 'Pick a category.' };
+      if (from !== 'mixed' && (!CATEGORY[from] || !this.allowedTopic(from))) return { error: 'This topic is not available for your team.' };
       ids = await this.pick(player, from, tier);
       if (!ids.length || (tier === 'all' && ids.length < ROUND)) return { error: 'Not enough questions for this selection. Try another difficulty or topic.', soon: true };
     }
@@ -812,7 +823,7 @@ export class Hub {
   /** Overall: the sum of each player's best round in each category (not Mixed or the daily). */
   async overallBoard() {
     const rows = (await this.everyone()).map(p => {
-      const cats = CATEGORIES.filter(c => p.best && p.best[c.id]);
+      const cats = CATEGORIES.filter(c => this.allowedTopic(c.id) && p.best && p.best[c.id]);
       return { id: p.id, name: p.name, score: cats.reduce((t, c) => t + p.best[c.id].score, 0), categories: cats.length, rounds: p.rounds };
     }).filter(r => r.categories > 0);
     return Hub.ranked(rows, 'score');
@@ -857,11 +868,11 @@ export class Hub {
     const today = easternDay(this.now()), yesterday = dayBefore(today);
     const records = (await this.storage.get('records')) || {};
     const cats = {};
-    for (const c of [{ id: 'mixed' }, ...CATEGORIES]) cats[c.id] = strip(await this.categoryBoard(c.id));
+    for (const c of [{ id: 'mixed' }, ...CATEGORIES.filter(c=>this.allowedTopic(c.id))]) cats[c.id] = strip(await this.categoryBoard(c.id));
     const week=await this.weeklyBoard(today);
     return { today, yesterday, weeklyStart:week.start, weekly:strip(week.rows), daily: strip(await this.dailyBoard(today)), dailyYesterday: strip(await this.dailyBoard(yesterday)),
       overall: strip(await this.overallBoard()), categories: cats, achievements: strip(await this.achievementBoard()),
-      records: Object.fromEntries(Object.entries(records).map(([k, r]) => [k, { name: r.name, score: r.score, you: r.player === me }])) };
+      records: Object.fromEntries(Object.entries(records).filter(([k])=>k==='mixed'||this.allowedTopic(k)).map(([k, r]) => [k, { name: r.name, score: r.score, you: r.player === me }])) };
   }
 
   /**
@@ -910,7 +921,7 @@ export class Hub {
       this.prestigeLoad(this.storage,player),this.pulled()
     ]);
     const entries=ach?.q||{}, topics=[];
-    for(const [id,ids] of Object.entries(this.pool.byCategory)){
+    for(const [id,ids] of this.allowedEntries()){
       const active=ids.filter(q=>!pulled.has(q));
       if(!active.length)continue;
       let seen=0,right=0,first=0;
@@ -945,8 +956,9 @@ export class Hub {
     const today = easternDay(this.now()), board = await this.dailyBoard(today), mine = board.find(r => r.id === player);
     const d = p.daily || { played: 0, streak: 0, best: 0, last: null, wins: 0 };
     const streak = d.last === today || d.last === dayBefore(today) ? d.streak : 0;   // a missed day breaks it
-    const ready = !!(await this.storage.get('daily:' + today)) || Object.values(this.pool.byCategory).flat().length >= ROUND;
-    const missed = ((await this.storage.get('miss:' + player)) || []).filter(id => this.pool.byId[id]).length;
+    const cachedDaily = await this.storage.get('daily:' + today);
+    const ready = !!mine || (cachedDaily && this.allowedSnapshot(cachedDaily)) || ((!cachedDaily || !board.length) && this.allowedIds().length >= ROUND);
+    const missed = ((await this.storage.get('miss:' + player)) || []).filter(id => this.allowedQuestion(id)).length;
     return { rounds: p.rounds, answered: p.answered, right: p.right, points: p.points, best: p.best, open: open || null, missed,
       daily: { today, ready, played: !!mine, done: mine ? mine.done : false, score: mine ? mine.score : null, right: mine ? mine.right : null, rank: mine ? mine.rank : null, of: board.length,
         streak, bestStreak: d.best || 0, wins: d.wins || 0 },
@@ -960,7 +972,7 @@ export class Hub {
    */
   async coverage(player) {
     const rec = await this.storage.get('ach:' + player), q = (rec && rec.q) || {}, out = {};
-    for (const [cat, ids] of Object.entries(this.pool.byCategory)) {
+    for (const [cat, ids] of this.allowedEntries()) {
       if (!ids.length) continue;
       let seen = 0, right = 0, first = 0;
       for (const id of ids) { const e = q[id]; if (!e) continue; seen++; if (e.ok) right++; if (e.f) first++; }
