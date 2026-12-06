@@ -529,6 +529,36 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .topic-upcoming li { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid var(--rt-border-hi); font-size:14px; color:var(--rt-text-2); overflow-wrap:break-word; }
 .topic-upcoming small { font-size:12px; }
 
+
+/* Dedicated topic page: quiet, single-column, mobile-first learning actions. */
+.topic-hub { display:grid; gap:14px; min-width:0; padding-bottom:12px; }
+.topic-hub .lesson-back { justify-self:start; }
+.hub-header,.hub-section { min-width:0; }
+.hub-title { display:flex; gap:12px; align-items:center; }
+.hub-title h1 { margin:0; min-width:0; overflow-wrap:anywhere; }
+.hub-title .ring { width:52px; height:52px; }
+.hub-title .ring .face { width:42px; height:42px; font-size:22px; box-shadow:inset 0 -2px 0 #0003,0 0 0 2px var(--cb-frame-2); }
+.hub-title .ring .face svg { width:24px; height:24px; }
+.hub-header p { margin:8px 0 0; overflow-wrap:anywhere; }
+.hub-section { padding:14px 12px; border:1px solid var(--rt-border-hi); border-radius:12px; background:var(--rt-surface); }
+.hub-section h2 { font-size:18px; margin:0 0 6px; }
+.hub-section p { overflow-wrap:anywhere; }
+.hub-section > p { margin:6px 0 12px; }
+.topic-hub .choices { margin:8px 0 0; gap:8px; grid-template-columns:minmax(0,1fr); }
+.topic-hub .choices:empty { display:none; }
+.topic-hub .practice-level { padding:4px 0; }
+.topic-hub .mode { width:100%; min-height:56px; padding:10px; gap:10px; border:1px solid var(--rt-border-hi); border-radius:10px; box-shadow:none; background:var(--rt-surface); color:var(--rt-text); }
+.topic-hub .mode:active { transform:none; }
+.topic-hub .mode .e { width:28px; font-size:20px; color:var(--rt-green); }
+.topic-hub .mode > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.topic-hub .mode b { font-size:15px; color:var(--rt-text); }
+.topic-hub .mode span { font-size:13px; }
+.topic-hub .mode:focus-visible,.hub-link:focus-visible { outline:2px solid var(--rt-blue); outline-offset:2px; }
+.hub-reference-list { list-style:none; padding:0; margin:0; display:grid; gap:6px; }
+.hub-link { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; padding:8px 10px; border:1px solid var(--rt-border-hi); border-radius:8px; color:var(--rt-text); text-decoration:none; overflow-wrap:anywhere; }
+.hub-link span:first-child { min-width:0; }
+.hub-link span:last-child { flex:none; color:var(--rt-text-2); }
+
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
