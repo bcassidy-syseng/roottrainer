@@ -741,12 +741,12 @@ a.home-summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px
 .accessibility-settings .haptic-choice input:focus-visible{outline:2px solid var(--rt-blue);outline-offset:3px}
 main[tabindex="-1"]:focus,h1[tabindex="-1"]:focus{outline:none}
 .sheet:focus-visible{outline:2px solid var(--rt-blue);outline-offset:-3px}
-main{scroll-margin-top:80px}
-main :is(a,button,input,select,summary,[tabindex]){scroll-margin-block:90px 100px}
+main{scroll-margin-top:80px;padding-bottom:max(100px,6rem)}
+main :is(a,button,input,select,summary,[tabindex]){scroll-margin-block:max(90px,5rem) max(100px,6rem)}
 .board-tabs button:focus-visible{outline-offset:-2px}
 .board-tabs button,.bottomnav a{overflow-wrap:anywhere;text-align:center}
 .board-tab-label{white-space:normal;max-width:100%}
-.bottomnav a{max-width:100%;min-width:0}
+.bottomnav a{max-width:100%}
 .ref-inspect,.ref-favorite{min-width:44px;min-height:44px}
 .btn.small,.chip,.room-opts input,.room-opts select{min-height:44px}
 .personal-metrics>div,.account-feature-list li{flex-wrap:wrap}
