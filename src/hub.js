@@ -615,7 +615,7 @@ export class Hub {
     // Knowledge first (1 Dec 2026): a question you missed, or got right by guessing, comes back in your next rounds.
     if (!round.practice && (!correct || guessed)) await this.unsee(player, q.id);
     const shown = this.ask(round);   // the question as it was on their screen, for feedback after a reload
-    const result = { n, id: q.id, correct, ...(guessed ? { guess: true } : {}), late: !inTime, right: rightShown, points, score: round.score, combo: round.combo, explain: q.explain || '', source: q.source || '', ...(q.version ? { version: q.version } : {}) };
+    const result = { n, id: q.id, correct, ...(guessed ? { guess: true } : {}), late: !inTime, right: rightShown, points, score: round.score, combo: round.combo, explain: q.explain || '', source: q.source || '', ...(q.version ? { version: q.version } : {}), ...((correct||(round.daily&&n+1===round.ids.length))?{encounterEvent:{kind:'answer',at:now,question:q.id,difficulty:q.difficulty||1,correct,guess:guessed,recall:spaced,dailyComplete:!!round.daily&&n+1===round.ids.length,day:round.daily||null}}:{}) };
     round.n++;
     if (round.daily) {   // the daily board shows scores as they're played
       const scores = (await this.storage.get('dscore:' + round.daily)) || {};
@@ -1034,7 +1034,7 @@ export class Hub {
   /** The latest finished round's results and review (after a reload), or none. */
   async lastResult(player) {
     const last = await this.storage.get('last:' + player);
-    return last ? { round: last.round, at: last.at, done: last.result.done ? { ...last.result.done, reviewRound: last.round } : last.result.done } : { none: true };
+    return last ? { round: last.round, at: last.at, ...(last.result.encounterEvent?{encounterEvent:last.result.encounterEvent}:{}), done: last.result.done ? { ...last.result.done, reviewRound: last.round } : last.result.done } : { none: true };
   }
 
   /** An open round (after a reload): where it stands. Its current question comes from ready(). */

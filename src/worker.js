@@ -193,7 +193,7 @@ async function route(request, env, url) {
 }
 
 async function signedIn(request, env, url, p, token, me, auth) {
-  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
+  if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.encounters?{encounters:true}:{}),competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   const authed = async (path, extra = {}) => { const out = await auth(path, { token, ...extra }); return json(out.ok ? out : { error: out.error, ...(out.status===401?{signIn:true}:{}) }, out.ok ? 200 : out.status || 400); };
   // Defense in depth for the administration surface. Accounts still rechecks
   // the current grant on every operation; never accept a client-supplied role.
@@ -207,6 +207,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/teams' && request.method === 'GET') return authed('/auth/teams');
   if (p === '/api/teams/members' && request.method === 'GET') return authed('/auth/teams/members', { team: url.searchParams.get('team') });
   if (p === '/api/teams/features' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/features', { team: b.team, enabled: b.enabled }); }
+  if (p === '/api/teams/encounters' && request.method === 'POST') { const b=await readJson(request);return authed('/auth/teams/encounters',{team:b.team,enabled:b.enabled}); }
   if (p === '/api/teams/competition' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/competition', { team: b.team, mode: b.mode }); }
   if (p === '/api/teams/create' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/create', { name: b.name }); }
   if (p === '/api/teams/update' && request.method === 'POST') { const b = await readJson(request); return authed('/auth/teams/update', { team: b.team, name: b.name, active: b.active }); }
@@ -228,7 +229,15 @@ async function signedIn(request, env, url, p, token, me, auth) {
     body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then(r => r.json());
 
   const mode = me.competitionMode;
-  const personal = out => projectPersonal(mode, out);
+  // Never publish internal receipts, including in resumed feedback.
+  const stripCombat=out=>{if(!out||typeof out!=='object')return out;const {encounterEvent,...clean}=out;for(const k of ['feedback','result','done'])if(clean[k]&&typeof clean[k]==='object')clean[k]=stripCombat(clean[k]);return clean;};
+  const personal = out => projectPersonal(mode, stripCombat(out));
+  const creditCombat=async out=>{
+    const event=out?.encounterEvent||out?.feedback?.result?.encounterEvent;
+    if(!me.encounters||!event)return true;
+    try{const result=await auth('/auth/encounters/credit',{token,event});return result.ok===true;}catch{return false;}
+  };
+  const combatRetry=()=>json({error:'Your answer is saved. Retry to synchronize the weekly encounter.'},503);
   const denied = () => json({ error: 'This learning feature is disabled for your team.' }, 403);
   const can = id => me.features?.[id] === true;
   if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, competitionMode: mode });
@@ -270,13 +279,14 @@ async function signedIn(request, env, url, p, token, me, auth) {
     return json(out, out.error ? 409 : 200);
   }
   if (p === '/api/boards' && request.method === 'GET') {
-    if (mode !== 'competitive' && mode !== 'friendly') return json({competitionMode:'collaborative'});
-    return json(projectBoard(mode, await hub('/boards')));
+    const board=mode!=='competitive'&&mode!=='friendly'?{competitionMode:'collaborative'}:projectBoard(mode,await hub('/boards'));
+    if(me.encounters){try{const {ok,...encounter}=await auth('/auth/encounters/view',{token});if(ok&&encounter.enabled)board.encounter=encounter;else if(!ok)board.encounterUnavailable=true;}catch{board.encounterUnavailable=true;}}
+    return json(board);
   }
   if (p === '/api/team-progress' && request.method === 'GET') return json(privateTeamProgress());
   if (p === '/api/achievements' && request.method === 'GET') return json(achievementPresentation(personal(await hub('/achievements')),me.features));
-  if (p === '/api/rounds/open' && request.method === 'GET') return json(personal(await hub('/open')));
-  if (p === '/api/rounds/last' && request.method === 'GET') return json(personal(await hub('/last')));
+  if (p === '/api/rounds/open' && request.method === 'GET') {const out=await hub('/open');if(!await creditCombat(out))return combatRetry();return json(personal(out));}
+  if (p === '/api/rounds/last' && request.method === 'GET') {const out=await hub('/last');if(!await creditCombat(out))return combatRetry();return json(personal(out));}
   // Duels (NEX-199)
   const duelDirectory = async () => {
     const directory = await auth('/auth/duel-directory', { token });
@@ -336,6 +346,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (m && request.method === 'POST') {
     const body = await readJson(request);
     const out = await hub('/answer', { round: m[1], n: body.n, choice: body.choice, guess: body.guess === true });
+    if(!await creditCombat(out))return combatRetry();
     return json(personal(out), out.gone ? 404 : out.error ? 409 : 200);
   }
   return json({ error: 'Not found' }, 404);

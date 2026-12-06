@@ -1,3 +1,4 @@
+import {encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
 import {playbookAction,deleteOwnedPlaybooks} from './playbooks.js';
 import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
 /*
@@ -128,6 +129,9 @@ export class Accounts {
       case '/auth/teams/members': return this.managedMembers(b.token, b.team);
       case '/auth/teams/features': return this.setTeamFeatures(b.token, b);
       case '/auth/teams/competition': return this.setTeamCompetition(b.token, b);
+      case '/auth/teams/encounters': return this.setTeamEncounters(b.token,b);
+      case '/auth/encounters/view': return this.encounter(b.token);
+      case '/auth/encounters/credit': return this.encounter(b.token,b.event);
       case '/auth/invites': return this.listInvites(b.token, b.team);
       case '/auth/invites/create': return this.createInvite(b.token, b);
       case '/auth/invites/revoke': return this.revokeInvite(b.token, String(b.iid || ''), b.team);
@@ -177,7 +181,7 @@ export class Accounts {
     if (!me.ok) return bad('Sign in to RootTrainer.', 401);
     if (!me.developer) return bad('Not allowed.', 403);
     const teams = await this.teamRows();
-    return { ok: true, catalog: LEARNING_FEATURES, teams: await Promise.all(teams.map(async t => ({ ...t, features: featureFlags(await this.storage.get('features:' + t.id)), competitionMode: competitionMode(await this.storage.get('competition:' + t.id)) }))) };
+    return { ok: true, catalog: LEARNING_FEATURES, teams: await Promise.all(teams.map(async t => ({ ...t, features: featureFlags(await this.storage.get('features:' + t.id)), encounters: enabledEncounter(await this.storage.get(encounterPolicyKey(t.id))), competitionMode: competitionMode(await this.storage.get('competition:' + t.id)) }))) };
   }
 
   async changeTeam(token, action, b) {
@@ -249,6 +253,33 @@ export class Accounts {
       if (!(await this.teamRows(tx)).some(t => t.id === b.team)) return bad('Team not found.', 404);
       await tx.put('competition:' + b.team, b.mode);
       return { ok: true, competitionMode: b.mode };
+    });
+  }
+
+  async setTeamEncounters(token,b){
+    const me=await this.session(token);
+    if(!me.ok)return bad('Sign in to RootTrainer.',401);
+    if(!me.developer)return bad('Not allowed.',403);
+    if(typeof b.team!=='string'||!TEAM.test(b.team)||typeof b.enabled!=='boolean')return bad('Select a valid encounter setting.',400);
+    const sessionKey='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const s=await tx.get(sessionKey),acct=await tx.get('acct:'+me.id);
+      if(!s||s.id!==me.id||s.expires<=this.now()||!acct||acct.team!==me.team||!await this.teamState(me.team,tx))return bad('Sign in to RootTrainer.',401);
+      if(await tx.get('developer:invites')!==me.id)return bad('Not allowed.',403);
+      if(!(await this.teamRows(tx)).some(t=>t.id===b.team))return bad('Team not found.',404);
+      const key=encounterPolicyKey(b.team),prior=await tx.get(key);
+      if(enabledEncounter(prior)!==b.enabled)await tx.put(key,{enabled:b.enabled,since:this.now()});
+      return {ok:true,encounters:b.enabled};
+    });
+  }
+  async encounter(token,event){
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    const key='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id),now=this.now();
+      if(!session||session.expires<=now||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      if(event!==undefined){await recordEncounter(tx,acct,[event],now);return {ok:true};}
+      return {ok:true,...await encounterView(tx,acct,now)};
     });
   }
 
@@ -541,7 +572,7 @@ export class Accounts {
     // Keep the Organizer badge as a compatibility alias of the sole Developer grant.
     const owner = developer;
     const features = featureFlags(await this.storage.get('features:' + s.team));
-    return { ok: true, id: s.id, name: s.name, team: s.team, features, competitionMode: competitionMode(await this.storage.get('competition:' + s.team)), ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
+    return { ok: true, id: s.id, name: s.name, team: s.team, features, ...(enabledEncounter(await this.storage.get(encounterPolicyKey(s.team)))?{encounters:true}:{}), competitionMode: competitionMode(await this.storage.get('competition:' + s.team)), ...(state.managed ? { teamName: state.name } : {}), ...(owner ? { owner: true } : {}), ...(developer ? { developer: true } : {}), ...(renewed ? { renewed: true } : {}) };
   }
 
   // Account-scoped, not team game state. Validate session and team feature
@@ -570,8 +601,8 @@ export class Accounts {
       if(!features.lessons)return bad('Lessons are disabled for your team.',403);
       if(!Number.isSafeInteger(p.issued)||!Number.isSafeInteger(p.expires)||p.issued>now||now-p.issued>=OFFLINE_SYNC_WINDOW||p.expires<=p.issued||p.expires>p.issued+OFFLINE_LEASE||p.lessonAccess!==true||p.grant!==await signature(p.issued,p.expires,true)||!validOfflineChecks(p.checks))return bad('Offline work has expired or is invalid. Download again.',400);
       const progressKey='lesson-progress:'+acct.id;
-      const result=await applyOfflineChecks(await tx.get(progressKey),p.checks);
-      if(result.changed)await tx.put(progressKey,{lessons:result.progress.lessons});
+      const raw=await tx.get(progressKey),result=await applyOfflineChecks(raw,p.checks);
+      if(result.changed){await tx.put(progressKey,{lessons:result.progress.lessons});const before=lessonProgress(raw).lessons;await recordEncounter(tx,acct,[...new Set(result.accepted)].filter(id=>!before[id]?.completed&&result.progress.lessons[id]?.completed).map(lesson=>({kind:'lesson',lesson,at:now})),now);}
       return {ok:true,accepted:result.accepted,rejected:result.rejected};
     });
   }
@@ -590,7 +621,7 @@ export class Accounts {
       const raw = await tx.get(progressKey);
       if (action === undefined) return {ok:true,progress:lessonProgress(raw)};
       const result = changeLessonProgress(raw,action);
-      if (result.changed) await tx.put(progressKey,{lessons:result.progress.lessons});
+      if (result.changed) {await tx.put(progressKey,{lessons:result.progress.lessons});if(!lessonProgress(raw).lessons[action.lesson]?.completed&&result.progress.lessons[action.lesson]?.completed){const now=this.now();await recordEncounter(tx,acct,[{kind:'lesson',lesson:action.lesson,at:now}],now);}}
       return {ok:true,progress:result.progress,...(result.conflict?{conflict:true}:{})};
     });
   }
@@ -698,6 +729,7 @@ export class Accounts {
       if (await tx.get('developer:invites') === acct.id) await tx.delete('developer:invites');
       await tx.delete('lesson-progress:' + acct.id);
       await tx.delete('reference-favorites:' + acct.id);
+      await tx.delete(memberKey(acct.id));
       await deleteOwnedPlaybooks(tx,acct);
       await tx.delete('acct:' + acct.id);
     });
