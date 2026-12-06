@@ -616,7 +616,7 @@ export class Hub {
     return { n: round.n, of: round.ids.length, category: q.category, categoryName: CATEGORY[q.category].name, ...(Number.isInteger(q.difficulty) && q.difficulty >= 1 && q.difficulty <= 3 ? { difficulty: q.difficulty } : {}), ...(typeof q.version === 'string' && q.version.trim() ? { version: q.version } : {}), ...(round.daily ? { daily: round.daily } : {}), ...(round.duel ? { duel: round.duel } : {}),
       q: q.q, ...(q.code ? { code: q.code } : {}), answers: round.order[round.n].map(i => q.answers[i]),
       ...(round.practice&&!round.enchanted ? { practice: true, ...(round.from==='retention'?{retention:true}:{}), tier: round.tier || 'all', seconds: null, deadline: null, left: null }
-        : { seconds: timeFor(q), deadline: round.asked + timeFor(q) * 1000, left: Math.max(0, round.asked + timeFor(q) * 1000 - this.now()) }),
+        : { seconds: timeFor(q,round), deadline: round.asked + timeFor(q,round) * 1000, left: Math.max(0, round.asked + timeFor(q,round) * 1000 - this.now()) }),
       ...(round.enchanted?{practice:true,enchanted:true,tier:round.tier||'all',relics:round.relicCharges||[],armed:round.relic?.item||null,eliminated:round.relic?.eliminated??null,retry:round.retry?{eliminated:round.retry.choice}:null}:{}),
       combo: round.enchanted?round.relicCombo||0:round.combo || 0 };
   }
@@ -653,6 +653,7 @@ export class Hub {
     if(allow&&!round.retry&&item==='hydra-grimoire'&&picked!==null&&picked!==rightShown&&await this.spendRoundRelic(round,item)){
       // Persist the genuine first miss immediately; never reveal the answer before retry.
       round.retry={choice:picked,guess:!!guess};
+      await this.missed(player,q.id,true);
       await this.noteRecall(player,q,{now,receipt:round.id+':'+n,correct:false,guess:!!guess});
       await this.storage.put('round:'+round.id,round);
       return {retry:true,question:this.ask(round),score:round.score,correct:false};
@@ -687,7 +688,7 @@ export class Hub {
       explain: q.explain || '', source: q.source || '', category: q.category, difficulty: q.difficulty || 1, unseen,
       ...(typeof q.code === 'string' && q.code.length ? {code:q.code} : {}),
       ...(typeof q.version === 'string' && q.version.trim() ? {version:q.version} : {}) });
-    if (!spaced && (round.practice ? correct && !guessed : !correct || guessed)) await this.missed(player, q.id, !correct || guessed);
+    if (!spaced && (round.enchanted || (round.practice ? correct && !guessed : !correct || guessed))) await this.missed(player, q.id, !correct || guessed);
     // Knowledge first (1 Dec 2026): a question you missed, or got right by guessing, comes back in your next rounds.
     if (!round.practice && (!correct || guessed)) await this.unsee(player, q.id);
     const shown = this.ask(round);   // the question as it was on their screen, for feedback after a reload
