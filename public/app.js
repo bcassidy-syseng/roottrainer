@@ -1636,7 +1636,8 @@ async function duelsView() {
   let r;
   try { r = await api('/duels'); } catch (e) { if (!active()) return; retryView('Duels', e); return; }
   if (!active()) return;
-  const allowed=canLearn('duels'),enabled=r.preference?.enabled===true;
+  const allowed=r.enabled===true,enabled=r.preference?.enabled===true;
+  if(ACCOUNT.features)ACCOUNT.features.duels=allowed;
   const turn = r.duels.filter(d => d.canPlay), waiting = r.duels.filter(d => !d.canPlay && d.status === 'open'), done = r.duels.filter(d => d.status !== 'open').slice(0, 12);
   const sec = (title, list) => list.length ? '<h2>' + title + '</h2><ul class="duels">' + list.map(duelItem).join('') + '</ul>' : '';
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>' +
@@ -1679,7 +1680,7 @@ async function duelPage(id) {
   const active = beginView();
   show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1>'+uiState('loading','Loading…'));
   let d;
-  try { d = (await api('/duels/' + id)).duel; } catch (e) { if (!active()) return; retryView('Duel', e); return; }
+  try { const result=await api('/duels/' + id);d=result.duel;if(active()&&ACCOUNT.features)ACCOUNT.features.duels=result.enabled===true; } catch (e) { if (!active()) return; retryView('Duel', e); return; }
   if (!active()) return;
   const them = esc(d.opponent.name);
   const side = (label, s) => '<div class="tile" style="--c:var(--accent)"><div class="h">' + label + '</div><div class="v">' + (s.score !== undefined ? s.score.toLocaleString() : s.done ? '✓' : s.started ? '…' : '—') + '</div>' +
@@ -1692,7 +1693,7 @@ async function duelPage(id) {
       (canLearn('duels')&&d.status === 'done' ? '<button class="btn ok" id="rematch">⚔️ Rematch</button>' : '') + '</div>' +
     (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
   const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
-  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {toast('Challenge declined. No result recorded.');duelsView();} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
+  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {toast('Challenge declined. No result recorded.');location.hash='#/duels';} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
   const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id });} } catch (e) { if (active()) toast(e.message); } };
 }
 function duelCard(me) {
