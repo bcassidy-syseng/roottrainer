@@ -1,6 +1,6 @@
 // Only static, unauthenticated offline shell assets may enter CacheStorage.
-const CACHE='roottrainer-offline-v2';
-const SHELL=['/offline.html','/offline-store.js','/offline-workspace.js'];
+const CACHE='roottrainer-offline-v4';
+const SHELL=['/offline.html','/offline-store.js','/offline-workspace.js','/sounds.js'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  await cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload',credentials:'omit'})));

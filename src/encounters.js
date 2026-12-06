@@ -81,7 +81,7 @@ export async function encounterView(tx,acct,now){
  const mine=member(await tx.get(memberKey(acct.id)),state.current.week),current=state.current;
  return {enabled:true,...publicWeek(current,current.hp===0?'defeated':'active'),nextWeek:nextWeek(current.week),yourDamage:mine.damage,history:state.history.map(x=>publicWeek(x,x.status)),rewards:rewardProjection(state)};
 }
-export async function recordEncounter(tx,acct,events,now){
+export async function recordEncounter(tx,acct,events,now,battle){
  if(!events.length)return 0;
  const policy=await tx.get(encounterPolicyKey(acct.team));
  if(!enabledEncounter(policy))return 0;
@@ -90,6 +90,7 @@ export async function recordEncounter(tx,acct,events,now){
  const key=teamKey(acct.team),state=await loadState(tx,acct.team,week);
  if(state.current.week!==week)return 0;
  const mine=member(await tx.get(memberKey(acct.id)),week),seen=new Set(mine.keys),damagePolicy=state.current.damagePolicy||DEFAULT_DAMAGE,cap=state.current.personalCap||PERSONAL_CAP;
+ const previousHp=state.current.hp;
  let total=0,changed=false;
  function apply(key,damage){
   if(seen.has(key)||mine.earned>=cap||!damage)return;
@@ -107,5 +108,7 @@ export async function recordEncounter(tx,acct,events,now){
  const rewarded=awardVictory(state.rewards,state.current);
  if(changed){await tx.put(key,state);await tx.put(memberKey(acct.id),mine);}
  else if(rewarded)await tx.put(key,state);
+ // Optional, sanitized receipt for the initiating user's visible interaction; no extra storage or requests.
+ if(battle&&total>0){const c=state.current;Object.assign(battle,{monster:c.monster,week,damage:total,yourDamage:mine.damage,hp:c.hp,maxHp:c.maxHp,kind:c.hp===0?'victory':previousHp>c.maxHp/4&&c.hp<=c.maxHp/4?'enraged':'hit'});}
  return total;
 }

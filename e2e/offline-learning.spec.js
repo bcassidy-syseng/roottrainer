@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {offlineCatalog} from '../src/offline-learning.js';
 test.use({serviceWorkers:'allow',reducedMotion:'reduce'});
 const identity={ok:true,id:'1'.repeat(20),team:'alpha',binding:'a'.repeat(64),features:{reference:true,lessons:true}};
-const shellPaths=['/offline-store.js','/offline-workspace.js','/offline.html'];
+const shellPaths=['/offline-store.js','/offline-workspace.js','/offline.html','/sounds.js'];
 // Chromium's page-level offline emulation may not disconnect fetches made
 // from the service-worker target. Give the actual app a dedicated loopback
 // origin whose network can be physically cut, including worker requests.
@@ -43,7 +43,7 @@ test('authorized offline shell, tab isolation, correct check and safe reconnect 
  await page.getByRole('button',{name:'Download learning materials'}).click();
  await expect(page.getByRole('heading',{name:'Quick Reference'})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Lessons',exact:true})).toBeVisible();
- const paths=await page.evaluate(async()=>{const c=await caches.open('roottrainer-offline-v2');return (await c.keys()).map(r=>new URL(r.url).pathname).sort();});
+ const paths=await page.evaluate(async()=>{const c=await caches.open('roottrainer-offline-v4');return (await c.keys()).map(r=>new URL(r.url).pathname).sort();});
  expect(paths).toEqual(shellPaths);
  // The real service worker must serve the public shell during a cold
  // navigation, not cache an authenticated app shell or protected API.
@@ -54,6 +54,7 @@ test('authorized offline shell, tab isolation, correct check and safe reconnect 
  expect(fallback.headers()['content-type']).toContain('text/html');
  expect(fallback.headers()['content-security-policy']).toContain("script-src 'self'");
  await expect(page.getByRole('heading',{name:'Offline learning'})).toBeVisible();
+ const quickSound=page.getByRole('button',{name:'Sound effects',exact:true});await expect(quickSound).toHaveAttribute('aria-pressed','false');await quickSound.click();await expect(quickSound).toHaveAttribute('aria-pressed','true');await quickSound.click();await expect(quickSound).toHaveAttribute('aria-pressed','false');
  await expect(page.locator('#connection')).toContainText('Disconnected');
  await page.getByRole('searchbox').fill('journalctl');
  await expect(page.getByRole('heading',{name:'Collect current-boot service logs'})).toBeVisible();
