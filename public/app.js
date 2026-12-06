@@ -88,7 +88,15 @@ async function api(path, method, body) {
     }
     throw new Error(out.error || 'Sign in again.');
   }
-  if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount)globalThis.OfflineStore?.observe(out);
+  if(res.status===428&&out.terms?.required&&requestAccount&&ACCOUNT===requestAccount){
+    requestAccount.terms=out.terms;globalThis.OfflineStore?.invalidate();
+    if(path!=='/auth/terms/accept')queueMicrotask(()=>{if(ACCOUNT===requestAccount&&requestAccount.terms?.required)termsView();});
+  }
+  if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount){
+    requestAccount&&(requestAccount.terms=out.terms||null);
+    if(out.terms?.required){globalThis.OfflineStore?.invalidate();if(requestAccount&&!SIGNIN_BUSY)queueMicrotask(()=>{if(ACCOUNT===requestAccount&&requestAccount.terms?.required&&!document.querySelector('#terms-agree'))termsView();});}
+    else globalThis.OfflineStore?.observe(out);
+  }
   const policy = res.headers.get('X-RootTrainer-Competition-Mode') || (['/boards','/categories','/auth/me'].includes(path) ? out.competitionMode : null);
   if (requestAccount && ACCOUNT === requestAccount && policyRequest >= POLICY_APPLIED && ['collaborative','friendly','competitive'].includes(policy)) {
     POLICY_APPLIED = policyRequest; requestAccount.competitionMode = policy;
@@ -1907,6 +1915,7 @@ function route() {
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
   if (AUTH_STATE !== 'ready') return;
   if (!ACCOUNT) { document.title='Sign in · RootTrainer'; if (!SIGNIN_BUSY) return loginView(); return; }
+  if(ACCOUNT.terms?.required)return termsView();
   if(lastRoute!==location.hash){lastRoute=location.hash;focusRoute=location.hash;}
   const routeName=location.hash.split('/')[1]||'';
   const labels={account:'Account',lessons:'Lessons',lesson:'Lesson',topic:'Topic',reference:'Quick Reference',playbooks:'Playbooks',play:'Learning round',review:'Answer review',progress:'Your progress',retention:'Knowledge review',leaderboard:'Team',achievements:'Achievements',duels:'Duels',duel:'Duel'};
@@ -1983,13 +1992,13 @@ async function signedIn(data) {
   // Keep authentication identity consistent even if the optional profile refresh fails.
   try { const me = await api('/auth/me'); if (ACCOUNT === account) Object.assign(account, me); } catch {}
   if (ACCOUNT !== account) return;
-  globalThis.OfflineStore?.observe(account);
+  if(!account.terms?.required)globalThis.OfflineStore?.observe(account);
   if (data.recovery) { const code = data.recovery; delete ACCOUNT.recovery; keepAccess(code); }
   else { const target = expired?.id === account.id && /^#\//.test(expired.hash) ? expired.hash : '#/'; if (location.hash === target) route(); else location.hash = target; }
 }
 async function authPost(endpoint, body) {
   const { res: response, out: data } = await requestJson('/api/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!response.ok) throw Error(data.error || 'Unable to sign in.');
+  if (!response.ok) {const err=Error(data.error || 'Unable to sign in.');err.status=response.status;err.terms=data.terms;throw err;}
   return data;
 }
 let SIGNIN_BUSY = false;
@@ -1998,7 +2007,7 @@ function wireForm(id, submit) {
   form.onsubmit = async e => {
     e.preventDefault(); if (SIGNIN_BUSY) return; SIGNIN_BUSY = true; const btn = form.querySelector('button'); btn.disabled = true;
     try { await signedIn(await submit(Object.fromEntries(new FormData(form)))); }
-    catch (err) { const el = form.isConnected && document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
+    catch (err) { if(form.isConnected&&id==='join'&&err.status===428&&err.terms?.required)wireJoinTerms(form,err.terms); const el = form.isConnected && document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
     finally { SIGNIN_BUSY = false; }
   };
 }
@@ -2019,7 +2028,7 @@ function loginView() {
     app.innerHTML = '<main class="login">' + BRAND() + '<h2>You’re invited</h2><p class="muted">Daily challenges, duels and technical labs with your team: Linux, Ansible, networking, incidents and code review. Pick a name and you’re in.</p>' +
       '<form id="join">' + NAME_FIELD + '<button class="btn wide">Join &amp; play</button></form>' + FOOT + '</main>';
     const code = PENDING.join;
-    return wireForm('join', f => authPost('join', { name: f.name, invite: code }).then(d => { delete PENDING.join; return d; }));
+    return wireForm('join', f => authPost('join', { name: f.name, invite: code,...(f.agreement==='on'?{acceptance:{agreed:true,version:f.termsVersion,digest:f.termsDigest}}:{}) }).then(d => { delete PENDING.join; return d; }));
   }
   app.innerHTML = '<main class="login">' + BRAND() + expired +
     '<p>RootTrainer is invite-only. Scan the QR code or open the link your organizer sent you.</p>' +
@@ -2031,6 +2040,32 @@ function loginView() {
   wireForm('recover', f => authPost('recover', f));
 }
 /** Shows a recovery code once, grouped for reading, with a copy button. */
+function termsLink(t){
+  return '<a href="/api/legal/terms/document?version='+encodeURIComponent(t.version)+'" target="_blank" rel="noopener noreferrer">Read Terms of Service (opens in a new tab)</a>';
+}
+function wireJoinTerms(form,t){
+  form.querySelector('.join-terms')?.remove();
+  const area=document.createElement('fieldset');area.className='join-terms';
+  area.innerHTML='<legend>Terms of Service</legend><p>'+termsLink(t)+' · Version '+esc(t.version)+'</p><input type="hidden" name="termsVersion" value="'+esc(t.version)+'"><input type="hidden" name="termsDigest" value="'+esc(t.digest)+'"><label><input type="checkbox" name="agreement" required> I agree to the Terms of Service</label>';
+  const button=form.querySelector('button');button.before(area);button.textContent='Agree & join';area.querySelector('input[type=checkbox]').focus();
+}
+function termsView(){
+  const account=ACCOUNT,t=account?.terms;if(!t?.required)return;
+  beginView();stopClock();document.title='Review Terms · RootTrainer';
+  showBare('<h1>Review the Terms of Service</h1><p>To continue learning, review and agree to the current Terms. Your account and personal data controls remain available if you choose not to agree.</p><p>'+termsLink(t)+' · Version '+esc(t.version)+'</p><form id="terms-form"><label><input type="checkbox" required name="agreement"> I agree to the Terms of Service</label><button class="btn wide" id="terms-agree">Agree & continue</button></form><p id="terms-error" role="alert" hidden></p><details class="acct-sec"><summary>Account and personal data</summary><p><a href="/api/auth/privacy/export" download="roottrainer-personal-data.json">Download my data</a></p><button class="btn ghost" id="terms-recovery">New recovery code</button><p>Generating a new code signs out your other devices.</p><label>Type your display name to confirm account deletion<input id="terms-delete-name" autocomplete="off"></label><button class="btn danger" id="terms-delete">Delete my account</button></details><button class="btn ghost wide" id="terms-signout">Sign out without agreeing</button>'+LEGAL_LINK);
+  const heading=app.querySelector('h1');heading.tabIndex=-1;heading.focus();
+  const error=app.querySelector('#terms-error'),active=()=>ACCOUNT===account&&error.isConnected;
+  const fail=e=>{if(active()){error.hidden=false;error.textContent=e.message;}};
+  const leave=()=>{globalThis.OfflineStore?.invalidate();roundPointer(account,null);ACCOUNT=null;history.replaceState(null,'','/');location.reload();};
+  app.querySelector('#terms-form').onsubmit=async e=>{
+    e.preventDefault();const btn=app.querySelector('#terms-agree');btn.disabled=true;
+    try{const result=await api('/auth/terms/accept','POST',{agreed:true,version:t.version,digest:t.digest});if(ACCOUNT!==account)return;account.terms=result.terms;route();}
+    catch(err){if(active()){if(err.status===428&&err.body?.terms?.required){account.terms=err.body.terms;termsView();}else{fail(err);btn.disabled=false;}}}
+  };
+  app.querySelector('#terms-signout').onclick=async()=>{try{await api('/auth/logout','POST',{});if(ACCOUNT===account)leave();}catch(e){fail(e);}};
+  app.querySelector('#terms-recovery').onclick=async()=>{if(!confirm('Make a new recovery code? Your old code will stop working.'))return;try{const result=await api('/auth/recovery','POST',{});if(active()){showBare(recoveryHtml(result.recovery,'Your new recovery code','I saved it'));wireRecovery(result.recovery,termsView);}}catch(e){fail(e);}};
+  app.querySelector('#terms-delete').onclick=async()=>{const btn=app.querySelector('#terms-delete'),name=app.querySelector('#terms-delete-name').value;if(name!==account.name)return fail(Error('Type your display name exactly to confirm.'));if(!confirm('Request deletion of your account and personal learning records? Shared history and backup limitations are explained in Legal & Privacy.'))return;btn.disabled=true;try{const result=await api('/auth/delete','POST',{confirm:name});if(ACCOUNT!==account)return;try{localStorage.removeItem('roottrainer:reference-copies:v1:'+account.id);sessionStorage.setItem('rt-toast',result.deleted?'Your account was deleted.':'Deletion requested; cleanup is pending.');}catch{}leave();}catch(e){fail(e);if(active())btn.disabled=false;}};
+}
 function recoveryHtml(code, title, then) {
   const grouped = String(code).match(/.{1,8}/g).join('-');
   return '<h1>' + esc(title) + '</h1><p>This code signs you in on another device or after your session ends. Anyone with it can use your account, so store it somewhere private (a password manager is ideal). It won’t be shown again.</p>' +
@@ -2356,7 +2391,7 @@ async function boot() {
     const { res, out } = await requestJson('/api/auth/me');
     // Hash changes while checking intentionally do not start login or private views.
     if (AUTH_STATE !== 'checking') return;
-    if (res.ok && out.ok && out.id) {ACCOUNT = out;globalThis.OfflineStore?.observe(out);}
+    if (res.ok && out.ok && out.id) {ACCOUNT = out;if(out.terms?.required)globalThis.OfflineStore?.invalidate();else globalThis.OfflineStore?.observe(out);}
     else if (res.status === 401 && out.signIn) {globalThis.OfflineStore?.invalidate();ACCOUNT = null;}
     else throw connectionError('Could not verify your session. Try again.');
   } catch (e) {
