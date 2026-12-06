@@ -38,6 +38,7 @@ export class TriviaHub extends DurableObject {
     if (p === '/morning') return Response.json(await this.hub.morning());
     if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier, body.reviewRound));
     if (p === '/last') return Response.json(await this.hub.lastResult(who));
+    if (p === '/duel/preference') return Response.json(await this.hub.duelPreference(who,body.enabled));
     if (p === '/duels') return Response.json(await this.hub.duels(who, body.directory));
     if (p === '/duel/new') return Response.json(await this.hub.createDuel(who, url.searchParams.get('name') || '', body.to, body.category, body.rematchOf, body.recipient));
     if (p === '/duel/get') return Response.json(await this.hub.duel(who, String(body.id || '')));
@@ -278,21 +279,27 @@ async function signedIn(request, env, url, p, token, me, auth) {
     if (mode !== 'competitive' && can('duels') && !directory) return denied();
     return json(await hub('/duels', { directory }));
   }
+  // This is the caller's preference even when the team disables Duels.
+  if(p==='/api/duels/preference'){
+    const body=request.method==='POST'?await readJson(request):null;
+    if(body&&typeof body.enabled!=='boolean')return json({error:'Invalid preference.'},400);
+    return json(await hub('/duel/preference',body?{enabled:body.enabled}:{}));
+  }
   if (p === '/api/duels' && request.method === 'POST') {
     if (!can('duels')) return denied();
     const body = await readJson(request);
-    let recipient = null;
-    if (mode !== 'competitive') {
-      const directory = await duelDirectory();
-      if (!directory) return denied();
-      recipient = directory.find(member => member.id === body.to);
-      if (!recipient) return json({ error: 'Pick a member of your team.' }, 400);
-    }
-    const out = await hub('/duel/new', { to: body.to, category: body.category, rematchOf: body.rematchOf, recipient });
-    return json(out, out.error ? 400 : 201);
+    const directory = await duelDirectory();
+    if(!directory)return denied();
+    const recipient=directory.find(member=>member.id===body.to);
+    const unavailable={error:'This challenge is not available right now. Try another activity or come back later.'};
+    if(!recipient)return json(unavailable,400);
+    const out=await hub('/duel/new',{to:recipient.id,category:body.category,rematchOf:body.rematchOf,recipient:mode==='competitive'?null:recipient});
+    return json(out,out.error?400:201);
   }
   const dm2 = p.match(/^\/api\/duels\/(d[0-9a-f]{20})(\/decline)?$/);
   if (dm2 && request.method === (dm2[2] ? 'POST' : 'GET')) {
+    // Existing participants may view history and decline without starting a
+    // disabled activity; new challenges and new rounds retain the feature gate.
     const out = await hub(dm2[2] ? '/duel/decline' : '/duel/get', { id: dm2[1] });
     return json(out, out.gone ? 404 : out.error ? 400 : 200);
   }
