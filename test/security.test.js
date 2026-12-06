@@ -209,7 +209,7 @@ test('account deletion removes access and personal data; shared history keeps sc
   const boards = JSON.stringify(await (await call('/api/boards', { cookie: b.cookie })).json());
   assert.ok(!boards.includes('Alice'));
   const team = hubs.get('team:alpha').ctx.storage.m;
-  assert.ok(team.has('p:' + aliceId) === false && ![...team.keys()].some(k => k.includes(aliceId) && !k.startsWith('dscore:')), 'no personal keys left');
+  assert.ok(team.has('p:' + aliceId) === false && ![...team.keys()].some(k => k.includes(aliceId) && !k.startsWith('dscore:') && k !== 'deleted:' + aliceId), 'no personal keys left except deletion tombstone');
   assert.ok(!(team.get('players') || []).includes(aliceId));
   assert.ok(!JSON.stringify([...team.values()]).includes('Alice'), 'name gone from every stored value');
 });
