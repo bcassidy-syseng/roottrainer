@@ -644,6 +644,31 @@ h1,h2,h3{letter-spacing:-.01em}h1{font-weight:700}h2{font-weight:650}
 .retention-topics ul { margin:0; padding:0; list-style:none; }
 .retention-panel .btn { min-height:48px; height:auto; white-space:normal; }
 
+
+/* RTUX-11: quiet favorite controls and individually copyable diagnostic steps. */
+.ref-heading h3{flex:1}
+.ref-favorite{flex:none;width:44px;min-height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--rt-text-2);font:24px/1 var(--cb-sans);cursor:pointer}
+.ref-favorite[aria-pressed=true]{color:var(--rt-amber)}
+.ref-favorite:disabled{opacity:.55;cursor:default}
+.ref-favorite:focus-visible,.ref-recipes summary:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+.ref-favorites-filter{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.ref-favorites-filter input{width:20px;min-height:20px;height:20px;padding:0;margin:0;accent-color:var(--rt-green)}
+.ref-links{display:flex;flex-wrap:wrap;gap:0 14px}
+.ref-recipes[hidden]{display:none}
+.ref-recipes{margin:12px 0 16px;min-width:0;overflow-wrap:anywhere}
+.ref-recipe-list{padding:12px;background:var(--rt-surface);border:1px solid var(--rt-border);border-radius:12px}
+.ref-recipes summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}
+.ref-recipe{border-top:1px solid var(--rt-border)}
+.ref-recipe>p,.ref-recipe li p{font-size:14px;line-height:1.5;margin:6px 0 10px}
+.ref-recipe ol{padding-inline-start:24px;margin:12px 0}
+.ref-recipe li{padding:10px 0 14px;border-bottom:1px solid var(--rt-border);min-width:0}
+.ref-recipe li h3{font-size:15px;line-height:1.4;margin:0 0 8px}
+.ref-recipe .ref-command{margin:10px 0 0}
+.ref-recipe .ref-command span{flex:none;font-size:13px}
+.ref-recipe-stop{color:var(--rt-amber)}
+.ref-recipe-link{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:360px){.ref-heading{gap:4px}.ref-inspect{padding:0 4px}.ref-recipe-list{padding:10px}.ref-recipe ol{padding-inline-start:20px}}
+
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
