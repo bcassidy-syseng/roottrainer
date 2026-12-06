@@ -238,10 +238,10 @@ async function signedIn(request, env, url, p, token, me, auth) {
   // Never publish internal receipts, including in resumed feedback.
   const stripCombat=out=>{if(!out||typeof out!=='object')return out;const {encounterEvent,...clean}=out;for(const k of ['feedback','result','done'])if(clean[k]&&typeof clean[k]==='object')clean[k]=stripCombat(clean[k]);return clean;};
   const personal = out => projectPersonal(mode, stripCombat(out));
-  const creditCombat=async out=>{
+  const creditCombat=async (out,visibleReceipt=false)=>{
     const event=out?.encounterEvent||out?.feedback?.result?.encounterEvent;
     if(!me.encounters||!event)return true;
-    try{const result=await auth('/auth/encounters/credit',{token,event});return result.ok===true;}catch{return false;}
+    try{const result=await auth('/auth/encounters/credit',{token,event});if(result.ok&&visibleReceipt&&result.battle)out.battle=result.battle;return result.ok===true;}catch{return false;}
   };
   const combatRetry=()=>json({error:'Your answer is saved. Retry to synchronize the weekly encounter.'},503);
   const denied = () => json({ error: 'This learning feature is disabled for your team.' }, 403);
@@ -370,8 +370,9 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (m && request.method === 'POST') {
     const body = await readJson(request);
     const out = await hub('/answer', { round: m[1], n: body.n, choice: body.choice, guess: body.guess === true,relicsEnabled:me.encounters===true });
-    if(!await creditCombat(out))return combatRetry();
-    return json(personal(out), out.gone ? 404 : out.error ? 409 : 200);
+    if(!await creditCombat(out,true))return combatRetry();
+    const projected=personal(out);
+    return json({...projected,...(out.battle?{battle:out.battle}:{})}, out.gone ? 404 : out.error ? 409 : 200);
   }
   return json({ error: 'Not found' }, 404);
 }

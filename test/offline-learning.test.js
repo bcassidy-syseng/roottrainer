@@ -79,9 +79,9 @@ test('tab isolation, expiry, minimal queue, account change and denied storage',(
  assert.equal(denied.observe(identity),null);assert.equal(denied.save(pack,identity),false);assert.equal(denied.read(),null);
 });
 test('public offline scripts parse and service worker caches only the static shell',()=>{
- for(const file of ['offline-store.js','offline-workspace.js','sw.js','app.js'])assert.doesNotThrow(()=>new Script(readFileSync(new URL('../public/'+file,import.meta.url),'utf8')));
+ for(const file of ['offline-store.js','offline-workspace.js','sw.js','app.js','sounds.js'])assert.doesNotThrow(()=>new Script(readFileSync(new URL('../public/'+file,import.meta.url),'utf8')));
  const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
- assert.match(sw,/const SHELL=\['\/offline.html','\/offline-store.js','\/offline-workspace.js'\]/);
+ assert.match(sw,/const SHELL=\['\/offline.html','\/offline-store.js','\/offline-workspace.js','\/sounds.js'\]/);
  assert.match(sw,/credentials:'omit'/);
  assert.match(sw,/u.pathname.startsWith\('\/api\/'\)/);
 });

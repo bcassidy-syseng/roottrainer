@@ -929,7 +929,7 @@ async function lessonRoute(hash) {
         if (!active()) return;
         saved = out.progress?.lessons?.[l.id] || null;
         pending=null;
-        if(action.action==='answer'&&!out.conflict){sound(action.choice===l.check.correct?(saved?.completed&&!wasCompleted?'lesson-complete':'correct'):'miss');}
+        if(action.action==='answer'&&!out.conflict){const cue=battleCue(out.battle);sound(cue||(action.choice===l.check.correct?(saved?.completed&&!wasCompleted?'lesson-complete':'correct'):'miss'));}
         if (action.action==='answer' && saved?.completed && action.choice!==l.check.correct) {
           paint(action.choice); status.textContent='Your previously completed check remains saved.';
         } else {
@@ -1308,7 +1308,8 @@ async function answer(choice) {
     if (!visible()) return;
     const comboCue=!round.question?.retention&&!round.question?.enchanted&&competition()!=='collaborative'&&out.correct&&[3,5,10].includes(round.combo);
     const relicCue=out.relicUsed?.some(id=>['kernel-crown','devourer-hourglass','devourer-seal'].includes(id))?'protect':out.relicUsed?.length?'relic-trigger':null;
-    sound(relicCue||(comboCue?'combo':out.correct?'correct':'miss'),'answer:'+round.round+':'+submission.n);
+    const combat=battleCue(out.battle);
+    sound((combat==='boss-victory'||combat==='cat-nap'||combat==='loot')?combat:relicCue||(comboCue?'combo':out.correct?(combat||'correct'):'miss'),'answer:'+round.round+':'+submission.n);
     if(!out.correct)buzz(60);
     render();
     if(comboCue)celebrate(round.combo);
@@ -1830,6 +1831,13 @@ function encounterSprite(monster,state,hit,lazy=false){
 function encounterDialog(monster,line){
  return '<div class="encounter-dialog" role="group" aria-label="'+esc(monster.name)+' dialogue"><span class="encounter-speaker">'+esc(monster.name)+'</span><p>'+esc(line)+'</p></div>';
 }
+// A confirmed damage receipt updates the same observation baseline used by the Team view.
+function battleCue(b){
+ if(!b||!ENCOUNTER_MONSTERS[b.monster]||!['hit','enraged','victory'].includes(b.kind)||!(b.damage>0))return null;
+ const key=ACCOUNT?.id+':'+b.week,state=b.hp===0?'defeated':b.hp<=b.maxHp/4?'enraged':b.hp<b.maxHp*.75?'damaged':'idle';
+ ENCOUNTER_LAST={key,damage:b.yourDamage,hp:b.hp,state,monster:b.monster};
+ return b.kind==='victory'?(ENCOUNTER_MONSTERS[b.monster].cat?'cat-nap':'boss-victory'):b.kind==='enraged'?'battle-enraged':'battle-correct';
+}
 function encounterHtml(encounter,unavailable=false){
  if(!encounter?.enabled)return unavailable?'<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Encounter unavailable. Your learning progress is safe; reopen this page to try again.</p></section>':ACCOUNT?.developer?'<a class="ref-entry monster-portal-link" href="#/account/monsters"><span aria-hidden="true">🐉</span><span><b>Monster Portal</b><small>Weekly Encounters are off for this team. Manage monster settings.</small></span><span aria-hidden="true">›</span></a>':'';
  const monster=encounterCharacter(encounter.monster,encounter.generation);if(!monster)return '<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Unknown monster. Refresh to load the updated bestiary.</p></section>';
@@ -1839,7 +1847,7 @@ function encounterHtml(encounter,unavailable=false){
  ENCOUNTER_LAST={key,damage:encounter.yourDamage,hp:encounter.hp,state,monster:monster.id};
  // Only newly observed transitions, not historical results or passive first loads.
  if(previousEncounter?.key===key&&previousEncounter.monster===monster.id){
-   if(previousEncounter.hp>0&&encounter.hp===0)sound(monster.cat?'cat-nap':encounter.rewards?.drop?'loot':'boss-victory','victory:'+key);
+   if(previousEncounter.hp>0&&encounter.hp===0)sound(monster.cat?'cat-nap':'boss-victory','victory:'+key);
    else if(hit)sound(state==='enraged'&&previousEncounter.state!=='enraged'?'boss-enraged':'boss-hit','hit:'+key+':'+encounter.yourDamage);
  }
  const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0]+(encounter.rewards?.drop?' Take '+encounter.rewards.drop.name+'. You have earned it.':state==='idle'&&monster.evolved&&!monster.cat?' I have returned with new defenses.':''),number=v=>Number(v||0).toLocaleString();
@@ -2706,7 +2714,7 @@ function accountView() {
     const retry=document.getElementById('passkey-retry'),status=document.getElementById('passkey-status');
     const refresh=async()=>{retry.hidden=true;status.textContent='Loading passkeys…';try{const r=await api('/auth/passkeys');if(active()){draw(r.passkeys);status.textContent='';}}catch(e){if(active()){list.replaceChildren();status.textContent='Could not load passkeys.';retry.hidden=false;}}};
     retry.onclick=refresh;refresh();
-    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) sound('save');toast('Passkey saved.'); } catch (e) { if (active()) toast(passkeyError(e)); } };
+    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) {sound('save');toast('Passkey saved.');} } catch (e) { if (active()) toast(passkeyError(e)); } };
   }
   document.getElementById('link-dev').onclick = async () => {
     const active = viewGuard();

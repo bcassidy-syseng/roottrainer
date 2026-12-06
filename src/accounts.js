@@ -299,7 +299,7 @@ export class Accounts {
     return this.txn(async tx=>{
       const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id),now=this.now();
       if(!session||session.expires<=now||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
-      if(event!==undefined){await recordEncounter(tx,acct,[event],now);return {ok:true};}
+      if(event!==undefined){const battle={};await recordEncounter(tx,acct,[event],now,battle);return {ok:true,...(battle.kind?{battle}:{})};}
       return {ok:true,...await encounterView(tx,acct,now)};
     });
   }
@@ -666,9 +666,9 @@ export class Accounts {
       if (action !== undefined && !validateLessonAction(action)) return bad('Invalid lesson action.',400);
       const raw = await tx.get(progressKey);
       if (action === undefined) return {ok:true,progress:lessonProgress(raw)};
-      const result = changeLessonProgress(raw,action);
-      if (result.changed) {await tx.put(progressKey,{lessons:result.progress.lessons});if(!lessonProgress(raw).lessons[action.lesson]?.completed&&result.progress.lessons[action.lesson]?.completed){const now=this.now();await recordEncounter(tx,acct,[{kind:'lesson',lesson:action.lesson,at:now}],now);}}
-      return {ok:true,progress:result.progress,...(result.conflict?{conflict:true}:{})};
+      const result = changeLessonProgress(raw,action),battle={};
+      if (result.changed) {await tx.put(progressKey,{lessons:result.progress.lessons});if(!lessonProgress(raw).lessons[action.lesson]?.completed&&result.progress.lessons[action.lesson]?.completed){const now=this.now();await recordEncounter(tx,acct,[{kind:'lesson',lesson:action.lesson,at:now}],now,battle);}}
+      return {ok:true,progress:result.progress,...(result.conflict?{conflict:true}:{}),...(battle.kind?{battle}:{})};
     });
   }
 
