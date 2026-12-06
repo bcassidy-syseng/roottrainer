@@ -6,6 +6,7 @@
  const say=(text,error=false)=>{notice.textContent=text;notice.dataset.error=String(error);};
  const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
  const button=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b;};
+ const code=(text)=>{const pre=el('pre',text);pre.tabIndex=0;pre.setAttribute('aria-label','Code example');return pre;};
  function hide(){clearTimeout(expiryTimer);library.hidden=true;library.replaceChildren();download.disabled=true;sync.disabled=true;}
  async function request(path,body){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6000);
@@ -49,14 +50,14 @@
     const entries=current.content.reference.entries.filter(e=>(category.value==='all'||e.category===category.value)&&q.every(term=>[e.title,e.command,e.description,e.note,e.category].join(' ').toLowerCase().includes(term)));
     rows.replaceChildren();count.textContent=entries.length+' commands';
     for(const entry of entries){
-     const article=el('article');article.append(el('h3',entry.title),el('p',entry.description),el('pre',entry.command),el('p',entry.kind==='change'?'Changes system state. Verify permissions and rollback.':'Diagnostic or inspection example.','muted'),el('p',entry.note,'muted'));
-     article.append(button('Copy command',async()=>{if(!validLibrary())return;try{await navigator.clipboard.writeText(entry.command);say('Command copied. Verify before running.');}catch{say('Clipboard unavailable. Select and copy the command manually.',true);}}));rows.append(article);
+     const article=el('article');article.append(el('h3',entry.title),el('p',entry.description),code(entry.command),el('p',entry.kind==='change'?'Changes system state. Verify permissions and rollback.':'Diagnostic or inspection example.','muted'),el('p',entry.note,'muted'));
+     article.append(button('Copy '+entry.title+' command',async()=>{if(!validLibrary())return;try{await navigator.clipboard.writeText(entry.command);say('Command copied. Verify before running.');}catch{say('Clipboard unavailable. Select and copy the command manually.',true);}}));rows.append(article);
     }
    }
    search.oninput=category.onchange=draw;library.append(section);draw();
    const recipes=p.content.reference.recipes;
    if(Array.isArray(recipes)&&recipes.length){const list=el('details');list.append(el('summary','Built-in playbooks'));
-    for(const r of recipes){const item=el('details');item.append(el('summary',r.title),el('p',r.intro));const steps=el('ol');for(const [id,why] of r.steps){const e=p.content.reference.entries.find(e=>e.id===id);if(!e)continue;const li=el('li');li.append(el('p',why),el('pre',e.command),el('p',e.note,'muted'));steps.append(li);}item.append(steps,el('p',r.stop,'muted'));list.append(item);}section.append(list);}
+    for(const r of recipes){const item=el('details');item.append(el('summary',r.title),el('p',r.intro));const steps=el('ol');for(const [id,why] of r.steps){const e=p.content.reference.entries.find(e=>e.id===id);if(!e)continue;const li=el('li');li.append(el('p',why),code(e.command),el('p',e.note,'muted'));steps.append(li);}item.append(steps,el('p',r.stop,'muted'));list.append(item);}section.append(list);}
   }
   if(p.content.lessons){
    const section=el('section',undefined,'panel');section.append(el('h2','Lessons'),el('p','Read in any order. Correct knowledge checks are queued locally; no scores or timers.','muted'));
@@ -64,8 +65,8 @@
     const group=el('details');group.append(el('summary',name));
     for(const l of p.content.lessons.items.filter(l=>l.category===topic)){
      const lesson=el('details');lesson.append(el('summary',l.title),el('p',l.objective),el('p',l.platform+' · ~'+l.minutes+' min','muted'));
-     for(const s of l.sections){lesson.append(el('h3',s.heading),el('p',s.body));if(s.code)lesson.append(el('pre',s.code));}
-     lesson.append(el('h3','Check your understanding'),el('p',l.check.prompt));const feedback=el('p',p.checks.some(c=>c.lesson===l.id)?'Completed locally · waiting to sync.':'','muted');feedback.setAttribute('role','status');const choices=el('div',undefined,'choices');
+     for(const s of l.sections){lesson.append(el('h3',s.heading),el('p',s.body));if(s.code)lesson.append(code(s.code));}
+     lesson.append(el('h3','Check your understanding'),el('p',l.check.prompt));const feedback=el('p',p.checks.some(c=>c.lesson===l.id)?'Completed locally · waiting to sync.':'','muted');feedback.setAttribute('role','status');const choices=el('div',undefined,'choices');choices.setAttribute('role','group');choices.setAttribute('aria-label','Knowledge check answers');
      for(const [i,o] of l.check.options.entries()){
       const b=button(o.text,()=>{if(!validLibrary())return;for(const c of choices.children)c.setAttribute('aria-pressed',String(c===b));if(i===l.check.correct){
        if(store.queue(l.id,i)){feedback.textContent='Correct. '+o.feedback+' · Check saved locally.';const current=store.read();if(current){top.textContent=current.checks.length+' completed checks waiting to sync. Download available until '+new Date(current.deadline).toLocaleString()+'.';ready(current);}}
