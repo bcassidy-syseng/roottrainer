@@ -90,6 +90,8 @@ export function readInvites(env) {
 
 import { verifyRegistration, verifyAssertion, b64u } from './webauthn.js';
 import { lessonProgress, changeLessonProgress, validateLessonAction } from './lesson-progress.js';
+import {REFERENCE_ENTRIES} from '../public/reference.mjs';
+const referenceIds=new Set(REFERENCE_ENTRIES.map(e=>e.id));
 
 export class Accounts {
   constructor(storage, env, { now = () => Date.now() } = {}) { this.storage = storage; this.env = env; this.now = now; }
@@ -98,6 +100,7 @@ export class Accounts {
     switch (path) {
       case '/auth/session': return this.session(b.token);
       case '/auth/lessons/progress': return this.lessonsProgress(b.token, b.action);
+      case '/auth/reference/favorites': return this.referenceFavorites(b.token,b.action);
 
       case '/auth/duel-directory': return this.duelDirectory(b.token);
       case '/auth/logout': return this.logout(b.token);
@@ -556,6 +559,27 @@ export class Accounts {
     });
   }
 
+  // Desired-state mutations are idempotent; last committed update wins for a
+  // single ID. Independent additions/removals merge in the account transaction.
+  async referenceFavorites(token,action) {
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    const key='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id);
+      if(!session||session.expires<=this.now()||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      if(!featureFlags(await tx.get('features:'+acct.team)).reference)return bad('This learning feature is disabled for your team.',403);
+      if(action!==undefined&&(!action||typeof action!=='object'||Array.isArray(action)||!referenceIds.has(action.id)||typeof action.favorite!=='boolean'))return bad('Invalid reference favorite.',400);
+      const favoriteKey='reference-favorites:'+acct.id,raw=await tx.get(favoriteKey);
+      const favorites=new Set(Array.isArray(raw)?raw.filter(id=>referenceIds.has(id)):[]);
+      if(action!==undefined){
+        const old=favorites.has(action.id);
+        if(action.favorite)favorites.add(action.id);else favorites.delete(action.id);
+        if(old!==action.favorite)await tx.put(favoriteKey,[...favorites].sort());
+      }
+      return {ok:true,favorites:[...favorites].sort()};
+    });
+  }
+
   async logout(token) {
     if (typeof token === 'string' && TOKEN.test(token)) {
       const h = await hash(token), s = await this.storage.get('session:' + h);
@@ -626,6 +650,7 @@ export class Accounts {
     await this.txn(async tx => {
       if (await tx.get('developer:invites') === acct.id) await tx.delete('developer:invites');
       await tx.delete('lesson-progress:' + acct.id);
+      await tx.delete('reference-favorites:' + acct.id);
       await tx.delete('acct:' + acct.id);
     });
     return { ok: true, id: acct.id, team: acct.team };
