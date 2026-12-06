@@ -18,7 +18,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith(caches.open(CACHE).then(c=>c.match(u.pathname)).then(r=>r||fetch(req)));return;
  }
  if(req.mode==='navigate'&&u.pathname!=='/lessons.mjs'&&u.pathname!=='/reference.mjs'){
-  event.respondWith(fetch(req).catch(async()=>{
+  event.respondWith(fetch(req,{cache:'no-store'}).catch(async()=>{
    const cache=await caches.open(CACHE);
    return await cache.match('/offline.html')||new Response('Reconnect to RootTrainer.',{status:503,headers:{'Content-Type':'text/plain'}});
   }));
