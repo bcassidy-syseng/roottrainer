@@ -88,6 +88,7 @@ async function api(path, method, body) {
     }
     throw new Error(out.error || 'Sign in again.');
   }
+  if(path==='/auth/me'&&res.ok&&out.ok&&ACCOUNT===requestAccount)globalThis.OfflineStore?.observe(out);
   const policy = res.headers.get('X-RootTrainer-Competition-Mode') || (['/boards','/categories','/auth/me'].includes(path) ? out.competitionMode : null);
   if (requestAccount && ACCOUNT === requestAccount && policyRequest >= POLICY_APPLIED && ['collaborative','friendly','competitive'].includes(policy)) {
     POLICY_APPLIED = policyRequest; requestAccount.competitionMode = policy;
