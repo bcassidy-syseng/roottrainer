@@ -78,19 +78,45 @@ async function api(path, method, body) {
   return out;
 }
 
-const NAV = [['#/','Play','<path d="M5 7l5 5-5 5M12 17h7"/>'],['#/leaderboard','Rankings','<path d="M5 20V10M12 20V4M19 20v-7"/>'],['#/duels','Duels','<path d="M5 19 19 5M14 5h5v5M19 19 5 5M5 10V5h5"/>'],['#/achievements','Awards','<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/>'],['#/account','Account','<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>']];
+// Shared design primitives: decorative SVGs must be paired with visible text
+// or an accessible name on the parent. Keep existing path geometry.
+const UI_ICONS=Object.freeze({
+  play:'<path d="M5 7l5 5-5 5M12 17h7"/>',
+  rankings:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  duels:'<path d="M5 19 19 5M14 5h5v5M19 19 5 5M5 10V5h5"/>',
+  awards:'<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/>',
+  account:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  chevron:'<path d="m4 6 4 4 4-4"/>',
+  copy:'<rect x="7" y="6" width="10" height="11" rx="2"/><path d="M13 3H5a2 2 0 0 0-2 2v8"/>'
+});
+function uiIcon(name){
+  if(!Object.hasOwn(UI_ICONS,name))return '';
+  const attrs=name==='chevron'?'viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"':name==='copy'?'viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"':'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  return '<svg '+attrs+' aria-hidden="true" focusable="false">'+UI_ICONS[name]+'</svg>';
+}
+const NAV=[['#/','Play','play'],['#/leaderboard','Rankings','rankings'],['#/duels','Duels','duels'],['#/achievements','Awards','awards'],['#/account','Account','account']];
+// Shared states retain existing visual classes and escape all messages.
+function uiState(kind,message,{center=false}={}){
+  if(kind==='error')return '<div class="note err" role="alert" data-ui-state="error">'+esc(message)+'</div>';
+  if(kind==='loading')return '<p class="muted" role="status" data-ui-state="loading"'+(center?' style="margin-top:40px;text-align:center"':'')+'>'+esc(message)+'</p>';
+  return '<p class="muted" data-ui-state="empty">'+esc(message)+'</p>';
+}
+function uiRetry(message,id='view-retry'){
+  return uiState('error',message)+'<p><button class="btn ghost" type="button" id="'+esc(id)+'">Try again</button></p>';
+}
+
 function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
   return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
-    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
+    '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + ">' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
 function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
 /** Playing hides the app bar: just the round, like a lesson. */
 function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; }
 // Retry reads only when requested. Keep the URL and never treat a failure as no data.
 function retryView(title, error, bare = false) {
-  const html = '<h1>' + esc(title) + '</h1><div class="note err" role="alert">' + esc(error.message) + '</div><p><button class="btn ghost" id="view-retry">Try again</button></p>' +
+  const html = '<h1>' + esc(title) + '</h1>' + uiRetry(error.message) +
     (bare ? '<p><a class="btn ghost" href="#/">Back to RootTrainer</a></p>' : '');
   (bare ? showBare : show)(html);
   app.querySelector('#view-retry').onclick = () => route();
@@ -556,7 +582,7 @@ const REFERENCE_KIND = {inspect:'Inspect',probe:'Active check',change:'Changes s
 async function referenceView(hash) {
   stopClock();
   const account = ACCOUNT, active = beginView();
-  show('<h1>Quick Reference</h1><p class="muted" role="status">Loading commands…</p>');
+  show('<h1>Quick Reference</h1>'+uiState('loading','Loading commands…')+'');
   try {
     if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
     const {REFERENCE_GROUPS, REFERENCE_ENTRIES, REFERENCE_TOPIC_LINKS, REFERENCE_LESSON_LINKS, findRecipes, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
@@ -610,9 +636,9 @@ async function referenceView(hash) {
         const caution = entry.kind === 'change';
         return '<li class="ref-row" data-ref-id="'+id+'"><div class="ref-heading"><h3>'+esc(entry.title)+'</h3>'+
           (favorites?'<button type="button" class="ref-favorite" data-favorite-ref="'+id+'" aria-label="Favorite '+esc(entry.title)+'" aria-pressed="'+favorites.has(entry.id)+'"'+(favoriteBusy?' disabled':'')+'><span aria-hidden="true">'+(favorites.has(entry.id)?'★':'☆')+'</span></button>':'')+
-          '<button type="button" class="ref-inspect" data-inspect-ref="'+id+'" aria-expanded="false" aria-controls="ref-detail-'+id+'" aria-label="Inspect '+esc(entry.title)+'"><span>Inspect</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></button></div>'+
+          '<button type="button" class="ref-inspect" data-inspect-ref="'+id+'" aria-expanded="false" aria-controls="ref-detail-'+id+'" aria-label="Inspect '+esc(entry.title)+'"><span>Inspect</span>'+uiIcon('chevron')+'</button></div>'+
           '<button type="button" class="ref-command ref-copy" data-copy-ref="'+id+'" aria-label="Copy '+esc(entry.title)+' command"><code>'+esc(entry.command)+'</code>'+
-          '<span class="ref-copy-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="6" width="10" height="11" rx="2"/><path d="M13 3H5a2 2 0 0 0-2 2v8"/></svg></span></button>'+
+          '<span class="ref-copy-icon" aria-hidden="true">'+uiIcon('copy')+'</span></button>'+
           (caution ? '<p class="ref-caution"><b>Changes state or may have side effects.</b> Inspect before running.</p>' : '')+
           '<div class="ref-detail" id="ref-detail-'+id+'" hidden><p class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</p><p>'+esc(entry.description)+'</p><p class="ref-note">'+esc(entry.note)+'</p>'+
           '<div class="ref-links"><a href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">Documentation ↗</a>'+linksFor(entry)+'</div></div></li>';
@@ -685,8 +711,7 @@ async function referenceView(hash) {
     render();
   } catch(e) {
     if (!active()) return;
-    show('<h1>Quick Reference</h1><p class="note err" role="alert">Could not load the reference. Try again when connected.</p><button id="ref-retry" class="btn ghost">Try again</button>');
-    app.querySelector('#ref-retry').onclick = ()=>route();
+    retryView('Quick Reference',new Error('Could not load the reference. Try again when connected.'));
   }
 }
 
@@ -702,7 +727,7 @@ function lessonEntry(id) {
 async function lessonRoute(hash) {
   stopClock();
   const account = ACCOUNT, active = beginView();
-  show('<p class="muted" role="status">Loading lessons…</p>');
+  show(uiState('loading','Loading lessons…'));
   try {
     if (!lessonModule) lessonModule = import('./lessons.mjs').catch(e => { lessonModule = null; throw e; });
     const { LESSONS, LESSON_TOPICS } = await lessonModule;
@@ -822,7 +847,7 @@ function topicReferenceHtml(id) {
 async function topicRoute(id) {
   stopClock();
   const account = ACCOUNT, active = beginView();
-  show('<a class="lesson-back" href="#/">‹ All topics</a><p class="muted" role="status">Loading topic…</p>');
+  show('<a class="lesson-back" href="#/">‹ All topics</a>'+uiState('loading','Loading topic…')+'');
   try {
     // Fresh account-scoped progress and feature policy, including direct links.
     const [cats, me] = await Promise.all([api('/categories'),api('/me')]);
@@ -838,7 +863,7 @@ async function topicRoute(id) {
     const practice = canLearn('practice') && c.count >= 10;
     const quiz = canLearn('quiz') && c.count >= 10;
     const lessons = lessonEntry(id);
-    const progress = coverageHtml(id) || '<p class="muted">No recorded question coverage yet.</p>';
+    const progress = coverageHtml(id) || uiState('empty','No recorded question coverage yet.');
     show('<article class="topic-hub"><a class="lesson-back" href="#/">‹ All topics</a><header class="hub-header"><div class="hub-title"><span aria-hidden="true">'+badge(id,coverage?.of ? Math.round(100*coverage.seen/coverage.of) : 0)+'</span><h1>'+esc(c.name)+'</h1></div>'+
       (c.blurb ? '<p class="muted">'+esc(c.blurb)+'</p>' : '')+'</header>'+
       '<section class="hub-section" aria-labelledby="hub-progress"><h2 id="hub-progress">Your progress</h2><p class="muted small">Personal question coverage · only visible to you here</p>'+progress+
@@ -961,11 +986,11 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
 async function play() {
   const active = beginView();
   if (pendingRoundAction()) {
-    showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
+    showBare(uiState('loading','Loading your round…',{center:true}));
     if (!await waitForRoundAction(active)) return;
   }
   if (R && (R.question || R.result || R.done)) return render();
-  showBare('<p class="muted" role="status" style="margin-top:40px;text-align:center">Loading your round…</p>');
+  showBare(uiState('loading','Loading your round…',{center:true}));
   try {
     const open = await api('/rounds/open');
     if (!active()) return;
@@ -1269,7 +1294,7 @@ function confetti() {
 /* ---------- Private knowledge review ---------- */
 async function retentionView(){
   const active=beginView();
-  show('<h1>Knowledge review</h1><p class="muted" role="status">Loading your private review queue…</p>');
+  show('<h1>Knowledge review</h1>'+uiState('loading','Loading your private review queue…')+'');
   let data;
   try{data=await api('/retention');if(!active())return;}catch(e){if(active())retryView('Knowledge review',e);return;}
   const number=n=>Number(n||0).toLocaleString();
@@ -1293,7 +1318,7 @@ async function retentionView(){
 async function progressView(){
   stopClock();
   const account=ACCOUNT,active=beginView();
-  show('<h1>My progress</h1><p class="muted" role="status">Loading your private learning records…</p>');
+  show('<h1>My progress</h1>'+uiState('loading','Loading your private learning records…')+'');
   let data;
   try{data=await api('/progress');if(!active())return;if(!data.scored||!data.coverage||!data.achievements||!data.features)throw Error('Progress response incomplete. Try again.');}
   catch(e){if(active())retryView('My progress',e);return;}
@@ -1317,7 +1342,7 @@ async function progressView(){
     (canLearn('practice')&&recall?section('personal-recall','Knowledge retention','<dl class="personal-metrics">'+metric('Distinct answered',n(recall.tracked))+metric('Recalled when due',n(recall.recalled))+metric('Longer interval (7+ days)',n(recall.stable))+metric('Ready to review',n(recall.due))+'</dl><p class="muted small">Recall evidence begins with recorded answers after spaced review was introduced. Recalled when due means correct without marking Not sure. Longer intervals are current, not yet due. No mastery rank.</p><a class="btn ghost wide" href="#/retention">Open knowledge review</a>'):'')+
     (canLearn('lessons')&&lessons?section('personal-lessons','Lessons','<dl class="personal-metrics">'+metric('Knowledge checks completed',fraction(lessons.completed,lessons.total))+metric('Started, not completed',n(lessons.started))+'</dl><p class="muted small">Saved lesson checks, separate from quiz scores.</p><ul class="personal-lesson-links">'+Object.entries(lessons.topics||{}).filter(([id])=>LESSON_CATEGORIES.has(id)).map(([id,t])=>'<li><a href="#/lessons/'+esc(id)+'"><span>'+esc(rows.find(r=>r.id===id)?.name||id.replaceAll('-',' '))+'</span><span>'+esc(fraction(t.completed,t.total))+' ›</span></a></li>').join('')+'</ul>'):'')+
     section('personal-awards','Earned achievements','<p><strong>'+n(awards.count)+'</strong> earned</p>'+
-      (earned.length?'<ul class="personal-awards">'+earned.map(a=>'<li><b>'+esc(a.name)+'</b><small>'+esc(a.description)+'</small><small class="muted">'+esc(new Date(a.earned).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+(a.retired?' · Retired, yours to keep':'')+'</small></li>').join('')+'</ul>':'<p class="muted">No recorded awards yet. Explore at your own pace.</p>')+
+      (earned.length?'<ul class="personal-awards">'+earned.map(a=>'<li><b>'+esc(a.name)+'</b><small>'+esc(a.description)+'</small><small class="muted">'+esc(new Date(a.earned).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+(a.retired?' · Retired, yours to keep':'')+'</small></li>').join('')+'</ul>':uiState('empty','No recorded awards yet. Explore at your own pace.'))+
       '<a class="btn ghost wide" href="#/achievements">View achievements</a>')+
     (prestige?.ranks?.length?section('personal-prestige','Prestige','<p>'+n(prestige.total)+' earned ranks across '+n(prestige.ranks.length)+' topics. Prestige reflects completed question cycles, not recall.</p><ul class="personal-prestige">'+prestige.ranks.map(r=>'<li>'+prestigeEmblem(r.id,r.rank)+'<span><b>'+esc(r.name)+'</b><small>Prestige '+n(r.rank)+' · '+esc(prestigeName(r.rank))+'</small></span></li>').join('')+'</ul><p class="muted small">Your earned ranks are unchanged. Manage emblems from the Prestige collection on Home.</p>'):'')+
     '<details class="result-details personal-score"><summary>Personal score history</summary><dl class="personal-metrics">'+metric('Completed scored rounds',n(score.rounds))+metric('Answers in those rounds',n(score.answered))+metric('Correct in those rounds',pct)+metric('Lifetime scored points',n(score.points))+'</dl><p class="muted small">Completed category and daily rounds only; excludes Practice, knowledge review and Duels. Scores are historical personal records, not a team ranking.</p></details>'+
@@ -1329,7 +1354,7 @@ let LAST = null;
 async function review() {
   stopClock();
   const account=ACCOUNT,active=beginView();
-  show('<h1>Review</h1><p class="muted" role="status">Loading your latest completed round…</p>');
+  show('<h1>Review</h1>'+uiState('loading','Loading your latest completed round…')+'');
   try {
     const [kept,me]=await Promise.all([api('/rounds/last'),api('/auth/me')]);
     if(!active())return;
@@ -1395,7 +1420,7 @@ function reportSheet(id, text) {
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
 async function boardsView() {
   stopClock();
-  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1><p class="muted" role="status">Loading…</p>');
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>'+uiState('loading','Loading…')+'');
   const account=ACCOUNT, active=beginView();
   let b;
   // Do not advertise other players' emblems to a viewer who has not discovered Prestige.
@@ -1492,7 +1517,7 @@ function achList(items,{catalog=false,players=0}={}) {
 async function achievementsView() {
   stopClock();
   const active = beginView();
-  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1><p class="muted" role="status">Loading your achievements…</p>');
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Hall of Achievements</h1>'+uiState('loading','Loading your achievements…')+'');
   let a;
   try { a = await api('/achievements'); if(!Array.isArray(a.list))throw Error('Achievement records unavailable. Try again.'); }
   catch (e) { if (active()) retryView('Hall of Achievements', e); return; }
@@ -1510,12 +1535,12 @@ async function achievementsView() {
     if(!active())return;
     let body='';
     if(tab==='overview'){
-      body=section('award-recent','Recently earned',earned.length?achList(earned.slice(0,5))+(earned.length>5?'<button class="btn ghost wide" data-award-view="got">See all earned achievements</button>':''):'<p class="muted">No achievements recorded yet. They will appear as you learn.</p>')+
+      body=section('award-recent','Recently earned',earned.length?achList(earned.slice(0,5))+(earned.length>5?'<button class="btn ghost wide" data-award-view="got">See all earned achievements</button>':''):uiState('empty','No achievements recorded yet. They will appear as you learn.'))+
         section('award-milestones','Optional milestones','<p class="muted small">A few learning goals within reach. There is no deadline or required target.</p>'+
-          (milestones.length?achList(milestones):'<p class="muted">No suggested milestone right now. Continue learning at your own pace.</p>'))+
+          (milestones.length?achList(milestones):uiState('empty','No suggested milestone right now. Continue learning at your own pace.')))+
         '<a class="btn ghost wide" href="#/progress">My learning progress</a>';
     }else if(tab==='got'){
-      body=section('award-earned','Earned collection',earned.length?achList(earned):'<p class="muted">No achievements recorded yet.</p>');
+      body=section('award-earned','Earned collection',earned.length?achList(earned):uiState('empty','No achievements recorded yet.'));
     }else{
       const known=new Set(WINGS.map(w=>w[0]));
       const wings=WINGS.concat([['other','More','']]).map(([g,name,blurb])=>[g,name,blurb,a.list.filter(x=>g==='other'?!known.has(x.group):x.group===g)]).filter(w=>w[3].length);
@@ -1563,7 +1588,7 @@ function duelItem(d) {
 async function duelsView() {
   stopClock();
   const active = beginView();
-  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1><p class="muted" role="status">Loading…</p>');
+  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>'+uiState('loading','Loading…')+'');
   let r;
   try { r = await api('/duels'); } catch (e) { if (!active()) return; retryView('Duels', e); return; }
   if (!active()) return;
@@ -1599,7 +1624,7 @@ function challengeSheet(friends, preset) {
 async function duelPage(id) {
   stopClock();
   const active = beginView();
-  show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1><p class="muted" role="status">Loading…</p>');
+  show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>Duel</h1>'+uiState('loading','Loading…')+'');
   let d;
   try { d = (await api('/duels/' + id)).duel; } catch (e) { if (!active()) return; retryView('Duel', e); return; }
   if (!active()) return;
@@ -2063,7 +2088,7 @@ async function boot() {
   AUTH_STATE = 'checking';
   takePending();
   beginView();
-  showBare('<p class="muted" role="status">Checking your session…</p>');
+  showBare(uiState('loading','Checking your session…'));
   try {
     const { res, out } = await requestJson('/api/auth/me');
     // Hash changes while checking intentionally do not start login or private views.
