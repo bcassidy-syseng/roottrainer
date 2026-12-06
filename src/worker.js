@@ -1,3 +1,4 @@
+import {securityResponse} from './security-disclosure.js';
 import {teamExport} from './privacy-export.js';
 import { DurableObject } from 'cloudflare:workers';
 import { Hub, easternDay } from './hub.js';
@@ -103,6 +104,7 @@ export default {
 };
 async function route(request, env, url,ctx) {
   const p = url.pathname;
+  if(p==='/.well-known/security.txt')return securityResponse(request,env);
   const recoveryHold=env.ROOTTRAINER_RECOVERY_HOLD==='1';
   const incidentHold=env.ROOTTRAINER_INCIDENT_HOLD==='1';
   const hold=recoveryHold||incidentHold;
