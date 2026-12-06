@@ -90,3 +90,23 @@ test('all topic coverage complete leaves recommendations quiet',async({page})=>{
   await expect(page.locator('.ref-entry')).toBeVisible();
   expect(unexpected).toEqual([]);
 });
+
+test('Daily Challenge starts directly even when missed practice is recommended',async({page})=>{
+  const {unexpected}=await home(page,r=>{r['/api/me'].daily.played=false;r['/api/me'].daily.done=false;});
+  await expect(page.locator('[data-next-step=missed]')).toBeVisible();
+  const writes=[];
+  await page.route('**/api/rounds',route=>{
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({status:201,json:{round:'daily-round',total:10,question:{n:0,of:10,q:'Daily fixture question',answers:['A','B','C','D'],category:'linux-cli',daily:true,seconds:30,combo:0}}});
+  });
+  await page.getByRole('button',{name:'Start today’s challenge'}).click();
+  await expect(page.locator('#qtext')).toHaveText('Daily fixture question');
+  expect(writes).toEqual([{category:'daily'}]);
+  expect(unexpected).toEqual([]);
+});
+test('enabled but unavailable Daily Challenge is explained without a dead start button',async({page})=>{
+  const {unexpected}=await home(page,r=>{r['/api/me'].daily.ready=false;});
+  await expect(page.getByRole('region',{name:'Daily challenge'})).toContainText('Not available yet');
+  await expect(page.locator('[data-cat=daily]')).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
