@@ -85,3 +85,33 @@ test('public offline scripts parse and service worker caches only the static she
  assert.match(sw,/credentials:'omit'/);
  assert.match(sw,/u.pathname.startsWith\('\/api\/'\)/);
 });
+
+test('offline navigation rewraps a cached canonical-redirect response without losing security headers',async()=>{
+ const handlers={};
+ const csp="default-src 'self'; script-src 'self'; object-src 'none'";
+ const cached=new Response('<h1>Offline learning</h1>',{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff'}});
+ // Match Cloudflare's /offline.html -> /offline response metadata.
+ Object.defineProperties(cached,{redirected:{value:true},url:{value:'https://roottrainer.app/offline'}});
+ const sw=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
+ runInNewContext(sw,{URL,Headers,Request,Response,
+  self:{location:{origin:'https://roottrainer.app'},addEventListener:(event,fn)=>handlers[event]=fn},
+  caches:{open:async()=>({match:async key=>{assert.equal(key,'/offline.html');return cached;}})},
+  fetch:async()=>{throw new TypeError('Network disconnected');}
+ });
+ let result;
+ handlers.fetch({request:{url:'https://roottrainer.app/',method:'GET',mode:'navigate',redirect:'manual'},respondWith:p=>{result=p;}});
+ const response=await result;
+ assert.notEqual(response,cached);
+ assert.equal(response.redirected,false);
+ assert.equal(response.url,'');
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('Content-Security-Policy'),csp);
+ assert.equal(response.headers.get('X-Content-Type-Options'),'nosniff');
+ assert.equal(await response.text(),'<h1>Offline learning</h1>');
+ // Neither protected module navigations nor API requests are served the shell.
+ for(const path of ['/api/offline/status','/lessons.mjs','/reference.mjs']){
+  let intercepted=false;
+  handlers.fetch({request:{url:'https://roottrainer.app'+path,method:'GET',mode:'navigate'},respondWith:()=>{intercepted=true;}});
+  assert.equal(intercepted,false,path);
+ }
+});
