@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "reviewedDigest": null,
+  "policyVersion": null,
+  "gates": {
+    "inventory": {
+      "description": "Current data inventory and merged feature/SDK delta reviewed",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "policies": {
+      "description": "Final Privacy Policy, Terms, device-storage notice and acceptable-use text approved and published",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "terms": {
+      "description": "Versioned Terms acceptance implemented and tested; privacy rights remain accessible",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "authorization": {
+      "description": "Independent authorization review and real-runtime security tests complete",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "data-rights": {
+      "description": "Export, deletion, retention and restore reconciliation validated",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "rights": {
+      "description": "Content, branding, code, dependency and asset rights approved",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "incident": {
+      "description": "Incident tabletop, verified contact and recovery-factor procedures complete",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "disclosure": {
+      "description": "Private vulnerability intake verified and security.txt current",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "accessibility": {
+      "description": "Manual accessibility and screen-reader review complete; critical barriers resolved",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "providers": {
+      "description": "Operating scope, provider agreements, actual settings and legal applicability reviewed",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "budget": {
+      "description": "Free-tier resource headroom and billing controls verified",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    },
+    "review": {
+      "description": "Owner and independent reviewer sign off residual risks and rollout plan",
+      "status": "pending",
+      "evidence": null,
+      "reviewedOn": null
+    }
+  }
+}

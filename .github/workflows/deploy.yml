@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Verify exact release approval and rights inventory
+        env:
+          ROOTTRAINER_APPROVED_RELEASE_SHA: ${{ vars.ROOTTRAINER_APPROVED_RELEASE_SHA }}
+        run: npm run check:release
       - run: npm ci
       - run: npm test
       - run: npm run check:bundle
@@ -33,6 +37,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ROOTTRAINER_INVITES: ${{ secrets.ROOTTRAINER_INVITES }}
           TRIVIA_ADMIN_KEY: ${{ secrets.TRIVIA_ADMIN_KEY }}
+          ROOTTRAINER_APPROVED_RELEASE_SHA: ${{ vars.ROOTTRAINER_APPROVED_RELEASE_SHA }}
         run: |
           rm -f .dev.vars
           node scripts/deploy.mjs

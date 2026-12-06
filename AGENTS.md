@@ -13,3 +13,6 @@ RootTrainer is a mobile-first systems engineering learning app. A successful cha
 - Review feedback: report concrete, actionable issues with file/line references, impact and a proposed fix. Prefer correctness and security over cosmetic nitpicks. Do not automatically merge or deploy.
 
 Independent human/Claude review is still required for technical questions. AI review and static analysis do not certify factual accuracy.
+
+## Privacy and release review
+Every PR must assess its data/SDK, authorization, retention/export/deletion, rights/provenance, accessibility, provider/configuration and free-tier impact. Update the inventory and applicable review evidence when behavior changes. Do not mark a gate approved on the basis of AI review alone or place private evidence in this public repository. Run `npm run check:provenance` in addition to existing tests. Production approval is bound to an exact reviewed tree and main commit; see `docs/release-gates.md`. Never weaken or bypass the gate to make CI green.

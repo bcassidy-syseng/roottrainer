@@ -8,7 +8,9 @@
     "test:browser": "playwright test",
     "check:bundle": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
     "check:provenance": "node scripts/check-provenance.mjs",
-    "check:rights-release": "node scripts/check-provenance.mjs --release"
+    "check:rights-release": "node scripts/check-provenance.mjs --release",
+    "release:digest": "node scripts/check-release.mjs --digest",
+    "check:release": "node scripts/check-release.mjs"
   },
   "devDependencies": {
     "wrangler": "4.160.1",
