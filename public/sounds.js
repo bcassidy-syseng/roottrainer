@@ -125,7 +125,7 @@
   }
   async function preview(name){if(!enabled)return false;lastGesture=clock();const ticket=++epoch;if(!await unlock()||ticket!==epoch||doc?.hidden)return false;return play(name,null,true);}
   function readStorage(e){if(e.key!==KEY&&e.key!==null)return;try{enabled=env.localStorage.getItem(KEY)==='on';}catch{enabled=false;}stop();updateControls();}
-  function updateControls(){doc?.querySelectorAll?.('[data-sound-toggle]').forEach(el=>{el.checked=enabled;});}
+  function updateControls(){doc?.querySelectorAll?.('[data-sound-toggle]').forEach(el=>{el.checked=enabled;});doc?.querySelectorAll?.('[data-sound-preview]').forEach(el=>{el.disabled=!enabled;});}
   function wireControls(root){
    const toggle=root.querySelector('[data-sound-toggle]'),test=root.querySelector('[data-sound-preview]'),status=root.querySelector('[data-sound-status]');
    if(!toggle||!test||!status)return;

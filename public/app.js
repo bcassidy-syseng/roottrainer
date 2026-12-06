@@ -16,7 +16,9 @@ const competition = () => ACCOUNT?.competitionMode === 'competitive' ? 'competit
 const boardLabel = () => competition() === 'collaborative' ? 'Team Progress' : 'Leaderboards';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sound = () => {};
+const sound = (name,once) => globalThis.RootTrainerAudio?.play(name,once);
+// Intentional navigation only; passive focus, loading and rendering stay silent.
+document.addEventListener('click',e=>{if(!e.isTrusted||e.defaultPrevented)return;const el=e.target?.closest?.('.bottomnav a[href], .appbar .acct, a.review-back, a.lesson-back');if(el&&el.getAttribute('href')!==location.hash)sound('menu');});
 // Device-level sensory preference: independent of sound and OS motion.
 // Default preserves previous behavior. No identifiers or server writes.
 const HAPTIC_KEY='roottrainer:haptics:v1';
@@ -162,6 +164,7 @@ function retryView(title, error, bare = false, retryId = 'view-retry') {
   document.getElementById(retryId).onclick = () => route();
 }
 function roundRetry(message, retry, label = 'Try again') {
+  sound('error');
   let note = app.querySelector('#round-retry');
   if (!note) { note = document.createElement('div'); note.id = 'round-retry'; note.className = 'note err'; app.querySelector('.qtext').before(note); }
   note.innerHTML = '<p role="alert">' + esc(message) + '</p><button class="btn ghost" type="button">' + esc(label) + '</button>';
@@ -540,7 +543,7 @@ function prestigeVault(){
   async function equip(id,rank,button){
     if(PRESTIGE_BUSY)return;
     PRESTIGE_BUSY=true;button.disabled=true;const active=viewGuard();
-    try{const out=await api('/prestige/equip','POST',{category:id,rank});if(!active()||!sheet.isConnected)return;if(!out.ok||!out.prestige)throw Error(out.error||'Emblem not equipped.');if(ME)ME.prestige=out.prestige;prestigeVault();toast('Emblem equipped.');}
+    try{const out=await api('/prestige/equip','POST',{category:id,rank});if(!active()||!sheet.isConnected)return;if(!out.ok||!out.prestige)throw Error(out.error||'Emblem not equipped.');if(ME)ME.prestige=out.prestige;sound('save');prestigeVault();toast('Emblem equipped.');}
     catch(e){if(active()&&sheet.isConnected){toast(e.message);button.disabled=false;}}finally{PRESTIGE_BUSY=false;}
   }
   sheet.querySelectorAll('[data-equip-cat]').forEach(b=>b.onclick=()=>equip(b.dataset.equipCat,Number(b.dataset.equipRank),b));
@@ -580,7 +583,7 @@ function prestigeConfirm(id) {
       }else if(location.hash==='#/play'){location.hash='#/';toast('Prestige '+next+' earned!');return;}
       else{const topic=location.hash.match(/^#\/topic\/([a-z0-9-]+)$/);const refresh=topic?topicRoute(topic[1]):home(), refreshed=viewGuard();await refresh;if(!refreshed())return;}
       if(out.repeat){closeSheet();toast('Prestige '+next+' earned!');return;}
-      sound('unlock');if(!calm())confetti();
+      sound('prestige','prestige:'+ACCOUNT.id+':'+id+':'+next);if(!calm())confetti();
       const reveal=openSheet('<div class="prestige-reveal">'+prestigeEmblem(id,next)+'<h3>Prestige '+next+' earned</h3><p>'+prestigeName(next)+' · '+name+'</p><p>Your next cycle has begun.</p>'+(first?'<p>Your Prestige collection is now available on the RootTrainer home screen.</p>':'')+'<button class="btn gold wide" id="prestige-done">Continue</button></div>','Prestige earned');
       reveal.querySelector('#prestige-done').onclick=closeSheet;
     }catch(e){if(active()&&sheet.isConnected){toast(e.message);confirm.disabled=false;}}finally{PRESTIGE_BUSY=false;}
@@ -707,10 +710,10 @@ async function referenceView(hash) {
           if(!active())return;
           if(!Array.isArray(out.favorites))throw Error('Invalid favorites response');
           favorites=new Set(out.favorites);
-          favoriteStatus.textContent=desired?'Favorite saved.':'Favorite removed.';
+          favoriteStatus.textContent=desired?'Favorite saved.':'Favorite removed.';sound(desired?'favorite':'remove');
           if(favoriteFilter.checked&&!favorites.has(id)){favoriteBusy=false;render();favoriteFilter.focus();}
           else results.querySelectorAll('[data-favorite-ref]').forEach(b=>{const saved=favorites.has(b.dataset.favoriteRef);b.setAttribute('aria-pressed',String(saved));b.firstElementChild.textContent=saved?'★':'☆';});
-        }catch(err){if(active())favoriteStatus.textContent='Could not confirm favorite. Reopen Quick Reference to refresh, or try again.';}
+        }catch(err){if(active()){sound('error');favoriteStatus.textContent='Could not confirm favorite. Reopen Quick Reference to refresh, or try again.';}}
         finally{favoriteBusy=false;if(active())results.querySelectorAll('[data-favorite-ref]').forEach(b=>b.disabled=false);}
         return;
       }
@@ -720,7 +723,7 @@ async function referenceView(hash) {
         if (!detail) return;
         const expanded = inspect.getAttribute('aria-expanded') === 'true';
         inspect.setAttribute('aria-expanded', String(!expanded));
-        detail.hidden = expanded;
+        detail.hidden = expanded;sound(expanded?'back':'menu');
         return;
       }
       const button = e.target.closest('[data-copy-ref]');
@@ -738,7 +741,7 @@ async function referenceView(hash) {
           button.classList.add('copied');
           clearTimeout(button.copyTimer);
           button.copyTimer = setTimeout(()=>button.classList.remove('copied'), 1400);
-          toast('Command copied');
+          sound('copy');toast('Command copied');
         }
       } catch(e) {
         if (!button.isConnected) return;
@@ -746,7 +749,7 @@ async function referenceView(hash) {
         const selection = window.getSelection();
         if (selection && code) { const range = document.createRange(); range.selectNodeContents(code); selection.removeAllRanges(); selection.addRange(range); }
         status.textContent = 'Automatic copy unavailable. Select and copy the command manually.';
-        toast('Copy unavailable. Select the command to copy.');
+        sound('error');toast('Copy unavailable. Select the command to copy.');
       }
     };
     results.addEventListener('click',handleClick);
@@ -773,8 +776,8 @@ async function playbooksView(hash) {
     function wireCopy(){
       app.querySelectorAll('[data-pb-copy]').forEach(button=>button.onclick=async()=>{
         const command=button.querySelector('code');
-        try{await navigator.clipboard.writeText(command.textContent);if(active())toast('Command copied');}
-        catch{if(!active())return;const range=document.createRange();range.selectNodeContents(command);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);toast('Select and copy the command manually.');}
+        try{await navigator.clipboard.writeText(command.textContent);if(active()){sound('copy');toast('Command copied');}}
+        catch{if(!active())return;const range=document.createRange();range.selectNodeContents(command);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);sound('error');toast('Select and copy the command manually.');}
       });
     }
     const id=hash.split('/')[2];
@@ -795,7 +798,7 @@ async function playbooksView(hash) {
       wireCopy();
       const edit=app.querySelector('#pb-edit');if(edit)edit.onclick=()=>editPlaybook(p,REFERENCE_ENTRIES,active);
       const fork=app.querySelector('#pb-fork');if(fork)fork.onclick=()=>editPlaybook({title:p.title,description:p.description,stop:p.stop,steps:p.steps,visibility:'private'},REFERENCE_ENTRIES,active);
-      const remove=app.querySelector('#pb-delete');if(remove)remove.onclick=async()=>{if(!confirm('Delete this playbook for everyone who can access it?'))return;remove.disabled=true;try{await api('/playbooks','POST',{action:'delete',id:p.id,revision:p.revision});if(active())location.hash='#/playbooks';}catch(e){if(active()){remove.disabled=false;toast(e.message);}}};
+      const remove=app.querySelector('#pb-delete');if(remove)remove.onclick=async()=>{if(!confirm('Delete this playbook for everyone who can access it?'))return;remove.disabled=true;try{await api('/playbooks','POST',{action:'delete',id:p.id,revision:p.revision});if(active()){sound('remove');location.hash='#/playbooks';}}catch(e){if(active()){remove.disabled=false;toast(e.message);}}};
       return;
     }
     let data=null;
@@ -844,7 +847,7 @@ function editPlaybook(existing,entries,active){
     try{
       await api('/playbooks','POST',{action:'save',id,revision:p.revision||0,title:data.get('title'),description:data.get('description'),stop:data.get('stop'),visibility,steps:read()});
       if(!active()||!sheet.isConnected)return;
-      closeSheet();toast('Playbook saved.');
+      closeSheet();sound('save');toast('Playbook saved.');
       if(location.hash==='#/playbooks/'+id)route();else location.hash='#/playbooks/'+id;
     }catch(e){if(active()&&sheet.isConnected){error.textContent=e.message;submit.disabled=false;}}
   };
@@ -921,10 +924,12 @@ async function lessonRoute(hash) {
       busy=true; pending=action; retry.hidden=true;
       buttons.forEach(b=>b.disabled=true); status.textContent='Saving progress…';
       try {
+        const wasCompleted=saved?.completed===true;
         const out = await api('/lessons/progress','POST',action);
         if (!active()) return;
         saved = out.progress?.lessons?.[l.id] || null;
         pending=null;
+        if(action.action==='answer'&&!out.conflict){sound(action.choice===l.check.correct?(saved?.completed&&!wasCompleted?'lesson-complete':'correct'):'miss');}
         if (action.action==='answer' && saved?.completed && action.choice!==l.check.correct) {
           paint(action.choice); status.textContent='Your previously completed check remains saved.';
         } else {
@@ -933,7 +938,7 @@ async function lessonRoute(hash) {
         }
       } catch(e) {
         if (!active()) return;
-        status.textContent='Progress not confirmed. Retry to save it to your account.';
+        sound('error');status.textContent='Progress not confirmed. Retry to save it to your account.';
         retry.hidden=false;
       } finally {
         busy=false;
@@ -1105,7 +1110,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound, en
     }
     if (out.error) { toast(out.error); if (btn) btn.disabled = false; return; }
     R = { round: out.round, category, practice: !!out.practice, total: out.total, score: 0, combo: 0, question: arrived(out.question), pick: null, result: null };
-    sound('shuffle');
+    sound('round-start');
     location.hash === '#/play' ? render() : (location.hash = '#/play');
   } catch (e) {
     if (e.connection && action && ACCOUNT === action.account && R === previous) R = null;
@@ -1217,7 +1222,7 @@ function render() {
   app.querySelectorAll('input[name="confidence"]').forEach(input => input.onchange = () => {
     if (!input.checked || !R || R.pendingAnswer || pendingRoundAction()) return;
     R.guess = input.id === 'guess';
-    R.confidence = R.guess ? 'unsure' : 'confident';
+    R.confidence = R.guess ? 'unsure' : 'confident';sound('select');
   });
   if (R.pendingAnswer) {
     const pending = R.pendingAnswer;
@@ -1245,7 +1250,7 @@ function verdict(res) {
 
 function pick(i) {
   if (!R || R.result || R.pendingAnswer || pendingRoundAction() || R.question?.enchanted&&(i===R.question.eliminated||i===R.question.retry?.eliminated)) return;
-  R.pick = R.pick === i ? null : i;
+  R.pick = R.pick === i ? null : i;sound(R.pick===null?'back':'select');
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
   const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice&&!R.question?.enchanted ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
@@ -1290,7 +1295,7 @@ async function answer(choice) {
     }
     if (out.error) throw new Error(out.error);
     if(out.retry===true&&out.question){
-      if(current()){round.pendingAnswer=null;round.question=arrived(out.question);round.pick=null;round.guess=false;round.confidence=null;if(visible())render();}return;
+      if(current()){round.pendingAnswer=null;round.question=arrived(out.question);round.pick=null;round.guess=false;round.confidence=null;if(visible()){sound('retry','retry:'+round.round+':'+submission.n);render();}}return;
     }
     if (typeof out.correct !== 'boolean' || typeof out.score !== 'number') throw connectionError('Answer confirmation was incomplete.');
     // A successful final receipt is useful even if the player left the round.
@@ -1301,9 +1306,12 @@ async function answer(choice) {
     round.result = { ...out, picked: out.enchanted?out.firstPicked:submission.choice };
     if (out.done) round.final = out.done;
     if (!visible()) return;
-    if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
+    const comboCue=!round.question?.retention&&!round.question?.enchanted&&competition()!=='collaborative'&&out.correct&&[3,5,10].includes(round.combo);
+    const relicCue=out.relicUsed?.some(id=>['kernel-crown','devourer-hourglass','devourer-seal'].includes(id))?'protect':out.relicUsed?.length?'relic-trigger':null;
+    sound(relicCue||(comboCue?'combo':out.correct?'correct':'miss'),'answer:'+round.round+':'+submission.n);
+    if(!out.correct)buzz(60);
     render();
-    if (!round.question?.retention && !round.question?.enchanted && competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
+    if(comboCue)celebrate(round.combo);
   } catch (e) {
     if (!visible()) {
       // A transport error may conceal a committed answer. Re-read on resume.
@@ -1322,7 +1330,6 @@ async function answer(choice) {
 
 /** 3, 5 and 10 in a row get a pop-up. */
 function celebrate(n) {
-  sound('unlock');
   if (calm()) return;
   const c = document.getElementById('combo'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   const el = document.createElement('div');
@@ -1333,7 +1340,7 @@ function celebrate(n) {
 
 async function next() {
   if (!R || pendingRoundAction()) return;
-  if (R.final) { R.done = true; sound('trade-done'); if (location.hash === '#/play') render(); return; }
+  if (R.final) { R.done = true;const f=R.final;sound(f.achievements?.length?'achievement':f.daily?'daily-complete':f.duel?'duel-complete':'round-complete','complete:'+R.round); if (location.hash === '#/play') render(); return; }
   const btn = document.getElementById('next');
   if (!btn) return;
   const active = viewGuard(), round = R, action = beginRoundAction();
@@ -1353,7 +1360,7 @@ async function next() {
     if (!current()) return;
     if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
     round.question = arrived(out.question); if(out.question.enchanted)round.combo=out.question.combo||0; round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
-    if (visible()) { render(); window.scrollTo(0, 0); }
+    if (visible()) { sound('next');render(); window.scrollTo(0, 0); }
   } catch (e) {
     if (visible()) { roundRetry(e.message, () => next(), 'Retry next question'); btn.disabled = true; }
     else if (current()) R = null;
@@ -1417,7 +1424,7 @@ function renderDone() {
   const again = document.getElementById('again');
   if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; start(cat, e.currentTarget, from, undefined, f.tier || 'all',undefined,f.enchanted===true); };
   wireReviewPractice(f);
-  if (f.achievements && f.achievements.length) sound('unlock');
+  // Completion audio is emitted once on the explicit Continue transition, not on result rendering.
   LAST = f;
   const node=app.querySelector('.final'), active = viewGuard();
   api('/me').then(me=>{
@@ -1553,7 +1560,7 @@ function reportSheet(id, text) {
     const active = viewGuard();
     try {
       const out = await api('/questions/' + encodeURIComponent(id) + '/report', 'POST', { reason, note: sheet.querySelector('#note').value });
-      if (active() && sheet.isConnected) { closeSheet(); toast(out.already ? 'You’ve already reported this one. Thanks!' : 'Thanks! Reported for a look.'); }
+      if (active() && sheet.isConnected) { closeSheet();if(!out.already)sound('save');toast(out.already ? 'You’ve already reported this one. Thanks!' : 'Thanks! Reported for a look.'); }
     } catch (e) { if (active() && sheet.isConnected) { toast(e.message); send.disabled = false; } }
   };
 }
@@ -1756,7 +1763,7 @@ async function activateQuestionRelic(item){
   if(ACCOUNT!==action.account||R!==round)return;
   if(!out.question)throw Error('Could not confirm relic use.');
   round.question=arrived(out.question);if(round.pick===round.question.eliminated)round.pick=null;
-  LASTSEC=null;if(active())render();
+  LASTSEC=null;if(active()){sound('relic-arm','relic:'+round.round+':'+round.question.n+':'+item);render();}
  }catch(e){if(active()){toast(e.message);R=null;finishRoundAction(action);await play();}else if(R===round)R=null;}
  finally{finishRoundAction(action);}
 }
@@ -1778,7 +1785,7 @@ async function relicsView(){
    (canLearn('practice')&&rows.some(x=>RELIC_UI[x.id]?.button||x.id==='kernel-crown')?'<section class="acct-sec"><h2>Enchanted round</h2><p class="muted">A solo mixed-topic round with optional speed bonuses and relic abilities. Not ranked; first-answer learning records remain accurate.</p><button class="btn wide" id="start-enchanted">Start enchanted round</button></section>':'')+
    '<p id="relic-status" role="status" class="muted small"></p><a href="#/leaderboard" class="btn ghost wide">Weekly Encounter</a>');
   const status=app.querySelector('#relic-status');
-  const mutate=async body=>{app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=true);try{await api('/relics','POST',body);if(active())relicsView();}catch(e){if(active()){status.textContent=e.message;app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=false);}}};
+  const mutate=async body=>{app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=true);try{await api('/relics','POST',body);if(active()){sound(body.action==='arm'?'protect':'save');relicsView();}}catch(e){if(active()){sound('error');status.textContent=e.message;app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=false);}}};
   app.querySelectorAll('[data-equip-relic]').forEach(b=>b.onchange=()=>mutate({action:'equip',id:b.dataset.equipRelic,enabled:b.checked}));
   app.querySelectorAll('[data-seal]').forEach(b=>b.onclick=()=>mutate({action:b.dataset.seal}));
   const startButton=app.querySelector('#start-enchanted');if(startButton)startButton.onclick=e=>start('practice',e.currentTarget,'mixed',undefined,'all',undefined,true);
@@ -1828,7 +1835,13 @@ function encounterHtml(encounter,unavailable=false){
  const monster=encounterCharacter(encounter.monster,encounter.generation);if(!monster)return '<section class="encounter-card"><h2>Weekly Encounter</h2><p class="muted small">Unknown monster. Refresh to load the updated bestiary.</p></section>';
  const ratio=Math.max(0,Math.min(1,encounter.hp/encounter.maxHp)),state=encounter.status==='defeated'?'defeated':ratio<=.25?'enraged':ratio<.75?'damaged':'idle';
  const key=ACCOUNT?.id+':'+encounter.week,hit=ENCOUNTER_LAST?.key===key&&encounter.yourDamage>ENCOUNTER_LAST.damage&&state!=='defeated';
- ENCOUNTER_LAST={key,damage:encounter.yourDamage};
+ const previousEncounter=ENCOUNTER_LAST;
+ ENCOUNTER_LAST={key,damage:encounter.yourDamage,hp:encounter.hp,state,monster:monster.id};
+ // Only newly observed transitions, not historical results or passive first loads.
+ if(previousEncounter?.key===key&&previousEncounter.monster===monster.id){
+   if(previousEncounter.hp>0&&encounter.hp===0)sound(monster.cat?'cat-nap':'boss-victory','victory:'+key);
+   else if(hit)sound(state==='enraged'&&previousEncounter.state!=='enraged'?'boss-enraged':'boss-hit','hit:'+key+':'+encounter.yourDamage);
+ }
  const line=monster.lines[state==='defeated'?3:state==='enraged'?2:state==='damaged'||hit?1:0]+(encounter.rewards?.drop?' Take '+encounter.rewards.drop.name+'. You have earned it.':state==='idle'&&monster.evolved&&!monster.cat?' I have returned with new defenses.':''),number=v=>Number(v||0).toLocaleString();
  return '<section class="encounter-card" aria-labelledby="encounter-title"><div class="encounter-heading"><h2 id="encounter-title">Weekly Encounter</h2><span class="muted small">'+(monster.evolved?'Rematch · ':'')+'Resets Monday · Eastern</span></div>'+(ACCOUNT?.developer?'<a class="muted small" href="#/account/monsters">Monster Portal · developer settings</a>':'')+'<div class="encounter-arena">'+encounterSprite(monster,state,hit)+'</div>'+encounterDialog(monster,line)+'<div class="encounter-hp-label"><b>'+ (state==='defeated'?(monster.cat?'Nap achieved':'Defeated'):'Remaining health')+'</b><span>'+number(encounter.hp)+' / '+number(encounter.maxHp)+' HP</span></div><div class="encounter-hp" role="progressbar" aria-label="Monster health" aria-valuemin="0" aria-valuemax="'+Number(encounter.maxHp)+'" aria-valuenow="'+Number(encounter.hp)+'"><i style="width:'+Math.round(ratio*100)+'%"></i></div><div class="encounter-totals"><span>Team damage <b>'+number(encounter.maxHp-encounter.hp)+'</b></span><span>Your damage <b>'+number(encounter.yourDamage)+'</b></span></div><p class="muted small">'+(state==='defeated'?'🏆 Your team earned this week’s trophy. Keep learning at your own pace.':'Correct answers and completed lessons help defeat this monster. No speed bonuses, penalties or damage rankings.')+'</p>'+encounterRewardsHtml(encounter.rewards)+'<details class="encounter-history"><summary>Encounter Chronicle</summary>'+(encounter.history.length?'<ul>'+encounter.history.map(r=>{const m=encounterCharacter(r.monster,r.generation),item=encounter.rewards?.loot?.find(x=>x.id===r.dropId);return '<li><span aria-hidden="true">'+(r.status==='defeated'?'🏆':'◇')+'</span> <b>'+esc(m?.name||'Encounter')+'</b> <span class="muted small">'+esc(r.week)+' · '+(r.status==='defeated'?'Defeated':'Survived')+'</span>'+(item?'<span class="muted small">✦ '+esc(item.name)+'</span>':'')+'</li>';}).join('')+'</ul>'+(encounter.history[0].status==='survived'&&ENCOUNTER_MONSTERS[encounter.history[0].monster]?encounterDialog(encounterCharacter(encounter.history[0].monster,encounter.history[0].generation),ENCOUNTER_MONSTERS[encounter.history[0].monster].lines[4]):''):'<p class="muted small">Your first encounter is in progress.</p>')+'</details></section>';
 }
@@ -1869,7 +1882,8 @@ function considerIntrusion(){
    // A reserved-flow card below the header, never a fixed overlay. No focus stealing.
    el.querySelector('.encounter-dialog').setAttribute('aria-live','polite');
    const main=app.querySelector('main');main.insertBefore(el,main.firstChild);
-   el.querySelector('button').onclick=dismissIntrusion;
+   sound('cry-'+monster.id,'intrusion:'+account.id+':'+taunt.week+':'+taunt.id);
+   el.querySelector('button').onclick=()=>{sound('back');dismissIntrusion();};
    INTRUSION={el,timer:setTimeout(()=>{if(INTRUSION?.el===el)dismissIntrusion();},8000)};
    el.addEventListener('focusin',()=>{if(INTRUSION?.el===el)clearTimeout(INTRUSION.timer);});
    el.addEventListener('focusout',()=>{if(INTRUSION?.el===el){clearTimeout(INTRUSION.timer);INTRUSION.timer=setTimeout(dismissIntrusion,8000);}});
@@ -1888,7 +1902,7 @@ function wireIntrusionPreference(account,active){
  };
  input.onchange=async()=>{
   const wanted=input.checked;input.disabled=true;if(!wanted){INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=false;dismissIntrusion();}
-  try{const out=await api('/encounters/intrusion/preference','POST',{enabled:wanted});if(!active())return;INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=out.enabled;input.checked=out.enabled;status.textContent='Preference saved.';input.disabled=false;}
+  try{const out=await api('/encounters/intrusion/preference','POST',{enabled:wanted});if(!active())return;INTRUSION_PREF_ACCOUNT=account;INTRUSION_PREF=out.enabled;input.checked=out.enabled;status.textContent='Preference saved.';sound('save');input.disabled=false;}
   catch{if(active()){status.textContent='Could not verify the saved preference. Checking again…';await read();}}
  };
  read();
@@ -2104,8 +2118,8 @@ function wireDuelPreference(active){
           if(!active()||!panel.isConnected)return;
           if(typeof result.enabled!=='boolean')throw Error('Could not confirm preference.');
           confirmed=result.enabled;toggle.checked=confirmed;
-          message.textContent=confirmed?'New challenges enabled.':'New challenges paused.';
-        }catch(e){if(active()){toggle.checked=confirmed;message.textContent='Could not confirm the change. Refresh before relying on this setting.';}}
+          message.textContent=confirmed?'New challenges enabled.':'New challenges paused.';sound('save');
+        }catch(e){if(active()){toggle.checked=confirmed;sound('error');message.textContent='Could not confirm the change. Refresh before relying on this setting.';}}
         finally{if(active())toggle.disabled=false;}
       };
     }catch(e){if(active()){content.innerHTML=uiRetry('Could not load your duel preference.','duel-pref-retry');content.querySelector('#duel-pref-retry').onclick=load;}}
@@ -2141,7 +2155,7 @@ async function duelsView() {
   const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends);
   app.querySelectorAll('[data-decline-duel]').forEach(btn=>btn.onclick=async()=>{
     btn.disabled=true;
-    try{await api('/duels/'+btn.dataset.declineDuel+'/decline','POST');if(active()){toast('Challenge declined. No result recorded.');duelsView();}}
+    try{await api('/duels/'+btn.dataset.declineDuel+'/decline','POST');if(active()){sound('remove');toast('Challenge declined. No result recorded.');duelsView();}}
     catch(e){if(active()){btn.disabled=false;toast(e.message);}}
   });
 }
@@ -2159,7 +2173,7 @@ function challengeSheet(friends, preset) {
   sheet.querySelector('#send').onclick = async e => {
     e.currentTarget.disabled = true;
     const active = viewGuard();
-    try { const out = await api('/duels', 'POST', Object.assign({ to: who, category: topic }, preset && preset.rematchOf ? { rematchOf: preset.rematchOf } : {})); if (!active() || !sheet.isConnected) return; closeSheet(); toast('Challenge sent. It’s waiting for them in Duels.'); location.hash = '#/duel/' + out.duel.id; }
+    try { const out = await api('/duels', 'POST', Object.assign({ to: who, category: topic }, preset && preset.rematchOf ? { rematchOf: preset.rematchOf } : {})); if (!active() || !sheet.isConnected) return; closeSheet();sound('duel-send');toast('Challenge sent. It’s waiting for them in Duels.'); location.hash = '#/duel/' + out.duel.id; }
     catch (x) { if (active() && sheet.isConnected) { sheet.querySelector('#cherr').textContent = x.message; sheet.querySelector('#send').disabled = false; } }
   };
 }
@@ -2181,7 +2195,7 @@ async function duelPage(id) {
       (canLearn('duels')&&d.status === 'done' ? '<button class="btn ok" id="rematch">⚔️ Rematch</button>' : '') + '</div>' +
     (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
   const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
-  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {toast('Challenge declined. No result recorded.');location.hash='#/duels';} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
+  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {sound('remove');toast('Challenge declined. No result recorded.');location.hash='#/duels';} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
   const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id });} } catch (e) { if (active()) toast(e.message); } };
 }
 function duelCard(me) {
@@ -2268,7 +2282,7 @@ function keepAccess(code) {
     '<button class="btn ghost wide" id="use-code" type="button">Use a recovery code instead</button></main>';
   document.getElementById('save-passkey').onclick = async e => {
     e.currentTarget.disabled = true;
-    try { await savePasskey(); toast('Passkey saved. Sign in anywhere with it.'); home(); }
+    try { await savePasskey(); sound('save');toast('Passkey saved. Sign in anywhere with it.'); home(); }
     catch (err) { const el = document.getElementById('login-error'); el.hidden = false; el.textContent = passkeyError(err); e.target.disabled = false; }
   };
   document.getElementById('use-code').onclick = () => { app.innerHTML = '<main class="login">' + recoveryHtml(code, 'Save your recovery code', 'I saved it — play') + '</main>'; wireRecovery(code, home); };
@@ -2303,8 +2317,8 @@ function wireForm(id, submit) {
   const form = document.getElementById(id); if (!form) return;
   form.onsubmit = async e => {
     e.preventDefault(); if (SIGNIN_BUSY) return; SIGNIN_BUSY = true; const btn = form.querySelector('button'); btn.disabled = true;
-    try { await signedIn(await submit(Object.fromEntries(new FormData(form)))); }
-    catch (err) { const el = form.isConnected && document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message; } btn.disabled = false; }
+    try { await signedIn(await submit(Object.fromEntries(new FormData(form)))); sound('confirm'); }
+    catch (err) { const el = form.isConnected && document.getElementById('login-error'); if (el) { el.hidden = false; el.textContent = err.message;sound('error'); } btn.disabled = false; }
     finally { SIGNIN_BUSY = false; }
   };
 }
@@ -2344,7 +2358,7 @@ function recoveryHtml(code, title, then) {
 }
 function wireRecovery(code, done) {
   const copy = document.getElementById('copy-code');
-  if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; } catch { toast('Select the code and copy it.'); } };
+  if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied';sound('copy'); } catch { toast('Select the code and copy it.'); } };
   document.getElementById('continue').onclick = done;
 }
 /** A time today, or a date and time. */
@@ -2355,7 +2369,7 @@ function qrSheet(url, title, note, big) {
     '<div class="row"><button class="btn ghost" id="qr-copy" type="button">Copy link</button>' + (big ? '<button class="btn ghost" id="qr-full" type="button">Full screen</button>' : '') + '</div>' +
     '<button class="btn wide" id="qr-done" type="button">Done</button>');
   const q = id => sheet.querySelector('#' + id);
-  q('qr-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); q('qr-copy').textContent = 'Copied'; } catch { toast('Couldn’t copy. Long-press the code instead.'); } };
+  q('qr-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); q('qr-copy').textContent = 'Copied';sound('copy'); } catch { toast('Couldn’t copy. Long-press the code instead.'); } };
   if (big) q('qr-full').onclick = () => { const el = sheet.querySelector('.qr'); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => el.classList.toggle('qr-big')); };
   q('qr-done').onclick = closeSheet;
 }
@@ -2461,7 +2475,7 @@ function wireManageTeams(refreshTeams, selector, inviteBusy) {
       const result = await adminApi(path, 'POST', body);
       if (!active()) return;
       if (path === '/teams/create') field.value = '';
-      status.textContent = message;
+      status.textContent = message;sound('save');
       // Creation selects the new team immediately; no extra account switch or deploy.
       if (path === '/teams/features' && body.team === account.team) account.features = result.features;
       if (path === '/teams/encounters' && body.team === account.team) account.encounters=result.encounters;
@@ -2516,13 +2530,13 @@ async function monsterPortalView(selectedTeam,notice=''){
   app.querySelectorAll('[data-monster-preview]').forEach(b=>b.onclick=()=>{
     const m=ENCOUNTER_MONSTERS[b.dataset.monsterPreview];if(!m)return;
     preview.hidden=false;
-    preview.innerHTML='<div class="monster-preview-top"><h3>'+esc(m.name)+'</h3><button class="btn ghost small" id="close-monster-preview" type="button">Close</button></div><label for="monster-preview-state">Preview state</label><select id="monster-preview-state"><option value="0">Introduction / idle</option><option value="1">Damaged</option><option value="2">Enraged</option><option value="3">Victory / reward</option><option value="4">Survived the week</option></select><div class="encounter-arena" id="monster-preview-arena"></div><div id="monster-preview-dialog"></div>';
+    preview.innerHTML='<div class="monster-preview-top"><h3>'+esc(m.name)+'</h3><button class="btn ghost small" id="close-monster-preview" type="button">Close</button></div><button type="button" class="btn ghost small" id="preview-monster-cry">Hear monster cry</button><p class="muted small" role="status" id="monster-cry-status"></p><label for="monster-preview-state">Preview state</label><select id="monster-preview-state"><option value="0">Introduction / idle</option><option value="1">Damaged</option><option value="2">Enraged</option><option value="3">Victory / reward</option><option value="4">Survived the week</option></select><div class="encounter-arena" id="monster-preview-arena"></div><div id="monster-preview-dialog"></div>';
     const state=preview.querySelector('#monster-preview-state'),draw=()=>{
       const n=Number(state.value);
       preview.querySelector('#monster-preview-arena').innerHTML=encounterSprite(m,['idle','damaged','enraged','defeated','idle'][n],false);
       preview.querySelector('#monster-preview-dialog').innerHTML=encounterDialog(m,m.lines[n]);
     };
-    state.onchange=draw;draw();preview.querySelector('#close-monster-preview').onclick=()=>{preview.hidden=true;preview.replaceChildren();b.focus();};
+    state.onchange=draw;draw();preview.querySelector('#preview-monster-cry').onclick=async()=>{const audio=globalThis.RootTrainerAudio;const status=preview.querySelector('#monster-cry-status');status.textContent=!audio?.enabled()?'Enable sound effects in Account to listen.':await audio.preview('cry-'+m.id)?'Cry played.':'Sound unavailable on this device.';};preview.querySelector('#close-monster-preview').onclick=()=>{preview.hidden=true;preview.replaceChildren();b.focus();};
     preview.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'});state.focus({preventScroll:true});
   });
   if(!chosen)return;
@@ -2556,8 +2570,8 @@ async function monsterPortalView(selectedTeam,notice=''){
       if(enabled&&!team.enabled&&!confirm('Enable shared monster health for this team? In a small team, changes may reveal participation. Individual damage stays private.'))return;
       const payload={team:team.id,enabled,settings:{roster:selected,nextMonster:next.value,hpMode:hpMode.value,fixedHp:fixed.valueAsNumber,rematches:get('monster-rematches').checked,taunts:get('monster-taunts').checked,cooldownMinutes:get('monster-cooldown').valueAsNumber,dailyLimit:get('monster-daily-limit').valueAsNumber,personalCap:get('monster-cap').valueAsNumber,damage:Object.fromEntries(['foundation','applied','advanced','recall','daily','lesson'].map(k=>[k,get('monster-damage-'+k).valueAsNumber]))}};
       form.querySelector('fieldset').disabled=true;teamSelect.disabled=true;status.textContent='Saving…';
-      try{const out=await adminApi('/teams/monsters','POST',payload);if(!active())return;if(!out.ok)throw Error('Could not confirm monster settings.');if(team.id===ACCOUNT.team)ACCOUNT.encounters=out.encounters===true;await monsterPortalView(team.id,'Monster settings saved.');}
-      catch(err){if(active()){status.textContent=err.message;form.querySelector('fieldset').disabled=false;teamSelect.disabled=false;}}
+      try{const out=await adminApi('/teams/monsters','POST',payload);if(!active())return;if(!out.ok)throw Error('Could not confirm monster settings.');if(team.id===ACCOUNT.team)ACCOUNT.encounters=out.encounters===true;sound('save');await monsterPortalView(team.id,'Monster settings saved.');}
+      catch(err){if(active()){sound('error');status.textContent=err.message;form.querySelector('fieldset').disabled=false;teamSelect.disabled=false;}}
     };
   }
   teamSelect.onchange=()=>{status.textContent='';drawTeam(teams.find(t=>t.id===teamSelect.value));};
@@ -2644,7 +2658,7 @@ function accountView() {
     '</details>' +
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
     '<div id="account-admin-entry"></div><div id="account-relic-entry"></div>'+duelPreferenceControl()+
-    '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
+    '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" data-sound-toggle><span>Sound effects</span></label><p class="muted small">Original retro game cues, including monster cries. Off by default, saved on this device. No background music.</p><button type="button" class="btn ghost small" data-sound-preview disabled>Preview sound</button><p class="muted small" data-sound-status role="status"></p><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
     intrusionPreferenceHtml()+ '<section class="acct-sec"><h2>Offline learning</h2><p class="muted small">Download authorized learning materials for this tab on a trusted device. No ranked rounds or team records are saved.</p><a class="btn ghost" href="/offline.html">Open offline learning</a></section>'+ 
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
     (PASSKEYS ? '<section class="security-group"><h3>Passkeys</h3><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"><li class="muted">Loading passkeys…</li></ul><p id="passkey-status" class="muted small" role="status"></p><button type="button" class="btn ghost" id="passkey-retry" hidden>Retry passkeys</button><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '<p class="muted small">Passkeys are not available in this browser. Use a device link or recovery code.</p>') +
@@ -2654,6 +2668,7 @@ function accountView() {
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
+  globalThis.RootTrainerAudio?.wireControls(app);
   const haptic=app.querySelector('#haptic-toggle'),hapticStatus=app.querySelector('#haptic-status');
   haptic.onchange=()=>{const saved=setHaptics(haptic.checked);hapticStatus.textContent=saved?'Preference saved on this device.':'Preference applied for this visit; browser storage is unavailable.';};
   const policy=app.querySelector('#account-policy'),retryPolicy=app.querySelector('#policy-retry'),adminEntry=app.querySelector('#account-admin-entry');
@@ -2678,7 +2693,7 @@ function accountView() {
   const idInput = document.getElementById('account-player-id');
   document.getElementById('copy-player-id').onclick = async () => {
     if (!idInput.value) return;
-    try { await navigator.clipboard.writeText(idInput.value); toast('Player ID copied.'); }
+    try { await navigator.clipboard.writeText(idInput.value); sound('copy');toast('Player ID copied.'); }
     catch { idInput.focus(); idInput.select(); toast('Player ID selected. Copy it manually.'); }
   };
   if (PASSKEYS) {
@@ -2691,7 +2706,7 @@ function accountView() {
     const retry=document.getElementById('passkey-retry'),status=document.getElementById('passkey-status');
     const refresh=async()=>{retry.hidden=true;status.textContent='Loading passkeys…';try{const r=await api('/auth/passkeys');if(active()){draw(r.passkeys);status.textContent='';}}catch(e){if(active()){list.replaceChildren();status.textContent='Could not load passkeys.';retry.hidden=false;}}};
     retry.onclick=refresh;refresh();
-    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) toast('Passkey saved.'); } catch (e) { if (active()) toast(passkeyError(e)); } };
+    document.getElementById('add-passkey').onclick = async () => { try { draw((await savePasskey()).passkeys); if (active()) sound('save');toast('Passkey saved.'); } catch (e) { if (active()) toast(passkeyError(e)); } };
   }
   document.getElementById('link-dev').onclick = async () => {
     const active = viewGuard();
