@@ -23,11 +23,21 @@ export class TriviaHub extends DurableObject {
     try { await this.hub.morning(); } catch (e) { this.settled = null; console.error('RootTrainer daily settle failed:', e); }
   }
   async fetch(request) {
+    // Serialize object-local operations: deletion must not interleave with a
+    // previously authorized write. No cross-object calls occur under this lock.
+    if(typeof this.ctx.blockConcurrencyWhile==='function')
+      return this.ctx.blockConcurrencyWhile(()=>this.dispatch(request));
+    return this.dispatch(request);
+  }
+  async dispatch(request) {
     const url = new URL(request.url), p = url.pathname, body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     if (p.startsWith('/auth/')) return Response.json(await this.accounts.handle(p, body));
-    if (p === '/privacy/export' && request.method === 'GET') return Response.json({ok:true,data:await teamExport(this.hub.storage,url.searchParams.get('id')||'')});
-    await this.dailyTick();
+    if (p === '/forget' && request.method === 'POST') return Response.json(await this.hub.forget(body.id));
     const who = url.searchParams.get('id') || '';
+    if(who&&await this.hub.storage.get('deleted:'+who))return Response.json({ok:false,error:'Account removed.',gone:true},{status:403});
+    if(p==='/duel/new'&&body.to&&await this.hub.storage.get('deleted:'+body.to))return Response.json({error:'That player is no longer available.'});
+    if (p === '/privacy/export' && request.method === 'GET') return Response.json({ok:true,data:await teamExport(this.hub.storage,who)});
+    await this.dailyTick();
     if (p === '/categories') return Response.json({ categories: this.hub.categories() });
     if (p === '/me') return Response.json(await this.hub.me(who,body.retention===true));
     if (p === '/progress') return Response.json(await this.hub.personalProgress(who,body.retention===true));
@@ -46,7 +56,6 @@ export class TriviaHub extends DurableObject {
     if (p === '/duel/get') return Response.json(await this.hub.duel(who, String(body.id || '')));
     if (p === '/duel/decline') return Response.json(await this.hub.declineDuel(who, String(body.id || '')));
     if (p === '/report') return Response.json(await this.hub.report(who, url.searchParams.get('name') || '', String(body.id || ''), String(body.reason || ''), body.note));
-    if (p === '/forget' && request.method === 'POST') return Response.json(await this.hub.forget(body.id));
     if (p === '/admin/reports') return Response.json(await this.hub.adminReports());
     if (p === '/admin/moderate') return Response.json(await this.hub.moderate(body.id, String(body.action || '')));
     if (p === '/ready') return Response.json(await this.hub.ready(who, String(body.round || '')));
@@ -173,14 +182,16 @@ async function route(request, env, url) {
     if (p === '/api/admin/reports' && request.method === 'POST') { const b = await readJson(request); const out = await call('/admin/moderate', { id: b.id, action: b.action }); return json(out, out.error ? 400 : 200); }
     if (p === '/api/admin/owner' && request.method === 'POST') { const b = await readJson(request); const out = await auth('/auth/admin/owner', { team, id: b.id }); return json(out, out.ok ? 200 : out.status || 400); }
     if (p === '/api/admin/members' && request.method === 'GET') { const out = await auth('/auth/admin/members', { team }); return json(out, out.ok ? 200 : out.status || 400); }
+    if (p === '/api/admin/deletions' && request.method === 'GET') {
+      const out=await auth('/auth/admin/deletions',{team});
+      return json(out,out.ok?200:out.status||400);
+    }
     if (p === '/api/admin/members/remove' && request.method === 'POST') {
-      const b = await readJson(request);
-      const listed = await auth('/auth/admin/members', { team });
-      if (!listed.ok || !listed.members.some(m => m.id === String(b.id || ''))) return json({ error: 'That player is not in this team.' }, 404);
-      const out = await auth('/auth/admin/remove', { id: String(b.id) });
-      if (!out.ok) return json(out, out.status || 400);
-      await call('/forget', { id: out.id });
-      return json({ ok: true, removed: out.id });
+      const b=await readJson(request);
+      const out=await auth('/auth/admin/remove',{id:String(b.id||''),team});
+      if(!out.ok)return json(out,out.status||400);
+      const complete=await finishDeletion(env,auth,out);
+      return json(complete?{ok:true,removed:out.id}:{ok:true,pending:true,id:out.id},complete?200:202);
     }
     return json({ error: 'Not found' }, 404);
   }
@@ -190,10 +201,22 @@ async function route(request, env, url) {
   if (!me.ok) return json({error:'Sign in to RootTrainer.',signIn:true},401);
   const res = await signedIn(request, env, url, p, token, me, auth);
   if (p !== '/api/teams/competition') res.headers.set('X-RootTrainer-Competition-Mode', me.competitionMode || 'collaborative');
-  if (me.renewed) res.headers.append('Set-Cookie', sessionCookie(token));
+  if (me.renewed && !res.headers.has('Set-Cookie')) res.headers.append('Set-Cookie', sessionCookie(token));
   return res;
 }
 
+// Never acknowledge deletion until both objects have committed. A lost response
+// leaves the account-side job available for an idempotent operator retry.
+async function finishDeletion(env,auth,out){
+  if(out.complete)return true;
+  if(!out.accountReady)return false;
+  try{
+    const response=await env.HUB.get(env.HUB.idFromName('team:'+out.team)).fetch('https://hub/forget',{method:'POST',body:JSON.stringify({id:out.id})});
+    if(!response.ok||!(await response.json()).ok)return false;
+    const ack=await auth('/auth/deletion/complete',{id:out.id,team:out.team});
+    return ack.ok===true;
+  }catch{return false;}
+}
 async function signedIn(request, env, url, p, token, me, auth) {
   if(p === '/api/auth/me' && request.method === 'GET') return json({ok:true,id:me.id,name:me.name,team:me.team,features:me.features,...(me.encounters?{encounters:true}:{}),competitionMode:me.competitionMode,...(me.teamName?{teamName:me.teamName}:{}),...(me.owner?{owner:true}:{}),...(me.developer?{developer:true}:{})});
   if (p === '/api/auth/privacy/export' && request.method === 'GET') {
@@ -238,8 +261,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
     if (b.confirm !== me.name) return json({ error: 'Type your display name exactly to confirm.' }, 400);
     const out = await auth('/auth/delete', { token });
     if (!out.ok) return json({ error: out.error }, out.status || 400);
-    await env.HUB.get(env.HUB.idFromName('team:' + out.team)).fetch('https://hub/forget', { method: 'POST', body: JSON.stringify({ id: out.id }) });
-    return json({ ok: true, deleted: true }, 200, { 'Set-Cookie': expiredCookie() });
+    const complete=await finishDeletion(env,auth,out);
+    return json({ok:true,deleted:complete,pending:!complete},complete?200:202,{'Set-Cookie':expiredCookie()});
   }
   const hub = (path, body) => env.HUB.get(env.HUB.idFromName('team:'+me.team)).fetch('https://hub' + path + (path.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(me.id) + '&name=' + encodeURIComponent(me.name || ''),
     body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then(r => r.json());
