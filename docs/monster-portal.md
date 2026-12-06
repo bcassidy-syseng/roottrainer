@@ -13,3 +13,7 @@ New monsters use the existing eight relics based on their themes (no new item ef
 ## Verification
 
 Binary asset Git object hashes were checked against the generated original WebP files before committing. Added unit and browser regression coverage to verify permissions, validated settings, snapshot/queue behavior, asset rendering, and the cat. CI pending. Stacked on the encounter rewards branch (PR #96, which already contains the merged #97 changes). The prerequisite branch must land on main before deployment. No merge or deployment.
+
+## CI correction
+
+Push run 47625820418 passed unit and bundle checks and 207/208 browser tests. The sole failure was the old Duel preference failed-save checkbox race, already corrected on main by PR #99. Backport that exact deterministic regression test (pending state, payload, rollback and confirmed server preference). No production behavior or visual baseline changes. Fresh CI required.
