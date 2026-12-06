@@ -15,10 +15,14 @@
   if(!validIdentity(identity)){invalidate();return null;}
   try{
    let m=marker();
-   if(!m||m.id!==identity.id||m.team!==identity.team||(identity.binding&&m.binding&&m.binding!==identity.binding)){
+   const flags=identity.features;
+   // Invalidate all tabs when a previously verified permission is withdrawn.
+   const reduced=flags&&['reference','lessons'].some(k=>m?.features?.[k]===true&&flags[k]===false);
+   if(!m||m.id!==identity.id||m.team!==identity.team||reduced||(identity.binding&&m.binding&&m.binding!==identity.binding)){
     forget();m={epoch:g.crypto.randomUUID(),id:identity.id,team:identity.team};
    }
    if(identity.binding)m.binding=identity.binding;
+   if(flags)m.features={reference:flags.reference===true,lessons:flags.lessons===true};
    g.localStorage.setItem(MARKER,JSON.stringify(m));
    return m;
   }catch{forget();return null;}
