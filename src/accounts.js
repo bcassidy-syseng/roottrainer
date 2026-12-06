@@ -132,6 +132,7 @@ export class Accounts {
       case '/auth/maintenance/preview': return this.maintenancePreview();
       case '/auth/recovery/ledger': return this.deletionLedger(b.team,b.cursor);
       case '/auth/recovery/reconcile': return this.reconcileDeletion(b.id,b.team,b.requested);
+      case '/auth/recovery/reset-ack': return this.ackRecoveryReset(b.id,b.team);
       case '/auth/deletion/complete': return this.completeDeletion(b.id,b.team);
       case '/auth/admin/owner': return bad('Per-team organizer privileges are retired.', 410);
       case '/auth/admin/developer': return this.setDeveloper(b.team, b.id, b.action);
@@ -428,9 +429,19 @@ export class Accounts {
     const key='deletion:'+team+':'+id;
     await this.txn(async tx=>{
       await tx.put('deleted:'+id,{team,requested:Math.min(requested,marker?.requested??requested)});
-      if(!await tx.get(key))await tx.put(key,{id,team,requested,phase:acct?'account':'team'});
+      const old=await tx.get(key);
+      await tx.put(key,{...old,id,team,requested,phase:acct?'account':'team',needsReset:true});
     });
     return this.resumeDeletion(id,team);
+  }
+
+  async ackRecoveryReset(id,team){
+    if(!PLAYER.test(id||'')||!TEAM.test(team||''))return bad('Invalid deletion.',400);
+    const key='deletion:'+team+':'+id;
+    const job=await this.storage.get(key);
+    if(!job||job.phase!=='team')return bad('Deletion not ready.',409);
+    await this.storage.put(key,{...job,needsReset:false});
+    return {ok:true};
   }
 
   /* ---------- sign-up, recovery, sessions ---------- */
@@ -847,7 +858,7 @@ export class Accounts {
     if(!marker||marker.team!==team)return bad('That player is not in this team.',404);
     const job=await this.storage.get(key);
     if(!job)return {ok:true,id,team,complete:true};
-    if(job.phase==='team')return {ok:true,id,team,accountReady:true};
+    if(job.phase==='team')return {ok:true,id,team,accountReady:true,needsReset:job.needsReset===true};
     try{
       await this.txn(async tx=>{
         const current=await tx.get(key);
@@ -885,7 +896,7 @@ export class Accounts {
       // Marker and job remain durable. Never report completion on failure.
       return {ok:true,id,team,accountReady:false};
     }
-    return {ok:true,id,team,accountReady:true};
+    return {ok:true,id,team,accountReady:true,needsReset:job.needsReset===true};
   }
 
   async pendingDeletions(team) {
@@ -899,7 +910,7 @@ export class Accounts {
     const marker=await this.storage.get('deleted:'+id);
     if(marker?.team!==team)return bad('Deletion not found.',404);
     const key='deletion:'+team+':'+id,job=await this.storage.get(key);
-    if(job&&job.phase!=='team')return bad('Account cleanup pending.',409);
+    if(job&&(job.phase!=='team'||job.needsReset))return bad('Account cleanup pending.',409);
     await this.storage.delete(key);
     return {ok:true};
   }
