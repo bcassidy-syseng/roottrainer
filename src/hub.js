@@ -992,43 +992,70 @@ export class Hub {
   }
 
   /**
-   * Deletes a player's game data from this team (account deletion or the admin removing a member).
-   * Personal records go; shared history (daily boards, duels, records, reports) keeps its numbers but
-   * loses the name, so other players' rankings and duel results don't change under them.
+   * Retryable team cleanup. The tombstone blocks stale authenticated requests
+   * before any cleanup starts. Bounded pages checkpoint independently; a lost
+   * response can replay a page safely without affecting another player's data.
+   * Shared daily/duel totals retain a former-player label, not anonymity.
    */
   async forget(player) {
-    player = String(player || '');
-    if (!/^\d{17,20}$/.test(player)) return { error: 'Player id required.' };
-    const GONE = 'Former player';
-    const open = await this.storage.get('open:' + player);
-    if (open) await this.storage.delete('round:' + open);
-    for (const k of ['p:', 'ach:', 'prestige:', 'seen:', 'miss:', 'open:', 'last:', 'duels:', 'duel-pref:', 'duel-sent:']) await this.storage.delete(k + player);
-    if (typeof this.storage.list === 'function') {
-      for (const prefix of ['day:' + player + ':', 'duelDms:' + player + ':', 'recall:' + player + ':', 'duel-pair:' + player + ':', 'duel-last:' + player + ':']) {
-        const keys = [...(await this.storage.list({ prefix })).keys()];
-        for (let i = 0; i < keys.length; i += 128) await this.storage.delete(keys.slice(i, i + 128));
-      }
-      for(const prefix of ['duel-pair:','duel-last:'])for(const k of (await this.storage.list({prefix})).keys())if(k.endsWith(':'+player))await this.storage.delete(k);
-      for (const [k, scores] of await this.storage.list({ prefix: 'dscore:' })) {
-        if (scores && scores[player]) { scores[player] = { ...scores[player], name: GONE }; await this.storage.put(k, scores); }
-      }
-      for (const [k, d] of await this.storage.list({ prefix: 'duel:' })) {
-        if (!d || ![d.from.id, d.to.id].includes(player)) continue;
-        for (const side of [d.from, d.to]) if (side.id === player) side.name = GONE;
-        if (d.status === 'open') { d.status = 'expired'; d.ended = this.now(); }
-        await this.storage.put(k, d);
-      }
-      for (const [k, list] of await this.storage.list({ prefix: 'reports:' })) {
-        if (Array.isArray(list) && list.some(r => r.player === player)) await this.storage.put(k, list.map(r => r.player === player ? { ...r, player: 'gone', name: GONE } : r));
-      }
+    player=String(player||'');
+    if(!/^\d{17,20}$/.test(player))return {error:'Player id required.'};
+    const key='deleted:'+player,GONE='Former player';
+    let state=await this.storage.get(key);
+    if(!state){state={phase:0,cursor:null};await this.storage.put(key,state);}
+    if(state.phase==='done')return {ok:true,complete:true};
+    if(state.phase===0){
+      const open=await this.storage.get('open:'+player);
+      if(open){const round=await this.storage.get('round:'+open);if(round?.player===player)await this.storage.delete('round:'+open);}
+      for(const k of ['p:','ach:','prestige:','seen:','miss:','open:','last:','duels:','duel-pref:','duel-sent:'])await this.storage.delete(k+player);
+      const records=(await this.storage.get('records'))||{};
+      let changed=false;
+      for(const row of Object.values(records))if(row.player===player){row.player='gone';row.name=GONE;changed=true;}
+      if(changed)await this.storage.put('records',records);
+      const players=(await this.storage.get('players'))||[];
+      if(players.includes(player))await this.storage.put('players',players.filter(x=>x!==player));
+      state={phase:1,cursor:null};await this.storage.put(key,state);
     }
-    const records = (await this.storage.get('records')) || {};
-    let changed = false;
-    for (const r of Object.values(records)) if (r.player === player) { r.player = 'gone'; r.name = GONE; changed = true; }
-    if (changed) await this.storage.put('records', records);
-    const players = (await this.storage.get('players')) || [];
-    if (players.includes(player)) await this.storage.put('players', players.filter(x => x !== player));
-    return { ok: true };
+    const prefixes=['day:'+player+':','duelDms:'+player+':','recall:'+player+':','duel-pair:','duel-last:','round:','dscore:','duel:','reports:'];
+    if(typeof this.storage.list!=='function')return {ok:false,complete:false};
+    for(let page=0;page<12&&state.phase<=prefixes.length;page++){
+      const prefix=prefixes[state.phase-1];
+      const rows=await this.storage.list({prefix,limit:64,...(state.cursor?{startAfter:state.cursor}:{})});
+      let cursor=state.cursor;
+      for(const [k,v] of rows){
+        cursor=k;
+        if(state.phase<=3||(state.phase<=5&&(k.startsWith(prefix+player+':')||k.endsWith(':'+player)))||(prefix==='round:'&&v?.player===player)){
+          await this.storage.delete(k);continue;
+        }
+        if(prefix==='dscore:'&&v&&Object.hasOwn(v,player)&&v[player].name!==GONE){
+          v[player]={...v[player],name:GONE};await this.storage.put(k,v);
+        }
+        if(prefix==='duel:'&&v&&[v.from?.id,v.to?.id].includes(player)){
+          for(const side of [v.from,v.to])if(side.id===player)side.name=GONE;
+          if(v.status==='open'){v.status='expired';v.ended=this.now();}
+          if(v.order)delete v.order[player];
+          if(v.plays?.[player]){
+            const p=v.plays[player];
+            v.plays[player]={score:p.score||0,right:p.right||0,n:p.n||0,done:!!p.done};
+          }
+          await this.storage.put(k,v);
+        }
+        if(prefix==='reports:'&&Array.isArray(v)&&v.some(row=>row.player===player)){
+          const keep=v.filter(row=>row.player!==player);
+          if(keep.length)await this.storage.put(k,keep);
+          else {
+            const queue=(await this.storage.get('reports'))||[];
+            await this.storage.put('reports',queue.filter(id=>id!==k.slice(prefix.length)));
+            await this.storage.delete(k);
+          }
+        }
+      }
+      state=rows.size<64?{phase:state.phase+1,cursor:null}:{phase:state.phase,cursor};
+      await this.storage.put(key,state);
+    }
+    if(state.phase<=prefixes.length)return {ok:true,complete:false};
+    await this.storage.put(key,{phase:'done'});
+    return {ok:true,complete:true};
   }
 
   /** The latest finished round's results and review (after a reload), or none. */
