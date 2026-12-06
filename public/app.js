@@ -136,7 +136,7 @@ function uiRetry(message,id='view-retry'){
 function frame(inner) {
   const here = location.hash === '' || location.hash === '#' ? '#/' : location.hash;
   const active = h => h === '#/' ? here === '#/' : here.startsWith(h);
-  return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
+  return '<button type="button" class="skip-main" id="skip-main">Skip to main content</button><header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
     '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => (h !== '#/duels' || canLearn('duels')) && (h !== '#/playbooks' || canLearn('reference'))).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
 // Move focus to the new view once, after loading completes, without
@@ -151,7 +151,14 @@ function focusNewView(){
   const target=main.querySelector('h1')||main;
   target.tabIndex=-1;target.focus({preventScroll:true});
 }
-function show(inner) { closeSheet(); app.innerHTML = frame(inner); focusNewView(); }
+function show(inner) {
+  closeSheet(); app.innerHTML=frame(inner);
+  app.querySelector('#skip-main').onclick=()=>{
+    const main=app.querySelector('main');if(!main)return;
+    main.tabIndex=-1;main.focus({preventScroll:true});main.scrollIntoView({block:'start',behavior:'instant'});
+  };
+  focusNewView();
+}
 /** Playing hides the app bar: just the round, like a lesson. */
 function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; focusNewView(); }
 // Retry reads only when requested. Keep the URL and never treat a failure as no data.
@@ -172,9 +179,11 @@ let TOAST = null;
 function toast(text) {
   if (TOAST) { clearTimeout(TOAST.t); TOAST.el.remove(); }
   const el = document.createElement('div');
-  el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = text;
+  el.className='toast';el.setAttribute('aria-hidden','true');el.textContent=text;
   document.body.appendChild(el);
-  TOAST = { el, t: setTimeout(() => { el.remove(); TOAST = null; }, 4000) };
+  const live=document.getElementById('app-announcement');
+  if(live)live.textContent=text;
+  TOAST={el,t:setTimeout(()=>{el.remove();TOAST=null;if(live)live.textContent='';},4000)};
 }
 
 /** A bottom sheet over the page. Escape or the scrim closes it. Returns the sheet element. */
@@ -1189,7 +1198,7 @@ function render() {
     codeBlock(q.code) +
     '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
       const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
-      const mark = !res ? '' : i === res.right ? '<span class="mark" aria-label="Right answer">✓</span>' : i === res.picked ? '<span class="mark" aria-label="Your answer">✗</span>' : '';
+      const mark = !res ? '' : i === res.right ? '<span class="mark" aria-hidden="true">✓</span><span class="sr">Correct answer'+(i===res.picked?', your answer':'')+'</span>' : i === res.picked ? '<span class="mark" aria-hidden="true">✗</span><span class="sr">Your answer, incorrect</span>' : '';
       return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + mark + '</button>';
     }).join('') + '</div>' +
     (res ? verdict(res)
@@ -1198,7 +1207,7 @@ function render() {
         '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
         '<p id="confidence-help" class="muted small">'+(q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
         '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
-        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>') + context);
+        '<p class="hint" role="status">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>') + context);
   document.getElementById('quit').onclick = quitSheet;
   if (res) {
     const go = document.getElementById('next'); go.onclick = next;
@@ -1408,6 +1417,9 @@ function renderDone() {
     '<div class="row-btns result-actions"><a class="btn ghost wide" href="#/">Continue</a></div>' +
     '<div class="row-btns result-actions">'+
     (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'Today’s board') + '</a>' : ['review','retention'].includes(f.from) || !canLearn(f.practice?'practice':'quiz') ? '' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practice again' : 'Play again') + '</button>') + '</div>');
+  const title=app.querySelector('.final h1');
+  document.title='Round complete · RootTrainer';
+  if(title&&document.activeElement===document.body){title.tabIndex=-1;title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'instant'});}
   const doneAccount = ACCOUNT;
   app.querySelector('a[href="#/"]').addEventListener('click', () => roundPointer(doneAccount, null));
   const again = document.getElementById('again');
@@ -1894,8 +1906,11 @@ function route() {
   closeSheet();
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
   if (AUTH_STATE !== 'ready') return;
-  if (!ACCOUNT) { if (!SIGNIN_BUSY) return loginView(); return; }
+  if (!ACCOUNT) { document.title='Sign in · RootTrainer'; if (!SIGNIN_BUSY) return loginView(); return; }
   if(lastRoute!==location.hash){lastRoute=location.hash;focusRoute=location.hash;}
+  const routeName=location.hash.split('/')[1]||'';
+  const labels={account:'Account',lessons:'Lessons',lesson:'Lesson',topic:'Topic',reference:'Quick Reference',playbooks:'Playbooks',play:'Learning round',review:'Answer review',progress:'Your progress',retention:'Knowledge review',leaderboard:'Team',achievements:'Achievements',duels:'Duels',duel:'Duel'};
+  document.title=(Object.hasOwn(labels,routeName)?labels[routeName]:'Home')+' · RootTrainer';
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
   if(location.hash==='#/account/admin') return adminView();
