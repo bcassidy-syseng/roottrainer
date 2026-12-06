@@ -40,8 +40,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-12 | [PR #82](https://github.com/bcassidy-syseng/roottrainer/pull/82) merged to main | Tests and browser/bundle passed on b709924 | Independent review unverified | Deployment unverified |
 | RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) merged to main | Tests and browser/bundle passed on 3e77746 | Independent review and naming decision unverified | Deployment unverified |
 | RTUX-14 | [PR #84](https://github.com/bcassidy-syseng/roottrainer/pull/84) merged to main | Tests and browser/bundle passed on 6f8c604 | Independent review unverified | Deployment unverified |
-| RTUX-15 | [PR #85](https://github.com/bcassidy-syseng/roottrainer/pull/85) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
-| RTUX-16–18 | — | Not run | Pending | Not deployed |
+| RTUX-15 | [PR #85](https://github.com/bcassidy-syseng/roottrainer/pull/85) merged to main | Tests and browser/bundle passed on 9c3e146 | Independent review unverified | Deployment unverified |
+| RTUX-16 | Current direct-to-main PR | Strict CI pending; local suite not run | Claude review required | Not deployed |
+| RTUX-17–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -190,10 +191,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-16-A | Independent haptic preference persists and is respected. | TODO |
-| RTUX-16-B | Keyboard flows and focus restoration verified. | TODO |
-| RTUX-16-C | Text scaling, contrast and screen reader behavior audited and tested. | TODO |
-| RTUX-16-D | Reduced motion and 44px mobile touch targets verified. | TODO |
+| RTUX-16-A | Independent haptic preference persists and is respected. | REVIEW |
+| RTUX-16-B | Keyboard flows and focus restoration verified. | REVIEW |
+| RTUX-16-C | Text scaling, contrast and screen reader behavior audited and tested. | REVIEW |
+| RTUX-16-D | Reduced motion and 44px mobile touch targets verified. | REVIEW |
 
 ### RTUX-17 — Duel participation controls
 
@@ -340,3 +341,11 @@ Recommended option: keep the existing numerical P1–P10+ rank and existing embl
 - Reuse existing native button variants and a shared view-button renderer for Leaderboards and Awards. Retain each view's established semantics and active styling; no new navigation destination or removal of existing roles. Existing focus and touch values are tokenized, not represented as a full accessibility audit (RTUX-16). Common icon registry preserves path geometry and viewBoxes, marks decorative icons aria-hidden/focusable=false, and keeps visible labels or explicit accessible names for navigation, copy and inspect actions. Topic artwork, Prestige emblems, emojis and QR graphics are unchanged.
 - Common loading/status, error/alert, empty and retry markup is reused across main learning, score, account administration and session routes. Failures remain distinct from genuine empty data; retry remains user-initiated and route-guarded. Keep existing error messages and retry IDs where relevant. Context-specific feedback, input forms and progress announcements remain specialized. No automatic action, policy change or new network call. A small amount of intentional state markup normalization is included; strict screenshot comparisons are not regenerated or loosened.
 - Tests: parse the complete browser script, assert single canonical root and effective palette/legacy border, and browser coverage of actual computed colors, accessible navigation/reference icons, selected views, loading/error/retry/empty distinctions and narrow widths. Existing strict browser and bundle CI unchanged; local full suite not executed. Independent review and CI acceptance remain pending. No new hosting services or dependencies.
+
+### RTUX-16 decision record — accessibility preferences
+
+- Haptic feedback is a device/browser preference, default on to preserve current behavior; independent of sound and OS reduced motion, no account identifier or API request. Toggle lives in Account > Accessibility preferences. Disabling cancels active vibration; all existing positive-duration vibration calls pass through the preference. Same-origin tabs receive preference updates, and blocked storage falls back to the current visit with an honest notice. Device/browser clearing resets the setting; no cross-device synchronization. Unsupported vibration APIs remain harmless.
+- Dialogs focus the first visible enabled tabbable control (or the dialog), keep keyboard focus inside, handle Escape and restore the opener or main fallback. Route changes focus the meaningful heading after loading, without changing navigation. Scoped single-character answer shortcuts operate only in the question/answer region, and Enter on native interactive controls is never intercepted; subsequent questions restore context. Leaderboards use native buttons with roving tabindex, arrow/Home/End selection and labeled tabpanel; each selection preserves existing server revalidation and restores focus. Existing Award selected-button behavior retained.
+- Convert authored fixed font sizes to rem where possible, including headings, code, buttons, labels and clamp bounds; preserve default 16px-root geometry where practical. Allow wrapping and scaled scroll clearance on small screens, preserve local code scrolling and browser zoom. Correct destructive-button contrast and test actual text/feedback/interaction palette pairs against WCAG AA ratios. Screen-reader semantics checked via accessible names, roles, pressed/selected state, dialogs, progress and announcements. Automated browser tests simulate 200% root text size; this is not certification or actual assistive-technology testing. Manual NVDA/VoiceOver/TalkBack and device zoom checks still required for acceptance.
+- Respect OS reduced motion without overriding it: suppress celebration creation and combo motion, remove feedback/press animation under reduce, retain semantic feedback. Increase undersized small buttons, chips, room inputs and reference controls to at least 44 CSS px; test representative actionable targets across narrow and wide widths. Native inputs with a larger associated label remain native-size; inline text links are not all 44px. No change to scoring, sound, authentication or other policies; zero new services/dependencies.
+- New unit tests exercise the actual haptic code with mocked device/storage, syntax and WCAG contrast calculations. Browser tests exercise preference persistence, keyboard routes, tab selection, modal focus and shortcut safety, mobile target bounds and 200% text reflow. Strict existing CI and snapshot thresholds unchanged; full local suite not executed. Independent review and acceptance verification pending.
