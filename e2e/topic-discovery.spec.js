@@ -12,6 +12,21 @@ async function open(page,modify=()=>{},mode='collaborative'){
   await expect(page.locator('.topic-browser')).toBeVisible();
   return {unexpected,requests};
 }
+test('synthetic response factories never share mutable topic data or flags',()=>{
+  const first=teamResponses('collaborative'), second=teamResponses('collaborative');
+  const ssh=first['/api/categories'].categories.find(c=>c.id==='ssh-troubleshooting');
+  ssh.count=3; ssh.tiers.advanced=0;
+  first['/api/categories'].categories.push({id:'fixture-only',count:0});
+  first['/api/auth/me'].features.lessons=false;
+  const next=teamResponses('collaborative');
+  for(const r of [second,next]){
+    const categories=r['/api/categories'].categories;
+    expect(categories).toHaveLength(13);
+    expect(categories.find(c=>c.id==='ssh-troubleshooting').count).toBe(50);
+    expect(categories.find(c=>c.id==='ssh-troubleshooting').tiers.advanced).toBe(10);
+    expect(r['/api/auth/me'].features.lessons).toBe(true);
+  }
+});
 const visibleTopics=page=>page.locator('[data-topic]:visible');
 const ids=page=>visibleTopics(page).evaluateAll(els=>els.map(e=>e.dataset.topic));
 test('compact and grid retain identical topics, personal coverage and tab preference',async({page})=>{
