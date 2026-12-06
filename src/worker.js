@@ -4,6 +4,7 @@ import { POOL, BANK } from './questions.js';
 import { Accounts, sessionCookie, readCookie, expiredCookie, sameKey } from './accounts.js';
 import { projectBoard, projectPersonal, privateTeamProgress } from './competition.js';
 import {lessonSummary} from './lesson-progress.js';
+import {achievementPresentation} from './achievement-presentation.js';
 
 // Not exported: workerd treats every named export of the entry module as an entrypoint (class or handler only).
 const BUILD = 'roottrainer-0.1';
@@ -261,7 +262,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
     return json(projectBoard(mode, await hub('/boards')));
   }
   if (p === '/api/team-progress' && request.method === 'GET') return json(privateTeamProgress());
-  if (p === '/api/achievements' && request.method === 'GET') return json(personal(await hub('/achievements')));
+  if (p === '/api/achievements' && request.method === 'GET') return json(achievementPresentation(personal(await hub('/achievements')),me.features));
   if (p === '/api/rounds/open' && request.method === 'GET') return json(personal(await hub('/open')));
   if (p === '/api/rounds/last' && request.method === 'GET') return json(personal(await hub('/last')));
   // Duels (NEX-199)

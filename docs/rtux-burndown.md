@@ -14,7 +14,7 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 integrated into main by #77; RTUX-08 and RTUX-09 are integrated into main by #79, with both CI checks passed. RTUX-10 merged into main by #80 and RTUX-11 merged into main by #81, both with passing CI checks. Independent review remains required. Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 integrated into main by #77; RTUX-08 and RTUX-09 are integrated into main by #79, with both CI checks passed. RTUX-10 through RTUX-12 merged into main by #80–82, with both CI checks passed on each. Independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -37,8 +37,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-09 | [PR #79](https://github.com/bcassidy-syseng/roottrainer/pull/79) merged to main | Tests and browser/bundle passed on 69fe9c6 | Independent review unverified | Deployment unverified |
 | RTUX-10 | [PR #80](https://github.com/bcassidy-syseng/roottrainer/pull/80) merged to main | Tests and browser/bundle passed on 845e643 | Independent review unverified | Deployment unverified |
 | RTUX-11 | [PR #81](https://github.com/bcassidy-syseng/roottrainer/pull/81) merged to main | Tests and browser/bundle passed on 8f00f06 | Independent review unverified | Deployment unverified |
-| RTUX-12 | [PR #82](https://github.com/bcassidy-syseng/roottrainer/pull/82) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
-| RTUX-13–18 | — | Not run | Pending | Not deployed |
+| RTUX-12 | [PR #82](https://github.com/bcassidy-syseng/roottrainer/pull/82) merged to main | Tests and browser/bundle passed on b709924 | Independent review unverified | Deployment unverified |
+| RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) to main | Strict CI pending; local suite not run | Claude review and naming decision required | Not deployed |
+| RTUX-14–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -160,10 +161,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-13-A | Prioritize recently earned awards. | TODO |
-| RTUX-13-B | Show attainable milestones without pressure. | TODO |
-| RTUX-13-C | Complete catalog remains reachable but secondary. | TODO |
-| RTUX-13-D | Review seniority-based names with Bryan; preserve underlying rank and records. | TODO |
+| RTUX-13-A | Prioritize recently earned awards. | REVIEW |
+| RTUX-13-B | Show attainable milestones without pressure. | REVIEW |
+| RTUX-13-C | Complete catalog remains reachable but secondary. | REVIEW |
+| RTUX-13-D | Review seniority-based names with Bryan; preserve underlying rank and records. | REVIEW — proposal documented; Bryan's naming decision pending |
 
 ### RTUX-14 — Account and team administration
 
@@ -307,3 +308,19 @@ Keep the round progress bar sticky, but put confidence, Check answer and feedbac
 - New authenticated read-only `/api/progress` endpoint assembles only the caller's records. It does not initialize achievements, grant awards, mutate Prestige, read peer records, or backfill recall. Existing recorded awards (including retired awards) and earned Prestige ranks remain visible as personal history under all team modes. Prestige remains hidden until earned. Show up to five recently recorded awards and link the existing full catalog; the dedicated achievement/Prestige overhaul remains RTUX-13.
 - Aggregate lessons through the existing account authorization path; return counts, not submitted choices. Include retention only when Practice is enabled and lessons only when Lessons is enabled. Topic/lesson/review links respect current feature policy; direct destination routes continue to reauthorize. No shared cache, external service, new persistence or dependencies. Refresh on revisit, reload or foreground return; not a live cross-device subscription.
 - Tests: no storage mutation, current bank counts and retired award preservation, account/team isolation, linked-device reads, no peer data in any competition mode, feature gates, no-store, account deletion, meaningful empty states, retry, mobile and desktop widths, and unchanged bottom-navigation destinations and labels. CI acceptance and independent review pending.
+
+### RTUX-13 decision record — Achievements and Prestige
+
+- Default Awards view is Overview on each visit. Show up to five latest recorded awards (including retired awards), with deterministic date/ID ordering, then at most three optional milestones. Full earned history is one tap away. Catalog is a secondary view, grouped by existing wings and collapsed by default; existing authored, live and retired catalog items remain reachable. Future modes remain identified as future content.
+- Milestones are server-selected using authored definitions and current feature flags. Use actual measurable progress, not an invented forecast: first-round/first-practice starter goals and simple cumulative learning counters, at least 25% complete and no more than 25 units remaining (except eligible first-time goals). Deduplicate overlapping metric/category goals. Exclude speed, streaks, daily attendance, duel wins, rarity collection and compound hard-question thresholds. No deadline, penalty or public milestone comparison. An empty state is valid.
+- The Overview and Earned views omit comparative counts and point totals. The existing competitive-mode comparison and points remain available only in the secondary Catalog; friendly/collaborative projection still removes peer counts server-side. Feature-disabled unearned live awards remain discoverable with an availability note. Existing earned records, rarity, points, thresholds, eligibility rules, notifications, leaderboards and claims are unchanged. Existing achievement-read lazy backfill behavior is retained; this PR does not introduce an award grant or migration.
+- Prestige is optional. Clarify that the emblem represents completed question cycles, not professional seniority or demonstrated recall. Preserve hidden-until-earned collection, IDs, cycle progress, numerical ranks, emblems, equipped selections and claim semantics. No change to bottom navigation or storage.
+- Regression coverage: deterministic milestone bounds, feature eligibility, data preservation and competition-mode projection; browser tests cover recent order, retired awards, optional milestones, full catalog access, empty/retry states, keyboard focus, narrow widths and mode visibility. CI and independent review pending.
+
+#### RTUX-13-D — Prestige naming decision for Bryan
+
+The current ladder uses employment/seniority titles (Intern, Junior, Associate, Engineer, Senior, Staff, Principal, Distinguished, Fellow, Legend, Hall of Fame). These names can be misread as professional qualifications, even though Prestige represents repeated completion of a question cycle and incorrect answers also count toward cycle coverage.
+
+Recommended option: keep the existing numerical P1–P10+ rank and existing emblem art, and display **Prestige 1**, **Prestige 2**, ... **Prestige 10**, **Prestige 11**, etc. without job titles. This is the least disruptive and most accurate label. Alternative: retain the existing titles with the new explanatory copy. A third option is an authored, non-career-themed title ladder, but that introduces new names and requires a separate approval decision.
+
+**No names were changed in this PR.** Bryan's explicit naming choice is required before altering displayed titles. A subsequent title-only change must not modify numerical ranks, IDs, progress, emblems, equipped choices, award conditions, thresholds or records. Related career-themed achievement titles remain untouched and can be reviewed separately if requested.
