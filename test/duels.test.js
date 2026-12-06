@@ -106,8 +106,11 @@ test('declining, and the guards: no self-duels, only Trivia players, a cap betwe
   assert.ok((await hub.declineDuel(A, id)).error, 'only the challenged player');
   assert.equal((await hub.declineDuel(B, id)).duel.status, 'declined');
   assert.ok((await hub.start(A, 'Bryan', 'duel', id)).closed);
+  assert.match((await hub.createDuel(A, 'Bryan', B, 'mixed')).error, /not available/);
+  assert.equal((await hub.declineDuel(B,id)).duel.status,'declined');
+  clock.add(24*3600e3);
   for (let i = 0; i < DUEL_MAX_PAIR; i++) assert.ok((await hub.createDuel(A, 'Bryan', B, 'mixed')).duel);
-  assert.match((await hub.createDuel(B, 'John', A, 'mixed')).error, /few duels going/);
+  assert.match((await hub.createDuel(B, 'John', A, 'mixed')).error, /not available/);
   assert.ok((await hub.createDuel(A, 'Bryan', C, 'mixed')).duel, 'someone else is fine');
   const list = await hub.duels(A);
   assert.equal(list.friends.map(f => f.name).join(','), 'John,Kris');
@@ -139,4 +142,57 @@ test('a rematch won after losing is a Revenge Arc; home counts duels waiting on 
   await playSide(hub, clock, A, again.id, () => true);
   await playSide(hub, clock, B, again.id, () => false);
   assert.ok(Object.keys(storage.m.get('ach:' + A).earned).includes('trivia-duel-rematch'));
+});
+
+test('private participation, cooldown, no decline penalty and no rejected notification',async()=>{
+ const {hub,storage,dms,players,clock,posts}=setup();await players();
+ assert.deepEqual(await hub.duelPreference(B),{enabled:true});
+ await hub.duelPreference(B,false);
+ const directory=await hub.duels(A);
+ assert.deepEqual(directory.friends.map(x=>Object.keys(x).sort()),[['id','name'],['id','name']]);
+ assert.deepEqual(directory.preference,{enabled:true});
+ const unavailable=await hub.createDuel(A,'Bryan',B,'mixed');
+ assert.ok(unavailable.error);assert.equal(dms.length,0);
+ assert.deepEqual(await hub.createDuel(B,'John',A,'mixed'),unavailable);
+ await hub.duelPreference(B,true);
+ const d=(await hub.createDuel(A,'Bryan',B,'mixed')).duel;
+ assert.equal(dms.length,1);
+ assert.deepEqual(await hub.createDuel(A,'Bryan',B,'mixed'),unavailable);
+ const before=structuredClone(storage.m.get('p:'+B));
+ await hub.duelPreference(B,false);
+ assert.equal((await hub.duel(B,d.id)).duel.canDecline,true);
+ assert.equal((await hub.declineDuel(C,d.id)).gone,true);
+ assert.equal((await hub.declineDuel(B,d.id)).duel.status,'declined');
+ const ended=storage.m.get('duel:'+d.id).ended;
+ clock.add(1000);
+ assert.equal((await hub.declineDuel(B,d.id)).duel.status,'declined');
+ assert.equal(storage.m.get('duel:'+d.id).ended,ended);
+ assert.deepEqual(storage.m.get('p:'+B),before);
+ assert.equal(storage.m.has('ach:'+B),false);
+ assert.equal(posts.length,0);
+ await hub.duelPreference(B,true);
+ assert.deepEqual(await hub.createDuel(A,'Bryan',B,'mixed',d.id),unavailable);
+ // A recipient's own choice to invite is not restricted by a decline.
+ const reverse=(await hub.createDuel(B,'John',A,'mixed')).duel;assert.ok(reverse.id);
+ await hub.declineDuel(A,reverse.id);
+ clock.add(24*3600e3);
+ assert.ok((await hub.createDuel(A,'Bryan',B,'mixed')).duel);
+});
+test('sender rolling-day cap and expired invitations cannot be bypassed with rematches or old visible history',async()=>{
+ const {hub,storage,players,clock,dms}=setup();await players();
+ const first=(await hub.createDuel(A,'Bryan',B,'mixed')).duel;
+ clock.add(24*3600e3);
+ assert.ok((await hub.createDuel(A,'Bryan',B,'mixed')).error);
+ await hub.duel(B,first.id);
+ assert.ok((await hub.createDuel(A,'Bryan',B,'mixed')).error);
+ await storage.put('duels:'+A,[]);
+ assert.ok((await hub.createDuel(A,'Bryan',B,'mixed')).error,'directional pointer survives history pruning');
+ clock.add(24*3600e3);
+ for(let i=0;i<10;i++){
+  const id=String(444444444444444444n+BigInt(i));
+  assert.ok((await hub.createDuel(A,'Bryan',id,'mixed',null,{id,name:'Member '+i})).duel);
+ }
+ const extra='555555555555555555',before=dms.length;
+ assert.ok((await hub.createDuel(A,'Bryan',extra,'mixed',null,{id:extra,name:'Extra'})).error);
+ assert.equal(dms.length,before);
 });

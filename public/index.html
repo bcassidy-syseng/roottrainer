@@ -782,6 +782,16 @@ main{min-width:0;overflow-wrap:anywhere}
 .appbar .acct{flex:none}
 .account-security .security-group,.acct-sec,.personal-panel,.personal-metrics,.personal-metrics>div,.personal-metrics dt{min-width:0;max-width:100%}
 .account-feature-list li>span:first-child{min-width:0;overflow-wrap:anywhere}
+/* RTUX-17: unobtrusive account preference and voluntary decline. */
+.duel-preferences summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+.duel-preferences .duel-pref-label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.duel-preferences .duel-pref-label input{width:22px;height:22px;min-height:22px;padding:0;flex:none;accent-color:var(--rt-green)}
+.duel-preferences p{overflow-wrap:anywhere}
+/* Match the shared .btn.small specificity so the 44px touch target
+   wins without changing the dimensions of unrelated small buttons. */
+.btn.small.duel-decline{margin:6px 0 8px;min-height:var(--rt-touch,44px);min-width:88px}
+.duel-preferences summary:focus-visible,.duel-pref-label input:focus-visible{outline:2px solid var(--rt-blue);outline-offset:2px}
+
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
