@@ -41,8 +41,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) merged to main | Tests and browser/bundle passed on 3e77746 | Independent review and naming decision unverified | Deployment unverified |
 | RTUX-14 | [PR #84](https://github.com/bcassidy-syseng/roottrainer/pull/84) merged to main | Tests and browser/bundle passed on 6f8c604 | Independent review unverified | Deployment unverified |
 | RTUX-15 | [PR #85](https://github.com/bcassidy-syseng/roottrainer/pull/85) merged to main | Tests and browser/bundle passed on 9c3e146 | Independent review unverified | Deployment unverified |
-| RTUX-16 | [PR #86](https://github.com/bcassidy-syseng/roottrainer/pull/86) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
-| RTUX-17–18 | — | Not run | Pending | Not deployed |
+| RTUX-16 | [PR #86](https://github.com/bcassidy-syseng/roottrainer/pull/86) merged to main | Tests and browser/bundle passed on d049644 | Independent and manual accessibility review unverified | Deployment unverified |
+| RTUX-17 | [PR #87](https://github.com/bcassidy-syseng/roottrainer/pull/87) merged to main | Tests and browser/bundle passed on b96c6f4 | Independent review unverified | Deployment unverified |
+| RTUX-18 | Current direct-to-main PR | Strict CI pending; local suite not run | Claude review and offline acceptance required | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -200,10 +201,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-17-A | Private opt-out prevents incoming challenges at the API. | TODO |
-| RTUX-17-B | Limit repeated unwanted challenges without punishing declines. | TODO |
-| RTUX-17-C | Decline is frictionless and voluntary. | TODO |
-| RTUX-17-D | Verify participant privacy and team-policy enforcement. | TODO |
+| RTUX-17-A | Private opt-out prevents incoming challenges at the API. | REVIEW |
+| RTUX-17-B | Limit repeated unwanted challenges without punishing declines. | REVIEW |
+| RTUX-17-C | Decline is frictionless and voluntary. | REVIEW |
+| RTUX-17-D | Verify participant privacy and team-policy enforcement. | REVIEW |
 
 ## Phase 4 — Offline capabilities (P3)
 
@@ -211,10 +212,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-18-A | Cache only authorized reference content; no cross-account leaks. | TODO |
-| RTUX-18-B | Previously authorized lessons are usable offline. | TODO |
-| RTUX-18-C | Reconnection sync is idempotent and resolves conflicts safely. | TODO |
-| RTUX-18-D | Account isolation, logout invalidation and stale cache behavior tested. | TODO |
+| RTUX-18-A | Cache only authorized reference content; no cross-account leaks. | REVIEW |
+| RTUX-18-B | Previously authorized lessons are usable offline. | REVIEW |
+| RTUX-18-C | Reconnection sync is idempotent and resolves conflicts safely. | REVIEW |
+| RTUX-18-D | Account isolation, logout invalidation and stale cache behavior tested. | REVIEW |
 
 ## Current handoff — RTUX-01
 
@@ -349,3 +350,18 @@ Recommended option: keep the existing numerical P1–P10+ rank and existing embl
 - Convert authored fixed font sizes to rem where possible, including headings, code, buttons, labels and clamp bounds; preserve default 16px-root geometry where practical. Allow wrapping and scaled scroll clearance on small screens, preserve local code scrolling and browser zoom. Correct destructive-button contrast and test actual text/feedback/interaction palette pairs against WCAG AA ratios. Screen-reader semantics checked via accessible names, roles, pressed/selected state, dialogs, progress and announcements. Automated browser tests simulate 200% root text size; this is not certification or actual assistive-technology testing. Manual NVDA/VoiceOver/TalkBack and device zoom checks still required for acceptance.
 - Respect OS reduced motion without overriding it: suppress celebration creation and combo motion, remove feedback/press animation under reduce, retain semantic feedback. Increase undersized small buttons, chips, room inputs and reference controls to at least 44 CSS px; test representative actionable targets across narrow and wide widths. Native inputs with a larger associated label remain native-size; inline text links are not all 44px. No change to scoring, sound, authentication or other policies; zero new services/dependencies.
 - New unit tests exercise the actual haptic code with mocked device/storage, syntax and WCAG contrast calculations. Browser tests exercise preference persistence, keyboard routes, tab selection, modal focus and shortcut safety, mobile target bounds and 200% text reflow. Strict existing CI and snapshot thresholds unchanged; full local suite not executed. Independent review and acceptance verification pending.
+
+### RTUX-17 decision record — voluntary duel participation
+
+- Private account/team-scoped preference, default enabled to preserve existing participation. Turning it off prevents new challenges in either direction, including rematches, without cancelling existing invitations or completed records. Available in Account even if team Duels are disabled; linked devices read the same stored value. No public preference badge, roster filter, or decline reason. The generic unavailable response also covers cooldowns and unknown recipients; someone repeatedly probing a single target may still infer unavailability. Previously committed notifications cannot be recalled.
+- One open duel per unordered pair, maximum ten outgoing challenges in a rolling 24-hour window, and 24-hour directional cooldown after a decline or unanswered expiration. Declining does not prevent the recipient from initiating a challenge of their own. Existing open invitations are grandfathered; no retroactive cancellation. Successful invitation commits atomically check both preferences and limits; directional pointers preserve new-pair guards beyond visible history. Account deletion clears preference, sender window and pair pointers. No new service, job or dependency.
+- Decline from invitation list or detail in one tap without confirmation, explanation, loss, penalty or award mutation. Duplicate declines return the existing terminal state. Start, progress and terminal-state writes recheck current state to avoid stale writes reopening a declined invitation. Completed results and award rules retained. Existing in-progress round/session behavior remains governed by the existing round rules.
+- Current authenticated membership directory in all three competition modes; client-supplied identities ignored. History and decline are participant-only and remain available even when new team duels are disabled. New challenges and new rounds remain feature-gated. No new public duel announcements, and declined/unfinished opponents' scores are not exposed by declining. Competitive aggregate achievement rankings still follow existing team policy; individual duel results and participation preferences are not published. Generic error and directory do not disclose a person's opt-out.
+- Tests cover private preference persistence, linked sessions, CSRF, team/member isolation, one-open and cooldown guards, sender cap, idempotent declines, deletion, feature gates, mobile targets and failed-save UI. Full local suite not executed, CI and independent review required. RTUX-16 #86 has merged with both checks passing on d049644. RTUX-17 passed both checks on 2b63fde before integration. The merge resolution preserves both workstreams, including the 44px Decline rule and the 320px navigation correction. Integrated-head CI is required before merge.
+
+### RTUX-18 decision record — secure offline learning
+
+- Explicit opt-in through Account > Offline learning. A separate minimal public shell is available when normal navigation cannot reach the server. Service worker caches exactly three public shell assets (HTML and two scripts), never authenticated API responses, protected JS modules, personal pages, ranked content, scores, credentials, favorites or team records. Content pack is acquired only from a no-store authenticated endpoint with current per-feature authorization. Includes authored reference commands/recipes and unscored lessons only when authorized; private progress is not downloaded.
+- Store packs in tab-scoped sessionStorage with a bounded size, session-bound identity and browser-wide localStorage invalidation epoch. A fresh tab has no pack; duplicated tabs may inherit session storage under browser rules and remain bound to the same epoch. Clear/invalidate on local sign-out attempt, logout-all, successful account deletion, explicit discard, sign-in, observed different identity/session or reduced learning permissions, explicit server denial, invalid data and clock rollback. Other tabs lose use of their copies when marker changes. No credentials are stored. The pack is plaintext browser storage, not a defense against someone with local device/developer-tools access; use only on a trusted device. Remote logout or team policy changes cannot be detected while disconnected; verify on entry, reconnect and foreground return. Content lease maximum 24 hours and no longer than session validity at issue. Clear learning content after expiry; minimal pending completion receipts can remain for up to seven days. Browser storage loss/closing the tab may discard checks. No claim of cryptographic DRM or immediate remote revocation while disconnected.
+- Offline lessons permit reading and knowledge checks without scores, timers or leaderboard changes. Queue one correct completion per authored lesson with a SHA-256 content version; wrong answers provide local feedback only, no progress replay. Server revalidates actual session, account/team, existing lesson feature, signed grant scope, original issue time, bounded batch and current content version in account transaction; accepts only correct current-version checks. Existing lesson completion is monotonic, duplicate replay does not mutate progress, stale/invalid checks are explicitly rejected, and network failures retain pending checks for retry. No background writes from service worker; online workspace reconnect/foreground or manual retry triggers replay. Server rejects revoked sessions; pending work from a different login is not transferred. No new storage service, dependency, paid hosting or scoring changes.
+- Unit/Worker tests cover feature-scoped download, session/account/team isolation, signed grants, replay and duplicate/stale conflicts, CSRF, expiry, local invalidation, blocked storage and syntax; browser tests exercise the real public service worker, downloaded reference/lesson use, offline navigation, queue, failed replay/retry, new-tab isolation, revocation and mobile widths. Strict prior tests and snapshots preserved. Actual device storage/remote-revocation limitations are documented. RTUX-17 #87 merged with both integrated checks passing; this PR includes that merge. Local full suite not executed; CI and independent review still required.

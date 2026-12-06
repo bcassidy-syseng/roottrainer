@@ -9,7 +9,7 @@
  *   - Scored like any round (100 a right answer plus the speed bonus). Higher score wins; equal is a tie.
  *   - 24 hours from the challenge: if both have started by then, unfinished rounds count at their score so
  *     far and the duel is decided; if one never started, it expires with no result.
- *   - No self-duels; at most 10 open challenges sent at once, and 3 open between the same two people.
+ *   - No self-duels; one open per pair, at most 10 sent in a rolling day, and a cooldown after declined/expired invitations.
  *   - Duels don't touch topic bests, records or Overall. They have their own won–lost on your stats, and
  *     the 18 Duel achievements.
  *   - The challenged player gets a Discord DM; so does whoever finished first, when the result is in.
@@ -18,16 +18,29 @@
  * Installed on Hub.prototype by hub.js.
  */
 import { CATEGORY } from './questions.js';
-import { noteDuel, award, shown, ANNOUNCE } from './achievements.js';
+import { noteDuel, award, shown } from './achievements.js';
 
-export const DUEL_HOURS = 24, DUEL_MAX_SENT = 10, DUEL_MAX_PAIR = 3, DUEL_LIST = 40;
+export const DUEL_HOURS = 24, DUEL_MAX_SENT = 10, DUEL_MAX_PAIR = 1, DUEL_LIST = 40;
 const HOUR = 3600e3;
+export const DUEL_COOLDOWN=24*HOUR, DUEL_DAILY_SENT=10;
+const unavailable=()=>({error:'This challenge is not available right now. Try another activity or come back later.'});
+const transaction=(hub,fn)=>typeof hub.storage.transaction==='function'?hub.storage.transaction(fn):fn(hub.storage);
+const prefKey=id=>'duel-pref:'+id;
+const sentKey=id=>'duel-sent:'+id;
+const pairKey=(a,b)=>'duel-pair:'+a+':'+b;
+const lastKey=(a,b)=>'duel-last:'+a+':'+b;
 const isId = id => /^\d{17,20}$/.test(String(id || ''));
 const clean = name => String(name || 'Someone').replace(/[*_~`|>@]/g, '').slice(0, 40);
 const catName = c => (c === 'mixed' ? 'Mixed' : (CATEGORY[c] || {}).name || c);
 const link = id => ({ label: 'Open the duel', url: '/#/duel/' + id });
 
 export const duelMethods = {
+  async duelPreference(player,enabled){
+    return transaction(this,async tx=>{
+      if(enabled!==undefined){if(typeof enabled!=='boolean')return {error:'Invalid preference.'};await tx.put(prefKey(player),enabled);}
+      return {enabled:(await tx.get(prefKey(player)))!==false};
+    });
+  },
   /** Challenge a friend: picks and keeps the questions, and DMs them. */
   async createDuel(player, name, to, category, rematchOf, recipient = null) {
     to = String(to || ''); category = String(category || 'mixed');
@@ -38,10 +51,9 @@ export const duelMethods = {
     const them = recipient?.id === to ? recipient : known.includes(to) && await this.storage.get('p:' + to);
     if (!them) return { error: 'They haven’t played RootTrainer yet: duels are for people who have.' };
     if (category !== 'mixed' && !CATEGORY[category]) return { error: 'Pick a topic.' };
-    const mine = await this.myDuels(player);
-    const open = mine.filter(d => d.status === 'open');
-    if (open.filter(d => d.from.id === player).length >= DUEL_MAX_SENT) return { error: `You have ${DUEL_MAX_SENT} challenges waiting already.` };
-    if (open.filter(d => [d.from.id, d.to.id].includes(to)).length >= DUEL_MAX_PAIR) return { error: 'You two already have a few duels going: finish those first.' };
+    // Fast rejection before selecting questions; authoritative checks repeat
+    // inside the transaction that commits the invitation.
+    if(await this.storage.get(prefKey(to))===false||await this.storage.get(prefKey(player))===false)return unavailable();
     let prev = null;
     if (rematchOf) {
       prev = await this.storage.get('duel:' + String(rematchOf));
@@ -54,8 +66,43 @@ export const duelMethods = {
     const duel = { id, v: 1, from: { id: player, name: String(name || '').slice(0, 40) }, to: { id: to, name: them.name || 'Friend' }, category, created: now, expires: now + DUEL_HOURS * HOUR,
       ids, order: { [player]: ids.map(() => this.shuffle([0, 1, 2, 3])), [to]: ids.map(() => this.shuffle([0, 1, 2, 3])) }, plays: {}, status: 'open', ...(prev ? { rematchOf: prev.id } : {}) };
     await this.hydrate(duel);
-    await this.storage.put('duel:' + id, duel);
-    for (const who of [player, to]) await this.storage.put('duels:' + who, [id, ...((await this.storage.get('duels:' + who)) || [])].slice(0, 100));
+    const committed=await transaction(this,async tx=>{
+      const now=this.now();
+      if(await tx.get(prefKey(to))===false||await tx.get(prefKey(player))===false)return false;
+      const mine=(await tx.get('duels:'+player))||[],theirs=(await tx.get('duels:'+to))||[];
+      const recent=(await tx.get(sentKey(player))||[]).filter(t=>Number.isFinite(t)&&t>now-DUEL_COOLDOWN);
+      if(recent.length>=DUEL_DAILY_SENT)return false;
+      const cooldown=await tx.get(pairKey(player,to));
+      if(Number.isFinite(cooldown)&&cooldown>now)return false;
+      // Directional last-invitation pointers keep pair limits independent
+      // of the bounded visible history, including old invitations.
+      const last=await tx.get(lastKey(player,to)),reverse=await tx.get(lastKey(to,player));
+      const candidates=new Set([...mine,...[last,reverse].filter(Boolean)]);
+      let openSent=0,openPair=0;
+      for(const priorId of candidates){
+        const prior=await tx.get('duel:'+priorId);
+        if(!prior)continue;
+        const pair=[prior.from.id,prior.to.id].includes(player)&&[prior.from.id,prior.to.id].includes(to);
+        if(prior.status==='open'&&prior.expires>now){
+          if(prior.from.id===player)openSent++;
+          if(pair)openPair++;
+        }
+        if(pair&&prior.from.id===player){
+          if(prior.status==='open'&&prior.expires<=now&&!prior.plays[to]&&prior.expires+DUEL_COOLDOWN>now)return false;
+          if(prior.status==='declined'&&(prior.ended||prior.expires)+DUEL_COOLDOWN>now)return false;
+          if(prior.status==='expired'&&!prior.plays[to]&&prior.expires+DUEL_COOLDOWN>now)return false;
+        }
+      }
+      if(openSent>=DUEL_MAX_SENT||openPair>=DUEL_MAX_PAIR)return false;
+      await tx.put(lastKey(player,to),id);
+      await tx.put('duel:'+id,duel);
+      await tx.put('duels:'+player,[id,...mine].slice(0,101));
+      await tx.put('duels:'+to,[id,...theirs].slice(0,101));
+      await tx.put(sentKey(player),[...recent,now]);
+      return true;
+    });
+    if(!committed)return unavailable();
+    // Notifications are participant-only, never disclose preference or cooldown.
     await this.duelDm(to, `⚔️ ${clean(duel.from.name)} challenged you to a RootTrainer duel${prev ? ' (a rematch)' : ''}: ${catName(category)}, 10 questions. You have ${DUEL_HOURS} hours to play.`, link(id));
     return { duel: this.duelView(duel, player) };
   },
@@ -88,7 +135,7 @@ export const duelMethods = {
     if (!Array.isArray(directory)) for (const id of (await this.storage.get('players')) || []) { if (id === player) continue; const p = await this.storage.get('p:' + id); if (p && p.name) friends.push({ id, name: p.name }); }
     friends.sort((x, y) => x.name.localeCompare(y.name));
     const p = (await this.storage.get('p:' + player)) || {};
-    return { duels: list.map(d => this.duelView(d, player)), friends, record: p.duelRecord || { w: 0, l: 0, t: 0 }, hours: DUEL_HOURS };
+    return { duels: list.map(d => this.duelView(d, player)), friends, record: p.duelRecord || { w: 0, l: 0, t: 0 }, hours: DUEL_HOURS, preference:await this.duelPreference(player) };
   },
 
   async duel(player, id) {
@@ -98,27 +145,32 @@ export const duelMethods = {
   },
 
   /** The challenged player can say no before playing. */
-  async declineDuel(player, id) {
-    const d = await this.storage.get('duel:' + String(id || ''));
-    if (!d || d.to.id !== player) return { error: 'Only the challenged player can decline.' };
-    if (d.status !== 'open' || d.plays[player]) return { error: 'It’s too late to decline this one.' };
-    d.status = 'declined'; d.ended = this.now();
-    await this.storage.put('duel:' + d.id, d);
-    return { duel: this.duelView(d, player) };
+  async declineDuel(player,id){
+    return transaction(this,async tx=>{
+      const d=await tx.get('duel:'+String(id||''));
+      if(!d||![d.from.id,d.to.id].includes(player))return {error:'That duel isn’t one of yours.',gone:true};
+      if(d.to.id!==player)return {error:'Only the challenged player can decline.'};
+      if(d.status==='declined')return {duel:this.duelView(d,player)};
+      if(d.status!=='open'||d.plays[player]||this.now()>=d.expires)return {error:'This challenge is no longer available.'};
+      d.status='declined';d.ended=this.now();
+      await tx.put('duel:'+d.id,d);
+      await tx.put(pairKey(d.from.id,player),d.ended+DUEL_COOLDOWN);
+      return {duel:this.duelView(d,player)};
+    });
   },
 
   /** What one player sees of a duel: never the other's score before they've finished themselves. */
   duelView(d, me) {
     const you = d.from.id === me ? 'from' : 'to', other = you === 'from' ? d.to : d.from;
     const mine = d.plays[me] || null, theirs = d.plays[other.id] || null;
-    const reveal = (mine && mine.done) || d.status !== 'open';
+    const reveal = (mine && mine.done && d.status !== 'declined') || d.status === 'done';
     const side = (p, show) => p ? { started: true, done: !!p.done, n: p.n, ...(show ? { score: p.score, right: p.right } : {}) } : { started: false, done: false, n: 0 };
     const r = d.result;
     return { id: d.id, status: d.status, category: d.category, categoryName: catName(d.category), created: d.created, expires: d.expires, you, rematchOf: d.rematchOf || null,
       opponent: { id: other.id, name: other.name }, mine: side(mine, true), theirs: side(theirs, reveal),
       ...(r ? { result: { outcome: r.draw ? 'tied' : r.winner === me ? 'won' : 'lost', you: r.scores[me], them: r.scores[other.id] } } : {}),
       canPlay: d.status === 'open' && !(mine && mine.done) && this.now() < d.expires,
-      canDecline: you === 'to' && d.status === 'open' && !mine };
+      canDecline: you === 'to' && d.status === 'open' && !mine && this.now()<d.expires };
   },
 
   /** Starts (or carries on) my round of a duel. */
@@ -130,30 +182,44 @@ export const duelMethods = {
     const mine = d.plays[player];
     if (mine && mine.done) return { error: 'You’ve played this duel: the result comes when they finish.', played: true };
     if (mine) return { error: 'You’ve started this duel: carry on with it.', resume: true };
-    const blocked = await this.guardOpen(player, replace);
-    if (blocked) return blocked;
+    // Recheck decline and expiry atomically with opening the round. A
+    // concurrent decline must never be overwritten by stale play state.
+    const opened=await transaction(this,async tx=>{
+    const latest=await tx.get('duel:'+d.id);
+    if(!latest||latest.status!=='open'||this.now()>=latest.expires)return {error:'That duel has finished.',closed:true};
+    if(latest.plays[player])return {error:'You’ve started this duel: carry on with it.',resume:true};
+    const old=await tx.get('open:'+player),previous=old&&await tx.get('round:'+old);
+    if(previous&&previous.n>0&&replace!==previous.id)return {error:replace?'That round changed: have another look.':'You have a round in progress.',conflict:true,stale:!!replace,inProgress:{round:previous.id,category:previous.category,from:previous.from||null,practice:!!previous.practice,daily:previous.daily||null,n:previous.n,total:previous.ids.length,score:previous.score}};
+    if(old){await tx.delete('round:'+old);await tx.delete('open:'+player);}
     const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
     const round = { id, player, name: String(name || '').slice(0, 40), category: 'duel', duel: d.id, ids: d.ids, qs: d.qs, order: d.order[player], ...(d.bank ? { bank: d.bank } : {}),
       n: 0, asked: this.now(), score: 0, right: 0, combo: 0, bestCombo: 0, answers: [] };
-    d.plays[player] = { round: id, n: 0, score: 0, right: 0, base: 0, correct: [], started: this.now(), done: false };
-    await this.storage.put('duel:' + d.id, d);
-    await this.storage.put('round:' + id, round);
-    await this.storage.put('open:' + player, id);
-    await this.achRecord(player);
-    await this.storage.put('seen:' + player, [...d.ids, ...((await this.storage.get('seen:' + player)) || [])].slice(0, 300));
-    return { round: id, category: 'duel', total: d.ids.length, question: this.ask(round), duel: this.duelView(d, player) };
+    latest.plays[player] = { round: id, n: 0, score: 0, right: 0, base: 0, correct: [], started: this.now(), done: false };
+    await tx.put('duel:' + latest.id, latest);
+    await tx.put('round:' + id, round);
+    await tx.put('open:' + player, id);
+    await tx.put('seen:' + player, [...latest.ids, ...((await tx.get('seen:' + player)) || [])].slice(0, 300));
+    return { round: id, category: 'duel', total: latest.ids.length, question: this.ask(round), duel: this.duelView(latest, player) };
+    });
+    if(opened.round)await this.achRecord(player);
+    return opened;
   },
 
   /** After each answer in a duel round: the duel keeps the running score; the last answer may settle it. */
-  async duelProgress(round, correct, points) {
-    const d = await this.storage.get('duel:' + round.duel);
-    if (!d || !d.plays[round.player]) return null;
-    const p = d.plays[round.player];
-    p.n = round.n; p.score = round.score; p.right = round.right; p.base += correct ? 100 : 0; p.correct.push(!!correct);
-    if (round.n >= round.ids.length) { p.done = true; p.at = this.now(); }
-    await this.storage.put('duel:' + d.id, d);
-    const other = d.from.id === round.player ? d.to.id : d.from.id;
-    if (p.done && d.plays[other] && d.plays[other].done) await this.settle(d, round.player);
+  async duelProgress(round,correct,points){
+    const d=await transaction(this,async tx=>{
+      const latest=await tx.get('duel:'+round.duel);
+      if(!latest||latest.status!=='open'||!latest.plays[round.player])return null;
+      const p=latest.plays[round.player];
+      if(p.n>=round.n)return latest;
+      p.n=round.n;p.score=round.score;p.right=round.right;p.base+=correct?100:0;p.correct.push(!!correct);
+      if(round.n>=round.ids.length){p.done=true;p.at=this.now();}
+      await tx.put('duel:'+latest.id,latest);
+      return latest;
+    });
+    if(!d)return null;
+    const other=d.from.id===round.player?d.to.id:d.from.id;
+    if(d.plays[round.player].done&&d.plays[other]?.done)await this.settle(d,round.player);
     return d;
   },
 
@@ -171,18 +237,35 @@ export const duelMethods = {
   /** 24 hours up: decided on scores so far if both started; otherwise it expires with no result. */
   async settleIfDue(d) {
     if (d.status !== 'open' || this.now() < d.expires) return d;
-    if (d.plays[d.from.id] && d.plays[d.to.id]) await this.settle(d, null);
-    else { d.status = 'expired'; d.ended = this.now(); await this.storage.put('duel:' + d.id, d); }
+    const latest=await transaction(this,async tx=>{
+      const current=await tx.get('duel:'+d.id);
+      if(!current||current.status!=='open'||this.now()<current.expires)return current||d;
+      if(!current.plays[current.from.id]||!current.plays[current.to.id]){
+        current.status='expired';current.ended=this.now();await tx.put('duel:'+current.id,current);
+      }
+      return current;
+    });
+    Object.assign(d,latest);
+    if(d.status==='open'&&this.now()>=d.expires&&d.plays[d.from.id]&&d.plays[d.to.id])await this.settle(d,null);
     return d;
   },
 
   /** The result: both records, achievements for both, and a DM to whoever was waiting. */
   async settle(d, lastToFinish) {
-    const a = d.from.id, b = d.to.id, pa = d.plays[a], pb = d.plays[b];
-    const draw = pa.score === pb.score, winner = draw ? null : pa.score > pb.score ? a : b;
-    d.status = 'done'; d.ended = this.now();
-    d.result = { draw, winner, scores: { [a]: { score: pa.score, right: pa.right }, [b]: { score: pb.score, right: pb.right } } };
-    await this.storage.put('duel:' + d.id, d);
+    const claimed=await transaction(this,async tx=>{
+      const latest=await tx.get('duel:'+d.id);
+      if(!latest||latest.status!=='open'||!latest.plays[latest.from.id]||!latest.plays[latest.to.id])return {latest,claimed:false};
+      const a=latest.from.id,b=latest.to.id,pa=latest.plays[a],pb=latest.plays[b];
+      if(!(pa.done&&pb.done)&&this.now()<latest.expires)return {latest,claimed:false};
+      const draw=pa.score===pb.score,winner=draw?null:pa.score>pb.score?a:b;
+      latest.status='done';latest.ended=this.now();
+      latest.result={draw,winner,scores:{[a]:{score:pa.score,right:pa.right},[b]:{score:pb.score,right:pb.right}}};
+      await tx.put('duel:'+latest.id,latest);
+      return {latest,claimed:true};
+    });
+    if(claimed.latest)Object.assign(d,claimed.latest);
+    if(!claimed.claimed)return d;
+    const a=d.from.id,b=d.to.id,pa=d.plays[a],pb=d.plays[b],{draw,winner}=d.result;
     const prev = d.rematchOf ? await this.storage.get('duel:' + d.rematchOf) : null;
     const earned = {};
     for (const [me, mp, op, oppId] of [[a, pa, pb, b], [b, pb, pa, a]]) {
@@ -198,8 +281,7 @@ export const duelMethods = {
       const fresh = award(rec, this.liveDefs, this.now());
       await this.storage.put('ach:' + me, rec);
       earned[me] = fresh.map(x => shown(x, rec));
-      const big = fresh.filter(x => ANNOUNCE.has(x.rarity)), who = me === a ? d.from.name : d.to.name;
-      if (big.length) { try { await this.announce(`🏅 **${clean(who)}** earned ${big.map(x => `**${x.name}**`).join(', ')} in a RootTrainer duel. ${big.length === 1 ? big[0].description : ''}`.trim()); } catch { /* extra */ } }
+      // Duel awards stay in personal records; no team-wide announcement.
       const p = await this.storage.get('p:' + me);
       if (p) { p.duelRecord = p.duelRecord || { w: 0, l: 0, t: 0 }; p.duelRecord[outcome === 'won' ? 'w' : outcome === 'lost' ? 'l' : 't']++; await this.storage.put('p:' + me, p); }
     }
