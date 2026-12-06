@@ -1189,7 +1189,7 @@ function render() {
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
       '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="'+(enchanted?'Enchanted combo (may be protected)':'Right answers in a row')+'"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
-    '<div class="qmeta"><div class="question-status">'+(untimed ? '<span class="muted small">'+esc(mode)+' · No time limit</span>' : '<span class="score" aria-label="Score so far">'+R.score.toLocaleString()+(enchanted?' enchanted pts':' pts')+'</span>')+'</div><div class="question-timer-slot">' +
+    '<div class="qmeta"><div class="question-status">'+(untimed ? '<span class="muted small">'+esc(mode)+' · No time limit</span>' : '<span class="score" aria-label="Score so far">'+(enchanted?'Enchanted · ':'')+R.score.toLocaleString()+' pts'+'</span>')+'</div><div class="question-timer-slot">' +
       (untimed ? '<span class="timer off" id="timer" role="img" title="Untimed practice" aria-label="No time limit"><span>∞</span></span>'
         : res ? '' : '<span class="timer" id="timer" role="img" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>') + '</div></div>' +
     '<h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
