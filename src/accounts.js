@@ -1,3 +1,4 @@
+import {TERMS_REGISTRY,currentTerms,termsStatus,validAcceptance,acceptanceReceipt} from './terms.js';
 import {accountExport} from './privacy-export.js';
 import {encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
 import {playbookAction,deleteOwnedPlaybooks} from './playbooks.js';
@@ -98,7 +99,7 @@ import {REFERENCE_ENTRIES} from '../public/reference.mjs';
 const referenceIds=new Set(REFERENCE_ENTRIES.map(e=>e.id));
 
 export class Accounts {
-  constructor(storage, env, { now = () => Date.now() } = {}) { this.storage = storage; this.env = env; this.now = now; }
+  constructor(storage, env, { now = () => Date.now(), termsRegistry = TERMS_REGISTRY } = {}) { this.storage = storage; this.env = env; this.now = now; this.termsRegistry=termsRegistry; }
 
   async handle(path, b = {}) {
     // A failed account-store cleanup may leave credential rows temporarily.
@@ -109,6 +110,7 @@ export class Accounts {
     }
     switch (path) {
       case '/auth/session': return this.session(b.token);
+      case '/auth/terms/accept': return this.acceptTerms(b.token,b.acceptance);
       case '/auth/privacy/export': return this.exportPersonal(b.token);
       case '/auth/offline/status': return this.offlineLearning(b.token,'status');
       case '/auth/offline/pack': return this.offlineLearning(b.token,'pack');
@@ -448,6 +450,8 @@ export class Accounts {
   /* ---------- sign-up, recovery, sessions ---------- */
 
   async join(b, bootstrapTeam = null) {
+    const policy=currentTerms(this.termsRegistry);
+    if(bootstrapTeam===null&&policy&&!validAcceptance(policy,b.acceptance))return {ok:false,status:428,error:'Review and agree to the current Terms of Service before joining.',terms:termsStatus(policy,null)};
     const name = typeof b.name === 'string' ? b.name.trim().replace(/\s+/g, ' ') : '';
     if (!name || name.length > 32 || /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(name)) return bad('Enter a name of 1–32 characters.', 400);
     if (typeof b.invite !== 'string' || !b.invite || b.invite.length > 256) return bad('Invalid invite.');
@@ -480,6 +484,7 @@ export class Accounts {
     while (await this.storage.get('acct:' + id) || await this.storage.get('deleted:' + id));
     const recovery = random(), recoveryHash = await hash(recovery), token=random(), h=await hash(token);
     const acct = { id, name, team, recovery: recoveryHash, sessions: [h], created: this.now() };
+    if(policy&&bootstrapTeam===null)acct.termsReceipt=acceptanceReceipt(policy,null,this.now());
     // Seat, roster, account and recovery entry are written together, or not at all.
     const refused = await this.txn(async tx => {
       const members = (await tx.get('team:' + team)) || [];
@@ -702,7 +707,7 @@ export class Accounts {
       if(s.expires-this.now()<RENEW_AFTER){s.expires=this.now()+TTL;await tx.put(key,s);renewed=true;}
       const developer=(await tx.get('developer:invites'))===s.id;
       const features=featureFlags(await tx.get('features:'+s.team));
-      return {ok:true,id:acct.id,name:acct.name,team:acct.team,features,...(enabledEncounter(await tx.get(encounterPolicyKey(s.team)))?{encounters:true}:{}),competitionMode:competitionMode(await tx.get('competition:'+s.team)),...(state.managed?{teamName:state.name}:{}),...(developer?{owner:true,developer:true}:{}),...(renewed?{renewed:true}:{})};
+      return {ok:true,id:acct.id,name:acct.name,team:acct.team,features,...(currentTerms(this.termsRegistry)?{terms:termsStatus(currentTerms(this.termsRegistry),acct.termsReceipt)}:{}),...(enabledEncounter(await tx.get(encounterPolicyKey(s.team)))?{encounters:true}:{}),competitionMode:competitionMode(await tx.get('competition:'+s.team)),...(state.managed?{teamName:state.name}:{}),...(developer?{owner:true,developer:true}:{}),...(renewed?{renewed:true}:{})};
     });
   }
 
@@ -739,6 +744,23 @@ export class Accounts {
   }
 
   // Export remains accessible even if a team learning feature is disabled.
+  // No client-supplied identity, time or document text. Recheck the current
+  // session and membership in the same transaction as the receipt write.
+  async acceptTerms(token,acceptance){
+    const policy=currentTerms(this.termsRegistry);
+    if(!policy)return bad('Terms acceptance is not active.',409);
+    if(!validAcceptance(policy,acceptance))return {ok:false,status:428,error:'Review the current Terms before agreeing.',terms:termsStatus(policy,null)};
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    const h=await hash(token);
+    return this.txn(async tx=>{
+      const session=await tx.get('session:'+h),acct=session&&await tx.get('acct:'+session.id);
+      if(!session||session.expires<=this.now()||!acct||acct.suspendedAt!=null||acct.team!==session.team||!(acct.sessions||[]).includes(h)||await tx.get('deleted:'+acct.id)||!((await tx.get('team:'+acct.team))||[]).includes(acct.id)||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      const receipt=acceptanceReceipt(policy,acct.termsReceipt,this.now());
+      if(receipt!==acct.termsReceipt){acct.termsReceipt=receipt;await tx.put('acct:'+acct.id,acct);}
+      return {ok:true,terms:termsStatus(policy,receipt)};
+    });
+  }
+
   async exportPersonal(token) {
     if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
     const key='session:'+await hash(token);
