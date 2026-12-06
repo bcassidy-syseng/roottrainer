@@ -14,7 +14,7 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 integrated into main by #77; RTUX-08 and RTUX-09 are integrated into main by #79, with both CI checks passed. RTUX-10 merged into main by #80 with both CI checks passed. Independent review remains required. Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 and RTUX-05 are merged; RTUX-06 is merged; RTUX-07 integrated into main by #77; RTUX-08 and RTUX-09 are integrated into main by #79, with both CI checks passed. RTUX-10 merged into main by #80 and RTUX-11 merged into main by #81, both with passing CI checks. Independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -36,8 +36,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-08 | [PR #78](https://github.com/bcassidy-syseng/roottrainer/pull/78), integrated into main by #79 | Tests and browser/bundle passed | Independent review unverified | Deployment unverified |
 | RTUX-09 | [PR #79](https://github.com/bcassidy-syseng/roottrainer/pull/79) merged to main | Tests and browser/bundle passed on 69fe9c6 | Independent review unverified | Deployment unverified |
 | RTUX-10 | [PR #80](https://github.com/bcassidy-syseng/roottrainer/pull/80) merged to main | Tests and browser/bundle passed on 845e643 | Independent review unverified | Deployment unverified |
-| RTUX-11 | [PR #81](https://github.com/bcassidy-syseng/roottrainer/pull/81) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
-| RTUX-12–18 | — | Not run | Pending | Not deployed |
+| RTUX-11 | [PR #81](https://github.com/bcassidy-syseng/roottrainer/pull/81) merged to main | Tests and browser/bundle passed on 8f00f06 | Independent review unverified | Deployment unverified |
+| RTUX-12 | [PR #82](https://github.com/bcassidy-syseng/roottrainer/pull/82) to main | Strict CI pending; local suite not run | Claude review required | Not deployed |
+| RTUX-13–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -150,10 +151,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-12-A | Consolidate private learning stats with meaningful labels. | TODO |
-| RTUX-12-B | Show earned achievements and Prestige without changing records. | TODO |
-| RTUX-12-C | Respect current team-policy visibility everywhere. | TODO |
-| RTUX-12-D | Obtain Bryan's approval before changing bottom navigation. | TODO |
+| RTUX-12-A | Consolidate private learning stats with meaningful labels. | REVIEW |
+| RTUX-12-B | Show earned achievements and Prestige without changing records. | REVIEW |
+| RTUX-12-C | Respect current team-policy visibility everywhere. | REVIEW |
+| RTUX-12-D | Obtain Bryan's approval before changing bottom navigation. | REVIEW — no navigation changes proposed; approval gate preserved |
 
 ### RTUX-13 — Achievements and Prestige
 
@@ -298,3 +299,11 @@ Keep the round progress bar sticky, but put confidence, Check answer and feedbac
 - Seven ordered, optional diagnostic recipes (disk space, failed services, SSH, DNS, incident logs, boot delays, Ansible scope) reference the existing command library and retain its notes. Preconditions, per-step purpose, active-probe warnings and stop/escalation guidance are explicit. No bulk copy, execution, or automatic remediation; state-changing commands remain separate from recipes. Use trusted environments and verify scope and authorization; no recipe guarantees a safe or successful outcome.
 - Reference entries link to existing topic hubs and curated applicable lessons, with current UI feature gates and existing route reauthorization. Only relevant existing lessons are linked; no invented content. No navigation changes, dependencies or paid services.
 - Regression coverage: local search and recipe integrity; known IDs/linked sessions/idempotent saves/privacy/CSRF/deletion and feature gates; mobile/desktop favorites, failure recovery, local filters, ordered individual copy, learning links and narrow widths. CI pending; strict baselines unchanged.
+
+### RTUX-12 decision record — private personal progress dashboard
+
+- Dashboard is available from Home's existing personal summary (now an accessible link) and an explicit My progress link in Account. No bottom-navigation changes, additional tab, renaming, or approval assumed; any future bottom-navigation proposal requires Bryan's explicit approval. Existing Home layout and screenshot baselines are intentionally preserved.
+- Separate current active-bank recorded coverage (including legacy exposure), distinct scored-correct history, new spaced-recall evidence and saved lesson knowledge checks. Exclude removed/pulled questions from the dashboard coverage denominator and counts. Scored totals are completed category and daily rounds, not Duels or Practice; show them in a collapsed historical panel. An empty denominator displays unavailable rather than fake accuracy. No mastery score, job-performance claim, team comparison or required target.
+- New authenticated read-only `/api/progress` endpoint assembles only the caller's records. It does not initialize achievements, grant awards, mutate Prestige, read peer records, or backfill recall. Existing recorded awards (including retired awards) and earned Prestige ranks remain visible as personal history under all team modes. Prestige remains hidden until earned. Show up to five recently recorded awards and link the existing full catalog; the dedicated achievement/Prestige overhaul remains RTUX-13.
+- Aggregate lessons through the existing account authorization path; return counts, not submitted choices. Include retention only when Practice is enabled and lessons only when Lessons is enabled. Topic/lesson/review links respect current feature policy; direct destination routes continue to reauthorize. No shared cache, external service, new persistence or dependencies. Refresh on revisit, reload or foreground return; not a live cross-device subscription.
+- Tests: no storage mutation, current bank counts and retired award preservation, account/team isolation, linked-device reads, no peer data in any competition mode, feature gates, no-store, account deletion, meaningful empty states, retry, mobile and desktop widths, and unchanged bottom-navigation destinations and labels. CI acceptance and independent review pending.

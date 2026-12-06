@@ -48,6 +48,7 @@ export function teamResponses(mode, { available = true } = {}) {
     '/api/auth/me': account, '/api/categories': { categories, features, competitionMode: mode }, '/api/me': me,
     '/api/lessons/progress': {ok:true,progress:{lessons:{},resume:{}}},
     '/api/reference/favorites': {ok:true,favorites:[]},
+    '/api/progress': {features,competitionMode:mode,scored:{rounds:3,answered:30,correct:24,points:3450},coverage:{of:50,seen:20,right:16,first:12,topics:[{id:'linux-cli',name:'Linux Command Line',of:50,seen:20,right:16,first:12}]},retention:{tracked:12,recalled:5,stable:2,due:3},lessons:{total:24,completed:2,started:1,topics:{'ssh-troubleshooting':{total:6,completed:2,started:1}}},achievements:{count:0,recent:[]}},
     '/api/boards': boards,
     ...(mode === 'collaborative' ? { '/api/team-progress': available ?
       { available: false, reason: 'private-progress' } :
