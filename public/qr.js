@@ -2,6 +2,7 @@
  * RootTrainer's QR encoder: byte mode, error correction M, versions 1–10 (up to 213 bytes), drawn as SVG.
  * Bundled so invite and device-link codes never go to an outside QR service. Follows the QR Code
  * specification (ISO/IEC 18004) the same way as Project Nayuki's MIT-licensed qrcodegen.
+ * Copyright (c) Project Nayuki (upstream reference); see /third-party-notices.txt for the MIT notice.
  * Exposes RTQR.matrix(text) -> boolean[][] and RTQR.svg(text, label) -> string.
  */
 (function (root) {
