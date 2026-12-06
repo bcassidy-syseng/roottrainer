@@ -8,4 +8,4 @@ Account Durable Object stores one bounded record per playbook, with owner and pu
 
 ## Verification
 
-New Worker and browser tests cover permissions, validation, navigation, creation and editing. All 24 Home/team snapshots are impacted by the dock change and require scoped review and refresh. CI pending. No merge or deployment.
+New Worker and browser tests cover permissions, validation, navigation, creation and editing. All 24 Home/team snapshots were refreshed in afd7d9e using the scoped maintenance workflow (run 47612402615), which passed strict visual and Playbooks browser verification. The original full browser run passed 186 of 188 tests; the two failures were dock screenshot comparisons. The bot-generated baseline commit's PR checks required action without executing jobs. This documentation commit requests ordinary CI on the corrected branch; full final CI remains pending. No merge or deployment.
