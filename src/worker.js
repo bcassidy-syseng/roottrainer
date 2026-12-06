@@ -227,6 +227,12 @@ async function signedIn(request, env, url, p, token, me, auth) {
   if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, competitionMode: mode });
   if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me',{retention:can('practice')})));
   if (p === '/api/retention' && request.method === 'GET') { if(!can('practice'))return denied(); return json(await hub('/retention')); }
+  if(p==='/api/reference/favorites'){
+    if(!can('reference'))return denied();
+    const action=request.method==='POST'?await readJson(request):undefined;
+    const out=await auth('/auth/reference/favorites',{token,action});
+    return json(out.ok?out:{error:out.error,...(out.status===401?{signIn:true}:{})},out.ok?200:out.status||400);
+  }
   if (p === '/api/lessons/progress') {
     if (!can('lessons')) return denied();
     const action = request.method === 'POST' ? await readJson(request) : undefined;

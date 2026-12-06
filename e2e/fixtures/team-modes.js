@@ -47,6 +47,7 @@ export function teamResponses(mode, { available = true } = {}) {
   return {
     '/api/auth/me': account, '/api/categories': { categories, features, competitionMode: mode }, '/api/me': me,
     '/api/lessons/progress': {ok:true,progress:{lessons:{},resume:{}}},
+    '/api/reference/favorites': {ok:true,favorites:[]},
     '/api/boards': boards,
     ...(mode === 'collaborative' ? { '/api/team-progress': available ?
       { available: false, reason: 'private-progress' } :

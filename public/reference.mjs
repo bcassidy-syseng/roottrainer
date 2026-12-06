@@ -523,9 +523,121 @@ export const REFERENCE_ENTRIES = [
     "kind": "change"
   }
 ];
+// Authored task vocabulary: synonyms are attached to the commands that actually
+// address the intent. No network, fuzzy guesses, or search history.
+export const REFERENCE_ALIASES = Object.freeze({
+ 'filesystem-usage':'disk full no space enospc disk capacity partition usage',
+ 'inode-usage':'disk full no space enospc inode exhausted too many files',
+ 'directory-usage':'disk full no space large folders what is using space disk hog',
+ 'active-mount':'missing mount mountpoint which filesystem path root volume',
+ 'block-devices':'disks partitions missing mount lsblk volume device uuid',
+ 'failed-services':'service down crashed not starting startup failure daemon',
+ 'service-status':'service down crashed not starting startup failure daemon',
+ 'unit-journal':'service down crashed not starting service logs journalctl errors startup failure',
+ 'unit-definition':'service config override drop in systemd startup failure',
+ 'process-cpu':'high cpu slow server load process hog performance',
+ 'memory':'ram oom out of memory memory pressure swap slow server',
+ 'priority-errors':'errors failure incident logs troubleshoot',
+ 'journal-window':'incident timeline time range timestamp evidence logs',
+ 'journal-boots':'boot history restart history reboot logs',
+ 'previous-boot':'previous crash last boot reboot panic',
+ 'clock-status':'ntp clock skew time sync incident timeline',
+ 'tail-follow':'live logs watch log rotation follow',
+ 'grep-lines':'search logs find error filter text',
+ 'interface-addresses':'network down no connectivity ip address nic dhcp',
+ 'route-selection':'network down no connectivity routing gateway unreachable',
+ 'listening-sockets':'network down connection refused open ports listener socket',
+ 'dns-state':'dns not resolving name resolution dns failure split dns',
+ 'dns-query':'dns not resolving name resolution dns failure lookup hostname',
+ 'netplan-intent':'netplan network configuration static ip dhcp yaml',
+ 'ssh-client-config':'ssh not connecting alias effective config hostname ssh failure',
+ 'ssh-verbose':'ssh not connecting ssh failure connection refused timeout permission denied authentication',
+ 'ssh-agent':'ssh permission denied key authentication identity agent',
+ 'ssh-validate':'ssh server config daemon syntax ssh failure',
+ 'package-version':'installed version apt package',
+ 'package-status':'installed package dpkg apt',
+ 'package-audit':'broken packages interrupted install dpkg',
+ 'package-simulation':'apt dry run preview upgrade dependencies',
+ 'identity':'whoami user groups permission denied',
+ 'path-permissions':'permission denied directory traversal ownership chmod',
+ 'file-metadata':'permission denied owner mode timestamps',
+ 'boot-kernel':'boot failure kernel panic startup',
+ 'boot-timing':'slow boot startup delay',
+ 'boot-chain':'slow boot startup dependency critical path',
+ 'fstab-check':'boot failure missing mount fstab verify',
+ 'ansible-version':'ansible installed version configuration',
+ 'inventory-graph':'ansible inventory target hosts groups',
+ 'module-docs':'ansible module parameters help',
+ 'syntax-check':'ansible playbook validation yaml syntax dry run',
+ 'list-hosts':'ansible playbook target hosts scope',
+ 'list-tasks':'ansible playbook preview tasks scope',
+ 'check-mode':'ansible dry run preview changes check mode'
+});
+const STOP_WORDS=new Set(['how','do','i','to','the','a','an','my','is','are','can','of','for','why','what']);
+const normalizeSearch = value => String(value).toLowerCase().trim().replace(/\s+/g,' ');
 export function findReferences(query = '', category = 'all') {
-  const tokens = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return REFERENCE_ENTRIES.filter(entry => (category === 'all' || entry.category === category) && tokens.every(token => [entry.title,entry.command,entry.description,entry.note,REFERENCE_GROUPS[entry.category]].join(' ').toLowerCase().includes(token)));
+  const raw=normalizeSearch(query).split(/\s+/).filter(Boolean);
+  const meaningful=raw.filter(token=>!STOP_WORDS.has(token));
+  const tokens=meaningful.length?meaningful:raw;
+  return REFERENCE_ENTRIES.filter(entry => (category === 'all' || entry.category === category) && tokens.every(token => [entry.title,entry.command,entry.description,entry.note,REFERENCE_GROUPS[entry.category],REFERENCE_ALIASES[entry.id]||''].join(' ').toLowerCase().includes(token)));
+}
+
+// Explicit learning links. Only existing topics and lesson IDs are used; UI
+// applies current feature gates before offering links.
+export const REFERENCE_TOPIC_LINKS = Object.freeze({
+ 'linux-cli':'linux-cli','services':'linux-admin','logs':'log-collection','storage':'linux-admin',
+ 'networking':'network-troubleshooting','ssh':'ssh-troubleshooting','packages':'linux-admin',
+ 'permissions':'linux-admin','boot':'boot-recovery','ansible':'ansible-playbooks'
+});
+export const REFERENCE_LESSON_LINKS=Object.freeze({
+ 'failed-services':'boot-delays','service-status':'boot-unit-config','unit-definition':'boot-unit-config',
+ 'unit-journal':'logs-scope','previous-boot':'logs-scope','priority-errors':'journal-query-scope',
+ 'journal-window':'logs-timeline','journal-boots':'journal-query-scope','clock-status':'logs-timeline',
+ 'active-mount':'boot-mount-observation','block-devices':'boot-mounts',
+ 'interface-addresses':'net-layers','route-selection':'net-dhcp-routes','listening-sockets':'net-layers',
+ 'dns-state':'net-split-dns','dns-query':'net-dns','netplan-intent':'net-config-vs-runtime',
+ 'ssh-client-config':'ssh-alias-resolution','ssh-verbose':'ssh-stages','ssh-agent':'ssh-agent-selection',
+ 'ssh-validate':'ssh-stages','boot-kernel':'boot-stages','boot-timing':'boot-delays',
+ 'boot-chain':'boot-delays','fstab-check':'boot-mounts'
+});
+
+// Ordered diagnostic recipes deliberately exclude state-changing commands.
+// Steps reference the exact existing command and its safety note, never execute
+// or combine commands, and provide evidence-based decision/stop guidance.
+export const REFERENCE_RECIPES = Object.freeze([
+ {id:'disk-full',title:'Disk full or no space left',category:'storage',intent:'disk space enospc inode full storage capacity',topic:'linux-admin',
+  intro:'Confirm the affected host and filesystem first. Do not delete, truncate or move files while diagnosing.',
+  steps:[['filesystem-usage','Identify which mounted filesystem is full.'],['inode-usage','Distinguish block exhaustion from inode exhaustion.'],['active-mount','Confirm the affected path belongs to the intended mount.'],['directory-usage','If the mount is correct, inspect a narrow directory on that filesystem; adapt the sample path and consider I/O impact.']],
+  stop:'If the mount is missing, stop writes and escalate. If usage remains unexplained, investigate open deleted files with approved tools. Agree on remediation before deleting anything.'},
+ {id:'service-failed',title:'Service failed or will not start',category:'services',intent:'service daemon down failed starting systemd restart',topic:'linux-admin',
+  intro:'Identify the unit, environment and impact before any change. Replace the example unit consistently.',
+  steps:[['failed-services','Identify failed units; confirm the affected unit.'],['service-status','Inspect current state and failure details.'],['unit-journal','Read recent current-boot logs for the same unit.'],['unit-definition','Compare on-disk configuration and drop-ins with expected behavior.']],
+  stop:'Do not restart blindly. Preserve evidence and check dependencies, authorization and impact before any remediation.'},
+ {id:'ssh-failure',title:'SSH connection or authentication failure',category:'ssh',intent:'ssh not connecting timeout refused permission denied login keys',topic:'ssh-troubleshooting',
+  intro:'Use only an authorized host/account. Verify the expected host identity before connecting. Use trusted local SSH configuration.',
+  steps:[['ssh-client-config','Confirm the effective host, user, port and options.'],['ssh-agent','If key authentication is expected, inspect available agent identities.'],['ssh-verbose','If authorized, make one diagnostic connection; identify the failing stage and redact sensitive output.'],['ssh-validate','Only with authorized server access, validate daemon configuration if server-side configuration is suspected.']],
+  stop:'Stop if host identity is unexpected or authorization is uncertain. Do not bypass host-key checking, repeatedly retry credentials or weaken SSH policy.'},
+ {id:'dns-failure',title:'DNS name resolution failure',category:'networking',intent:'dns not resolving lookup hostname name resolution split dns',topic:'network-troubleshooting',
+  intro:'Confirm the affected application and network context; do not send internal names to unapproved resolvers.',
+  steps:[['interface-addresses','Confirm expected interfaces and addresses.'],['dns-state','Inspect active DNS servers and per-link routing domains.'],['dns-query','If authorized, query the affected name through the configured resolver; compare with application behavior.']],
+  stop:'If the application uses a different resolver path, investigate that path. Do not flush or replace resolver settings without an approved change.'},
+ {id:'incident-logs',title:'Collect a bounded incident timeline',category:'logs',intent:'incident evidence timeline logs time window journal',topic:'log-collection',
+  intro:'Agree on host scope, incident window and evidence handling. Avoid exposing secrets in log output.',
+  steps:[['clock-status','Record clock and timezone context.'],['journal-boots','Identify the relevant retained boot.'],['journal-window','Replace sample times with the agreed UTC window.'],['unit-journal','If relevant to the current boot, narrow evidence to the affected service.']],
+  stop:'Keep original evidence under approved retention and access rules. Missing logs do not prove an event did not happen.'},
+ {id:'boot-delay',title:'Investigate a slow or failed boot',category:'boot',intent:'boot slow startup delay failed boot systemd recovery',topic:'boot-recovery',
+  intro:'Work from authorized console access; preserve logs before any restart.',
+  steps:[['journal-boots','Identify which boot records are retained.'],['boot-timing','If the current boot completed, establish timing.'],['boot-chain','Inspect the current critical chain; do not assume slow units are root cause.'],['previous-boot','If the failed boot is the previous retained boot, inspect its kernel messages.']],
+  stop:'If the system is not bootable or evidence is unavailable, use the approved recovery procedure. Do not change bootloader or mount settings blindly.'},
+ {id:'ansible-scope',title:'Validate an Ansible playbook before changes',category:'ansible',intent:'ansible playbook preview validate dry run scope inventory',topic:'ansible-playbooks',
+  intro:'Use trusted inventory, configuration and playbooks only. Inventory plugins and local evaluation can have side effects; use an approved environment.',
+  steps:[['ansible-version','Confirm the installed version and configuration.'],['inventory-graph','Inspect expected inventory and groups.'],['syntax-check','Validate syntax without running the playbook tasks.'],['list-hosts','Confirm target scope.'],['list-tasks','Inspect planned task order; dynamic tasks may not be fully listed.']],
+  stop:'Check mode is not a guaranteed dry run. Review task behavior, authorization and rollback before any execution; this recipe deliberately stops before running tasks.'}
+]);
+export function findRecipes(query='',category='all'){
+ const raw=normalizeSearch(query).split(/\s+/).filter(Boolean), meaningful=raw.filter(t=>!STOP_WORDS.has(t));
+ const tokens=meaningful.length?meaningful:raw;
+ return REFERENCE_RECIPES.filter(r=>(category==='all'||r.category===category)&&tokens.every(t=>(r.title+' '+r.intent).toLowerCase().includes(t)));
 }
 
 

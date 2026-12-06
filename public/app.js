@@ -559,7 +559,10 @@ async function referenceView(hash) {
   show('<h1>Quick Reference</h1><p class="muted" role="status">Loading commands…</p>');
   try {
     if (!referenceModule) referenceModule = import('./reference.mjs').catch(e => { referenceModule = null; throw e; });
-    const {REFERENCE_GROUPS, REFERENCE_ENTRIES, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
+    const {REFERENCE_GROUPS, REFERENCE_ENTRIES, REFERENCE_TOPIC_LINKS, REFERENCE_LESSON_LINKS, findRecipes, findReferences, loadReferenceUsage, recordReferenceCopy, orderReferences} = await referenceModule;
+    let favorites=null;
+    try{const saved=await api('/reference/favorites');if(Array.isArray(saved.favorites))favorites=new Set(saved.favorites);else throw Error('Invalid favorites response');}
+    catch(e){if(!active())return;if(e.body||!canLearn('reference'))throw e;}
     if (!active()) return;
     const [, , group, topic] = hash.split('/');
     const contextual = Object.hasOwn(REFERENCE_GROUPS,group) && topicReferences(topic).some(([id])=>id===group);
@@ -570,30 +573,49 @@ async function referenceView(hash) {
       '<div class="ref-controls"><label for="ref-search">Search commands or tasks</label><input id="ref-search" type="search" placeholder="e.g. disk full, journalctl, SSH" autocomplete="off" spellcheck="false">'+
       '<label for="ref-category">Category</label><select id="ref-category"><option value="all">All categories</option>'+
       Object.entries(REFERENCE_GROUPS).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+
-      '</select></div><p id="ref-count" class="muted" role="status" aria-live="polite"></p><div id="ref-results" class="ref-results"></div>'+
+      '</select><label class="ref-favorites-filter"><input type="checkbox" id="ref-favorites-only"'+(favorites?'':' disabled')+'> Favorites only</label></div>'+
+      '<p id="ref-favorite-status" class="muted small" role="status">'+(favorites?'Favorites are private and saved to your account.':'Favorites unavailable. Commands remain usable.')+'</p>'+
+      (favorites?'':'<button class="btn ghost" id="ref-favorite-retry">Retry favorites</button>')+
+      '<section id="ref-recipes" class="ref-recipes" aria-label="Troubleshooting recipes"></section>'+
+      '<p id="ref-count" class="muted" role="status" aria-live="polite"></p><div id="ref-results" class="ref-results"></div>'+
       '<p id="ref-copy-status" class="sr" role="status" aria-live="polite"></p>');
     const search = app.querySelector('#ref-search'), category = app.querySelector('#ref-category');
     if (contextual) category.value = group;
     const results = app.querySelector('#ref-results'), count = app.querySelector('#ref-count');
-    const status = app.querySelector('#ref-copy-status');
+    const status = app.querySelector('#ref-copy-status'), favoriteStatus=app.querySelector('#ref-favorite-status'), favoriteFilter=app.querySelector('#ref-favorites-only'), recipes=app.querySelector('#ref-recipes');
+    let favoriteBusy=false;
+    const retry=app.querySelector('#ref-favorite-retry');if(retry)retry.onclick=()=>route();
+    const byId=new Map(REFERENCE_ENTRIES.map(e=>[e.id,e]));
+    const topicAllowed=id=>canLearn('quiz')||canLearn('practice')||(canLearn('lessons')&&LESSON_CATEGORIES.has(id));
+    const linksFor=entry=>{
+      const related=REFERENCE_TOPIC_LINKS[entry.category],lesson=REFERENCE_LESSON_LINKS[entry.id];
+      return (related&&topicAllowed(related)?'<a href="'+esc(topicHref(related))+'">Related topic ›</a>':'')+(canLearn('lessons')&&lesson?'<a href="#/lesson/'+esc(lesson)+'">Related lesson ›</a>':'');
+    };
     // Personal preference only: store bounded command IDs/counts, never command text or clipboard contents.
     let storage;
     try { storage = window.localStorage; } catch {} // storage may be blocked
     let usage = loadReferenceUsage(storage, account.id);
     const render = () => {
-      const matches = findReferences(search.value, category.value);
+      const matches = findReferences(search.value, category.value).filter(e=>!favoriteFilter.checked||favorites?.has(e.id));
+      const recipeMatches=favoriteFilter.checked?[]:findRecipes(search.value,category.value);
+      recipes.hidden=!recipeMatches.length;
+      recipes.innerHTML=recipeMatches.length?'<details class="ref-recipe-list"'+(search.value.trim()?' open':'')+'><summary>Troubleshooting recipes ('+recipeMatches.length+')</summary><p class="muted small">Ordered diagnostic steps. Read the guidance before copying each command. Never run the entire sequence blindly.</p>'+recipeMatches.map(recipe=>'<details class="ref-recipe" data-recipe="'+esc(recipe.id)+'"><summary>'+esc(recipe.title)+'</summary><p>'+esc(recipe.intro)+'</p><ol>'+recipe.steps.map(([id,why])=>{
+        const entry=byId.get(id);
+        return '<li><h3>'+esc(entry.title)+'</h3><p>'+esc(why)+'</p><p class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</p><p class="ref-note">'+esc(entry.note)+'</p><button class="ref-command" type="button" data-recipe-copy="'+esc(id)+'" aria-label="Copy recipe step '+esc(entry.title)+'"><code>'+esc(entry.command)+'</code><span aria-hidden="true">Copy</span></button></li>';
+      }).join('')+'</ol><p class="ref-recipe-stop"><b>Stop / next decision:</b> '+esc(recipe.stop)+'</p>'+(topicAllowed(recipe.topic)?'<a class="ref-recipe-link" href="'+esc(topicHref(recipe.topic))+'">Related topic ›</a>':'')+'</details>').join('')+'</details>':'';
       const {popular, remaining} = orderReferences(matches, usage, category.value === 'all');
       count.textContent = matches.length+' of '+REFERENCE_ENTRIES.length+' commands';
       const row = entry => {
         const id = esc(entry.id);
         const caution = entry.kind === 'change';
         return '<li class="ref-row" data-ref-id="'+id+'"><div class="ref-heading"><h3>'+esc(entry.title)+'</h3>'+
+          (favorites?'<button type="button" class="ref-favorite" data-favorite-ref="'+id+'" aria-label="Favorite '+esc(entry.title)+'" aria-pressed="'+favorites.has(entry.id)+'"'+(favoriteBusy?' disabled':'')+'><span aria-hidden="true">'+(favorites.has(entry.id)?'★':'☆')+'</span></button>':'')+
           '<button type="button" class="ref-inspect" data-inspect-ref="'+id+'" aria-expanded="false" aria-controls="ref-detail-'+id+'" aria-label="Inspect '+esc(entry.title)+'"><span>Inspect</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 6 4 4 4-4"/></svg></button></div>'+
           '<button type="button" class="ref-command ref-copy" data-copy-ref="'+id+'" aria-label="Copy '+esc(entry.title)+' command"><code>'+esc(entry.command)+'</code>'+
           '<span class="ref-copy-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="6" width="10" height="11" rx="2"/><path d="M13 3H5a2 2 0 0 0-2 2v8"/></svg></span></button>'+
           (caution ? '<p class="ref-caution"><b>Changes state or may have side effects.</b> Inspect before running.</p>' : '')+
           '<div class="ref-detail" id="ref-detail-'+id+'" hidden><p class="ref-kind '+esc(entry.kind)+'">'+esc(REFERENCE_KIND[entry.kind])+'</p><p>'+esc(entry.description)+'</p><p class="ref-note">'+esc(entry.note)+'</p>'+
-          '<a href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">Documentation ↗</a></div></li>';
+          '<div class="ref-links"><a href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">Documentation ↗</a>'+linksFor(entry)+'</div></div></li>';
       };
       // Promote the five most copied matches; remaining entries keep their category headings.
       // Never duplicate a command, including when search is active.
@@ -601,11 +623,29 @@ async function referenceView(hash) {
       results.innerHTML = matches.length ? top + Object.entries(REFERENCE_GROUPS).map(([id,name])=>{
         const group = remaining.filter(entry=>entry.category===id);
         return group.length ? '<section class="ref-group" aria-labelledby="ref-group-'+esc(id)+'"><h2 id="ref-group-'+esc(id)+'">'+esc(name)+'</h2><ul class="ref-list">'+group.map(row).join('')+'</ul></section>' : '';
-      }).join('') : '<p>No matching commands. Try another term or category.</p>';
+      }).join('') : '<p>'+(favoriteFilter.checked?'No matching favorites. Save commands using the star, or turn off Favorites only.':'No matching commands. Try another term or category.')+'</p>';
     };
     search.addEventListener('input',render);
     category.addEventListener('change',render);
-    results.addEventListener('click',async e=>{
+    favoriteFilter.addEventListener('change',render);
+    const handleClick=async e=>{
+      const star=e.target.closest('[data-favorite-ref]');
+      if(star){
+        if(favoriteBusy||!favorites||!active())return;
+        const id=star.dataset.favoriteRef,desired=!favorites.has(id);
+        favoriteBusy=true;results.querySelectorAll('[data-favorite-ref]').forEach(b=>b.disabled=true);
+        try{
+          const out=await api('/reference/favorites','POST',{id,favorite:desired});
+          if(!active())return;
+          if(!Array.isArray(out.favorites))throw Error('Invalid favorites response');
+          favorites=new Set(out.favorites);
+          favoriteStatus.textContent=desired?'Favorite saved.':'Favorite removed.';
+          if(favoriteFilter.checked&&!favorites.has(id)){favoriteBusy=false;render();favoriteFilter.focus();}
+          else results.querySelectorAll('[data-favorite-ref]').forEach(b=>{const saved=favorites.has(b.dataset.favoriteRef);b.setAttribute('aria-pressed',String(saved));b.firstElementChild.textContent=saved?'★':'☆';});
+        }catch(err){if(active())favoriteStatus.textContent='Could not confirm favorite. Reopen Quick Reference to refresh, or try again.';}
+        finally{favoriteBusy=false;if(active())results.querySelectorAll('[data-favorite-ref]').forEach(b=>b.disabled=false);}
+        return;
+      }
       const inspect = e.target.closest('[data-inspect-ref]');
       if (inspect) {
         const detail = document.getElementById(inspect.getAttribute('aria-controls'));
@@ -615,9 +655,9 @@ async function referenceView(hash) {
         detail.hidden = expanded;
         return;
       }
-      const button = e.target.closest('[data-copy-ref]');
+      const button = e.target.closest('[data-copy-ref],[data-recipe-copy]');
       if (!button) return;
-      const entry = REFERENCE_ENTRIES.find(r=>r.id===button.dataset.copyRef);
+      const entry = byId.get(button.dataset.copyRef||button.dataset.recipeCopy);
       if (!entry) return;
       try {
         if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
@@ -640,7 +680,8 @@ async function referenceView(hash) {
         status.textContent = 'Automatic copy unavailable. Select and copy the command manually.';
         toast('Copy unavailable. Select the command to copy.');
       }
-    });
+    };
+    results.addEventListener('click',handleClick);recipes.addEventListener('click',handleClick);
     render();
   } catch(e) {
     if (!active()) return;
