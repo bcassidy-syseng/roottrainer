@@ -9,13 +9,17 @@
  function hide(){clearTimeout(expiryTimer);library.hidden=true;library.replaceChildren();download.disabled=true;sync.disabled=true;}
  async function request(path,body){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6000);
-  let res;
-  try{res=await fetch('/api/offline/'+path,{cache:'no-store',credentials:'same-origin',signal:ctrl.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});}
-  catch{throw Object.assign(Error('Connection unavailable.'),{network:true});}
-  finally{clearTimeout(timer);}
-  let data;try{data=await res.json();}catch{throw Error('Could not verify the server response.');}
-  if(!res.ok||!data.ok)throw Object.assign(Error(data.error||'Request was not authorized.'),{status:res.status});
-  return data;
+  try{
+   let res;
+   try{res=await fetch('/api/offline/'+path,{cache:'no-store',credentials:'same-origin',signal:ctrl.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});}
+   catch{throw Object.assign(Error('Connection unavailable.'),{network:true});}
+   // A reachable server denial must never be treated as a disconnected session,
+   // even if its body is malformed or interrupted.
+   if(res.status===401||res.status===403)throw Object.assign(Error('Offline access is no longer authorized.'),{status:res.status});
+   let data;try{data=await res.json();}catch{throw Error('Could not verify the server response.');}
+   if(!res.ok||!data?.ok)throw Object.assign(Error(data?.error||'Request was not authorized.'),{status:res.status});
+   return data;
+  }finally{clearTimeout(timer);}
  }
  function ready(p){
   download.disabled=!online||busy||!(identity?.features.reference||identity?.features.lessons)||!!p?.checks.length;
@@ -81,6 +85,7 @@
   if(!store){say('Offline storage unavailable. Reconnect to RootTrainer.',true);return;}
   try{
    const verified=await request('status');if(run!==revision)return;
+   if(!verified.id||!verified.team||!verified.binding||typeof verified.features?.reference!=='boolean'||typeof verified.features?.lessons!=='boolean')throw Error('Could not verify the session.');
    if(!store.observe(verified)){say('Browser storage is unavailable. Offline downloads are disabled.',true);return;}
    identity=verified;online=true;connection.textContent='Connected · current access verified';
    const result=store.restrict(verified);showLibrary(result?.pack);
