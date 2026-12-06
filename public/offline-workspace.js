@@ -55,7 +55,7 @@
    }
    search.oninput=category.onchange=draw;library.append(section);draw();
    const recipes=p.content.reference.recipes;
-   if(Array.isArray(recipes)&&recipes.length){const list=el('details');list.append(el('summary','Troubleshooting recipes'));
+   if(Array.isArray(recipes)&&recipes.length){const list=el('details');list.append(el('summary','Built-in playbooks'));
     for(const r of recipes){const item=el('details');item.append(el('summary',r.title),el('p',r.intro));const steps=el('ol');for(const [id,why] of r.steps){const e=p.content.reference.entries.find(e=>e.id===id);if(!e)continue;const li=el('li');li.append(el('p',why),el('pre',e.command),el('p',e.note,'muted'));steps.append(li);}item.append(steps,el('p',r.stop,'muted'));list.append(item);}section.append(list);}
   }
   if(p.content.lessons){

@@ -244,6 +244,12 @@ async function signedIn(request, env, url, p, token, me, auth) {
     return json({...progress,features:me.features,competitionMode:mode,...(lessons?{lessons:lessonSummary(lessons.progress)}:{})});
   }
   if (p === '/api/retention' && request.method === 'GET') { if(!can('practice'))return denied(); return json(await hub('/retention')); }
+  if(p==='/api/playbooks'&&(request.method==='GET'||request.method==='POST')){
+    if(!can('reference'))return denied();
+    const id=url.searchParams.get('id');
+    const action=request.method==='POST'?await readJson(request):id!==null?{action:'get',id}:undefined;
+    return authed('/auth/playbooks',{action});
+  }
   if(p==='/api/reference/favorites'){
     if(!can('reference'))return denied();
     const action=request.method==='POST'?await readJson(request):undefined;
