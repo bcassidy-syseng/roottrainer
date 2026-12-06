@@ -38,7 +38,7 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-10 | [PR #80](https://github.com/bcassidy-syseng/roottrainer/pull/80) merged to main | Tests and browser/bundle passed on 845e643 | Independent review unverified | Deployment unverified |
 | RTUX-11 | [PR #81](https://github.com/bcassidy-syseng/roottrainer/pull/81) merged to main | Tests and browser/bundle passed on 8f00f06 | Independent review unverified | Deployment unverified |
 | RTUX-12 | [PR #82](https://github.com/bcassidy-syseng/roottrainer/pull/82) merged to main | Tests and browser/bundle passed on b709924 | Independent review unverified | Deployment unverified |
-| RTUX-13 | Current direct-to-main PR | Strict CI pending; local suite not run | Claude review and naming decision required | Not deployed |
+| RTUX-13 | [PR #83](https://github.com/bcassidy-syseng/roottrainer/pull/83) to main | Strict CI pending; local suite not run | Claude review and naming decision required | Not deployed |
 | RTUX-14–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
