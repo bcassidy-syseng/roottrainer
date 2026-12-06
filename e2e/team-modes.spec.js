@@ -50,6 +50,8 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     await page.goto('/');
     await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
     await expect(page.locator('.strip')).toContainText('3,450');
+    await expect(page.locator('[data-next-step]')).toHaveCount(1);
+    await expect(page.locator('[data-next-step=missed]')).toContainText('Practice your misses');
     await expect(page.locator('.ref-entry')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Daily challenge' })).toBeVisible();
     const collaborative = mode === 'collaborative';
@@ -62,6 +64,15 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
 
     for (const width of widthsFor(info)) {
       await layout(page, width);
+      const positions = await page.locator('.home-overview').evaluate(el => {
+        const rect = selector => { const r = el.querySelector(selector).getBoundingClientRect(); return {top:r.top,bottom:r.bottom,height:r.height}; };
+        return { next:rect('.home-next-action'), reference:rect('.ref-entry'), daily:rect('.daily'), board:rect('.home-leaderboard a'), nav:document.querySelector('.bottomnav').getBoundingClientRect().top };
+      });
+      expect(positions.next.bottom).toBeLessThanOrEqual(positions.reference.top);
+      expect(positions.reference.bottom).toBeLessThanOrEqual(positions.daily.top);
+      expect(positions.daily.bottom).toBeLessThanOrEqual(positions.board.top);
+      expect(positions.board.bottom).toBeLessThanOrEqual(positions.nav);
+      expect([positions.next.height,positions.reference.height,positions.board.height].every(h=>h>=44)).toBe(true);
       if (captureWidths.has(width)) await visual(page, info, mode + '-home-' + width);
     }
 
