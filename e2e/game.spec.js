@@ -42,6 +42,8 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   // Check the entire screen, not just dimensions within individual rows.
   const originalViewport = page.viewportSize();
   async function assertTopicLayout(label) {
+    await page.getByRole('button',{name:'Grid',exact:true}).click();
+    await expect(page.locator('.topic-browser')).toHaveAttribute('data-topic-view','grid');
     for (const width of [320, 360, 390, 412, 768]) {
       await page.setViewportSize({width,height:844});
       const layout = await page.locator('.topics').evaluateAll(groups => {
@@ -61,7 +63,7 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
           nav:[...document.querySelectorAll('.bottomnav a')].map(a=>({left:rect(a).left,right:rect(a).right,w:rect(a).width}))
         };
       });
-      expect(layout.groups.map(g=>g.length)).toEqual([7,4,2]);
+      expect(layout.groups.map(g=>g.length)).toEqual([4,2,1,4,2]);
       const tiles=layout.groups.flat();
       const near = (values) => expect(Math.max(...values)-Math.min(...values)).toBeLessThanOrEqual(1);
       near(tiles.map(t=>t.w));
@@ -79,9 +81,9 @@ test('join, quiz, resume and rankings', async ({ page }, info) => {
   }
   await assertTopicLayout('fresh');
   const topicOrder = await page.locator('.topics').first().locator('[data-topic]').evaluateAll(els=>els.map(el=>el.dataset.topic));
-  expect(topicOrder.slice(0,3)).toEqual(['mixed','linux-cli','itil']);
+  expect(topicOrder).toEqual(['mixed','linux-cli','linux-admin','networking-dns']);
   const mixedTile = await page.locator('[data-topic=mixed]').boundingBox();
-  const itilTile = await page.locator('[data-topic=itil]').boundingBox();
+  const itilTile = await page.locator('[data-topic=linux-admin]').boundingBox();
   expect(Math.abs(mixedTile.x-itilTile.x)).toBeLessThanOrEqual(1);
   expect(itilTile.y).toBeGreaterThan(mixedTile.y);
   await expect(page.locator('[data-topic=itil]')).toBeEnabled();

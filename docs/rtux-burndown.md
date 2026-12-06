@@ -8,13 +8,13 @@ Zero-cost hosting; mobile-first charcoal/terminal-green; voluntary learning, pri
 
 ## Status snapshot — 2026-12-05
 
-- Main inspected: `95a128af11a2567d814d2c982e96885f29871c34` (PRs #66, #67, #68, #70, #71, #72 merged). PR [#65](https://github.com/bcassidy-syseng/roottrainer/pull/65) merged; its [production workflow](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47582024566) succeeded. Direct live health check unavailable in this session; workflow is evidence, not a fresh device test.
+- Main inspected: `98a667da62838acdb55cf0d873428dafe5428671` (PRs #66, #67, #68, #70, #71, #72, #73 merged). PR [#65](https://github.com/bcassidy-syseng/roottrainer/pull/65) merged; its [production workflow](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47582024566) succeeded. Direct live health check unavailable in this session; workflow is evidence, not a fresh device test.
 - PR #66 head `ac550677a7bef9da841bc55c74342b332627f8d9` passed Tests, Reviewdog workflow lint and [Browser and bundle verification](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47583073279): 168 Node tests and 18 browser tests passed; dry-run Worker bundle 1119.97 KiB / gzip 216.18 KiB. New branch CI pending; local clone remains unavailable. GitHub review list for #66 is empty; independent review not verified.
 - PR #67 head `1fc5b2fe7e07368b0a9bf77345f34ab4ba31eae3` passed [browser and bundle CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47583517887): 168 Node tests and 18 browser tests passed; bundle 1119.97 KiB / gzip 216.18 KiB. No recorded GitHub review for #67. Corrected artifact 15959591946 downloaded, all 24 PNGs reviewed in contact sheets; 20 unique Git blobs match original file bytes. The three targeted defects are resolved in the corrected candidates. Latest recorded successful deployment 95a128a ([run 47588033370](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47588033370)); RTUX-01/02/03 deployed.
 - PR #68 strict browser [CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584132094) passed: 168 Node tests, 18 browser tests, dry-run bundle, strict snapshot flags confirmed. PR #68 merged to main at cfef402. Independent review still unverified. PR #69 passed [strict browser CI](https://github.com/bcassidy-syseng/roottrainer/actions/runs/47584466109): 168 Node tests, 38 browser tests, dry-run bundle. It merged into the old #68 branch at 99c39c1, not main. The main-targeted integration PR copies exactly the tested application and browser test files, with a tracker update.
 - Open PRs inspected: #64, #60, #58, #57, #56, #51, #43, #39, #38, #37, #15. #65 already incorporates #64's placement change; do not duplicate or close #64 without review.
 - Existing coverage: e2e/game.spec.js (account, passkeys, quiz resume, topic and leaderboard layouts, reference, lessons, policy settings); test/competition.test.js (real Worker policy, projections, aggregate threshold); browser.yml and deploy.yml already run Playwright and bundle checks. New tests target missing player-view matrix and visual candidate workflow.
-- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 is proposed; independent review remains required. Independent reviews remain unverified.
+- Completed tasks: **0/72** (completion requires verified acceptance and review). RTUX-01 is merged and deployed; RTUX-02 and RTUX-03 are merged. RTUX-04 is merged; RTUX-05 proposed. Independent review remains required. Independent reviews remain unverified.
 
 Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/independent review; PARTIAL = acceptance not yet fully satisfied; DONE = verified and reviewed. Deployment is separate. Each row is an acceptance criterion, not merely a coding activity.
 
@@ -29,8 +29,9 @@ Status key: TODO = not started; REVIEW = implementation proposed, awaiting CI/in
 | RTUX-02A integration | [PR #70](https://github.com/bcassidy-syseng/roottrainer/pull/70) (merged) | 168 Node and 38 browser tests passed; strict snapshots | Claude review unverified | Not deployed |
 | RTUX-02 consolidated | [PR #71](https://github.com/bcassidy-syseng/roottrainer/pull/71) | 168 Node + 68 browser tests passed on corrected head 02d88c6 (run 47587629128); combined main CI 47588019455: 171 Node and 72 browser tests passed | Merged; Claude review unverified | Deployed 95a128a |
 | RTUX-03 | [PR #72](https://github.com/bcassidy-syseng/roottrainer/pull/72) | Candidate run 47587064819: 170 Node and 12 team-mode browser tests passed; 16 revised PNGs, eight unchanged Competitive hashes; merged at 1db761d with 171 Node + 42 browser tests passing (run 47587586906) | Claude review unverified | Deployed 95a128a |
-| RTUX-04 | [PR #73](https://github.com/bcassidy-syseng/roottrainer/pull/73) | Candidate run 47588278058: 171 Node + 30 focused browser tests passed; 12 revised Home PNGs committed, 12 unchanged team PNGs verified; full strict CI pending | Claude review required | Not deployed |
-| RTUX-05–18 | — | Not run | Pending | Not deployed |
+| RTUX-04 | [PR #73](https://github.com/bcassidy-syseng/roottrainer/pull/73) | Candidate run 47588278058: 171 Node + 30 focused browser tests passed; 12 revised Home PNGs committed, 12 unchanged team PNGs verified; final strict CI run 47588591634 succeeded; merged at 98a667d | Claude review unverified | Deployment run 47589078233 pending at inspection |
+| RTUX-05 | Topic discovery branch | New catalog tests; candidate Home screenshots pending | Claude review required | Not deployed |
+| RTUX-06–18 | — | Not run | Pending | Not deployed |
 
 Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcomes, reviewer findings, merge SHA and production workflow when known. For unfinished rows add a follow-up PR rather than declaring DONE. All TODO workstreams inherit no PR, no verified tests, review pending, not deployed.
 
@@ -78,10 +79,10 @@ Update ledger with actual PR URL, head SHA, exact commands, CI run links, outcom
 
 | Task | Acceptance criterion | Status |
 |---|---|---|
-| RTUX-05-A | Offer an optional compact list without losing the existing view. | TODO |
-| RTUX-05-B | Search topics locally by label and useful synonyms. | TODO |
-| RTUX-05-C | Group related subjects with understandable labels. | TODO |
-| RTUX-05-D | Coming-soon topics take less space and are clearly distinguished. | TODO |
+| RTUX-05-A | Offer an optional compact list without losing the existing view. | REVIEW |
+| RTUX-05-B | Search topics locally by label and useful synonyms. | REVIEW |
+| RTUX-05-C | Group related subjects with understandable labels. | REVIEW |
+| RTUX-05-D | Coming-soon topics take less space and are clearly distinguished. | REVIEW |
 
 ### RTUX-06 — Dedicated topic hubs
 
@@ -249,3 +250,7 @@ One main-targeted PR. Compact Home-only summary and action stack; one optional C
 Verified current main 95a128a: 171 Node and 72 browser tests passed, bundle 1121.40 KiB / gzip 216.60 KiB; deployment job 47588033370 succeeded. RTUX-04 adds 11 recommendation cases across two projects (22 expected executions) without changing that baseline coverage. Direct daily start and unavailable daily states have explicit browser tests.
 
 RTUX-04 visual candidate run 47588278058 (artifact 15961586960) passed 171 Node tests and 30 focused browser tests, including 18 new recommendation executions at that revision. The later two daily-action cases add four further executions; final strict suite expected 94. Reviewed actual mobile and desktop previews; all 12 new Home PNG blob hashes match the original artifact; all 12 team-page PNGs are byte-identical to RTUX-03. 390px Collaborative full-page capture reduced from 3102px to 3003px. Candidate capture and read-only image transfer were isolated from the PR branch; strict browser and deployment workflows remain unchanged. Existing awkward topic-name wraps at 320px are retained for RTUX-05, not introduced here. Independent review outstanding.
+
+## RTUX-05 implementation
+
+One main-targeted PR. Compact rows are default; original two-column Grid remains a one-tap option. Only presentation preference is retained in tab sessionStorage; search text is not persisted and resets when Home is rebuilt. Local case/punctuation/diacritic-normalized multi-term search uses labels, IDs, subject groups and curated synonyms; no requests, remote indexing or search telemetry. Groups: Core skills & mixed practice, Automation, IT service management, Ubuntu troubleshooting, Technical labs, Other subjects fallback. Within-group catalog order preserved. Upcoming topics are noninteractive short rows under Coming soon, matching search; do not conflate disabled team features with future content. Available lesson-only topics remain accessible even when the quiz bank is not ready; topic sheet suppresses unavailable quiz/practice actions. Personal progress/Prestige, privacy, recommendation and other Home access retained; existing grid geometry tested with explicit selection. New mobile/desktop catalog tests; strict baseline changes limited to Home. All four tasks REVIEW until CI and independent review. No migrations/dependencies or new hosting costs.
