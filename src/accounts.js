@@ -105,7 +105,7 @@ export class Accounts {
     // The durable tombstone still denies every token-authenticated operation.
     if(typeof b.token==='string'&&TOKEN.test(b.token)){
       const session=await this.storage.get('session:'+await hash(b.token));
-      if(session&&await this.storage.get('deleted:'+session.id))return bad('Sign in to RootTrainer.',401);
+      if(session&&(await this.storage.get('deleted:'+session.id)||(await this.storage.get('acct:'+session.id))?.suspendedAt!=null))return bad('Sign in to RootTrainer.',401);
     }
     switch (path) {
       case '/auth/session': return this.session(b.token);
@@ -128,6 +128,7 @@ export class Accounts {
       case '/auth/admin/members': return this.members(String(b.team || ''));
       case '/auth/admin/remove': return this.remove(String(b.id || ''), b.team);
       case '/auth/admin/deletions': return this.pendingDeletions(b.team);
+      case '/auth/admin/incident/account': return this.incidentAccount(b.team,b.id,b.action);
       case '/auth/maintenance/claim': return this.maintenanceClaim(b.manual===true);
       case '/auth/maintenance/preview': return this.maintenancePreview();
       case '/auth/recovery/ledger': return this.deletionLedger(b.team,b.cursor);
@@ -534,7 +535,7 @@ export class Accounts {
     }
     return this.txn(async tx => {
       const acct = await tx.get('acct:' + id);
-      if (!await this.teamState(team, tx) || !acct || acct.team !== team || await tx.get('deleted:'+id) || !((await tx.get('team:'+team))||[]).includes(id)) return bad('That player is not in an active team.', 404);
+      if (!await this.teamState(team, tx) || !acct || acct.suspendedAt!=null || acct.team !== team || await tx.get('deleted:'+id) || !((await tx.get('team:'+team))||[]).includes(id)) return bad('That player is not in an active team.', 404);
       await tx.put('developer:invites', id);
       return { ok: true, id, team };
     });
@@ -669,7 +670,7 @@ export class Accounts {
     const token=random(),h=await hash(token);
     return this.txn(async tx=>{
       const current=await tx.get('acct:'+acct.id);
-      if(!current||current.team!==acct.team||await tx.get('deleted:'+acct.id)||!await this.teamState(current.team,tx)||!((await tx.get('team:'+current.team))||[]).includes(current.id))return bad('Account unavailable.',401);
+      if(!current||current.suspendedAt!=null||current.team!==acct.team||await tx.get('deleted:'+acct.id)||!await this.teamState(current.team,tx)||!((await tx.get('team:'+current.team))||[]).includes(current.id))return bad('Account unavailable.',401);
       if(proof.recovery&&current.recovery!==proof.recovery)return bad('Invalid recovery code.');
       if(proof.link&&current.link!==proof.link)return bad('That sign-in code has expired.');
       if(proof.credential&&!(current.passkeys||[]).some(p=>p.cred===proof.credential))return bad('Passkey unavailable.');
@@ -694,7 +695,7 @@ export class Accounts {
       const s=await tx.get(key);
       if(!s||s.expires<=this.now()){if(s)await tx.delete(key);return {ok:false};}
       const acct=await tx.get('acct:'+s.id);
-      if(!acct||acct.team!==s.team||!(acct.sessions||[]).includes(h)||await tx.get('deleted:'+s.id)||!((await tx.get('team:'+s.team))||[]).includes(s.id))return {ok:false};
+      if(!acct||acct.suspendedAt!=null||acct.team!==s.team||!(acct.sessions||[]).includes(h)||await tx.get('deleted:'+s.id)||!((await tx.get('team:'+s.team))||[]).includes(s.id))return {ok:false};
       const state=await this.teamState(s.team,tx);
       if(!state)return {ok:false};
       let renewed=false;
@@ -1019,7 +1020,7 @@ export class Accounts {
     // A counter that goes backwards means a cloned authenticator (synced passkeys report 0 and are exempt).
     if (pk.signCount > 0 && result.signCount <= pk.signCount) return bad('This passkey looks copied. Remove it in Account and add it again.', 403);
     const acct = await this.storage.get('acct:' + pk.id);
-    if (!acct || !await this.teamState(acct.team)) return nope;
+    if (!acct || acct.suspendedAt!=null || !await this.teamState(acct.team)) return nope;
     const kept = (acct.passkeys || []).some(x => x.cred === cr.id) && await this.txn(async tx => {
       if (!await tx.get('pk:' + cr.id)) return false;
       await tx.put('pk:' + cr.id, { ...pk, signCount: result.signCount }); return true;
@@ -1031,12 +1032,40 @@ export class Accounts {
 
   /* ---------- admin (the Worker checks TRIVIA_ADMIN_KEY first) ---------- */
 
+  // Private operator containment: no deletion, no credential values returned.
+  // Release is deliberately separate from grant restoration and requires an
+  // owner to verify a still-trusted recovery factor outside this endpoint.
+  async incidentAccount(team,id,action){
+    if(!TEAM.test(team||'')||!PLAYER.test(id||'')||!['status','suspend','release'].includes(action))return bad('Invalid incident action.',400);
+    return this.txn(async tx=>{
+      const acct=await tx.get('acct:'+id);
+      if(!acct||acct.team!==team||await tx.get('deleted:'+id)||!((await tx.get('team:'+team))||[]).includes(id))return bad('That player is not in this team.',404);
+      if(action==='status')return {ok:true,suspended:acct.suspendedAt!=null};
+      if(action==='release'){
+        if(acct.suspendedAt==null)return {ok:true,suspended:false};
+        delete acct.suspendedAt;
+        await tx.put('acct:'+id,acct);
+        return {ok:true,suspended:false};
+      }
+      for(const h of acct.sessions||[])await tx.delete('session:'+h);
+      if(acct.link)await tx.delete('link:'+acct.link);
+      acct.sessions=[];
+      delete acct.link;
+      delete acct.pkChallenge;
+      acct.suspendedAt=acct.suspendedAt??this.now();
+      // Never automatically reinstate a privileged grant after containment.
+      if(await tx.get('developer:invites')===id)await tx.delete('developer:invites');
+      await tx.put('acct:'+id,acct);
+      return {ok:true,suspended:true};
+    });
+  }
+
   async members(team) {
     if (!TEAM.test(team)) return bad('Team required.', 400);
     const out = [];
     for (const id of (await this.storage.get('team:' + team)) || []) {
       const a = await this.storage.get('acct:' + id);
-      if (a) out.push({ id, name: a.name, created: a.created, devices: (a.sessions || []).length });
+      if (a) out.push({ id, name: a.name, created: a.created, devices: (a.sessions || []).length, ...(a.suspendedAt!=null?{suspended:true}:{}) });
     }
     return { ok: true, team, members: out };
   }
