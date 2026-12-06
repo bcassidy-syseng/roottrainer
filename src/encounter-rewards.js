@@ -23,7 +23,8 @@ function blank(){return {loot:{},wins:0,redemptions:0,lastWin:'',streak:0,bestSt
 export function awardVictory(rewards,boss){
  if(boss.hp!==0||!dropFor(boss)||boss.week<=rewards.lastWin)return false;
  const id=dropFor(boss),month=boss.week.slice(0,7);
- rewards.streak=rewards.lastWin&&next(rewards.lastWin)===boss.week?rewards.streak+1:1;
+ const anchor=rewards.protectedWeek>rewards.lastWin?rewards.protectedWeek:rewards.lastWin;
+ rewards.streak=anchor&&next(anchor)===boss.week?rewards.streak+1:1;
  rewards.bestStreak=Math.max(rewards.bestStreak,rewards.streak);
  rewards.lastWin=boss.week;rewards.wins++;if(boss.generation>0)rewards.redemptions++;
  rewards.loot[id]=(rewards.loot[id]||0)+1;
@@ -44,8 +45,9 @@ export function ensureRewards(state){
 }
 export function rewardProjection(state){
  const r=state.rewards,b=state.current;
- const streak=r.lastWin&&(r.lastWin===b.week||next(r.lastWin)===b.week)?r.streak:0;
- return {wins:r.wins,redemptions:r.redemptions,streak,bestStreak:r.bestStreak,perfectMonths:r.perfectMonths,
+ const anchor=r.protectedWeek>r.lastWin?r.protectedWeek:r.lastWin;
+ const streak=anchor&&(anchor===b.week||next(anchor)===b.week)?r.streak:0;
+ return {wins:r.wins,redemptions:r.redemptions,streak,...(r.protectedWeek?{protectedWeek:r.protectedWeek}:{}),bestStreak:r.bestStreak,perfectMonths:r.perfectMonths,
   loot:Object.entries(ITEMS).filter(([id])=>r.loot[id]>0).map(([id,item])=>({id,...item,count:r.loot[id]})),
   ...(b.hp===0?{drop:{id:dropFor(b),...ITEMS[dropFor(b)]},redemption:b.generation>0,perfectMonth:r.lastPerfectMonth===b.week.slice(0,7)&&r.lastWin===b.week}: {})};
 }

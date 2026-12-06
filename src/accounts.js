@@ -1,5 +1,5 @@
 import {claimIntrusion,intrusionPreference,intrusionKey,CONTEXTS} from './monster-intrusions.js';
-import {encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
+import {relicSource,forgetSeal,encounterView,recordEncounter,encounterPolicyKey,enabledEncounter,memberKey} from './encounters.js';
 import {playbookAction,deleteOwnedPlaybooks} from './playbooks.js';
 import {OFFLINE_LEASE,OFFLINE_SYNC_WINDOW,offlineCatalog,validOfflineChecks,applyOfflineChecks} from './offline-learning.js';
 /*
@@ -133,6 +133,7 @@ export class Accounts {
       case '/auth/teams/encounters': return this.setTeamEncounters(b.token,b);
       case '/auth/encounters/view': return this.encounter(b.token);
       case '/auth/encounters/credit': return this.encounter(b.token,b.event);
+      case '/auth/relics': return this.relics(b.token,b.action);
       case '/auth/encounters/intrusion': return this.monsterIntrusion(b.token,'claim',b.context);
       case '/auth/encounters/intrusion/preference': return this.monsterIntrusion(b.token,'preference',b.enabled);
       case '/auth/invites': return this.listInvites(b.token, b.team);
@@ -286,6 +287,17 @@ export class Accounts {
     });
   }
 
+  async relics(token,action){
+    if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
+    if(action!==undefined&&!['arm','disarm'].includes(action))return bad('Invalid Seal action.',400);
+    const key='session:'+await hash(token);
+    return this.txn(async tx=>{
+      const session=await tx.get(key),acct=session&&await tx.get('acct:'+session.id);
+      if(!session||session.expires<=this.now()||!acct||acct.team!==session.team||!await this.teamState(acct.team,tx))return bad('Sign in to RootTrainer.',401);
+      const out=await relicSource(tx,acct,this.now(),action);
+      return out.error?bad(out.error,409):{ok:true,...out};
+    });
+  }
   async monsterIntrusion(token,kind,value){
     if(typeof token!=='string'||!TOKEN.test(token))return bad('Sign in to RootTrainer.',401);
     if(kind==='claim'&&!CONTEXTS.includes(value))return bad('Invalid browsing context.',400);
@@ -747,6 +759,7 @@ export class Accounts {
       await tx.delete('lesson-progress:' + acct.id);
       await tx.delete('reference-favorites:' + acct.id);
       await tx.delete(memberKey(acct.id));
+      await forgetSeal(tx,acct);
       await tx.delete(intrusionKey(acct.id));
       await deleteOwnedPlaybooks(tx,acct);
       await tx.delete('acct:' + acct.id);

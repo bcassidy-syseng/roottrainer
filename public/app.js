@@ -395,7 +395,7 @@ function dailyCard(me) {
   else if (!d.done) body = '<p class="muted">In progress · resume at your own pace</p><a class="btn gold wide" href="#/play">Resume daily challenge</a>';
   else body = '<div class="done"><div><b>' + d.score.toLocaleString() + '</b><span>points</span></div><div><b>' + d.right + '/10</b><span>right</span></div>' + (competition() === 'competitive' && d.rank != null ? '<div><b>#' + d.rank + '</b><span>of ' + d.of + '</span></div>' : '') + '</div>' +
     '<p class="muted home-daily-status">Completed · new challenge at midnight Eastern</p>';
-  return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) + '</span></span></div>' + body + '</section>';
+  return '<section class="daily home-daily" aria-label="Daily challenge"><div class="top"><span class="badge" aria-hidden="true">☀️</span><span><b class="t">Daily challenge</b><span class="when">' + esc(day) + '</span></span></div>' + (d.freezeDay?'<p class="muted small">❄ Hourglass protected your streak. The missed day was not counted as played.</p>':'') + body + '</section>';
 }
 
 /** Topic coverage (TR-14): of this topic's questions, how many you've seen, got right, and got right first time. */
@@ -1027,7 +1027,7 @@ async function topicRoute(id) {
 
 /* ---------- A round ---------- */
 /** The phone's clock may not match the server's: count down from when the question arrived, by the time the server says is left. */
-const arrived = q => Object.assign(q, { until: q.practice || q.seconds == null ? null : Date.now() + (typeof q.left === 'number' ? q.left : q.seconds * 1000) });
+const arrived = q => Object.assign(q, { until: q.seconds == null ? null : Date.now() + (typeof q.left === 'number' ? q.left : q.seconds * 1000) });
 let R = null;   // { round, category, practice, total, score, combo, question, pick, result, final, done }
 // Do not cancel an in-flight server mutation: it may already have committed.
 // Serialize this account's round actions and wait before reopening a round.
@@ -1062,7 +1062,7 @@ async function waitForRoundAction(active) {
 let CLOCK = null;
 function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
 
-async function start(category, btn, from, replace, tier = 'all', reviewRound) {
+async function start(category, btn, from, replace, tier = 'all', reviewRound, enchanted=false) {
   const active = viewGuard();
   if (btn) btn.disabled = true;
   let action;
@@ -1072,7 +1072,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
     action = beginRoundAction();
     if (!action) return;
     let out;
-    try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier, ...(from === 'review' ? {reviewRound} : {}) } : {}) }, replace ? { replace } : {})); }
+    try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier, ...(enchanted?{enchanted:true}:{}), ...(from === 'review' ? {reviewRound} : {}) } : {}) }, replace ? { replace } : {})); }
     catch (e) {
       if (!active()) return;
       if (e.body && e.body.resume) { R=null; if(location.hash==='#/play')play();else location.hash='#/play'; return; }
@@ -1085,7 +1085,7 @@ async function start(category, btn, from, replace, tier = 'all', reviewRound) {
           (o.practice ? '' : ', ' + Number(o.score || 0).toLocaleString() + ' points so far') + '. Starting something new throws it away.</p>' +
           '<div class="row-btns"><a class="btn ok" href="#/play" id="carry">Carry on</a><button class="btn ghost" id="fresh">Start new</button></div>', 'Finish your round first?');
         sheet.querySelector('#carry').onclick = () => { closeSheet(); R = null; if(location.hash==='#/play')play(); };
-        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round, tier, reviewRound); };
+        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round, tier, reviewRound,enchanted); };
         return;
       }
       if (e.body && e.body.dailyOpen) {
@@ -1148,7 +1148,7 @@ async function play() {
     // Between questions (design review PR 3): show the last answer's feedback again, then Next as usual.
     if (open.feedback) {
       const f = open.feedback;
-      resumed.question = Object.assign(f.question, { until: null }); resumed.pick = f.choice === undefined ? null : f.choice;
+      resumed.question = Object.assign(f.question, { until: null }); resumed.pick = f.result.enchanted ? f.result.firstPicked : f.choice === undefined ? null : f.choice;
       resumed.result = Object.assign({}, f.result, { picked: resumed.pick, more: true }); resumed.combo = f.result.combo || 0;
       R = resumed; render(); return;
     }
@@ -1169,17 +1169,17 @@ const catName = id => (CATS && CATS[id] && CATS[id].name) || '';
 function render() {
   stopClock();
   if (R.done) return renderDone();
-  const q = R.question, res = R.result;
+  const q = R.question, res = R.result, enchanted=q.enchanted===true, untimed=R.practice&&!enchanted;
   const done = q.n + (res ? 1 : 0);
   const keys = ['A', 'B', 'C', 'D'];
   const [e, c] = look(q.category);
   showBare('<div class="playbar"><button class="x" id="quit" aria-label="Quit this round">✕</button>' +
       '<div class="prog' + (R.practice ? ' practice' : '') + '" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="' + q.of + '" aria-valuenow="' + done + '"><i style="width:' + (100 * done / q.of) + '%"></i></div>' +
       '<span class="qn" aria-label="Question ' + (q.n + 1) + ' of ' + q.of + '">' + (q.n + 1) + '/' + q.of + '</span>' +
-      '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="Right answers in a row"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
-    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : q.retention ? 'Knowledge review · ' : R.practice ? 'Practice · ' + (q.tier && q.tier !== 'all' ? tierName(q.tier) + ' · ' : '') : '') + (catName(q.category) || q.categoryName)) + '</span>' +
-      (R.practice ? '<span class="timer off" aria-label="No clock">∞</span>'
-        : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + ' pts</span>' +
+      '<div class="combo' + (R.combo >= 2 ? ' on' : '') + '" id="combo" title="'+(enchanted?'Enchanted combo (may be protected)':'Right answers in a row')+'"><span class="e" aria-hidden="true">🔥</span><span>' + R.combo + '</span><span class="sr"> in a row</span></div></div>' +
+    '<div class="qmeta"><span class="tag"><span class="dot" style="background:' + c + '" aria-hidden="true">' + e + '</span>' + esc((q.daily ? 'Daily · ' : q.duel ? 'Duel · ' : q.retention ? 'Knowledge review · ' : enchanted ? 'Enchanted · ' : R.practice ? 'Practice · ' + (q.tier && q.tier !== 'all' ? tierName(q.tier) + ' · ' : '') : '') + (catName(q.category) || q.categoryName)) + '</span>' +
+      (untimed ? '<span class="timer off" aria-label="No clock">∞</span>'
+        : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + (enchanted?' enchanted pts':' pts') + '</span>' +
           (res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>')) + '</div>' +
     '<div class="question-context">' +
       ([1,2,3].includes(q.difficulty) ? '<span>Difficulty: <b>'+esc(tierName(['','foundation','applied','advanced'][q.difficulty]))+'</b></span>' : '') +
@@ -1189,15 +1189,15 @@ function render() {
     '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
       const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
       const mark = !res ? '' : i === res.right ? '<span class="mark" aria-label="Right answer">✓</span>' : i === res.picked ? '<span class="mark" aria-label="Your answer">✗</span>' : '';
-      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + mark + '</button>';
+      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res || (!res&&enchanted&&(i===q.eliminated||i===q.retry?.eliminated)) ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + (!res&&enchanted&&(i===q.eliminated||i===q.retry?.eliminated)?'<span class="muted small">Eliminated</span>':'') + mark + '</button>';
     }).join('') + '</div>' +
     (res ? verdict(res)
-      : '<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
+      : (enchanted?questionRelicsHtml(q):'')+'<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
         '<div class="confidence-options"><label class="confidence-choice"><input type="radio" name="confidence" id="confident"' + (R.confidence === 'confident' ? ' checked' : '') + '> <span>Confident</span></label>' +
         '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
-        '<p id="confidence-help" class="muted small">'+(q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
+        '<p id="confidence-help" class="muted small">'+(q.enchanted?'Your first answer is used for learning records. Relic points are personal and unranked.':q.retention?'Mark Not sure if you would benefit from reviewing this again. No points or penalties.':'No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.')+'</p></fieldset>' +
         '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
-        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
+        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice&&!q.enchanted ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
   document.getElementById('quit').onclick = quitSheet;
   if (res) {
     const go = document.getElementById('next'); go.onclick = next;
@@ -1213,6 +1213,7 @@ function render() {
   if(document.activeElement===document.body)document.getElementById('qtext').focus({preventScroll:true});
   app.querySelectorAll('.ans').forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
   document.getElementById('check').onclick = check;
+  if(enchanted)app.querySelectorAll('[data-question-relic]').forEach(b=>b.onclick=()=>activateQuestionRelic(b.dataset.questionRelic));
   app.querySelectorAll('input[name="confidence"]').forEach(input => input.onchange = () => {
     if (!input.checked || !R || R.pendingAnswer || pendingRoundAction()) return;
     R.guess = input.id === 'guess';
@@ -1222,7 +1223,7 @@ function render() {
     const pending = R.pendingAnswer;
     app.querySelectorAll('.ans, #check, input[name="confidence"]').forEach(b => b.disabled = true);
     roundRetry('Answer confirmation was lost. Retry the same answer, or leave and resume your round.', () => answer(pending.choice), 'Retry answer');
-  } else if (!R.practice) tick();
+  } else if (!untimed) tick();
 }
 
 /** Inline feedback: outcome, answer, explanation, source and Continue. */
@@ -1232,6 +1233,7 @@ function verdict(res) {
   return '<section class="verdict ' + (good ? 'ok' : 'no') + '" aria-labelledby="feedback-title"><div class="in">' +
     '<h2 id="feedback-title" tabindex="-1"><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h2>' +
     (good && res.points > 100 ? '<p class="split">100 for the answer + ' + (res.points - 100) + ' speed bonus</p>' : good && res.points === 100 ? '<p class="split">100 for the answer (no speed bonus left)</p>' : '') +
+    (res.enchanted?'<p class="relic-feedback">'+(res.points?'+'+Number(res.points)+' enchanted points · ':'')+(res.retryCorrect===true?'Retry correct. First answer remains incorrect. ':res.retryCorrect===false?'Retry missed. ':'')+(res.relicUsed?.length?'Relic: '+esc(res.relicUsed.map(id=>RELIC_UI[id]?.name||'Relic').join(', ')):'')+'</p>':'')+
     (good ? '' : '<p class="ans-was">Answer: ' + esc(q.answers[res.right]) + '</p>') +
     (q.retention?'<p class="guessed">'+(res.guess?'Marked not sure. ':'')+(good&&!res.guess?'Next review scheduled using your recall interval.':'This question will be scheduled for another review.')+'</p>':
       res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good && !R.practice ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
@@ -1242,11 +1244,11 @@ function verdict(res) {
 }
 
 function pick(i) {
-  if (!R || R.result || R.pendingAnswer || pendingRoundAction()) return;
+  if (!R || R.result || R.pendingAnswer || pendingRoundAction() || R.question?.enchanted&&(i===R.question.eliminated||i===R.question.retry?.eliminated)) return;
   R.pick = R.pick === i ? null : i;
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
-  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
+  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice&&!R.question?.enchanted ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
 }
 function check() { if (R.pick !== null) answer(R.pick); }
 
@@ -1287,18 +1289,21 @@ async function answer(choice) {
       return;
     }
     if (out.error) throw new Error(out.error);
+    if(out.retry===true&&out.question){
+      if(current()){round.pendingAnswer=null;round.question=arrived(out.question);round.pick=null;round.guess=false;round.confidence=null;if(visible())render();}return;
+    }
     if (typeof out.correct !== 'boolean' || typeof out.score !== 'number') throw connectionError('Answer confirmation was incomplete.');
     // A successful final receipt is useful even if the player left the round.
     if (out.done) LAST = out.done;
     if (!current()) return;
-    round.score = out.score; round.combo = out.combo || 0;
+    round.score = out.score; round.combo = out.enchanted?out.relicCombo||0:out.combo || 0;
     round.pendingAnswer = null;
-    round.result = { ...out, picked: submission.choice };
+    round.result = { ...out, picked: out.enchanted?out.firstPicked:submission.choice };
     if (out.done) round.final = out.done;
     if (!visible()) return;
     if (out.correct) sound('card-sleeve'); else { sound('deny'); buzz(60); }
     render();
-    if (!round.question?.retention && competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
+    if (!round.question?.retention && !round.question?.enchanted && competition() !== 'collaborative' && out.correct && [3, 5, 10].includes(round.combo)) celebrate(round.combo);
   } catch (e) {
     if (!visible()) {
       // A transport error may conceal a committed answer. Re-read on resume.
@@ -1347,7 +1352,7 @@ async function next() {
     }
     if (!current()) return;
     if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
-    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
+    round.question = arrived(out.question); if(out.question.enchanted)round.combo=out.question.combo||0; round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
     if (visible()) { render(); window.scrollTo(0, 0); }
   } catch (e) {
     if (visible()) { roundRetry(e.message, () => next(), 'Retry next question'); btn.disabled = true; }
@@ -1358,7 +1363,7 @@ async function next() {
 function quitSheet() {
   const daily = R.question && R.question.daily;
   const sheet = openSheet('<h3>Leave this round?</h3><p class="muted">' +
-    (R.question?.retention ? 'Your knowledge review stays open. Completed answers are saved; resume when you want.' : R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
+    (R.question?.retention ? 'Your knowledge review stays open. Completed answers are saved; resume when you want.' : R.question?.enchanted?'Your enchanted round stays open. Used relic charges are not restored.':R.practice ? 'Practice doesn’t count, so nothing’s lost.' : daily ? 'Your daily challenge stays open: carry on whenever you like (the speed bonus keeps shrinking on this question).'
       : 'It stays open, so you can carry on from RootTrainer (the speed bonus keeps shrinking on this question).') + '</p>' +
     '<div class="row-btns"><button class="btn ok" id="stay">Keep playing</button><button class="btn ghost" id="leave">Leave</button></div>', 'Leave this round?');
   sheet.querySelector('#stay').onclick = closeSheet;
@@ -1395,7 +1400,7 @@ function renderDone() {
   else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + Number(f.previousBest).toLocaleString() + ')') + '</span>');
   const completeRecap=stats.rows.length===of && of>0;
   showBare('<section class="final learning-result"><h1>Round complete</h1><p class="muted">' + esc(name + (f.practice && f.tier && f.tier !== 'all' ? ' · ' + tierName(f.tier) : '')) + '</p>' +
-    '<h2>Your learning outcomes</h2><p class="result-accuracy"><strong>'+esc(f.right)+' / '+esc(of)+'</strong> correct</p>'+
+    (f.enchanted?'<p class="note">Enchanted round · '+Number(f.enchantedScore||0).toLocaleString()+' personal points. Not ranked. Accuracy reflects first answers.</p>':'')+'<h2>Your learning outcomes</h2><p class="result-accuracy"><strong>'+esc(f.right)+' / '+esc(of)+'</strong> correct</p>'+
     (completeRecap?'<div class="learning-counts"><div><strong>'+stats.incorrect+'</strong><span>Incorrect</span></div><div><strong>'+stats.uncertain+'</strong><span>Marked not sure</span></div></div><p class="muted small">Uncertainty can include correct and incorrect answers. It does not reduce your score.</p>':'<p class="muted small">Detailed outcomes are unavailable for this saved round.</p>')+
     (completeRecap&&!stats.targets?'<p class="muted">No missed or marked-uncertain answers in this round.</p>':'')+
     '<a class="btn ghost wide" href="#/review">Review answers</a></section>'+
@@ -1410,7 +1415,7 @@ function renderDone() {
   const doneAccount = ACCOUNT;
   app.querySelector('a[href="#/"]').addEventListener('click', () => roundPointer(doneAccount, null));
   const again = document.getElementById('again');
-  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
+  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; start(cat, e.currentTarget, from, undefined, f.tier || 'all',undefined,f.enchanted===true); };
   wireReviewPractice(f);
   if (f.achievements && f.achievements.length) sound('unlock');
   LAST = f;
@@ -1562,6 +1567,63 @@ const ENCOUNTER_MONSTERS=Object.freeze({
  'automation-hydra':{name:'The Automation Hydra',colors:['#482f31','#99514d','#d58e6e','#ffdd92'],lines:['Every task is a trial. Begin.','Your solutions dismantle my routines.','My final task is failing.','All tasks complete. The hydra is defeated.','I remain online. Another week, another trial.'],shape:['..333.....333.....','.32223...32223....','.32423...32423....','..333.....333.....','...33.....33......','....33...33..333..','.....333333.32223.','....3322233332423.','...3324442333333..','..333244423333....','.332223333322233..','.332223333322233..','..3333333333333...','....333..333......','...3333..3333.....','..33333..33333....']},
  'incident-devourer':{name:'The Incident Devourer',colors:['#372947','#684c81','#ab85c0','#ffe1a1'],lines:['Chaos approaches. Bring your knowledge.','Your evidence weakens the chaos.','The incident is nearly contained.','Incident resolved. Your team stands together.','The chaos fades, but I shall return.'],shape:['...33........33...','..333........333..','..3333......3333..','...333333333333...','..33222222222233..','.332244222244233..','.332222222222233..','..332233332233....','.333322222233333..','332223344433222233','332233344433332233','.333333333333333..','...332222222233...','....333222333.....','.....333333.......','...333....333.....']}
 });
+/* Personal enchantments: never alter competitive scores or first-answer accuracy. */
+const RELIC_UI={
+ 'kernel-heart':{name:'Heart of the Kernel',ability:'Gain +1 personal enchanted point on a missed question.',button:'Arm +1 on miss',icon:'gem',rarity:'Epic'},
+ 'kernel-crown':{name:'Crown of the Corrupted Kernel',ability:'Automatically preserve an enchanted combo on a miss.',icon:'crown',rarity:'Legendary'},
+ 'wraith-compass':{name:'Compass of the Lost Packet',ability:'Remove one incorrect option before answering.',button:'Eliminate one answer',icon:'compass',rarity:'Epic'},
+ 'wraith-lantern':{name:'Lantern of the Last Hop',ability:'Add 15 seconds to the current bonus window, never a deadline.',button:'Extend bonus +15s',icon:'lantern',rarity:'Legendary'},
+ 'hydra-grimoire':{name:'Grimoire of Many Tasks',ability:'Retry once before the answer is revealed; the first miss still counts.',button:'Arm one retry',icon:'book',rarity:'Epic'},
+ 'hydra-staff':{name:'Staff of the Three Handlers',ability:'Double eligible encounter damage on a correct answer. An active boss and a question not already credited this week are needed; otherwise the charge may have no damage effect.',button:'Arm double damage',icon:'staff',rarity:'Legendary'},
+ 'devourer-hourglass':{name:'Hourglass of Containment',ability:'Automatically protect a daily streak across one missed Eastern day. No missed day is counted as played.',icon:'hourglass',rarity:'Epic'},
+ 'devourer-seal':{name:'Seal of the Final Resolution',ability:'Pledge one personal charge to protect an active team victory streak if this week’s monster survives. Refunded after victory.',icon:'seal',rarity:'Legendary'}
+};
+function questionRelicsHtml(q){
+ const available=(q.relics||[]).filter(r=>r.charges>0&&RELIC_UI[r.id]?.button);
+ if(q.retry)return '<p class="note relic-question-note" role="status">Grimoire retry: choose another answer. Your first answer remains a recorded miss.</p>';
+ const armed=q.armed?RELIC_UI[q.armed]:null;
+ if(!available.length&&!armed)return '';
+ return '<details class="question-relics"'+(armed?' open':'')+'><summary>✦ '+(armed?esc(armed.name)+' ready':'Use a relic (optional)')+'</summary>'+
+ (armed?'<p class="muted small">'+esc(armed.ability)+'</p>':available.map(r=>'<button class="btn ghost small" type="button" data-question-relic="'+esc(r.id)+'">'+esc(RELIC_UI[r.id].button)+' · '+Number(r.charges)+' left</button>').join('')+'<p class="muted small">One manual relic per question. Heart, Grimoire and Staff consume a charge only when their effect triggers.</p>')+'</details>';
+}
+async function activateQuestionRelic(item){
+ if(!R?.question?.enchanted||R.result||R.pendingAnswer||pendingRoundAction())return;
+ const round=R,active=viewGuard(),action=beginRoundAction();if(!action)return;
+ app.querySelectorAll('[data-question-relic],.ans,#check,input[name=confidence]').forEach(b=>b.disabled=true);
+ try{
+  const out=await api('/rounds/'+round.round+'/relic','POST',{item,n:round.question.n});
+  if(ACCOUNT!==action.account||R!==round)return;
+  if(!out.question)throw Error('Could not confirm relic use.');
+  round.question=arrived(out.question);if(round.pick===round.question.eliminated)round.pick=null;
+  LASTSEC=null;if(active())render();
+ }catch(e){if(active()){toast(e.message);R=null;finishRoundAction(action);await play();}else if(R===round)R=null;}
+ finally{finishRoundAction(action);}
+}
+async function relicsView(){
+ stopClock();const account=ACCOUNT,active=beginView();
+ show('<a href="#/account">‹ Account</a><h1>Relics &amp; Enchantments</h1>'+uiState('loading','Loading your relics…'));
+ try{
+  const inventory=await api('/relics');if(!active())return;
+  const rows=[...(inventory.items||[]),...(inventory.seal?[inventory.seal]:[])];
+  const row=r=>{
+   const d=RELIC_UI[r.id];if(!d)return '';
+   return '<section class="relic-inventory-item">'+relicArt(d)+'<div><h2>'+esc(d.name)+'</h2><p class="relic-rarity '+d.rarity.toLowerCase()+'">'+esc(d.rarity)+' · '+Number(r.charges)+' / '+Number(r.cap)+' charges</p><p>'+esc(d.ability)+'</p>'+
+    (['kernel-crown','devourer-hourglass'].includes(r.id)?'<label class="feature-choice"><input type="checkbox" data-equip-relic="'+esc(r.id)+'"'+(r.equipped?' checked':'')+'><span>Automatic protection</span></label>':'')+
+    (r.id==='devourer-seal'?(inventory.shield?.yours?'<button class="btn ghost small" data-seal="disarm">Withdraw my pledge</button>':inventory.shield?'<p class="muted small">The team already has a pledged Seal.</p>':'<button class="btn ghost small" data-seal="arm"'+(!inventory.canShield||!r.charges?' disabled':'')+'>Pledge this week</button>'):'')+'</div></section>';
+  };
+  show('<a href="#/account">‹ Account</a><h1>Relics &amp; Enchantments</h1><p class="muted small">Your own charges, earned through team victories. Spending a charge never removes the collectible. Maximum three charges per item.</p>'+
+   (inventory.shield?'<p class="note">Team Seal pledged for '+esc(inventory.shield.week)+'.</p>':'')+
+   (rows.length?rows.map(row).join(''):'<p class="note">Defeat a weekly monster to unlock your first relic.</p>')+
+   (canLearn('practice')&&rows.some(x=>RELIC_UI[x.id]?.button||x.id==='kernel-crown')?'<section class="acct-sec"><h2>Enchanted round</h2><p class="muted">A solo mixed-topic round with optional speed bonuses and relic abilities. Not ranked; first-answer learning records remain accurate.</p><button class="btn wide" id="start-enchanted">Start enchanted round</button></section>':'')+
+   '<p id="relic-status" role="status" class="muted small"></p><a href="#/leaderboard" class="btn ghost wide">Weekly Encounter</a>');
+  const status=app.querySelector('#relic-status');
+  const mutate=async body=>{app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=true);try{await api('/relics','POST',body);if(active())relicsView();}catch(e){if(active()){status.textContent=e.message;app.querySelectorAll('[data-equip-relic],[data-seal],#start-enchanted').forEach(b=>b.disabled=false);}}};
+  app.querySelectorAll('[data-equip-relic]').forEach(b=>b.onchange=()=>mutate({action:'equip',id:b.dataset.equipRelic,enabled:b.checked}));
+  app.querySelectorAll('[data-seal]').forEach(b=>b.onclick=()=>mutate({action:b.dataset.seal}));
+  const startButton=app.querySelector('#start-enchanted');if(startButton)startButton.onclick=e=>start('practice',e.currentTarget,'mixed',undefined,'all',undefined,true);
+ }catch(e){if(active())retryView('Relics & Enchantments',e);}
+}
+
 let ENCOUNTER_LAST=null;
 function encounterCharacter(id,generation=0){
  const base=ENCOUNTER_MONSTERS[id];if(!base)return null;
@@ -1588,9 +1650,9 @@ function relicTile(item,drop=false){
 }
 function encounterRewardsHtml(rewards){
  if(!rewards)return '';
- return '<div class="encounter-rewards"><div class="encounter-streak"><span>Victory streak <b>'+Number(rewards.streak||0)+'</b></span><span>Best streak <b>'+Number(rewards.bestStreak||0)+'</b></span><span>Victories <b>'+Number(rewards.wins||0)+'</b></span></div>'+
+ return '<div class="encounter-rewards">'+(rewards.protectedWeek?'<p class="muted small">Seal protected the streak for '+esc(rewards.protectedWeek)+'.</p>':'')+'<div class="encounter-streak"><span>Victory streak <b>'+Number(rewards.streak||0)+'</b></span><span>Best streak <b>'+Number(rewards.bestStreak||0)+'</b></span><span>Victories <b>'+Number(rewards.wins||0)+'</b></span></div>'+
   (rewards.drop?relicTile(rewards.drop,true)+(rewards.redemption?'<p class="encounter-award">🏆 Redemption trophy earned</p>':'')+(rewards.perfectMonth?'<p class="encounter-award">🏆 Perfect month trophy earned</p>':''):'')+
-  '<details class="encounter-loot"><summary>Magic item collection</summary><p class="muted small">Shared team relics. Cosmetic rewards only; nothing changes scores or learning access.</p>'+(rewards.loot?.length?rewards.loot.map(x=>relicTile(x)).join(''):'<p class="muted small">Defeat your first monster to earn a magic item.</p>')+'<p class="muted small">Redemption trophies: '+Number(rewards.redemptions||0)+' · Perfect months: '+Number(rewards.perfectMonths||0)+'</p></details></div>';
+  '<details class="encounter-loot"><summary>Magic item collection</summary><a class="btn ghost wide" href="#/relics">My relics &amp; enchantments</a><p class="muted small">Shared collection. Personal charges and abilities are separate from ranked scores.</p>'+(rewards.loot?.length?rewards.loot.map(x=>relicTile(x)).join(''):'<p class="muted small">Defeat your first monster to earn a magic item.</p>')+'<p class="muted small">Redemption trophies: '+Number(rewards.redemptions||0)+' · Perfect months: '+Number(rewards.perfectMonths||0)+'</p></details></div>';
 }
 
 function encounterSprite(monster,state,hit){
@@ -1993,6 +2055,7 @@ function route() {
   if(lastRoute!==location.hash){lastRoute=location.hash;focusRoute=location.hash;}
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
+  if(location.hash==='#/relics') return relicsView();
   if(location.hash==='#/account/admin') return adminView();
   if (/^#\/(?:lessons|lesson)\/[a-z0-9-]+$/.test(location.hash)) return learningRoute('lessons', lessonRoute);
   const topic = location.hash.match(/^#\/topic\/([a-z0-9-]+)$/); if (topic) return topicRoute(topic[1]);
@@ -2353,7 +2416,7 @@ function accountView() {
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
     '</details>' +
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
-    '<div id="account-admin-entry"></div>'+duelPreferenceControl()+
+    '<div id="account-admin-entry"></div><div id="account-relic-entry"></div>'+duelPreferenceControl()+
     '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
     intrusionPreferenceHtml()+ '<section class="acct-sec"><h2>Offline learning</h2><p class="muted small">Download authorized learning materials for this tab on a trusted device. No ranked rounds or team records are saved.</p><a class="btn ghost" href="/offline.html">Open offline learning</a></section>'+ 
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
@@ -2375,7 +2438,7 @@ function accountView() {
       if(current.id!==account.id||!current.features)throw Error('Account policy unavailable.');
       account.features=current.features;account.encounters=current.encounters===true;account.developer=current.developer===true;account.owner=current.owner===true;
       account.teamName=current.teamName||current.team;
-      if(account.encounters)wireIntrusionPreference(account,active);else app.querySelector('#monster-intrusion-settings').hidden=true;
+      if(account.encounters){wireIntrusionPreference(account,active);app.querySelector('#account-relic-entry').innerHTML='<a class="ref-entry" href="#/relics"><span aria-hidden="true">✦</span><span><b>Relics &amp; Enchantments</b><small>Personal inventory and protection settings</small></span><span aria-hidden="true">›</span></a>';}else{app.querySelector('#monster-intrusion-settings').hidden=true;app.querySelector('#account-relic-entry').replaceChildren();}
       app.querySelector('#account-team-name').textContent=account.teamName;
       app.querySelector('#account-role').innerHTML=account.developer?'<span class="pill">Developer</span>':'';
       const duelNav=app.querySelector('.bottomnav a[href="#/duels"]');if(!canLearn('duels')&&duelNav)duelNav.remove();

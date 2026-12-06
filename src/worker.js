@@ -27,7 +27,7 @@ export class TriviaHub extends DurableObject {
     await this.dailyTick();
     const who = url.searchParams.get('id') || '';
     if (p === '/categories') return Response.json({ categories: this.hub.categories() });
-    if (p === '/me') return Response.json(await this.hub.me(who,body.retention===true));
+    if (p === '/me') return Response.json(await this.hub.me(who,body.retention===true,body.relicsEnabled===true));
     if (p === '/progress') return Response.json(await this.hub.personalProgress(who,body.retention===true));
     if (p === '/retention' && request.method==='GET') return Response.json(await this.hub.retention(who));
     if (p === '/prestige/claim' && request.method === 'POST') return Response.json(await this.hub.claimPrestige(who, body.category, body.expectedRank));
@@ -36,7 +36,7 @@ export class TriviaHub extends DurableObject {
     if (p === '/team-progress') return Response.json(await this.hub.teamProgress());
     if (p === '/achievements') return Response.json(await this.hub.achievements(who));
     if (p === '/morning') return Response.json(await this.hub.morning());
-    if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier, body.reviewRound));
+    if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier, body.reviewRound,body.enchanted===true,body.relicsEnabled===true));
     if (p === '/last') return Response.json(await this.hub.lastResult(who));
     if (p === '/duel/preference') return Response.json(await this.hub.duelPreference(who,body.enabled));
     if (p === '/duels') return Response.json(await this.hub.duels(who, body.directory));
@@ -49,7 +49,9 @@ export class TriviaHub extends DurableObject {
     if (p === '/admin/moderate') return Response.json(await this.hub.moderate(body.id, String(body.action || '')));
     if (p === '/ready') return Response.json(await this.hub.ready(who, String(body.round || '')));
     if (p === '/open') return Response.json(await this.hub.resume(who));
-    if (p === '/answer') return Response.json(await this.hub.answer(who, String(body.round || ''), Number(body.n), body.choice === null || body.choice === undefined ? null : Number(body.choice), body.guess === true));
+    if (p === '/relics') return Response.json(await this.hub.relicInventory(who,body.loot,body.action));
+    if (p === '/relic') return Response.json(await this.hub.activateRelic(who,String(body.round),body.n,body.item));
+    if (p === '/answer') return Response.json(await this.hub.answer(who, String(body.round || ''), Number(body.n), body.choice === null || body.choice === undefined ? null : Number(body.choice), body.guess === true,body.relicsEnabled===true));
     return new Response('Not found', { status: 404 });
   }
 }
@@ -243,7 +245,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
   const denied = () => json({ error: 'This learning feature is disabled for your team.' }, 403);
   const can = id => me.features?.[id] === true;
   if (p === '/api/categories' && request.method === 'GET') return json({ ...await hub('/categories'), features: me.features, competitionMode: mode });
-  if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me',{retention:can('practice')})));
+  if (p === '/api/me' && request.method === 'GET') return json(personal(await hub('/me',{retention:can('practice'),relicsEnabled:me.encounters===true})));
   if (p === '/api/progress' && request.method === 'GET') {
     const [progress,lessons]=await Promise.all([
       hub('/progress',{retention:can('practice')}),
@@ -279,6 +281,17 @@ async function signedIn(request, env, url, p, token, me, auth) {
     const body = await readJson(request);
     const out = await hub(p.slice(4), { category: body.category, expectedRank: body.expectedRank, rank: body.rank });
     return json(out, out.error ? 409 : 200);
+  }
+  if(p==='/api/relics'&&(request.method==='GET'||request.method==='POST')){
+    if(!me.encounters)return denied();
+    const b=request.method==='POST'?await readJson(request):{};
+    if(request.method==='POST'&&!['equip','arm','disarm'].includes(b.action))return json({error:'Invalid relic action.'},400);
+    const source=await auth('/auth/relics',{token,...(['arm','disarm'].includes(b.action)?{action:b.action}:{})});
+    if(!source.ok)return json({error:source.error},source.status||400);
+    if(!source.enabled)return denied();
+    const inventory=await hub('/relics',{loot:source.loot,...(b.action==='equip'?{action:{id:b.id,enabled:b.enabled}}:{})});
+    if(inventory.error)return json(inventory,400);
+    return json({items:inventory.items,...(source.seal?{seal:source.seal}:{}),shield:source.shield,canShield:source.canShield});
   }
   if (p === '/api/boards' && request.method === 'GET') {
     const board=mode!=='competitive'&&mode!=='friendly'?{competitionMode:'collaborative'}:projectBoard(mode,await hub('/boards'));
@@ -329,7 +342,8 @@ async function signedIn(request, env, url, p, token, me, auth) {
     if (typeof body.category !== 'string') return json({ error: 'Pick a category.' }, 400);
     const feature = body.category === 'practice' ? 'practice' : body.category === 'daily' ? 'daily' : body.category === 'duel' ? 'duels' : 'quiz';
     if (!can(feature)) return denied();
-    const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace, tier: body.tier, reviewRound: body.reviewRound });
+    if(body.enchanted===true){if(body.category!=='practice'||!me.encounters)return denied();const source=await auth('/auth/relics',{token});if(!source.ok||!source.enabled)return denied();await hub('/relics',{loot:source.loot});}
+    const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace, tier: body.tier, reviewRound: body.reviewRound,enchanted:body.enchanted===true,relicsEnabled:me.encounters===true });
     return json(out, out.error ? (out.played || out.resume || out.dailyOpen || out.conflict ? 409 : 400) : 201);
   }
   if (p === '/api/reports') return json({ error: 'Reported questions are reviewed in the Admin app now.', moved: true }, 410);
@@ -344,10 +358,16 @@ async function signedIn(request, env, url, p, token, me, auth) {
     const out = await hub('/ready', { round: r[1] });
     return json(out, out.gone ? 404 : 200);
   }
+  const relicRoute=p.match(/^\/api\/rounds\/([0-9a-f]{24})\/relic$/);
+  if(relicRoute&&request.method==='POST'){
+    if(!me.encounters||!can('practice'))return denied();
+    const b=await readJson(request),out=await hub('/relic',{round:relicRoute[1],n:b.n,item:b.item});
+    return json(out,out.error?409:200);
+  }
   const m = p.match(/^\/api\/rounds\/([0-9a-f]{24})\/answer$/);
   if (m && request.method === 'POST') {
     const body = await readJson(request);
-    const out = await hub('/answer', { round: m[1], n: body.n, choice: body.choice, guess: body.guess === true });
+    const out = await hub('/answer', { round: m[1], n: body.n, choice: body.choice, guess: body.guess === true,relicsEnabled:me.encounters===true });
     if(!await creditCombat(out))return combatRetry();
     return json(personal(out), out.gone ? 404 : out.error ? 409 : 200);
   }

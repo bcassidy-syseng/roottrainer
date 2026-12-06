@@ -9,3 +9,5 @@ No scheduled jobs, new infrastructure, or player-identifying data. Fixed catalog
 ## CI correction
 
 PR run 47618705997 at 19b978f passed 211/212 unit tests. The legacy branding guard rejected intentional magic-item wording; browser run 47618705929 stopped at the same unit test before bundle or browser checks. Permit only the three exact approved loot labels in app.js while preserving the existing inherited-brand checks everywhere else. Browser assertions explicitly check the acquisition and collection labels. No scoring, loot, encounter or visual behavior changed. Fresh CI pending.
+
+Relics & Enchantments adds personal charges and abilities in a later stacked PR. The cosmetic collection remains permanent; ranked scoring is unchanged.
