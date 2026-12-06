@@ -32,7 +32,7 @@ export class TriviaHub extends DurableObject {
     if (p === '/team-progress') return Response.json(await this.hub.teamProgress());
     if (p === '/achievements') return Response.json(await this.hub.achievements(who));
     if (p === '/morning') return Response.json(await this.hub.morning());
-    if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier));
+    if (p === '/start') return Response.json(await this.hub.start(who, url.searchParams.get('name') || '', String(body.category || ''), body.from === undefined || body.from === null ? undefined : String(body.from), body.replace ? String(body.replace) : undefined, body.tier === undefined ? 'all' : body.tier, body.reviewRound));
     if (p === '/last') return Response.json(await this.hub.lastResult(who));
     if (p === '/duels') return Response.json(await this.hub.duels(who, body.directory));
     if (p === '/duel/new') return Response.json(await this.hub.createDuel(who, url.searchParams.get('name') || '', body.to, body.category, body.rematchOf, body.recipient));
@@ -277,7 +277,7 @@ async function signedIn(request, env, url, p, token, me, auth) {
     if (typeof body.category !== 'string') return json({ error: 'Pick a category.' }, 400);
     const feature = body.category === 'practice' ? 'practice' : body.category === 'daily' ? 'daily' : body.category === 'duel' ? 'duels' : 'quiz';
     if (!can(feature)) return denied();
-    const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace, tier: body.tier });
+    const out = await hub('/start', { category: body.category, from: body.from, replace: body.replace, tier: body.tier, reviewRound: body.reviewRound });
     return json(out, out.error ? (out.played || out.resume || out.dailyOpen || out.conflict ? 409 : 400) : 201);
   }
   if (p === '/api/reports') return json({ error: 'Reported questions are reviewed in the Admin app now.', moved: true }, 410);

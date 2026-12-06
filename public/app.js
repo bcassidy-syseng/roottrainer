@@ -860,7 +860,7 @@ async function waitForRoundAction(active) {
 let CLOCK = null;
 function stopClock() { if (CLOCK) { cancelAnimationFrame(CLOCK); CLOCK = null; } }
 
-async function start(category, btn, from, replace, tier = 'all') {
+async function start(category, btn, from, replace, tier = 'all', reviewRound) {
   const active = viewGuard();
   if (btn) btn.disabled = true;
   let action;
@@ -870,7 +870,7 @@ async function start(category, btn, from, replace, tier = 'all') {
     action = beginRoundAction();
     if (!action) return;
     let out;
-    try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier } : {}) }, replace ? { replace } : {})); }
+    try { out = await api('/rounds', 'POST', Object.assign({ category, from, ...(category === 'practice' ? { tier, ...(from === 'review' ? {reviewRound} : {}) } : {}) }, replace ? { replace } : {})); }
     catch (e) {
       if (!active()) return;
       if (e.body && e.body.resume) { location.hash = '#/play'; return; }
@@ -882,8 +882,8 @@ async function start(category, btn, from, replace, tier = 'all') {
         const sheet = openSheet('<h3>Finish your round first?</h3><p class="muted">You’re partway through ' + esc(what) + ': question ' + (o.n + 1) + ' of ' + o.total +
           (o.practice ? '' : ', ' + Number(o.score || 0).toLocaleString() + ' points so far') + '. Starting something new throws it away.</p>' +
           '<div class="row-btns"><a class="btn ok" href="#/play" id="carry">Carry on</a><button class="btn ghost" id="fresh">Start new</button></div>', 'Finish your round first?');
-        sheet.querySelector('#carry').onclick = () => { closeSheet(); R = null; };
-        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round, tier); };
+        sheet.querySelector('#carry').onclick = () => { closeSheet(); R = null; if(location.hash==='#/play')play(); };
+        sheet.querySelector('#fresh').onclick = e2 => { closeSheet(); start(category, e2.currentTarget, from, o.round, tier, reviewRound); };
         return;
       }
       if (e.body && e.body.dailyOpen) {
@@ -891,7 +891,7 @@ async function start(category, btn, from, replace, tier = 'all') {
         const sheet = openSheet('<h3>Finish today’s challenge first</h3><p class="muted">You’re partway through the daily challenge. Starting something else would throw the rest of it away.</p>' +
           '<div class="row-btns"><a class="btn gold" href="#/play" id="carry">Carry on</a><button class="btn ghost" id="later">Not now</button></div>', 'Finish today’s challenge first');
         sheet.querySelector('#later').onclick = closeSheet;
-        sheet.querySelector('#carry').onclick = () => closeSheet();
+        sheet.querySelector('#carry').onclick = () => {closeSheet(); if(location.hash==='#/play'){R=null;play();}};
         return;
       }
       throw e;
@@ -979,66 +979,61 @@ function render() {
       (R.practice ? '<span class="timer off" aria-label="No clock">∞</span>'
         : '<span class="score" aria-label="Score so far">' + R.score.toLocaleString() + ' pts</span>' +
           (res ? '' : '<span class="timer" id="timer" title="Speed bonus: answer sooner for up to +50. There’s no time limit." aria-label="Speed bonus, no time limit"><span id="secs">+50</span></span>')) + '</div>' +
-    '<p class="qtext" id="qtext">' + esc(q.q) + '</p>' +
+    '<div class="question-context">' +
+      ([1,2,3].includes(q.difficulty) ? '<span>Difficulty: <b>'+esc(tierName(['','foundation','applied','advanced'][q.difficulty]))+'</b></span>' : '') +
+      (typeof (q.version || res?.version) === 'string' && (q.version || res?.version).trim() ? '<span>Version: <b>'+esc(q.version || res.version)+'</b></span>' : '') +
+    '</div><h1 class="qtext" id="qtext" tabindex="-1">' + esc(q.q) + '</h1>' +
     codeBlock(q.code) +
-    '<div class="answers" role="group" aria-label="Answers">' + q.answers.map((a, i) => {
+    '<div class="answers" role="group" aria-label="Answers" aria-describedby="qtext">' + q.answers.map((a, i) => {
       const cls = !res ? '' : i === res.right ? ' right' : i === res.picked ? ' wrong' : ' dim';
       const mark = !res ? '' : i === res.right ? '<span class="mark" aria-label="Right answer">✓</span>' : i === res.picked ? '<span class="mark" aria-label="Your answer">✗</span>' : '';
-      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span>' + esc(a) + '</span>' + mark + '</button>';
+      return '<button class="ans' + cls + '" data-i="' + i + '" aria-pressed="' + (!res && R.pick === i) + '"' + (res ? ' disabled' : '') + '><span class="k" aria-hidden="true">' + keys[i] + '</span><span class="answer-text">' + esc(a) + '</span>' + mark + '</button>';
     }).join('') + '</div>' +
-    (res ? '<div class="spacer"></div>' + verdict(res)
-      : '<div class="checkbar"><label class="guess"><input type="checkbox" id="guess"' + (R.guess ? ' checked' : '') + '> 🤔 I guessed</label>' +
-        '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check</button>' +
-        '<p class="hint">' + (R.pick === null ? 'Tap an answer' : R.practice ? 'Take your time' : 'No rush: quicker answers just earn a bonus') + '</p></div>'));
+    (res ? verdict(res)
+      : '<div class="checkbar"><fieldset class="confidence" aria-describedby="confidence-help"><legend>How confident are you? <span class="muted">(optional)</span></legend>' +
+        '<div class="confidence-options"><label class="confidence-choice"><input type="radio" name="confidence" id="confident"' + (R.confidence === 'confident' ? ' checked' : '') + '> <span>Confident</span></label>' +
+        '<label class="confidence-choice"><input type="radio" name="confidence" id="guess"' + (R.guess ? ' checked' : '') + '> <span>Not sure</span></label></div>' +
+        '<p id="confidence-help" class="muted small">No score penalty for uncertainty. Mark Not sure to revisit this question in Practice, even if you answer correctly.</p></fieldset>' +
+        '<button class="btn ok wide" id="check"' + (R.pick === null ? ' disabled' : '') + '>Check answer</button>' +
+        '<p class="hint">' + (R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus') + '</p></div>'));
   document.getElementById('quit').onclick = quitSheet;
   if (res) {
-    const go = document.getElementById('next'); go.focus({ preventScroll: true }); go.onclick = next;
-    keepAnswersInView();
+    const go = document.getElementById('next'); go.onclick = next;
+    // Bring the explanation into view, not the Continue button. Native page
+    // scrolling keeps the question and all answers available above it.
+    const heading = document.getElementById('feedback-title');
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'start',behavior:'instant'});
     const rp = document.getElementById('report'); if (rp) rp.onclick = () => reportSheet(res.id, q.q);
     return;
   }
   app.querySelectorAll('.ans').forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
   document.getElementById('check').onclick = check;
-  document.getElementById('guess').onchange = e => { R.guess = e.target.checked; };
+  app.querySelectorAll('input[name="confidence"]').forEach(input => input.onchange = () => {
+    if (!input.checked || !R || R.pendingAnswer || pendingRoundAction()) return;
+    R.guess = input.id === 'guess';
+    R.confidence = R.guess ? 'unsure' : 'confident';
+  });
   if (R.pendingAnswer) {
     const pending = R.pendingAnswer;
-    app.querySelectorAll('.ans, #check, #guess').forEach(b => b.disabled = true);
+    app.querySelectorAll('.ans, #check, input[name="confidence"]').forEach(b => b.disabled = true);
     roundRetry('Answer confirmation was lost. Retry the same answer, or leave and resume your round.', () => answer(pending.choice), 'Retry answer');
   } else if (!R.practice) tick();
 }
 
-/** The coloured sheet after Check: right or not, why, the source, report, and Continue. */
+/** Inline feedback: outcome, answer, explanation, source and Continue. */
 function verdict(res) {
   const q = R.question, good = res.correct, late = !good && (res.late || res.picked === null);
-  const cheers = ['Nice!', 'Correct!', 'Spot on!', 'Brilliant!', 'You know your stuff!'];
-  const title = good ? (res.combo >= 3 ? res.combo + ' in a row!' : cheers[(q.n + res.points) % cheers.length]) : late ? 'Out of time' : 'Not quite';
-  return '<section class="verdict ' + (good ? 'ok' : 'no') + '" aria-live="assertive"><div class="in">' +
-    '<h3><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h3>' +
+  const title = good ? 'Correct' : late ? 'No answer recorded' : 'Not quite';
+  return '<section class="verdict ' + (good ? 'ok' : 'no') + '" aria-labelledby="feedback-title"><div class="in">' +
+    '<h2 id="feedback-title" tabindex="-1"><span class="medal" aria-hidden="true">' + (good ? '✓' : '✗') + '</span>' + esc(title) + (good && res.points ? '<span class="pts">+' + res.points + '</span>' : '') + '</h2>' +
     (good && res.points > 100 ? '<p class="split">100 for the answer + ' + (res.points - 100) + ' speed bonus</p>' : good && res.points === 100 ? '<p class="split">100 for the answer (no speed bonus left)</p>' : '') +
     (good ? '' : '<p class="ans-was">Answer: ' + esc(q.answers[res.right]) + '</p>') +
-    (good && res.guess ? '<p class="guessed">🤔 Lucky guess! ' + (R.practice ? 'It stays in Practice until you know it.' : 'It’ll come back in Practice and in later rounds.') + '</p>' : '') +
-    (res.explain ? '<p class="why">' + esc(res.explain) + '</p>' : '') +
+    (res.guess ? '<p class="guessed">Marked not sure. ' + (R.practice ? 'This question stays available in Practice.' : 'This question will return in Practice and later rounds.') + (good && !R.practice ? ' You earned full credit for your correct answer.' : '') + '</p>' : '') +
+    (res.explain ? '<h3 class="feedback-label">Explanation</h3><p class="why">' + esc(res.explain) + '</p>' : '') +
     '<div class="tools">' + (res.source ? '<a href="' + esc(res.source) + '" target="_blank" rel="noopener">Source ›</a>' : '<span></span>') +
       '<button class="link" id="report">⚑ Report</button></div>' +
     '<button class="btn ' + (good ? 'ok' : 'no') + ' wide" id="next">' + (res.more ? 'Continue' : 'See results') + '</button></div></section>';
-}
-
-/* The feedback sheet never hides the answers (design review PR 4): the space under the page matches the
- * sheet, and the page scrolls so the right answer (and yours) sit just above it. */
-function keepAnswersInView() {
-  const sheet = app.querySelector('.verdict .in'), spacer = app.querySelector('.spacer');
-  if (!sheet || !spacer) return;
-  spacer.style.height = (sheet.offsetHeight + 16) + 'px';
-  const right = app.querySelector('.ans.right');
-  if (!right) return;
-  // Both marks when they fit; otherwise the right answer comes first (the sticky bar is about 70px).
-  const marks = [...app.querySelectorAll('.ans.right, .ans.wrong')].map(m => m.getBoundingClientRect());
-  const room = window.innerHeight - sheet.offsetHeight - 12, bar = 70;
-  const fits = rs => Math.max(...rs.map(r => r.bottom)) - Math.min(...rs.map(r => r.top)) <= room - bar;
-  const use = fits(marks) ? marks : [right.getBoundingClientRect()];
-  let by = Math.max(...use.map(r => r.bottom)) - room;            // scroll until the lowest one clears the sheet
-  by = Math.min(by, Math.min(...use.map(r => r.top)) - bar);      // but not past the top one
-  if (by > 0) window.scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' });
 }
 
 function pick(i) {
@@ -1046,7 +1041,7 @@ function pick(i) {
   R.pick = R.pick === i ? null : i;
   app.querySelectorAll('.ans').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === R.pick)));
   const ck = document.getElementById('check'); ck.disabled = R.pick === null;
-  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Tap an answer' : R.practice ? 'Take your time' : 'No rush: quicker answers just earn a bonus';
+  const hint = app.querySelector('.hint'); if (hint) hint.textContent = R.pick === null ? 'Choose an answer to continue' : R.practice ? 'Take your time' : 'No time limit; earlier answers earn a speed bonus';
 }
 function check() { if (R.pick !== null) answer(R.pick); }
 
@@ -1074,7 +1069,7 @@ async function answer(choice) {
   app.querySelector('#round-retry')?.remove();
   app.querySelectorAll('.ans').forEach(b => b.disabled = true);
   const ck = document.getElementById('check'); if (ck) ck.disabled = true;
-  const gb = document.getElementById('guess'); if (gb) gb.disabled = true;
+  app.querySelectorAll('input[name="confidence"]').forEach(input => input.disabled = true);
   const current = () => ACCOUNT === action.account && R === round;
   const visible = () => current() && active();
   try {
@@ -1147,7 +1142,7 @@ async function next() {
     }
     if (!current()) return;
     if (out.error || !out.question) throw new Error(out.error || 'Could not load the next question.');
-    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; LASTSEC = null;
+    round.question = arrived(out.question); round.result = null; round.pick = null; round.guess = false; round.confidence = null; LASTSEC = null;
     if (visible()) { render(); window.scrollTo(0, 0); }
   } catch (e) {
     if (visible()) { roundRetry(e.message, () => next(), 'Retry next question'); btn.disabled = true; }
@@ -1166,31 +1161,51 @@ function quitSheet() {
 }
 
 /* ---------- The end of a round ---------- */
+// Correctness and uncertainty are independent: a correct but uncertain answer
+// earns full credit and is still a useful review target. Never infer uncertainty.
+function reviewStats(f) {
+  const rows = Array.isArray(f.recap) ? f.recap : [];
+  const incorrect = rows.filter(x=>x.correct===false).length, uncertain = rows.filter(x=>x.guess===true).length;
+  return {rows,incorrect,uncertain,targets:rows.filter(x=>x.correct===false||x.guess===true).length};
+}
+function reviewPracticeHtml(f,stats) {
+  if (!canLearn('practice') || !stats.targets || !f.reviewRound) return '';
+  return '<section class="review-next"><h2>Recommended next step</h2><p>Practice the missed or uncertain questions from this round. Untimed, unscored, using the current question bank. Questions no longer available are skipped.</p><button class="btn ok wide" type="button" id="practice-review">Practice these questions</button></section>';
+}
+function wireReviewPractice(f) {
+  const btn = app.querySelector('#practice-review');
+  if(btn)btn.onclick=e=>start('practice',e.currentTarget,'review',undefined,'all',f.reviewRound);
+}
 function renderDone() {
-  const f = R.final, of = f.of, pctRight = Math.round(100 * f.right / of);
+  const f = R.final, of = f.of, stats = reviewStats(f);
+  // Legacy in-memory receipts have an authoritative round ID on the round itself.
+  if (!f.reviewRound) f.reviewRound = R.round;
   const name = f.categoryName || catName(f.category) || f.category;
-  const [trophy, title] = competition() === 'collaborative' ? ['▤', 'Round complete'] : f.right === of ? ['🏆', 'Flawless!'] : pctRight >= 80 ? ['🌟', 'Great round!'] : pctRight >= 50 ? ['✨', 'Nicely done!'] : ['📚', 'Every round teaches you something'];
-  const tiles = f.practice
-    ? [['Right', f.right + '/' + of, 'var(--ok)'], ['Best combo', '🔥 ' + (f.bestCombo || 0), 'var(--warn)'], ['Misses left', f.missed, 'var(--accent)']]
-    : [['Points', '⚡ ' + f.score.toLocaleString(), 'var(--cb-gold)'], ['Right', pctRight + '%', 'var(--ok)'], ['Best combo', '🔥 ' + (f.bestCombo || 0), 'var(--warn)']];
   const pills = [];
   if (f.duel) pills.push(f.duel.result ? '<span class="pill">' + (f.duel.result.outcome === 'won' ? '🏆 You won ' : f.duel.result.outcome === 'lost' ? esc(f.duel.opponent.name) + ' won ' : '🤝 A tie ') + f.duel.result.you.score.toLocaleString() + '–' + f.duel.result.them.score.toLocaleString() + '</span>'
     : '<span class="pill v">⚔️ Waiting for ' + esc(f.duel.opponent.name) + ': check Duels for the result</span>');
   else if (f.daily) { if (competition() === 'competitive' && f.daily.rank != null) pills.push('<span class="pill">#' + f.daily.rank + ' of ' + f.daily.of + ' today</span>'); if (competition() !== 'collaborative') pills.push('<span class="pill v">🔥 ' + f.daily.streak + '-day streak</span>'); }
   else if (f.record && competition() === 'competitive') pills.push('<span class="pill">🏆 Category record!</span>');
-  else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + f.previousBest.toLocaleString() + ')') + '</span>');
-  showBare('<div class="final" role="alert"><div class="trophy" aria-hidden="true">' + trophy + '</div><h1>' + esc(title) + '</h1><p class="muted" style="margin:0">' + esc(name + (f.practice && f.tier && f.tier !== 'all' ? ' · ' + tierName(f.tier) : '')) + '</p>' +
-      '<div class="tiles">' + tiles.map(([h, v, c]) => '<div class="tile" style="--c:' + c + '"><div class="h">' + esc(h) + '</div><div class="v">' + esc(v) + '</div></div>').join('') + '</div>' +
-      pills.join('') + '</div>' +
+  else if (f.best && !f.practice) pills.push('<span class="pill">' + (f.previousBest === null ? 'First score here' : '⬆ New personal best (was ' + Number(f.previousBest).toLocaleString() + ')') + '</span>');
+  const completeRecap=stats.rows.length===of && of>0;
+  showBare('<section class="final learning-result"><h1>Round complete</h1><p class="muted">' + esc(name + (f.practice && f.tier && f.tier !== 'all' ? ' · ' + tierName(f.tier) : '')) + '</p>' +
+    '<h2>Your learning outcomes</h2><p class="result-accuracy"><strong>'+esc(f.right)+' / '+esc(of)+'</strong> correct</p>'+
+    (completeRecap?'<div class="learning-counts"><div><strong>'+stats.incorrect+'</strong><span>Incorrect</span></div><div><strong>'+stats.uncertain+'</strong><span>Marked not sure</span></div></div><p class="muted small">Uncertainty can include correct and incorrect answers. It does not reduce your score.</p>':'<p class="muted small">Detailed outcomes are unavailable for this saved round.</p>')+
+    (completeRecap&&!stats.targets?'<p class="muted">No missed or marked-uncertain answers in this round.</p>':'')+
+    '<a class="btn ghost wide" href="#/review">Review answers</a></section>'+
+    reviewPracticeHtml(f,stats)+
+    '<details class="result-details"><summary>'+(f.practice?'Practice details':'Personal score · '+Number(f.score||0).toLocaleString()+' points')+'</summary><dl>'+
+    (f.practice?'<div><dt>Practice backlog</dt><dd>'+esc(f.missed??'Unavailable')+'</dd></div>':'<div><dt>Points</dt><dd>'+Number(f.score||0).toLocaleString()+'</dd></div>')+
+    '<div><dt>Best consecutive correct answers</dt><dd>'+esc(f.bestCombo||0)+'</dd></div></dl>'+pills.join('')+'</details>'+
     (f.achievements && f.achievements.length ? '<div class="unlocked" role="status"><h2>🏅 Unlocked</h2>' + achList(f.achievements) + '</div>' : '') +
-    '<div class="row-btns" style="margin-top:22px"><a class="btn ok wide" href="#/">Continue</a></div>' +
-    '<div class="row-btns"><a class="btn ghost" href="#/review">Review answers</a>' +
-      (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'Today’s board') + '</a>' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practise again' : 'Play again') + '</button>') + '</div>');
+    '<div class="row-btns result-actions"><a class="btn ghost wide" href="#/">Continue</a></div>' +
+    '<div class="row-btns result-actions">'+
+    (f.duel ? '<a class="btn ghost" href="#/duel/' + esc(f.duel.id) + '">The duel</a>' : f.daily ? '<a class="btn ghost" href="#/leaderboard">' + (competition() === 'collaborative' ? 'Team progress' : 'Today’s board') + '</a>' : f.from==='review' || !canLearn(f.practice?'practice':'quiz') ? '' : '<button class="btn ghost" id="again">' + (f.practice ? 'Practice again' : 'Play again') + '</button>') + '</div>');
   const doneAccount = ACCOUNT;
   app.querySelector('a[href="#/"]').addEventListener('click', () => roundPointer(doneAccount, null));
   const again = document.getElementById('again');
-  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; roundPointer(doneAccount, null); R = null; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
-  if (competition() !== 'collaborative' && (f.right === of || f.best || f.record || (f.achievements && f.achievements.length)) && !calm()) confetti();
+  if (again) again.onclick = e => { const cat = f.practice ? 'practice' : f.category, from = f.from; start(cat, e.currentTarget, from, undefined, f.tier || 'all'); };
+  wireReviewPractice(f);
   if (f.achievements && f.achievements.length) sound('unlock');
   LAST = f;
   const node=app.querySelector('.final'), active = viewGuard();
@@ -1211,21 +1226,45 @@ function confetti() {
 let LAST = null;
 async function review() {
   stopClock();
-  const active = beginView();
-  if (!LAST) {   // after a reload: the latest finished round is kept on the server (design review PR 3)
-    try { const kept = await api('/rounds/last'); if (!active()) return; if (kept.done) LAST = kept.done; } catch (e) { if (active()) retryView('Review', e); return; }
-    if (!LAST) { location.hash = '#/'; return; }
-  }
-  const f = LAST;
-  show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Review</h1><p class="sub">' + f.right + ' of ' + f.of + ' right. Missed and guessed ones wait for you in Practice.</p><ol class="rv">' +
-    f.recap.map((x, i) => '<li class="' + (x.correct ? 'y' : 'n') + '"><p class="q"><span class="sr">' + (x.correct ? 'Right. ' : 'Wrong. ') + '</span>' + esc(x.q) + '</p>' +
-      (x.correct ? '<p class="a">✓ <b>' + esc(x.answer) + '</b>' + (x.guess ? '<span class="gtag">🤔 guessed</span>' : '') + '</p>'
-        : '<p class="a">You: ' + (x.picked === null ? '<s>no answer</s>' : '<s>' + esc(x.picked) + '</s>') + '</p><p class="a">Answer: <b>' + esc(x.answer) + '</b></p>') +
-      (x.explain ? '<p class="why">' + esc(x.explain) + '</p>' : '') +
-      '<div class="tools">' + (x.source ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">Source ›</a>' : '<span></span>') +
-        (x.id ? '<button class="link" data-rep="' + i + '">⚑ Report</button>' : '') + '</div></li>').join('') + '</ol>' +
-    '<div class="row-btns"><a class="btn ok wide" href="#/">Done</a></div>');
-  app.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const x = f.recap[Number(b.dataset.rep)]; reportSheet(x.id, x.q); });
+  const account=ACCOUNT,active=beginView();
+  show('<h1>Review</h1><p class="muted" role="status">Loading your latest completed round…</p>');
+  try {
+    const [kept,me]=await Promise.all([api('/rounds/last'),api('/auth/me')]);
+    if(!active())return;
+    if(!me.ok || me.id!==account.id)throw new Error('Your session changed. Reopen Review.');
+    account.features=me.features;
+    if(!kept.done){show('<h1>Review</h1><p class="muted">Finish a round to review your answers.</p><a class="btn ghost" href="#/">Back to topics</a>');return;}
+    LAST={...kept.done,reviewRound:kept.round};
+  }catch(e){if(active())retryView('Review',e);return;}
+  const f=LAST,stats=reviewStats(f);
+  const filters=[['all','All',stats.rows.length],['incorrect','Incorrect',stats.incorrect],['uncertain','Not sure',stats.uncertain]];
+  show('<a class="review-back" href="#/">‹ RootTrainer</a><h1>Review</h1><p class="sub">Latest completed round · '+esc(f.right)+' of '+esc(f.of)+' correct. Incorrect and uncertain answers can overlap.</p>'+
+    '<div class="review-filters" role="group" aria-label="Filter answers">'+filters.map(([id,label,n])=>'<button type="button" class="btn ghost" data-review-filter="'+id+'" aria-pressed="'+(id==='all')+'">'+esc(label)+' ('+n+')</button>').join('')+'</div>'+
+    '<p class="muted small" id="review-count" role="status"></p><p id="review-empty" class="muted" hidden>No answers match this filter.</p>'+
+    '<ol class="rv">'+stats.rows.map((x,i)=>'<li class="'+(x.correct?'y':'n')+'" data-review-index="'+i+'"><div class="review-item-meta"><span>Question '+(i+1)+'</span><b>'+(x.correct?'Correct':'Incorrect')+'</b>'+(x.guess===true?'<span class="gtag">Not sure</span>':'')+'</div>'+
+      '<p class="q">'+esc(x.q)+'</p>'+
+      (typeof x.version==='string'&&x.version.trim()?'<p class="review-version">Original version: '+esc(x.version)+'</p>':'')+
+      (typeof x.code==='string'&&x.code.length?codeBlock(x.code):'')+
+      (x.correct ? '<p class="a">✓ <b>'+esc(x.answer)+'</b></p>' : '<p class="a">Your answer: '+(x.picked===null?'<span>No answer</span>':'<span>'+esc(x.picked)+'</span>')+'</p><p class="a">Correct answer: <b>'+esc(x.answer)+'</b></p>')+
+      (x.explain?'<h3 class="review-explanation">Explanation</h3><p class="why">'+esc(x.explain)+'</p>':'')+
+      '<div class="tools">'+(x.source?'<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source ›</a>':'<span></span>')+
+      (x.id?'<button class="link" data-rep="'+i+'">⚑ Report</button>':'')+'</div></li>').join('')+'</ol>'+
+      reviewPracticeHtml(f,stats)+'<div class="row-btns"><a class="btn ghost wide" href="#/">Done</a></div>');
+  const selectFilter=id=>{
+    let count=0;
+    app.querySelectorAll('[data-review-index]').forEach(li=>{
+      const x=stats.rows[Number(li.dataset.reviewIndex)];
+      const visible=id==='all'||(id==='incorrect'&&x.correct===false)||(id==='uncertain'&&x.guess===true);
+      li.hidden=!visible;if(visible)count++;
+    });
+    app.querySelectorAll('[data-review-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reviewFilter===id)));
+    app.querySelector('#review-count').textContent='Showing '+count+' of '+stats.rows.length+' saved answers';
+    app.querySelector('#review-empty').hidden=count!==0;
+  };
+  app.querySelectorAll('[data-review-filter]').forEach(b=>b.onclick=()=>selectFilter(b.dataset.reviewFilter));
+  selectFilter('all');
+  app.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const x=stats.rows[Number(b.dataset.rep)];reportSheet(x.id,x.q);});
+  wireReviewPractice(f);
 }
 
 /* ---------- Reports ---------- */
