@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 // Synthetic, fixed API responses for browser rendering only. Never uses real accounts,
 // production credentials, network data or persisted Worker state.
 const topics = [
@@ -52,6 +53,12 @@ export function teamResponses(mode, { available = true } = {}) {
   };
 }
 export async function installTeamFixture(page, mode, options) {
+  // Synthetic users have no real cookie. Serve the same authored module bytes in
+  // this fixture only; game.spec.js exercises real protected asset authorization.
+  for (const module of ['lessons.mjs','reference.mjs']) {
+    const source=readFileSync(new URL('../../public/'+module,import.meta.url),'utf8');
+    await page.route('**/'+module,route=>route.fulfill({contentType:'text/javascript',body:source}));
+  }
   const responses = teamResponses(mode, options);
   const unexpected = [];
   await page.route('**/api/**', async route => {
