@@ -114,10 +114,11 @@ test('enabled but unavailable Daily Challenge is explained without a dead start 
 
 test('both review actions are below the topic library, without duplicating active daily or round actions',async({page})=>{
  const {unexpected,requests}=await home(page,r=>{r['/api/me'].retention={due:3,tracked:8,resume:null};});
- const ordered=await page.locator('main').evaluate(main=>['.home-reference','.home-daily','.home-leaderboard','.home-achievements','.topic-browser','#misses','.home-retention','.duelcard'].map(selector=>{const node=main.querySelector(selector);return node?node.getBoundingClientRect().top:null;}).filter(x=>x!==null));
+ const ordered=await page.locator('main').evaluate(main=>['.home-summary','.home-reference','.home-daily','.home-leaderboard','.home-achievements','.topic-browser','#misses','.home-retention','.duelcard'].map(selector=>{const node=main.querySelector(selector);return node?node.getBoundingClientRect().top:null;}).filter(x=>x!==null));
  expect(ordered).toEqual([...ordered].sort((a,b)=>a-b));
  await expect(page.locator('.home-review-tools #misses')).toHaveCount(1);
  await expect(page.locator('.home-review-tools .home-retention')).toContainText('3 questions ready · check what you remember');
+ await expect(page.locator('.home-retention .home-emoji')).toHaveText('🧠');
  expect(requests.filter(x=>x.startsWith('POST '))).toEqual([]);
  expect(unexpected).toEqual([]);
 });
