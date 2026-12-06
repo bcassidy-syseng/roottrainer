@@ -116,11 +116,20 @@ test('a superseded second-stage round load cannot publish partial round state', 
   } finally { gate.release(); }
   await gate.settled();
   await stillAccount(page);
-  // Leaving the interrupted request must not poison the next route.
+  // Leaving the interrupted request must not poison the next route. The opaque
+  // remembered round ID makes play() check the server's latest finished receipt.
   await page.unroute('**/api/rounds/open');
   await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
+  let receiptChecks = 0;
+  await page.route('**/api/rounds/last', route => {
+    receiptChecks++;
+    return route.fulfill({ json: { none: true } });
+  });
   await navigate(page, '#/play');
   await expect(page.locator('[data-topic=linux-cli]')).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
+  expect(receiptChecks).toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('rt-round:fixture-player'))).toBeNull();
   expect(unexpected).toEqual([]);
 });
 
@@ -326,5 +335,27 @@ test('explicit session expiration offers sign-in with a distinct explanation', a
   await page.goto('/#/achievements');
   await expect(page.getByText('Your session expired. Sign in again to continue.')).toBeVisible();
   await expect(page.getByText(/invite-only/)).toBeVisible();
+  expect(unexpected).toEqual([]);
+});
+
+test('lost receipt lookup can be retried without discarding the remembered round', async ({ page }) => {
+  const unexpected = await setup(page);
+  await openQuestion(page);
+  await page.unroute('**/api/rounds/open');
+  await page.route('**/api/rounds/open', route => route.fulfill({ json: { none: true } }));
+  let calls = 0;
+  await page.route('**/api/rounds/last', route => ++calls === 1
+    ? route.abort('internetdisconnected')
+    : route.fulfill({ json: { round: 'fixture-round', done: {
+        practice: true, category: 'practice', categoryName: 'Practice', of: 10, right: 9,
+        score: 0, missed: 1, recap: [], bestCombo: 5
+      } } }));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/play$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('rt-round:fixture-player'))).toBe('fixture-round');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.final')).toContainText('9/10');
+  expect(calls).toBe(2);
   expect(unexpected).toEqual([]);
 });

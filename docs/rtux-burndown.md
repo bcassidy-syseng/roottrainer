@@ -229,3 +229,7 @@ One main-targeted PR for the remainder of the reliability workstream. Prior prep
 ### Deferred audit notes
 
 Session-only lesson completion (07); review code retention (09); stale async views and offline authentication confusion (02/18); service worker fallback-only (18); competitive emphasis and inference risks (03); seniority-like Prestige titles (13); account responsibilities (14); overlapping CSS (15); audio currently no-op (review in 16; do not add sound without approval).
+
+### PR #71 CI failure review
+
+Original head 803c954: 168 Node tests passed, strict browser runs 47586304954 and 47586312242 both reported 64 passed / 2 failed (one case in mobile and desktop). Downloaded failure artifact 15960841969 and inspected error-context.md and network trace: after interrupted /rounds/open and /next, the resumed /rounds/open returned none; the new round-pointer reconciliation GET /api/rounds/last hit the fixture fallback 501. The real Hub.lastResult returns {none:true} when no receipt exists. Corrected fixture explicitly returns that server response; verifies exactly one receipt lookup, Home route and pointer removal. Added separate test for connection loss during receipt lookup and explicit retry recovering the matching result. No production code, workflow, timeout, screenshot baseline or scoring change. Expected 68 browser executions; final CI pending. Claude review still required.
