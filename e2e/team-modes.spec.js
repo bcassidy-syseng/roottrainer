@@ -107,10 +107,11 @@ for (const mode of ['collaborative', 'friendly', 'competitive']) {
     await expect(page.getByRole('heading', { name: collaborative ? 'Team Progress' : 'Leaderboards', exact: true })).toBeVisible();
     if (collaborative) {
       await expect(page.getByText('Questions answered', { exact: true })).toBeVisible();
-      await expect(page.getByText('Participation is voluntary', { exact: false })).toBeVisible();
+      await expect(page.getByText('Build your skills. Take on challenges. Grow stronger together.', { exact: true })).toBeVisible();
+      await expect(page.locator('main')).not.toContainText(/employee performance|Participation is voluntary/i);
       await expect(page.locator('.tiles')).toContainText('30');
       await expect(page.getByText('Your progress', {exact:true})).toBeVisible();
-      await expect(page.getByText('Shared activity counts are not published', {exact:false})).toBeVisible();
+      await expect(page.getByText('Only you can see these totals.', {exact:true})).toBeVisible();
       await expect(page.getByRole('tab')).toHaveCount(0);
       await expect(page.locator('.lb')).toHaveCount(0);
     } else {
@@ -159,7 +160,7 @@ test('Collaborative direct link: shared totals remain unavailable regardless of 
   const unexpected = await installTeamFixture(page, 'collaborative', { available: false });
   await page.goto('/#/leaderboard');
   await expect(page.getByRole('heading', { name: 'Team Progress', exact: true })).toBeVisible();
-  await expect(page.getByText('Shared activity counts are not published', { exact: false })).toBeVisible();
+  await expect(page.getByText('Only you can see these totals.', { exact: true })).toBeVisible();
   await expect(page.locator('.tiles')).toContainText('30');
   await expect(page.locator('.lb, .board-tabs')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Your achievements' })).toBeVisible();
