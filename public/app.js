@@ -17,7 +17,20 @@ const boardLabel = () => competition() === 'collaborative' ? 'Team Progress' : '
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sound = () => {};
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* no buzz is fine */ } };
+// Device-level sensory preference: independent of sound and OS motion.
+// Default preserves previous behavior. No identifiers or server writes.
+const HAPTIC_KEY='roottrainer:haptics:v1';
+let hapticEnabled=true;
+try{hapticEnabled=localStorage.getItem(HAPTIC_KEY)!=='off';}catch{}
+function setHaptics(enabled){
+  hapticEnabled=enabled===true;
+  if(!hapticEnabled){try{navigator.vibrate?.(0);}catch{}}
+  try{localStorage.setItem(HAPTIC_KEY,hapticEnabled?'on':'off');return true;}catch{return false;}
+}
+window.addEventListener('storage',e=>{
+  if(e.key===HAPTIC_KEY||e.key===null){try{hapticEnabled=localStorage.getItem(HAPTIC_KEY)!=='off';}catch{}}
+});
+const buzz=ms=>{if(!hapticEnabled)return;try{navigator.vibrate?.(ms);}catch{}};
 const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
@@ -119,9 +132,21 @@ function frame(inner) {
   return '<header class="appbar"><a class="brand home" href="#/" aria-label="RootTrainer home">' + LOGO + '<span>Root<b>Trainer</b></span></a><a class="acct" href="#/account" aria-label="Account" title="Open account"' + (active('#/account') ? ' aria-current="page"' : '') + '>' + esc((ACCOUNT?.name || '?').slice(0, 2).toUpperCase()) + '</a></header><main>' + inner + '</main>' +
     '<nav class="bottomnav" aria-label="Game navigation">' + NAV.filter(([h]) => h !== '#/duels' || canLearn('duels')).map(([h, label, icon]) => '<a href="' + h + '"' + (active(h) ? ' aria-current="page"' : '') + '>' + uiIcon(icon) + (h === '#/leaderboard' && competition() === 'collaborative' ? 'Team' : label) + '</a>').join('') + '</nav>';
 }
-function show(inner) { closeSheet(); app.innerHTML = frame(inner); }
+// Move focus to the new view once, after loading completes, without
+// interrupting a user who has already moved focus during the request.
+let focusRoute=null,lastRoute=null;
+function focusNewView(){
+  if(focusRoute!==location.hash)return;
+  const main=app.querySelector('main');
+  if(!main||main.querySelector('.sk,:scope > [data-ui-state=loading]')||[...main.querySelectorAll(':scope > p[role=status]')].some(el=>/^(Loading|Checking|Verifying)/.test(el.textContent.trim())))return;
+  focusRoute=null;
+  if(document.activeElement!==document.body&&document.activeElement!==document.documentElement)return;
+  const target=main.querySelector('h1')||main;
+  target.tabIndex=-1;target.focus({preventScroll:true});
+}
+function show(inner) { closeSheet(); app.innerHTML = frame(inner); focusNewView(); }
 /** Playing hides the app bar: just the round, like a lesson. */
-function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; }
+function showBare(inner) { closeSheet(); app.innerHTML = '<main>' + inner + '</main>'; focusNewView(); }
 // Retry reads only when requested. Keep the URL and never treat a failure as no data.
 function retryView(title, error, bare = false, retryId = 'view-retry') {
   const html = '<h1>' + esc(title) + '</h1>' + uiRetry(error.message,retryId) +
@@ -157,14 +182,17 @@ function openSheet(html, label) {
   document.body.append(scrim, sheet);
   const before = document.activeElement;
   SHEET = { scrim, sheet, before };
-  const first = sheet.querySelector('button, input, textarea, a');
-  if (first) first.focus();
+  sheet.tabIndex=-1;
+  const focusables=()=>[...sheet.querySelectorAll('button,input,textarea,select,a[href],summary,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&!el.closest('[hidden],[inert]')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+  const first=focusables()[0];
+  (first||sheet).focus();
   // Keep Tab inside the sheet while it's open (design review PR 4), and the page behind it out of reach.
   app.inert = true;
   sheet.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;
-    const f = [...sheet.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea, a[href], select')].filter(x => x.offsetParent !== null);
-    if (!f.length) return;
+    const f=focusables();
+    if(!f.length){sheet.focus();e.preventDefault();return;}
+    if(!f.includes(document.activeElement)){(e.shiftKey?f.at(-1):f[0]).focus();e.preventDefault();return;}
     if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
   });
@@ -175,12 +203,15 @@ function closeSheet() {
   const { scrim, sheet, before } = SHEET; SHEET = null;
   scrim.remove(); sheet.remove();
   app.inert = false;
-  if (before && before.isConnected) before.focus();
+  if (before && before.isConnected && !before.disabled) before.focus({preventScroll:true});
+  else if(app.querySelector('main')){const main=app.querySelector('main');main.tabIndex=-1;main.focus({preventScroll:true});}
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && SHEET) { closeSheet(); return; }
+  if (e.key === 'Escape' && SHEET) { e.preventDefault(); closeSheet(); return; }
   if (location.hash !== '#/play' || SHEET || !R?.question || R.done || pendingRoundAction() || !app.querySelector('.playbar') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return;
+  if(e.defaultPrevented||e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))return;
+  if(e.key==='Enter'&&e.target?.closest?.('button,a[href],summary,[role=button]'))return;
+  if(/^[1-4a-d]$/i.test(e.key)&&!e.target?.closest?.('#qtext,.answers'))return;
   if (!R.result && /^[1-4]$/.test(e.key)) { pick(Number(e.key) - 1); e.preventDefault(); }
   else if (!R.result && /^[a-d]$/i.test(e.key)) { pick('abcd'.indexOf(e.key.toLowerCase())); e.preventDefault(); }
   else if (e.key === 'Enter' && !R.result && R.pick !== null) { check(); e.preventDefault(); }
@@ -1082,6 +1113,8 @@ function render() {
     const rp = document.getElementById('report'); if (rp) rp.onclick = () => reportSheet(res.id, q.q);
     return;
   }
+  // A new question replaces the Continue control. Restore keyboard context.
+  if(document.activeElement===document.body)document.getElementById('qtext').focus({preventScroll:true});
   app.querySelectorAll('.ans').forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
   document.getElementById('check').onclick = check;
   app.querySelectorAll('input[name="confidence"]').forEach(input => input.onchange = () => {
@@ -1189,8 +1222,8 @@ async function answer(choice) {
 /** 3, 5 and 10 in a row get a pop-up. */
 function celebrate(n) {
   sound('unlock');
-  const c = document.getElementById('combo'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   if (calm()) return;
+  const c = document.getElementById('combo'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   const el = document.createElement('div');
   el.className = 'burst'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<b>🔥 ' + n + ' in a row!</b><span>' + (n >= 10 ? 'Flawless!' : n >= 5 ? 'On fire!' : 'Heating up!') + '</span>';
@@ -1293,6 +1326,7 @@ function renderDone() {
   }).catch(()=>{});
 }
 function confetti() {
+  if(calm())return;
   const box = document.createElement('div'), colours = ['#dcb462', '#9b82e0', '#8fd46f', '#ff9e8c', '#7fb0d8', '#f2d38e'];
   box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
   box.innerHTML = Array.from({ length: 70 }, (_, i) => '<i style="left:' + (Math.random() * 100) + '%;background:' + colours[i % colours.length] + ';animation-duration:' + (1.6 + Math.random() * 1.6) + 's;animation-delay:' + (Math.random() * .5) + 's;transform:rotate(' + (Math.random() * 360) + 'deg)"></i>').join('');
@@ -1426,7 +1460,7 @@ function reportSheet(id, text) {
 
 /* ---------- Leaderboards ---------- */
 let BOARD_TAB = 'today', BOARD_CAT = 'mixed';
-async function boardsView() {
+async function boardsView(restoreTab=false,restoreCategory=false) {
   stopClock();
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>'+uiState('loading','Loading…'));
   const account=ACCOUNT, active=beginView();
@@ -1456,7 +1490,7 @@ async function boardsView() {
     }
   }
   catch (e) { if (!active()) return; retryView(boardLabel(), e); return; }
-  const draw = () => {
+  const draw = (focusTab=false,focusCategory=false) => {
     if (!active()) return;
     const friendly=competition()==='friendly';
     const tabs = [['today', '☀️', 'Today'], ['week', '📅', 'Week'], ['overall', '🏆', 'Overall'], ['cats', '🎲', 'Topics'], ['ach', '🏅', 'Awards']].filter(([k])=>!friendly||k==='today'||k==='week');
@@ -1483,10 +1517,26 @@ async function boardsView() {
     }
     show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Leaderboards</h1>' +
       (friendly ? '<p class="muted">Names are hidden. Only completed challenges in groups of at least five are shown. Scores may still be recognizable. Participation is voluntary; do not use scores to assess coworkers.</p>' : '') + '<div class="tabs board-tabs' + (friendly ? ' friendly-tabs' : '') + '" role="tablist" aria-label="Leaderboard views">' + tabs.map(([k,icon,n])=>uiViewButton(k,n,k===BOARD_TAB,{board:true,icon,accessibleName:k==='ach'?'Achievements':''})).join('') + '</div>' + body);
-    app.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { BOARD_TAB = x.dataset.tab; boardsView(); });
-    app.querySelectorAll('[data-bcat]').forEach(x => x.onclick = () => { BOARD_CAT = x.dataset.bcat; boardsView(); });
+    const controls=[...app.querySelectorAll('[data-tab]')];
+    controls.forEach((x,i)=>{
+      x.id='board-tab-'+x.dataset.tab;
+      x.tabIndex=x.dataset.tab===BOARD_TAB?0:-1;
+      x.setAttribute('aria-controls','board-panel');
+      x.onclick=()=>{BOARD_TAB=x.dataset.tab;boardsView(true);};
+      x.onkeydown=e=>{
+        const idx=e.key==='ArrowRight'?(i+1)%controls.length:e.key==='ArrowLeft'?(i+controls.length-1)%controls.length:e.key==='Home'?0:e.key==='End'?controls.length-1:-1;
+        if(idx<0)return;e.preventDefault();BOARD_TAB=controls[idx].dataset.tab;boardsView(true);
+      };
+    });
+    const tablist=app.querySelector('.board-tabs'),panel=document.createElement('section');
+    panel.id='board-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','board-tab-'+BOARD_TAB);panel.tabIndex=0;
+    while(tablist.nextSibling)panel.append(tablist.nextSibling);
+    tablist.after(panel);
+    app.querySelectorAll('[data-bcat]').forEach(x=>x.onclick=()=>{BOARD_CAT=x.dataset.bcat;boardsView(false,true);});
+    if(focusTab)controls.find(x=>x.dataset.tab===BOARD_TAB)?.focus({preventScroll:true});
+    if(focusCategory)[...app.querySelectorAll('[data-bcat]')].find(x=>x.dataset.bcat===BOARD_CAT)?.focus({preventScroll:true});
   };
-  draw();
+  draw(restoreTab,restoreCategory);
 }
 /** A ranked list: medal or rank, name (with a detail line), points. */
 function list(rows, detail, empty, key, viewerUnlocked=false) {
@@ -1678,6 +1728,7 @@ function route() {
   document.querySelectorAll('.confetti, .burst').forEach(el => el.remove());
   if (AUTH_STATE !== 'ready') return;
   if (!ACCOUNT) { if (!SIGNIN_BUSY) return loginView(); return; }
+  if(lastRoute!==location.hash){lastRoute=location.hash;focusRoute=location.hash;}
   window.scrollTo(0, 0);
   if(location.hash==='#/account') return accountView();
   if(location.hash==='#/account/admin') return adminView();
@@ -2031,6 +2082,7 @@ function accountView() {
     '</details>' +
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
     '<div id="account-admin-entry"></div>'+
+    '<section class="acct-sec accessibility-settings"><h2>Accessibility preferences</h2><label class="haptic-choice"><input type="checkbox" id="haptic-toggle"'+(hapticEnabled?' checked':'')+'><span>Haptic feedback</span></label><p class="muted small">Vibration for answer feedback, on supported devices. Independent of sound and reduced motion. Saved in this browser.</p><p id="haptic-status" class="muted small" role="status"></p><p class="muted small">RootTrainer respects your device’s reduced-motion preference and browser text size.</p></section>'+
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
     (PASSKEYS ? '<section class="security-group"><h3>Passkeys</h3><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"><li class="muted">Loading passkeys…</li></ul><p id="passkey-status" class="muted small" role="status"></p><button type="button" class="btn ghost" id="passkey-retry" hidden>Retry passkeys</button><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '<p class="muted small">Passkeys are not available in this browser. Use a device link or recovery code.</p>') +
     '<section class="security-group"><h3>Link a device</h3><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
@@ -2039,6 +2091,8 @@ function accountView() {
     '<section class="acct-sec danger"><h2>Delete account</h2><p class="muted">Removes your account, progress, achievements and Prestige from this team. Past daily and duel scores stay on the boards as “Former player”. This can’t be undone.</p>' +
     '<label>Type your display name to confirm<input id="confirm-name" autocomplete="off"></label><button id="delete" class="btn danger">Delete my account</button></section>' +
     '<p class="muted small">RootTrainer is voluntary and for fun. Scores are not a measure of job performance.</p>');
+  const haptic=app.querySelector('#haptic-toggle'),hapticStatus=app.querySelector('#haptic-status');
+  haptic.onchange=()=>{const saved=setHaptics(haptic.checked);hapticStatus.textContent=saved?'Preference saved on this device.':'Preference applied for this visit; browser storage is unavailable.';};
   const policy=app.querySelector('#account-policy'),retryPolicy=app.querySelector('#policy-retry'),adminEntry=app.querySelector('#account-admin-entry');
   const refreshPolicy=async()=>{
     retryPolicy.hidden=true;adminEntry.replaceChildren();app.querySelector('#account-role').textContent='';policy.textContent='Checking current team policy…';
