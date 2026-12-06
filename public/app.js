@@ -1581,7 +1581,7 @@ async function achievementsView() {
 const ago = t => { const m = Math.round((t - Date.now()) / 60000); const h = Math.round(Math.abs(m) / 60); return Math.abs(m) < 60 ? Math.abs(m) + ' min' : h + ' h'; };
 function duelLine(d) {
   const them = esc(d.opponent.name);
-  if (d.status === 'declined') return them + ' declined';
+  if (d.status === 'declined') return 'Challenge closed · no result';
   if (d.status === 'expired') return 'Ran out of time';
   if (d.result) return (d.result.outcome === 'won' ? '🏆 You won ' : d.result.outcome === 'lost' ? 'You lost ' : '🤝 A tie ') + d.result.you.score.toLocaleString() + '–' + d.result.them.score.toLocaleString();
   if (d.canPlay && !d.mine.started) return 'Your turn · ' + ago(d.expires) + ' left';
@@ -1589,9 +1589,45 @@ function duelLine(d) {
   if (d.mine.done) return 'Waiting for ' + them + (d.theirs.started ? ' (playing)' : '') + ' · ' + ago(d.expires) + ' left';
   return 'Open · ' + ago(d.expires) + ' left';
 }
+// The private account setting never exposes another member's preference.
+function duelPreferenceControl(){
+  return '<details class="acct-sec duel-preferences"><summary>Duel participation</summary><p class="muted small">Turn off new challenges in either direction. Existing invitations and records stay available. Your setting is not shown to teammates.</p><div class="duel-pref-content" role="status">Open to check your preference.</div></details>';
+}
+function wireDuelPreference(active){
+  const panel=app.querySelector('.duel-preferences');if(!panel)return;
+  const content=panel.querySelector('.duel-pref-content');let busy=false,loaded=false;
+  const load=async()=>{
+    if(busy||!active())return;
+    busy=true;content.textContent='Checking your preference…';
+    try{
+      const saved=await api('/duels/preference');
+      if(!active()||!panel.isConnected)return;
+      if(typeof saved.enabled!=='boolean')throw Error('Preference unavailable.');
+      loaded=true;
+      content.innerHTML='<label class="duel-pref-label"><input type="checkbox" id="duel-enabled"'+(saved.enabled?' checked':'')+'> Allow new duel challenges</label><p class="muted small" id="duel-pref-message" role="status"></p>';
+      const toggle=content.querySelector('#duel-enabled'),message=content.querySelector('#duel-pref-message');
+      let confirmed=saved.enabled;
+      toggle.onchange=async()=>{
+        const desired=toggle.checked;
+        toggle.disabled=true;
+        message.textContent='Saving…';
+        try{
+          const result=await api('/duels/preference','POST',{enabled:desired});
+          if(!active()||!panel.isConnected)return;
+          if(typeof result.enabled!=='boolean')throw Error('Could not confirm preference.');
+          confirmed=result.enabled;toggle.checked=confirmed;
+          message.textContent=confirmed?'New challenges enabled.':'New challenges paused.';
+        }catch(e){if(active()){toggle.checked=confirmed;message.textContent='Could not confirm the change. Refresh before relying on this setting.';}}
+        finally{if(active())toggle.disabled=false;}
+      };
+    }catch(e){if(active()){content.innerHTML=uiRetry('Could not load your duel preference.','duel-pref-retry');content.querySelector('#duel-pref-retry').onclick=load;}}
+    finally{busy=false;}
+  };
+  panel.ontoggle=()=>{if(panel.open&&!loaded)load();};
+}
 function duelItem(d) {
   return '<li><a class="duelrow" href="#/duel/' + esc(d.id) + '"><span class="ico" aria-hidden="true">⚔️</span><span><b>' + esc(d.opponent.name) + ' · ' + esc(d.categoryName) + '</b>' +
-    '<span>' + duelLine(d) + '</span></span><i aria-hidden="true">›</i></a></li>';
+    '<span>' + duelLine(d) + '</span></span><i aria-hidden="true">›</i></a>'+(d.canDecline?'<button type="button" class="btn ghost small duel-decline" data-decline-duel="'+esc(d.id)+'" aria-label="Decline challenge from '+esc(d.opponent.name)+'">Decline</button>':'')+'</li>';
 }
 async function duelsView() {
   stopClock();
@@ -1600,23 +1636,32 @@ async function duelsView() {
   let r;
   try { r = await api('/duels'); } catch (e) { if (!active()) return; retryView('Duels', e); return; }
   if (!active()) return;
+  const allowed=canLearn('duels'),enabled=r.preference?.enabled===true;
   const turn = r.duels.filter(d => d.canPlay), waiting = r.duels.filter(d => !d.canPlay && d.status === 'open'), done = r.duels.filter(d => d.status !== 'open').slice(0, 12);
   const sec = (title, list) => list.length ? '<h2>' + title + '</h2><ul class="duels">' + list.map(duelItem).join('') + '</ul>' : '';
   show('<a href="#/" style="display:inline-block;margin-top:14px">‹ RootTrainer</a><h1>Duels</h1>' +
     '<p class="sub">The same 10 questions for you and a friend. ' + r.hours + ' hours to play, whenever suits you. You see their score once you’ve finished yours.</p>' +
     (competition() === 'collaborative' ? '<p class="muted small">Optional head-to-head challenges. Results are shared only with the participants.</p>' : '<div class="strip" aria-label="Your duel record"><div><span class="e" aria-hidden="true">🏆</span>' + r.record.w + '<span class="sr"> won</span></div><div><span class="e" aria-hidden="true">💀</span>' + r.record.l + '<span class="sr"> lost</span></div><div><span class="e" aria-hidden="true">🤝</span>' + r.record.t + '<span class="sr"> tied</span></div></div>') +
-    '<button class="btn ok wide" id="challenge"' + (r.friends.length ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
-    (r.friends.length ? '' : '<p class="muted">No eligible team members to invite.</p>') +
+    '<p class="muted small">Participation is optional. Declining never costs points or counts as a loss.</p>'+
+    (!allowed?'<p class="muted">New duels are disabled for your team. You can still view or decline existing invitations.</p>':!enabled?'<p class="muted">New challenges are paused or your preference could not be confirmed.</p>':'')+
+    '<a class="btn ghost wide" href="#/account">Manage duel participation in Account</a>'+
+    '<button class="btn ok wide" id="challenge"' + (allowed&&enabled&&r.friends.length ? '' : ' disabled') + '>⚔️ Challenge a friend</button>' +
+    (allowed&&enabled&&!r.friends.length ? '<p class="muted">No eligible team members to invite.</p>' : '') +
     sec('Your turn', turn) + sec('Waiting', waiting) + sec('Finished', done) +
     (r.duels.length ? '' : '<p class="muted" style="margin-top:18px">No duels yet.</p>'));
   const ch = document.getElementById('challenge'); if (ch) ch.onclick = () => challengeSheet(r.friends);
+  app.querySelectorAll('[data-decline-duel]').forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;
+    try{await api('/duels/'+btn.dataset.declineDuel+'/decline','POST');if(active()){toast('Challenge declined. No result recorded.');duelsView();}}
+    catch(e){if(active()){btn.disabled=false;toast(e.message);}}
+  });
 }
 function challengeSheet(friends, preset) {
-  let who = preset && preset.to || null, topic = preset && preset.category || 'mixed';
+  let who = preset && friends.some(f=>f.id===preset.to) ? preset.to : null, topic = preset && preset.category || 'mixed';
   const topics = [{ id: 'mixed', name: 'Mixed' }].concat(Object.values(CATS || {}).filter(c => c.id !== 'mixed' && c.count >= 10));
   const sheet = openSheet('<h3>Challenge a friend</h3><p class="muted">Who?</p><div class="pickgrid" role="group" aria-label="Friend">' +
     friends.map(f => '<button class="chipbtn" data-who="' + esc(f.id) + '" aria-pressed="' + (f.id === who) + '">' + esc(f.name) + '</button>').join('') + '</div>' +
-    '<p class="muted">Topic</p><div class="pickgrid" role="group" aria-label="Topic">' + topics.map(t => '<button class="chipbtn" data-topic="' + esc(t.id) + '" aria-pressed="' + (t.id === topic) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
+    '<p class="muted small">Send one invitation at a time. Your teammate can decline or ignore it without penalty.</p><p class="muted">Topic</p><div class="pickgrid" role="group" aria-label="Topic">' + topics.map(t => '<button class="chipbtn" data-topic="' + esc(t.id) + '" aria-pressed="' + (t.id === topic) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
     '<p class="err" id="cherr" role="alert"></p><div class="row-btns"><button class="btn ok" id="send"' + (who ? '' : ' disabled') + '>Send challenge</button><button class="btn ghost" id="nope">Cancel</button></div>', 'Challenge a friend');
   const sync = () => { sheet.querySelectorAll('[data-who]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.who === who))); sheet.querySelectorAll('[data-topic]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.topic === topic))); sheet.querySelector('#send').disabled = !who; };
   sheet.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { who = b.dataset.who; sync(); });
@@ -1642,13 +1687,13 @@ async function duelPage(id) {
   show('<a href="#/duels" style="display:inline-block;margin-top:14px">‹ Duels</a><h1>You vs ' + them + '</h1><p class="sub">' + esc(d.categoryName) + ' · 10 questions' + (d.rematchOf ? ' · rematch' : '') + '</p>' +
     '<div class="final"><div class="tiles">' + side('You', d.mine) + side(them, d.theirs) + '</div><p class="muted">' + duelLine(d) + '</p>' +
     (d.status === 'open' && d.mine.done && d.theirs.score === undefined ? '' : '') + '</div>' +
-    '<div class="row-btns">' + (d.canPlay ? '<button class="btn ok wide" id="play">' + (d.mine.started ? 'Carry on' : 'Play your round') + '</button>' : '') +
+    '<div class="row-btns">' + (canLearn('duels')&&d.canPlay ? '<button class="btn ok wide" id="play">' + (d.mine.started ? 'Carry on' : 'Play your round') + '</button>' : '') +
       (d.canDecline ? '<button class="btn ghost" id="decline">Decline</button>' : '') +
-      (d.status !== 'open' ? '<button class="btn ok" id="rematch">⚔️ Rematch</button>' : '') + '</div>' +
+      (canLearn('duels')&&d.status === 'done' ? '<button class="btn ok" id="rematch">⚔️ Rematch</button>' : '') + '</div>' +
     (d.canPlay ? '<p class="muted">Same questions as ' + them + ', answers in a different order. No time limit on a question: quicker answers just score a bonus.</p>' : ''));
   const play = document.getElementById('play'); if (play) play.onclick = e => start('duel', e.currentTarget, d.id);
-  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) duelPage(d.id); } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
-  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()) challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id }); } catch (e) { if (active()) toast(e.message); } };
+  const dec = document.getElementById('decline'); if (dec) dec.onclick = async e => { e.currentTarget.disabled = true; try { await api('/duels/' + d.id + '/decline', 'POST'); if (active()) {toast('Challenge declined. No result recorded.');duelsView();} } catch (x) { if (active()) toast(x.message); e.target.disabled = false; } };
+  const re = document.getElementById('rematch'); if (re) re.onclick = async () => { try { const r = await api('/duels'); if (active()){if(r.preference?.enabled!==true)return toast('New challenges are paused. Manage your preference in Account.');challengeSheet(r.friends, { to: d.opponent.id, category: d.category, rematchOf: d.id });} } catch (e) { if (active()) toast(e.message); } };
 }
 function duelCard(me) {
   const s = me.duels;
@@ -1690,8 +1735,8 @@ function route() {
   if (location.hash === '#/retention') return learningRoute('practice', retentionView);
   if (location.hash === '#/leaderboard') return boardsView();
     if (location.hash === '#/achievements') return achievementsView();
-  if (location.hash === '#/duels') return learningRoute('duels', duelsView);
-  const dm = location.hash.match(/^#\/duel\/(d[0-9a-f]{20})$/); if (dm) return learningRoute('duels', () => duelPage(dm[1]));
+  if (location.hash === '#/duels') return duelsView();
+  const dm = location.hash.match(/^#\/duel\/(d[0-9a-f]{20})$/); if (dm) return duelPage(dm[1]);
   return home();
 }
 /* ---------- passkeys (RT-02c) ---------- */
@@ -2030,7 +2075,7 @@ function accountView() {
     '<details class="acct-sec" id="account-details"><summary>Account details</summary><label>Player ID<input id="account-player-id" readonly value="' + esc(ACCOUNT.id || '') + '" placeholder="Refresh to load your ID"></label><button id="copy-player-id" class="btn ghost" type="button"' + (ACCOUNT.id ? '' : ' disabled') + '>Copy player ID</button>' +
     '</details>' +
     '<section class="acct-sec team-policy" aria-labelledby="account-policy-title"><h2 id="account-policy-title">Team policy</h2><div id="account-policy" role="status">Checking current team policy…</div><button class="btn ghost" id="policy-retry" type="button" hidden>Retry policy</button></section>'+
-    '<div id="account-admin-entry"></div>'+
+    '<div id="account-admin-entry"></div>'+duelPreferenceControl()+
     '<section class="acct-sec account-security" aria-labelledby="account-security-title"><h2 id="account-security-title">Sign-in and security</h2><p class="muted small">Keep at least one safe way to sign in. Manage this account, not your team.</p>'+
     (PASSKEYS ? '<section class="security-group"><h3>Passkeys</h3><p class="muted">Sign in with your fingerprint, face or PIN instead of a code. Passkeys saved to Microsoft, Google or Apple follow you to your other devices.</p><ul id="passkeys" class="invite-list"><li class="muted">Loading passkeys…</li></ul><p id="passkey-status" class="muted small" role="status"></p><button type="button" class="btn ghost" id="passkey-retry" hidden>Retry passkeys</button><button id="add-passkey" class="btn ghost">Add a passkey</button></section>' : '<p class="muted small">Passkeys are not available in this browser. Use a device link or recovery code.</p>') +
     '<section class="security-group"><h3>Link a device</h3><p class="muted">Sign in on your phone or another computer by scanning a code. It works once, for 5 minutes.</p><button id="link-dev" class="btn ghost">Show sign-in code</button></section>' +
@@ -2055,7 +2100,7 @@ function accountView() {
       if(account.developer)adminEntry.innerHTML='<a class="ref-entry account-admin" href="#/account/admin"><span aria-hidden="true">⚙</span><span><b>Team administration</b><small>Developer access · teams, invitations and learning policy</small></span><span aria-hidden="true">›</span></a>';
     }catch(e){if(active()){policy.textContent='Could not verify current team policy. Try again.';retryPolicy.hidden=false;}}
   };
-  retryPolicy.onclick=refreshPolicy;refreshPolicy();
+  retryPolicy.onclick=refreshPolicy;refreshPolicy();wireDuelPreference(active);
   const out = message => { if (ACCOUNT !== account) return; roundPointer(account, null); ACCOUNT = null; if (message) { try { sessionStorage.setItem('rt-toast', message); } catch {} } history.replaceState(null, '', '/'); location.reload(); };
   const idInput = document.getElementById('account-player-id');
   document.getElementById('copy-player-id').onclick = async () => {
